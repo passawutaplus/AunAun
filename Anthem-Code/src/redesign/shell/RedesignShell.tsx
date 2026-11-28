@@ -7,6 +7,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useNotifications } from "@/core/notifications";
 import { hasCompletedProfileOnboarding } from "@/hooks/useFeedInterests";
 import { getMyOnboarding } from "@/server/queries/account";
+import { isNativeApp } from "@/lib/appShell";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { signOutApp } from "@/lib/signOutApp";
 import { loginHref } from "../lib/loginHref";
@@ -99,6 +100,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const menu = usePresence(180);
   const closeMenu = menu.close;
   const acctRef = useRef<HTMLButtonElement>(null);
+  // Store app (owner 2026-11-29): the tab bar's "ฉัน" opens this menu above the tab bar instead of going to My Profile.
+  const meTabRef = useRef<HTMLAnchorElement>(null);
+  const [menuFromTab, setMenuFromTab] = useState(false);
 
   // Search capsule and the "+" chooser: centre popups over a blurred veil, opened from the header or a page.
   const spotlight = usePresence(220);
@@ -305,7 +309,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
 
   const closeMenuToButton = () => {
     closeMenu();
-    acctRef.current?.focus();
+    (menuFromTab ? meTabRef.current : acctRef.current)?.focus();
   };
 
   return (
@@ -391,7 +395,14 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                     aria-label="เมนูบัญชีของฉัน"
                     aria-haspopup="menu"
                     aria-expanded={menu.isOpen}
-                    onClick={() => (menu.isOpen ? closeMenu() : menu.open())}
+                    onClick={() => {
+                      if (menu.isOpen) {
+                        closeMenu();
+                        return;
+                      }
+                      setMenuFromTab(false);
+                      menu.open();
+                    }}
                   >
                     <span aria-hidden="true" className="sc-av" style={bg(avatar)} />
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666666" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -470,7 +481,24 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
             <span className="sc-tb-lb" aria-hidden="true">Chat</span>
             {chatUnread ? <span className="sc-tb-bd" aria-hidden="true">{chatUnread}</span> : null}
           </Link>
-          <Link to={user ? SC_LINKS.myProfile : loginTo(SC_LINKS.myProfile)} data-k="me" aria-label="ฉัน" aria-current={tab === "me" ? "page" : undefined}>
+          <Link
+            ref={meTabRef}
+            to={user ? SC_LINKS.myProfile : loginTo(SC_LINKS.myProfile)}
+            data-k="me"
+            aria-label="ฉัน"
+            aria-current={tab === "me" ? "page" : undefined}
+            aria-haspopup={user && isNativeApp() ? "menu" : undefined}
+            onClick={(e) => {
+              if (!user || !isNativeApp() || !plainClick(e)) return;
+              e.preventDefault();
+              if (menu.isOpen) {
+                closeMenu();
+                return;
+              }
+              setMenuFromTab(true);
+              menu.open();
+            }}
+          >
             {avatar ? (
               <span className="sc-tb-av" aria-hidden="true" style={bg(avatar)} />
             ) : (
@@ -511,6 +539,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           leaving={menu.leaving}
           onClose={closeMenuToButton}
           onLogOut={() => void logOut()}
+          fromTab={menuFromTab}
         />
       ) : null}
 

@@ -12,6 +12,8 @@ type Props = {
   leaving: boolean;
   onClose: () => void;
   onLogOut: () => void;
+  /** Opened from the store app's tab bar "ฉัน" (owner 2026-11-29): the box sits above the tab bar. */
+  fromTab?: boolean;
 };
 
 const Arrow = () => (
@@ -24,7 +26,7 @@ const Arrow = () => (
  * Account menu under the header avatar (mock: pages/AccountMenu.dc.html).
  * "Appearance" is left out until the design has dark colours (owner decision 11).
  */
-export default function AccountMenu({ name, handle, avatarUrl, current, leaving, onClose, onLogOut }: Props) {
+export default function AccountMenu({ name, handle, avatarUrl, current, leaving, onClose, onLogOut, fromTab = false }: Props) {
   const [contactOpen, setContactOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +67,7 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
         role="menu"
         aria-label="เมนูบัญชีของฉัน"
         data-leaving={leaving ? "" : undefined}
+        data-at={fromTab ? "tab" : undefined}
         onKeyDown={onKeyDown}
       >
         <Link to={SC_LINKS.myProfile} role="menuitem" className="am-i am-me" aria-current={page("profile")} onClick={onClose}>
