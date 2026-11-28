@@ -118,7 +118,7 @@ const TABLE: Record<string, string> = {
   "/dev/growth": "old",
   "/chat": "page:chat",
   "/chat/x": "page:chat",
-  "/notifications": "old",
+  "/notifications": "page:notifications",
   "/auth/callback": "old",
   "/account/set-password": "old",
   "/invite/creator/x": "old",
@@ -244,7 +244,7 @@ describe("redesign routes (step 14)", () => {
     expect(shellPageFor("/no/such/page")).toEqual(NOT_FOUND_PAGE);
     expect(shellPageFor("/exhibition")).toEqual(NOT_FOUND_PAGE);
     expect(shellPageFor("/admin/users")).toBeNull();
-    expect(shellPageFor("/notifications")).toBeNull();
+    expect(shellPageFor("/notifications")?.page).toBe("notifications");
     expect(shellPageFor("/chat/x")?.page).toBe("chat");
     expect(shellPageFor("/settings")?.page).toBe("account-settings");
   });

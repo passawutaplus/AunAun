@@ -73,6 +73,8 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/portfolio\/(new|[^/]+\/edit)\/?$/, page: { page: "upload", tabbar: false, tab: "", footer: true, header: "none" } },
   // Chat (step 12): the list keeps the tab bar on phones (chat button current); an open room hides header + tab bar (chat.css).
   { match: /^\/chat(\/[^/]+)?\/?$/, page: { page: "chat", tabbar: true, tab: "chat", footer: false } },
+  // Notifications (owner 2026-11-29; was the old dark page): its own ← on phones, tab bar kept.
+  { match: /^\/notifications\/?$/, page: { page: "notifications", tabbar: true, tab: "", footer: false } },
   // Someone's profile (step 5), on the old URLs /@handle and /u/:id.
   { match: /^\/(@[^/]+|u\/[^/]+)\/?$/, page: { page: "profile", tabbar: true, tab: "", footer: true, back: true } },
   // An event or venue (step 6), on its old URL. Phones hide the header; the page has its own bottom bar.
@@ -90,9 +92,8 @@ const LEGACY_KEPT: ReadonlyArray<RegExp> = [
   /^\/admin(\/|$)/,
   // Dev-only previews (they exist in `npm run dev` only).
   ...(import.meta.env.DEV ? [/^\/dev\//] : []),
-  // Chat: the new pages (step 12, PAGES above) match first; this only keeps the old route behind them. Notifications: the old page.
+  // Chat: the new pages (step 12, PAGES above) match first; this only keeps the old route behind them.
   /^\/chat(\/[^/]+)?\/?$/,
-  /^\/notifications\/?$/,
   // Sign-in logic, and accounts the team created must set their own password first.
   /^\/auth\/callback\/?$/,
   /^\/account\/set-password\/?$/,

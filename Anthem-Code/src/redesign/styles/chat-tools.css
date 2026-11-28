@@ -138,6 +138,29 @@
   margin-top: 8px;
 }
 
+/* Quotation form groups (owner 2026-11-29): Work / Client / Payment / Note, a line between each. */
+.sc-app .ct-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+}
+
+.sc-app .ct-grp + .ct-grp {
+  padding-top: 18px;
+  border-top: 1px solid #E2E2DF;
+}
+
+.sc-app .ct-grp-h {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #282929;
+}
+
 .sc-app .ct-two {
   display: grid;
   grid-template-columns: 1fr 1fr;

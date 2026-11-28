@@ -17,7 +17,7 @@ import {
 } from "@/lib/chatOffer";
 import { allocateDocNumber } from "@/lib/documents/numbering";
 import { offerToQuotationDocument } from "@/lib/documents/offerToDocument";
-import { addDaysYmd, todayBangkok, type StudioDocumentRow } from "@/lib/documents/studioDocuments";
+import { todayBangkok, type StudioDocumentRow } from "@/lib/documents/studioDocuments";
 import { getChatPeople } from "@/server/queries/chatRooms";
 import ChatSheet from "./ChatSheet";
 import { baht } from "./chatFormat";
@@ -36,8 +36,8 @@ const num = (v: string) => {
 };
 
 /**
- * ทำใบเสนอราคา in a chat (the old offer dialog, short): what the work is, the price lines, how it is paid, until when
- * it holds. Sending records the quotation (studio_documents) and posts the quotation card; the two people pay each
+ * ทำใบเสนอราคา in a chat (the old offer dialog, short): what the work is, the price lines, who the client is (name,
+ * address, tax ID), how it is paid; grouped with dividers (owner 2026-11-29). Sending records the quotation (studio_documents) and posts the quotation card; the two people pay each
  * other directly (free launch, no platform payment).
  */
 export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom, "id" | "other">; onClose: () => void; say: (t: string) => void }) {
@@ -50,9 +50,10 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
   const [title, setTitle] = useState("");
   const [items, setItems] = useState<Item[]>(() => [newItem()]);
   const [preset, setPreset] = useState<Preset>("once");
-  const [validUntil, setValidUntil] = useState(() => addDaysYmd(todayBangkok(), 14));
   const [endDate, setEndDate] = useState("");
   const [client, setClient] = useState(room.other.name);
+  const [address, setAddress] = useState("");
+  const [taxId, setTaxId] = useState("");
   const [corp, setCorp] = useState(false);
   const [notes, setNotes] = useState("");
   const [preview, setPreview] = useState(false);
@@ -70,6 +71,9 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
   const issuerRow = uid ? me.data?.[uid] : undefined;
   const issuerName = (issuerRow?.display_name || issuerRow?.username || "").trim();
   const clientName = client.trim().slice(0, 120);
+  const clientAddress = address.trim().slice(0, 300) || null;
+  const clientTaxId = taxId.replace(/\D/g, "").slice(0, 13) || null;
+  const clientParty = { address: clientAddress, taxId: clientTaxId };
 
   const payload: ChatOfferPayload = {
     v: 4,
@@ -78,14 +82,17 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
     currency: "THB",
     deliverables: summarizeOfferItems(lines),
     items: lines,
-    validUntil: validUntil || null,
+    // No "valid until" (owner 2026-11-29): a quotation holds until it is answered.
+    validUntil: null,
     endDate: endDate || null,
     dueDate: endDate || null,
     clientName: clientName || null,
+    clientAddress,
+    clientTaxId,
     issuerName: issuerName || null,
     party: {
       issuer: { ...emptyParty("individual"), name: issuerName || null },
-      client: corp ? { ...emptyParty("corporate"), companyName: clientName || null, name: clientName || null } : { ...emptyParty("individual"), name: clientName || null },
+      client: corp ? { ...emptyParty("corporate"), companyName: clientName || null, name: clientName || null, ...clientParty } : { ...emptyParty("individual"), name: clientName || null, ...clientParty },
     },
     paymentMode: plan.length > 1 ? "deposit" : "full",
     depositPercent: plan[0]?.percent ?? 100,
@@ -150,6 +157,8 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
         </div>
       ) : (
         <div className="ct-form">
+          <section className="ct-grp" aria-labelledby="ct-q-g1">
+          <p id="ct-q-g1" className="ct-grp-h">Work</p>
           <label className="ct-f">
             <span>ชื่องาน</span>
             <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น โปสเตอร์งานนิทรรศการ" />
@@ -186,7 +195,34 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
               </button>
             ) : null}
           </fieldset>
+          <label className="ct-f">
+            <span>ส่งงานภายใน (ถ้ามี)</span>
+            <input type="date" value={endDate} min={todayBangkok()} onChange={(e) => setEndDate(e.target.value)} />
+          </label>
+          </section>
 
+          <section className="ct-grp" aria-labelledby="ct-q-g2">
+          <p id="ct-q-g2" className="ct-grp-h">Client</p>
+          <label className="ct-f">
+            <span>ชื่อลูกค้าบนเอกสาร</span>
+            <input value={client} maxLength={120} onChange={(e) => setClient(e.target.value)} />
+          </label>
+          <label className="ct-f">
+            <span>ที่อยู่ (ถ้ามี)</span>
+            <textarea rows={2} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ที่อยู่สำหรับออกเอกสาร" />
+          </label>
+          <label className="ct-f">
+            <span>เลขประจำตัวผู้เสียภาษี (ถ้ามี)</span>
+            <input inputMode="numeric" maxLength={17} value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder="13 หลัก" />
+          </label>
+          <label className="ct-check">
+            <input type="checkbox" checked={corp} onChange={(e) => setCorp(e.target.checked)} />
+            <span>ลูกค้าเป็นบริษัท · หัก ณ ที่จ่าย 3%</span>
+          </label>
+          </section>
+
+          <section className="ct-grp" aria-labelledby="ct-q-g3">
+          <p id="ct-q-g3" className="ct-grp-h">Payment</p>
           <fieldset className="ct-f">
             <legend>แบ่งจ่าย</legend>
             <div className="ct-chips">
@@ -197,31 +233,15 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
               ))}
             </div>
           </fieldset>
+          </section>
 
-          <div className="ct-two">
-            <label className="ct-f">
-              <span>ใช้ได้ถึง</span>
-              <input type="date" value={validUntil} min={todayBangkok()} onChange={(e) => setValidUntil(e.target.value)} />
-            </label>
-            <label className="ct-f">
-              <span>ส่งงานภายใน (ถ้ามี)</span>
-              <input type="date" value={endDate} min={todayBangkok()} onChange={(e) => setEndDate(e.target.value)} />
-            </label>
-          </div>
-
-          <label className="ct-f">
-            <span>ชื่อลูกค้าบนเอกสาร</span>
-            <input value={client} maxLength={120} onChange={(e) => setClient(e.target.value)} />
-          </label>
-          <label className="ct-check">
-            <input type="checkbox" checked={corp} onChange={(e) => setCorp(e.target.checked)} />
-            <span>ลูกค้าเป็นบริษัท · หัก ณ ที่จ่าย 3%</span>
-          </label>
-
+          <section className="ct-grp" aria-labelledby="ct-q-g4">
+          <p id="ct-q-g4" className="ct-grp-h">Note</p>
           <label className="ct-f">
             <span>หมายเหตุถึงลูกค้า (ถ้ามี)</span>
             <textarea rows={2} maxLength={800} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
+          </section>
         </div>
       )}
 

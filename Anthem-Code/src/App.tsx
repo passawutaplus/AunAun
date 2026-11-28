@@ -431,6 +431,7 @@ const RedesignHelp = lazy(() => import("./redesign/pages/Help.tsx"));
 const RedesignFeedback = lazy(() => import("./redesign/pages/Feedback.tsx"));
 const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"));
 const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
+const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -560,6 +561,8 @@ const App = () => (
                         {/* Chat (step 12) on the old URLs; the same page opens as the big popup of ChatDock. */}
                         <Route path="/chat" element={<RedesignChat />} />
                         <Route path="/chat/:id" element={<RedesignChat />} />
+                        {/* Notifications in the new look (owner 2026-11-29; was the old dark page). */}
+                        <Route path="/notifications" element={<RedesignNotifications />} />
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
                       </Route>

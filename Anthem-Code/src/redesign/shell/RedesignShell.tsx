@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useNotifications } from "@/core/notifications";
@@ -12,8 +11,8 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { signOutApp } from "@/lib/signOutApp";
 import { loginHref } from "../lib/loginHref";
 import { usePresence } from "../lib/usePresence";
-import { actorOf, isShownNotification, toNotificationRow, type NotificationRow } from "../lib/notificationRows";
-import { homeEventsQuery } from "../main/useHomeEvents";
+import { isShownNotification, type NotificationRow } from "../lib/notificationRows";
+import { useNotificationRows } from "../lib/useNotificationRows";
 import { useOpenChatWith, useUnreadRooms } from "../chat/useChatStore";
 import { SC_LINKS, shellPageFor, type ShellPage } from "../routes";
 import AccountMenu from "./AccountMenu";
@@ -118,30 +117,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const noti = usePresence(180);
   const { open: openNoti, close: closeNoti } = noti;
   const [notiAt, setNotiAt] = useState({ top: 80, right: 24 });
-  const actorIds = useMemo(
-    () => (noti.mounted ? [...new Set(shownInbox.map(actorOf).filter((id): id is string => !!id))] : []),
-    [noti.mounted, shownInbox],
-  );
-  const { data: actors } = useProfilesByIds(actorIds);
-  const { data: eventRows } = useQuery({
-    ...homeEventsQuery,
-    enabled: noti.mounted && shownInbox.some((n) => n.kind === "event_reminder"),
-  });
-  const notiRows = useMemo((): NotificationRow[] => {
-    if (!noti.mounted) return [];
-    const now = new Date();
-    const events = new Map((eventRows ?? []).map((e) => [e.id, e]));
-    return shownInbox.map((n) =>
-      toNotificationRow(n, {
-        now,
-        person: (id) => {
-          const p = id ? actors?.map[id] : undefined;
-          return p ? { name: p.username || p.display_name?.trim() || "", avatar: proxiedImageUrl(p.avatar_url, 96) } : null;
-        },
-        event: (id) => (id ? events.get(id) ?? null : null),
-      }),
-    );
-  }, [noti.mounted, shownInbox, actors, eventRows]);
+  const notiRows = useNotificationRows(shownInbox, noti.mounted);
 
   const closePanel = useCallback(
     (restoreFocus = true) => {
