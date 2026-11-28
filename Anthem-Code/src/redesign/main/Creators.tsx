@@ -1,6 +1,5 @@
 import { useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { isNativeApp } from "@/lib/appShell";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import type { ScCategory } from "../lib/categories";
 import { loginHref } from "../lib/loginHref";
@@ -108,12 +107,10 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
         </div>
       ) : null}
       <div className="cr-sec">
-        <div className="cr-head">
-          {/* App (owner 2026-11-29): "CREATORS", as big as the Event list's months. */}
-          <h2 lang="en" className="cr-h-all">
-            {isNativeApp() ? "CREATORS" : "ALL CREATORS"}
-          </h2>
-        </div>
+        {/* No visible heading over the grid, app or web (owner 2026-11-29): the Creators tab already says it. */}
+        <h2 lang="en" className="sc-sr">
+          All creators
+        </h2>
         <div className="cr-all">
           {all.map((c) => (
             <AllCard key={c.id} creator={c} followed={follows.ids.has(c.id)} onToggle={onToggle} onGreet={onGreet} self={follows.selfId === c.id} />

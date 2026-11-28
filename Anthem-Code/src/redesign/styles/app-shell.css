@@ -694,15 +694,6 @@ html[data-native-app] .sc-app .sc-main {
   }
 }
 
-/* App Creators heading (owner 2026-11-29): "CREATORS" at the Event months' size */
-@media (max-width: 600px) {
-  html[data-native-app] .sc-app .cr-head .cr-h-all {
-    font-size: 34px;
-    line-height: 1.1;
-    letter-spacing: .02em;
-  }
-}
-
 /* App: the account menu opened from the tab bar's "ฉัน" sits right above the tab bar (owner 2026-11-29) */
 @media (max-width: 600px) {
   .sc-app .am-box[data-at="tab"] {

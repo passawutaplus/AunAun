@@ -1629,9 +1629,3 @@
   }
 }
 
-/* Computers (owner 2026-11-29): no "ALL CREATORS" heading over the grid — the Creators tab already says it. */
-@media (min-width: 601px) {
-  .sc-app .cr-head:has(.cr-h-all) {
-    display: none;
-  }
-}
