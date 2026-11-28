@@ -625,18 +625,7 @@ html[data-native-app] .sc-app .sc-main {
   }
 }
 
-/* Header mode switch: the chosen mode shows its name beside the icon (owner 2026-11-28) */
-.sc-app .ap-modes:not([data-labels]) .ap-mode[aria-pressed="true"] {
-  padding: 0 12px 0 10px;
-  gap: 6px;
-}
-
-.sc-app .ap-mode-t {
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-/* Header mode switch: a white thumb slides under the chosen mode (owner 2026-11-28) */
+/* Header mode switch: icons only; a white thumb slides under the chosen mode (owner 2026-11-28) */
 .sc-app .ap-modes[data-thumb] {
   position: relative;
 }
@@ -655,7 +644,7 @@ html[data-native-app] .sc-app .sc-main {
 .sc-app .ap-modes[data-thumb] .ap-mode {
   position: relative;
   z-index: 1;
-  transition: color .2s ease, padding .32s var(--sc-ease);
+  transition: color .2s ease;
 }
 
 .sc-app .ap-modes[data-thumb] .ap-mode[aria-pressed="true"] {
@@ -663,24 +652,10 @@ html[data-native-app] .sc-app .sc-main {
   box-shadow: none;
 }
 
-.sc-app .ap-mode-t {
-  animation: ap-mode-t-in .32s var(--sc-ease) both;
-}
-
-@keyframes ap-mode-t-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sc-app .ap-thumb,
   .sc-app .ap-modes[data-thumb] .ap-mode {
     transition: none;
-  }
-
-  .sc-app .ap-mode-t {
-    animation: none;
   }
 }
 

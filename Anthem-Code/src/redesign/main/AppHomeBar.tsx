@@ -99,8 +99,8 @@ export function AppModeSwitch({ value, onPick, labels = false }: SwitchProps) {
           onClick={() => onPick(key)}
         >
           <ModeIcon mode={key} />
-          {/* Header: the chosen mode opens up with its name (owner 2026-11-28), like the tab bar. */}
-          {labels ? <span>{label}</span> : value === key ? <span className="ap-mode-t" aria-hidden="true">{label}</span> : null}
+          {/* Header: icons only (owner 2026-11-28); the names stay as aria-labels. */}
+          {labels ? <span>{label}</span> : null}
         </button>
       ))}
     </div>
