@@ -3,6 +3,7 @@ import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useTo
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
 import { getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
 import { FieldInfo } from "./FieldInfo";
+import { UpSelect } from "./UpSelect";
 import { LICENSE_NOTE_MAX, TOOLS_MAX } from "./model";
 
 /**
@@ -107,9 +108,9 @@ export function LicenseField({
   return (
     <div className="up-f">
       <div className="up-labrow">
-        <label htmlFor="up-license" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
+        <span id="up-license-l" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
           LICENSE
-        </label>
+        </span>
         <FieldInfo title="License">
           <p>บอกคนดูว่าเอางานนี้ไปใช้ได้แค่ไหน</p>
           <dl className="up-info-dl">
@@ -122,20 +123,15 @@ export function LicenseField({
           </dl>
         </FieldInfo>
       </div>
-      <select
+      <UpSelect
         id="up-license"
-        className="up-fld up-sel"
+        labelledBy="up-license-l"
         value={value}
-        onChange={(e) => {
-          if (isLicenseType(e.target.value)) onChange(e.target.value);
+        options={options.map((o) => ({ value: o.id, label: o.shortLabel }))}
+        onChange={(v) => {
+          if (isLicenseType(v)) onChange(v);
         }}
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.shortLabel}
-          </option>
-        ))}
-      </select>
+      />
       {value === "custom" ? (
         <textarea
           id="up-license-note"

@@ -37,6 +37,7 @@ import LoadError from "../shell/LoadError";
 import BasicEditor, { mediaSrc } from "../upload/BasicEditor";
 import { AttachmentsField, CreditsField } from "../upload/ExtrasFields";
 import { AiField, CatalogField, LicenseField, ToolsField } from "../upload/MetaFields";
+import { UpSelect } from "../upload/UpSelect";
 import {
   basicCoverId,
   cellsOf,
@@ -139,6 +140,8 @@ function UploadLoader({ uid, editId }: { uid: string; editId: string | null }) {
   }
   return <UploadEditor uid={uid} ownerId={owner ?? uid} opened={q.data} />;
 }
+
+const CATEGORY_OPTIONS = SC_CATEGORIES.map((c) => ({ value: c, label: c }));
 
 const invalidateKeys = (uid: string, id: string) => [
   ["sc-my-works", uid],
@@ -920,26 +923,18 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
             {/* CATEGORY as a dropdown (owner 2026-11-29; was a wall of chips). */}
             <div className="up-f up-f-cat">
-              <label htmlFor="up-field" id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
+              <span id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
                 CATEGORY <span aria-hidden="true" className="up-req" />
-              </label>
-              <select
+              </span>
+              <UpSelect
                 id="up-field"
-                className={tryMiss && !ready.hasCategory ? "up-fld up-dd up-fld-miss" : "up-fld up-dd"}
-                value={d.category ?? ""}
-                data-empty={d.category ? undefined : ""}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  h.update((dd) => ({ ...dd, category: (SC_CATEGORIES as ReadonlyArray<string>).includes(v) ? (v as typeof dd.category) : null }));
-                }}
-              >
-                <option value="">เลือกหมวด</option>
-                {SC_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                labelledBy="up-field-l"
+                value={d.category}
+                options={CATEGORY_OPTIONS}
+                placeholder="เลือกหมวด"
+                invalid={tryMiss && !ready.hasCategory}
+                onChange={(category) => h.update((dd) => ({ ...dd, category }))}
+              />
             </div>
 
             <ToolsField uid={uid} tools={d.tools} onChange={(tools) => setMeta({ tools })} />
