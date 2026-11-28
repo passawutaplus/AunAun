@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 export type HomeMode = "showcase" | "creators" | "event";
 
@@ -56,10 +56,37 @@ type SwitchProps = {
   labels?: boolean;
 };
 
-/** Showcase / Creators (/ Event) as one capsule, like the old app's mode pill. */
+/**
+ * Showcase / Creators (/ Event) as one capsule, like the old app's mode pill. In the header the white
+ * thumb slides to the chosen mode (owner 2026-11-28) instead of jumping.
+ */
 export function AppModeSwitch({ value, onPick, labels = false }: SwitchProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    if (labels) return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const measure = () => {
+      const on = wrap.querySelector<HTMLElement>('.ap-mode[aria-pressed="true"]');
+      if (on) setThumb({ x: on.offsetLeft, w: on.offsetWidth });
+    };
+    measure();
+    // Fonts or a new label width after the switch: follow the button.
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [value, labels]);
   return (
-    <div role="group" aria-label="เลือกมุมมอง" className="ap-modes" data-labels={labels ? "" : undefined}>
+    <div
+      ref={wrapRef}
+      role="group"
+      aria-label="เลือกมุมมอง"
+      className="ap-modes"
+      data-labels={labels ? "" : undefined}
+      data-thumb={thumb ? "" : undefined}
+    >
+      {thumb ? <span aria-hidden="true" className="ap-thumb" style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} /> : null}
       {MODES.filter(({ key }) => labels || key !== "event").map(({ key, label }) => (
         <button
           key={key}
