@@ -624,3 +624,14 @@ html[data-native-app] .sc-app .sc-main {
     gap: 12px;
   }
 }
+
+/* Header mode switch: the chosen mode shows its name beside the icon (owner 2026-11-28) */
+.sc-app .ap-modes:not([data-labels]) .ap-mode[aria-pressed="true"] {
+  padding: 0 12px 0 10px;
+  gap: 6px;
+}
+
+.sc-app .ap-mode-t {
+  font-size: 13px;
+  white-space: nowrap;
+}
