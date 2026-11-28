@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { AppBellContext } from "../shell/panels";
 
 export type HomeMode = "showcase" | "creators" | "event";
 
@@ -149,6 +150,7 @@ type BarProps = {
  * On the Event page there is no mode switch — the tab bar's Event tab is the way in (owner 2026-11-28).
  */
 export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCalendar }: BarProps) {
+  const bell = useContext(AppBellContext);
   return (
     <>
       {lead ? (
@@ -171,6 +173,8 @@ export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCale
           <path d="M16 16l4 4" />
         </svg>
       </button>
+      {/* The bell right after search (owner 2026-11-28). */}
+      {bell}
       {mode === "event" ? null : <AppModeSwitch value={mode} onPick={onPick} />}
       {below ? <div className="ap-hd-below">{below}</div> : null}
     </>

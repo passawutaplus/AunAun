@@ -23,7 +23,7 @@ import WelcomePanel from "./WelcomePanel";
 import NewChooser from "./NewChooser";
 import NotificationPanel from "./NotificationPanel";
 import SearchPanel from "./SearchPanel";
-import { setChatHost, ShellPanelsContext, type ShellPanels } from "./panels";
+import { AppBellContext, setChatHost, ShellPanelsContext, type ShellPanels } from "./panels";
 import logoUrl from "../assets/logo.svg";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -236,6 +236,32 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
     [closeMenu, closeChooser, closeSearch, closeNoti, closeCal, openSearch, openChooser, openCal, user, navigate, openChatWith],
   );
 
+  // Store app header (owner 2026-11-28): the bell sits right after the home search button (AppHomeBar), with the
+  // same count and panel; signed out it leads to log in. The header's own bell hides there (app-shell.css).
+  const bellIcon = (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </svg>
+  );
+  const appBell = user ? (
+    <button
+      type="button"
+      aria-label={unreadCount ? `การแจ้งเตือน ${unreadCount} รายการ` : "การแจ้งเตือน"}
+      aria-haspopup="dialog"
+      aria-expanded={noti.isOpen}
+      className="sc-ib ap-bell"
+      onClick={(e) => toggleNoti(e.currentTarget)}
+    >
+      {bellIcon}
+      {unreadCount ? <span aria-hidden="true" className="sc-hd-bd">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
+    </button>
+  ) : loading ? null : (
+    <Link to={loginHref()} aria-label="การแจ้งเตือน · เข้าสู่ระบบ" className="sc-ib ap-bell">
+      {bellIcon}
+    </Link>
+  );
+
   // A work open over the page renders outside this tree (App.tsx BackgroundAwareRoutes): it reaches openChat here.
   useEffect(() => {
     setChatHost(panels.openChat);
@@ -349,7 +375,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                     aria-label={unreadCount ? `การแจ้งเตือน ${unreadCount} รายการ` : "การแจ้งเตือน"}
                     aria-haspopup="dialog"
                     aria-expanded={noti.isOpen}
-                    className="sc-ib"
+                    className="sc-ib sc-hd-bell"
                     onClick={(e) => toggleNoti(e.currentTarget)}
                   >
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
@@ -387,9 +413,11 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
       {/* Target of the skip link (components/a11y/SkipLink, "#main-content"): the page's <main> follows. */}
       <span id="main-content" tabIndex={-1} className="sc-sr" />
       <ShellPanelsContext.Provider value={panels}>
-        <Suspense fallback={<div className="sc-main-wait" />}>
-          {children ?? <Outlet />}
-        </Suspense>
+        <AppBellContext.Provider value={appBell}>
+          <Suspense fallback={<div className="sc-main-wait" />}>
+            {children ?? <Outlet />}
+          </Suspense>
+        </AppBellContext.Provider>
       </ShellPanelsContext.Provider>
 
       {cfg.footer ? (

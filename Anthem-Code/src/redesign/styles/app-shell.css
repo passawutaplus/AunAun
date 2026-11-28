@@ -683,3 +683,14 @@ html[data-native-app] .sc-app .sc-main {
     animation: none;
   }
 }
+
+/* App home header: the bell moved next to search (AppHomeBar); the header's own bell would be a second one */
+@media (max-width: 600px) {
+  .sc-app .sc-hd-in:has(.sc-hd-slot > *) .sc-hd-nav .sc-hd-bell {
+    display: none;
+  }
+}
+
+.sc-app .ap-bell {
+  position: relative;
+}

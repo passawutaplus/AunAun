@@ -1,4 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+/**
+ * Store app header (owner 2026-11-28): the shell's bell (count + notification panel; log in when signed out),
+ * for Main's header bar to place right after its search button.
+ */
+export const AppBellContext = createContext<ReactNode>(null);
 
 /** Where the search was opened from: the home page's own button, or the header on every other page. */
 export type SearchFrom = "main" | "header";
