@@ -233,6 +233,50 @@
   color: #8A8A87;
 }
 
+/* Phones (owner 2026-11-29): the two cards were cut off side by side — stack them, icon left of the words. */
+@media (max-width: 600px) {
+  .sc-app .nw-box {
+    padding: 24px 20px 20px;
+    border-radius: 32px;
+    gap: 16px;
+  }
+
+  .sc-app .nw-hd {
+    padding-left: 4px;
+  }
+
+  .sc-app .nw-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .sc-app .nw-opt {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 16px;
+    row-gap: 2px;
+    align-items: center;
+    padding: 18px 20px;
+    border-radius: 20px;
+  }
+
+  .sc-app .nw-opt svg {
+    grid-row: 1 / 3;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+  }
+
+  .sc-app .nw-t {
+    align-self: end;
+  }
+
+  .sc-app .nw-s {
+    align-self: start;
+  }
+}
+
 /* ---------- notifications: small panel under the bell, no blur ---------- */
 .sc-app .nt-catch {
   position: fixed;
