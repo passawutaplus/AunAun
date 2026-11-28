@@ -936,14 +936,15 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               </div>
             </div>
 
+            <ToolsField uid={uid} tools={d.tools} onChange={(tools) => setMeta({ tools })} />
+
+            {/* TAGS under TOOLS (owner 2026-11-29). */}
             <div className="up-f">
               <label htmlFor="up-tags" className="up-lab">
                 TAGS
               </label>
               <input id="up-tags" className="up-fld" type="text" value={d.tags} onChange={(e) => setField("tags", e.target.value)} placeholder="riso, poster" />
             </div>
-
-            <ToolsField uid={uid} tools={d.tools} onChange={(tools) => setMeta({ tools })} />
 
             <button type="button" className="up-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
               More
