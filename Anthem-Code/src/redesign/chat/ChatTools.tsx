@@ -44,6 +44,7 @@ export default function ChatTools({
   small = false,
   open: openTool = null,
   onOpenChange,
+  top = false,
 }: {
   room: Pick<ChatRoom, "id" | "other" | "kind">;
   say: (t: string) => void;
@@ -53,6 +54,8 @@ export default function ChatTools({
   /** A tool opened from outside (a card / the collab bar). */
   open?: ChatTool | null;
   onOpenChange?: (t: ChatTool | null) => void;
+  /** In the room header (owner 2026-11-29): a handshake button, the menu opens downward. */
+  top?: boolean;
 }) {
   const [menu, setMenu] = useState(false);
   const [own, setOwn] = useState<ChatTool | null>(null);
@@ -81,12 +84,11 @@ export default function ChatTools({
     };
   }, [menu]);
 
+  // Owner 2026-11-29: two ways to start — invite to collab, or a quotation. Invoices and receipts follow from the
+  // quotation (its document: ออกใบแจ้งหนี้ / บันทึกรับเงิน); the collab plan from the collab card.
   const items: ReadonlyArray<readonly [ChatTool, string]> = [
-    ["quote", "ทำใบเสนอราคา"],
-    ["invoice", "ใบแจ้งหนี้"],
-    ["receipt", "ใบเสร็จ"],
-    ...(room.kind === "collab" ? ([["plan", "แผนคอลแลป"]] as const) : []),
     ["collab", "ชวนคอลแลป"],
+    ["quote", "ทำใบเสนอราคา"],
   ];
   const pick = (t: ChatTool) => {
     setMenu(false);
@@ -95,20 +97,31 @@ export default function ChatTools({
   const close = () => setTool(null);
 
   return (
-    <span ref={wrapRef} className="ct-wrap" data-small={small || undefined}>
+    <span ref={wrapRef} className="ct-wrap" data-small={small || undefined} data-top={top || undefined}>
       <button
         type="button"
         className={small ? "cd-ib ct-plus" : "ch-rb ct-plus"}
-        aria-label="เครื่องมือ: ใบเสนอราคา ใบแจ้งหนี้ ใบเสร็จ คอลแลป"
-        title="เครื่องมือ"
+        aria-label="ชวนทำงานด้วยกัน: ชวนคอลแลป หรือ ทำใบเสนอราคา"
+        title="ชวนทำงานด้วยกัน"
         aria-haspopup="menu"
         aria-expanded={menu}
         data-on={menu || undefined}
         onClick={() => setMenu((v) => !v)}
       >
-        <svg aria-hidden="true" width={small ? 16 : 20} height={small ? 16 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        {top ? (
+          // Handshake: "let's work together" (owner 2026-11-29).
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M11 17l2 2a1 1 0 1 0 3-3" />
+            <path d="M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+            <path d="M21 3l1 11h-2" />
+            <path d="M3 3L2 14l6.5 6.5a1 1 0 1 0 3-3" />
+            <path d="M3 4h8" />
+          </svg>
+        ) : (
+          <svg aria-hidden="true" width={small ? 16 : 20} height={small ? 16 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        )}
       </button>
       {menu ? (
         <span role="menu" className="ct-menu" aria-label="เครื่องมือ">

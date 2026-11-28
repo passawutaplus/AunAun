@@ -691,3 +691,11 @@
     width: 216px;
   }
 }
+
+/* In the room header (owner 2026-11-29): the menu opens downward, aligned to the button's right edge */
+.sc-app .ct-wrap[data-top] .ct-menu {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+}

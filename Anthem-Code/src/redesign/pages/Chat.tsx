@@ -557,6 +557,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <span className="ch-whos">{(cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
           </span>
         </Link>
+        {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
+        <ChatTools top room={cur} say={say} onOpenRoom={(id) => go(id)} open={tool} onOpenChange={setTool} />
         <button type="button" className="ch-rb ch-more" aria-label="ข้อมูลแชท" aria-expanded={info} data-on={info || undefined} onClick={() => setInfo((v) => !v)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5.5" cy="12" r="1.4" />
@@ -670,7 +672,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </div>
         ) : null}
         <div className="ch-cmp">
-          <ChatTools room={cur} say={say} onOpenRoom={(id) => go(id)} open={tool} onOpenChange={setTool} />
           <label className="ch-rb" title="ส่งรูป">
             <span className="sc-sr">ส่งรูป</span>
             <input type="file" accept="image/*" onChange={pickImg} className="sc-sr" />
