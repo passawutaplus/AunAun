@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useToolSuggestions";
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
-import { getLicenseMeta, getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
+import { getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
+import { FieldInfo } from "./FieldInfo";
 import { LICENSE_NOTE_MAX, TOOLS_MAX } from "./model";
 
 /**
@@ -102,12 +103,25 @@ export function LicenseField({
   onChange: (v: LicenseType) => void;
   onNote: (v: string) => void;
 }) {
-  const meta = getLicenseMeta(value);
+  const options = getLicensePickerOptions(value);
   return (
     <div className="up-f">
-      <label htmlFor="up-license" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
-        LICENSE
-      </label>
+      <div className="up-labrow">
+        <label htmlFor="up-license" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
+          LICENSE
+        </label>
+        <FieldInfo title="License">
+          <p>บอกคนดูว่าเอางานนี้ไปใช้ได้แค่ไหน</p>
+          <dl className="up-info-dl">
+            {options.map((o) => (
+              <div key={o.id}>
+                <dt>{o.shortLabel}</dt>
+                <dd>{o.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </FieldInfo>
+      </div>
       <select
         id="up-license"
         className="up-fld up-sel"
@@ -116,13 +130,12 @@ export function LicenseField({
           if (isLicenseType(e.target.value)) onChange(e.target.value);
         }}
       >
-        {getLicensePickerOptions(value).map((o) => (
+        {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.shortLabel}
           </option>
         ))}
       </select>
-      <p className="up-fhint">{meta.description}</p>
       {value === "custom" ? (
         <textarea
           id="up-license-note"
@@ -145,9 +158,26 @@ export function AiField({ value, onChange }: { value: AiUseLevel | null; onChang
   const opts: ReadonlyArray<readonly [AiUseLevel | null, string]> = [[null, "ไม่ใช้"], ...AI_USE_LEVELS.map((l) => [l, AI_USE_LEVEL_META[l].shortLabel] as const)];
   return (
     <div className="up-f" role="radiogroup" aria-labelledby="up-ai-l">
-      <span id="up-ai-l" className="up-lab">
-        AI
-      </span>
+      <div className="up-labrow">
+        <span id="up-ai-l" className="up-lab">
+          AI
+        </span>
+        <FieldInfo title="AI">
+          <p>ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ ป้ายนี้จะขึ้นในงาน</p>
+          <dl className="up-info-dl">
+            <div>
+              <dt>ไม่ใช้</dt>
+              <dd>ทำเองทั้งหมด</dd>
+            </div>
+            {AI_USE_LEVELS.map((l) => (
+              <div key={l}>
+                <dt>{AI_USE_LEVEL_META[l].shortLabel}</dt>
+                <dd>{AI_USE_LEVEL_META[l].hint}</dd>
+              </div>
+            ))}
+          </dl>
+        </FieldInfo>
+      </div>
       <div className="up-opts">
         {opts.map(([v, label]) => (
           <button key={label} type="button" role="radio" aria-checked={value === v} className={value === v ? "up-opt up-opt-on" : "up-opt"} onClick={() => onChange(v)}>
@@ -155,7 +185,6 @@ export function AiField({ value, onChange }: { value: AiUseLevel | null; onChang
           </button>
         ))}
       </div>
-      <p className="up-fhint">{value ? AI_USE_LEVEL_META[value].hint : "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ"}</p>
     </div>
   );
 }

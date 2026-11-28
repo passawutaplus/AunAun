@@ -2220,3 +2220,145 @@
   outline: 2px solid #282929;
   outline-offset: 2px;
 }
+
+/* (i) beside a field label → a sheet that slides up with the explanation (owner 2026-11-29), instead of hint text. */
+.sc-app .up-labrow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sc-app .up-info {
+  width: 28px;
+  height: 28px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #8A8A87;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-app .up-info:hover {
+  color: #282929;
+}
+
+.sc-app .up-info-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sc-app .up-info-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(40, 41, 41, .35);
+  animation: up-info-fade .2s ease both;
+}
+
+.sc-app .up-info-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: #FFFFFF;
+  color: #282929;
+  animation: up-info-up .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.sc-app .up-info-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.sc-app .up-info-hd h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.sc-app .up-info-x {
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #282929;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-app .up-info-body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #4A4A4A;
+}
+
+.sc-app .up-info-body p {
+  margin: 0 0 8px;
+}
+
+.sc-app .up-info-dl {
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sc-app .up-info-dl dt {
+  font-weight: 500;
+  color: #282929;
+}
+
+.sc-app .up-info-dl dd {
+  margin: 2px 0 0;
+}
+
+.sc-app :is(.up-info, .up-info-x):focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+@media (min-width: 601px) {
+  .sc-app .up-info-wrap {
+    padding-bottom: 24px;
+  }
+
+  .sc-app .up-info-sheet {
+    border-radius: 28px;
+    padding-bottom: 28px;
+  }
+}
+
+@keyframes up-info-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes up-info-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app :is(.up-info-sheet, .up-info-veil) {
+    animation: none;
+  }
+}

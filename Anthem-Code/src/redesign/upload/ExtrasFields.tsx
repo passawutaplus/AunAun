@@ -6,6 +6,7 @@ import { createProjectLinkAsset, fileExtension, PROJECT_ASSET_ALLOWED_EXTENSIONS
 import { applyScanResult, evaluateExternalLinkUrl, evaluateProjectAssetOnAdd } from "@/lib/projectAssetScan";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import type { WorkCredits } from "@/server/mutations/upload";
+import { FieldInfo } from "./FieldInfo";
 
 /**
  * Upload's CREDITS (old PortfolioCollabUserPicker) and FILES & LINKS (old ProjectAssetsEditor), in the Upload look.
@@ -65,9 +66,15 @@ export function CreditsField({
 
   return (
     <div className="up-f" role="group" aria-labelledby="up-ppl-l">
-      <span id="up-ppl-l" className="up-lab">
-        CREDITS
-      </span>
+      <div className="up-labrow">
+        <span id="up-ppl-l" className="up-lab">
+          CREDITS
+        </span>
+        <FieldInfo title="Credits">
+          <p>แท็กเพื่อนที่ทำงานนี้ด้วยกัน เขาจะได้คำขอไป พอกดรับแล้ว ชื่อถึงจะขึ้นในงานนะ</p>
+          <p>แท็กได้เฉพาะคนที่ติดตามกันทั้งคู่ และเปิดรับแท็กไว้</p>
+        </FieldInfo>
+      </div>
       {any ? (
         <ul className="up-tools" aria-label="คนที่แท็กในงานนี้">
           {credits.accepted.map((u) => (
@@ -132,7 +139,6 @@ export function CreditsField({
           )}
         </div>
       ) : null}
-      <p className="up-fhint">เขากดรับแล้ว ชื่อถึงจะขึ้นในงานนะ</p>
     </div>
   );
 }
@@ -221,9 +227,16 @@ export function AttachmentsField({
 
   return (
     <div className="up-f" role="group" aria-labelledby="up-att-l">
-      <span id="up-att-l" className="up-lab">
-        FILES &amp; LINKS
-      </span>
+      <div className="up-labrow">
+        <span id="up-att-l" className="up-lab">
+          FILES &amp; LINKS
+        </span>
+        <FieldInfo title="Files & Links">
+          <p>แนบไฟล์ให้คนดาวน์โหลด หรือวางลิงก์ไปที่อื่น เช่น Behance, YouTube</p>
+          <p>ไฟล์ที่รับ: PDF · ZIP · รูป · ฟอนต์ ไม่เกิน 25 MB</p>
+          <p>ไฟล์จะถูกตรวจความปลอดภัยหลังบันทึกนะ</p>
+        </FieldInfo>
+      </div>
       {assets.length || sending.length ? (
         <ul className="up-att-list" aria-label="ไฟล์แนบและลิงก์">
           {assets.map((a) => {
@@ -314,9 +327,7 @@ export function AttachmentsField({
         <p className="up-fhint up-att-err" role="alert">
           {err}
         </p>
-      ) : (
-        <p className="up-fhint">PDF · ZIP · รูป · ฟอนต์ · ≤ 25 MB · ตรวจให้หลังบันทึกนะ</p>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -961,7 +961,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
             {moreOpen ? (
               <div className="up-morebox">
-                {/* YEAR + ASK VIEWERS shown again (owner 2026-11-28); CATALOG takes several (owner); "+ New" makes one by name here (owner 2026-11-29). */}
+                {/* ASK VIEWERS shown again (owner 2026-11-28); CATALOG takes several (owner); "+ New" makes one by name here (owner 2026-11-29). */}
                 {canCatalog ? (
                   <CatalogField
                     catalogs={catalogs}
@@ -975,12 +975,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                     }}
                   />
                 ) : null}
-                <div className="up-f">
-                  <label htmlFor="up-year" className="up-lab">
-                    YEAR
-                  </label>
-                  <input id="up-year" className="up-fld up-fld-yr" type="text" inputMode="numeric" maxLength={4} value={d.year} onChange={(e) => setField("year", e.target.value.replace(/\D/g, ""))} />
-                </div>
+                {/* No YEAR field (owner 2026-11-29): the work keeps the year it has (this year for a new one). */}
                 <div className="up-f">
                   <label htmlFor="up-ask" className="up-lab">
                     ASK VIEWERS
