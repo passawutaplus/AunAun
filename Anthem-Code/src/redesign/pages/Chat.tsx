@@ -718,11 +718,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <div className="ch-shm-hd">
                 <p lang="en">Share work</p>
                 <div className="ch-shm-sw" role="group" aria-label="ผลงานของใคร">
-                  <button type="button" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
-                    ของฉัน
+                  {/* Owner 2026-11-29: "You" and their name, cut short with "…". */}
+                  <button type="button" lang="en" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
+                    You
                   </button>
-                  <button type="button" aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
-                    {cur.other.name}
+                  <button type="button" aria-label={`ผลงานของ ${cur.other.name}`} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
+                    {cur.other.name.length > 10 ? `${cur.other.name.slice(0, 9)}…` : cur.other.name}
                   </button>
                 </div>
               </div>

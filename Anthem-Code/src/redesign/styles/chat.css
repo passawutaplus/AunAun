@@ -1641,3 +1641,7 @@
   outline: 2px solid var(--sc-ink);
   outline-offset: 1px;
 }
+
+.sc-app .ch-shm-sw button {
+  flex: none;
+}
