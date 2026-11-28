@@ -900,7 +900,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           <aside className="up-side" aria-label="ข้อมูลงาน">
             <div className="up-f">
               <label htmlFor="up-title" className={tryMiss && !ready.hasTitle ? "up-lab up-lab-miss" : "up-lab"}>
-                TITLE <span aria-hidden="true" className="up-req" />
+                TITLE <span aria-hidden="true" className="up-req">*</span>
               </label>
               <input
                 id="up-title"
@@ -924,7 +924,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             {/* CATEGORY as a dropdown (owner 2026-11-29; was a wall of chips). */}
             <div className="up-f up-f-cat">
               <span id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
-                CATEGORY <span aria-hidden="true" className="up-req" />
+                CATEGORY <span aria-hidden="true" className="up-req">*</span>
               </span>
               <UpSelect
                 id="up-field"
@@ -1008,6 +1008,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             <span aria-hidden="true" className="up-hr" />
 
             <div className="up-checks" role="list" aria-label="สิ่งที่ต้องมีก่อนลงงาน">
+              <span className="up-ck-h" aria-hidden="true">Required :</span>
               {checks.map(([label, ok]) => (
                 <span key={label} role="listitem" className={ok ? "up-ck up-ck-ok" : tryMiss ? "up-ck up-ck-miss" : "up-ck"}>
                   {ok ? (
@@ -1015,7 +1016,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                   ) : (
-                    <span aria-hidden="true" className="up-ck-dot" />
+                    <span aria-hidden="true" className="up-ck-dot">*</span>
                   )}
                   {label}
                   <span className="up-sr">{ok ? " ครบแล้ว" : " ยังไม่มี"}</span>

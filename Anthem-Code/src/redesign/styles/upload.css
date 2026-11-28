@@ -1088,11 +1088,9 @@
 }
 
 .sc-app .up-req {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #EE3D29;
+  font-style: normal;
+  color: #EE3D29;
+  letter-spacing: 0;
 }
 
 .sc-app .up-chips {
@@ -2427,4 +2425,19 @@
   .sc-app :is(.up-info-sheet, .up-info-veil) {
     animation: none;
   }
+}
+
+/* Required marks as "*" like the picker (owner 2026-11-29); "Required :" before the checklist. */
+.sc-app .up-ck-h {
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+.sc-app .up-checks .up-ck-dot {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: #EE3D29;
+  line-height: 1;
 }
