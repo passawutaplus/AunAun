@@ -57,6 +57,16 @@ Goethe-Institut Thailand https://www.goethe.de/ins/th/en/kul/sup.html · Meetup 
 (https://www.meetup.com/drawn-together-bangkok/, https://www.meetup.com/bkk-sketchers,
 https://www.meetup.com/bangkok-drawing-meetup/).
 
+Talks, workshops & meetups (added 2026-11-28): Istituto Italiano di Cultura Bangkok
+https://iicbangkok.esteri.it/en/gli_eventi/calendario/ · The Siam Society lectures
+https://thesiamsociety.org/en/activity/ · ASA (architects & ISA interior seminars) https://asa.or.th/events/ ·
+Neilson Hays Library https://www.neilsonhayslibrary.org/events · Weekend University (KMUTT SoA+D)
+https://www.weekenduniversity.net · Thai Film Archive talks https://www.fapot.or.th/main/news ·
+Mahidol College of Music (TIJC contests) https://www.music.mahidol.ac.th/event/ · OCAC grants & contests
+https://www.ocac.go.th/news/ · CMDW programme feed (talks/workshops/meetups during the week)
+https://www.chiangmaidesignweek.com/en/cmdw2026/program · Meetup groups: bkk-unzine, attika-studio-chiangmai,
+lanna-art-craft-culture-lovers, walk-talk-phuket, lyricallunacy.
+
 ## Nationwide (open calls, contests, grants)
 
 | Name | Link |
