@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useToolSuggestions";
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
 import { getLicenseMeta, getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
@@ -164,38 +164,116 @@ export function CatalogField({
   catalogs,
   value,
   onChange,
+  onCreate,
 }: {
   catalogs: ReadonlyArray<{ id: string; title: string }>;
   value: readonly string[];
   onChange: (ids: string[]) => void;
+  /** "+ New" (owner 2026-11-29): make a catalog with just a name, right here; resolves to its id once it is listed. */
+  onCreate?: (title: string) => Promise<string>;
 }) {
   const list = catalogs.filter((c) => c.title);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!adding) return;
+    const out = (e: PointerEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) setAdding(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setAdding(false);
+    };
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", esc, true);
+    };
+  }, [adding]);
+
+  const create = async () => {
+    const title = name.trim().slice(0, 80);
+    if (!title || busy || !onCreate) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const id = await onCreate(title);
+      onChange([...value.filter((x) => x !== id), id]);
+      setName("");
+      setAdding(false);
+    } catch {
+      setErr("สร้างไม่สำเร็จ ลองอีกครั้งนะ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="up-f" role="group" aria-labelledby="up-cat-l">
       <span id="up-cat-l" className="up-lab">
         CATALOG
       </span>
-      {list.length ? (
-        <div className="up-opts">
-          {list.map((c) => {
-            const on = value.includes(c.id);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                data-id={c.id}
-                aria-pressed={on}
-                className={on ? "up-opt up-cat up-opt-on" : "up-opt up-cat"}
-                onClick={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])}
-              >
-                {c.title}
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="up-fhint">ยังไม่มี Catalog สร้างได้ที่ My Studio นะ</p>
-      )}
+      <div className="up-opts">
+        {list.map((c) => {
+          const on = value.includes(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              data-id={c.id}
+              aria-pressed={on}
+              className={on ? "up-opt up-cat up-opt-on" : "up-opt up-cat"}
+              onClick={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])}
+            >
+              {c.title}
+            </button>
+          );
+        })}
+        {onCreate ? (
+          <div ref={boxRef} className="up-catnew">
+            <button type="button" className="up-opt up-opt-add" aria-expanded={adding} aria-haspopup="dialog" onClick={() => setAdding((v) => !v)}>
+              + New
+            </button>
+            {adding ? (
+              <div className="up-catpop" role="dialog" aria-label="Catalog ใหม่">
+                <input
+                  className="up-fld"
+                  autoFocus
+                  maxLength={80}
+                  value={name}
+                  placeholder="ชื่อ Catalog"
+                  aria-label="ชื่อ Catalog"
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void create();
+                    }
+                  }}
+                />
+                {err ? (
+                  <p role="alert" className="up-fhint up-catpop-err">
+                    {err}
+                  </p>
+                ) : null}
+                <div className="up-catpop-row">
+                  <span className="up-fhint">เริ่มเป็นส่วนตัว เปิดได้ที่ My Profile</span>
+                  <button type="button" className="up-catpop-go" disabled={!name.trim() || busy} onClick={() => void create()}>
+                    {busy ? "กำลังสร้าง…" : "สร้าง"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {!list.length && !onCreate ? <p className="up-fhint">ยังไม่มี Catalog สร้างได้ที่ My Studio นะ</p> : null}
     </div>
   );
 }

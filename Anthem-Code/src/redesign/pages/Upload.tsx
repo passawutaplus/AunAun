@@ -24,6 +24,7 @@ import {
   type WorkEditExtras,
   type WorkWrite,
 } from "@/server/mutations/upload";
+import { createCatalog } from "@/server/mutations/studio";
 import { getWork, type WorkRow } from "@/server/queries/work";
 import logoUrl from "../assets/logo.svg";
 import { SC_CATEGORIES } from "../lib/categories";
@@ -917,23 +918,28 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               <textarea id="up-desc" className="up-ta" rows={3} value={d.desc} onChange={(e) => setField("desc", e.target.value)} placeholder="ที่มา · แนวคิด · วัสดุ" />
             </div>
 
-            <div className="up-f up-f-cat" role="group" aria-labelledby="up-field-l">
-              <span id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
+            {/* CATEGORY as a dropdown (owner 2026-11-29; was a wall of chips). */}
+            <div className="up-f up-f-cat">
+              <label htmlFor="up-field" id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
                 CATEGORY <span aria-hidden="true" className="up-req" />
-              </span>
-              <div className="up-chips">
+              </label>
+              <select
+                id="up-field"
+                className={tryMiss && !ready.hasCategory ? "up-fld up-dd up-fld-miss" : "up-fld up-dd"}
+                value={d.category ?? ""}
+                data-empty={d.category ? undefined : ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  h.update((dd) => ({ ...dd, category: (SC_CATEGORIES as ReadonlyArray<string>).includes(v) ? (v as typeof dd.category) : null }));
+                }}
+              >
+                <option value="">เลือกหมวด</option>
                 {SC_CATEGORIES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={d.category === c ? "up-chip up-chip-on" : "up-chip"}
-                    aria-pressed={d.category === c}
-                    onClick={() => h.update((dd) => ({ ...dd, category: dd.category === c ? null : c }))}
-                  >
+                  <option key={c} value={c}>
                     {c}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
             <ToolsField uid={uid} tools={d.tools} onChange={(tools) => setMeta({ tools })} />
@@ -955,8 +961,20 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
             {moreOpen ? (
               <div className="up-morebox">
-                {/* YEAR + ASK VIEWERS shown again (owner 2026-11-28); CATALOG takes several (owner); "+ New" waits for Beam (question 47). */}
-                {canCatalog ? <CatalogField catalogs={catalogs} value={d.catalogIds} onChange={(catalogIds) => setMeta({ catalogIds })} /> : null}
+                {/* YEAR + ASK VIEWERS shown again (owner 2026-11-28); CATALOG takes several (owner); "+ New" makes one by name here (owner 2026-11-29). */}
+                {canCatalog ? (
+                  <CatalogField
+                    catalogs={catalogs}
+                    value={d.catalogIds}
+                    onChange={(catalogIds) => setMeta({ catalogIds })}
+                    onCreate={async (title) => {
+                      const id = await createCatalog(uid, title);
+                      // Wait until the new catalog is in my list: CATALOG only writes catalogs it knows are mine.
+                      await Promise.all([qc.invalidateQueries({ queryKey: ["sc-my-catalogs", uid] }), qc.invalidateQueries({ queryKey: ["sc-profile-catalogs", uid] })]);
+                      return id;
+                    }}
+                  />
+                ) : null}
                 <div className="up-f">
                   <label htmlFor="up-year" className="up-lab">
                     YEAR

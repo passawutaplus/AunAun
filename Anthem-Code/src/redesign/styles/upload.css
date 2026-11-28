@@ -745,6 +745,23 @@
   appearance: auto;
 }
 
+/* Dropdowns in the Upload look (CATEGORY, owner 2026-11-29): own chevron, grey until something is picked. */
+.sc-app .up-dd {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23666666' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+}
+
+.sc-app .up-dd[data-empty] {
+  color: #8A8A87;
+}
+
+.sc-app .up-dd option {
+  color: #282929;
+}
+
 .sc-app .up-ta-grow {
   height: auto;
   min-height: 0;
@@ -2139,4 +2156,67 @@
   .sc-app .up-box-cf .up-cf-row {
     flex-wrap: wrap;
   }
+}
+
+/* CATALOG "+ New" (owner 2026-11-29): a small dropdown under the button — a name, then สร้าง. */
+.sc-app .up-catnew {
+  position: relative;
+  display: inline-flex;
+}
+
+.sc-app .up-opt-add {
+  border-style: dashed;
+  color: #282929;
+  background: none;
+  cursor: pointer;
+}
+
+.sc-app .up-catpop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(300px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 12px 32px rgba(40, 41, 41, .14), 0 0 0 1px rgba(40, 41, 41, .06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-app .up-catpop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sc-app .up-catpop-go {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sc-app .up-catpop-go:disabled {
+  background: #D9D9D6;
+  cursor: default;
+}
+
+.sc-app .up-catpop-err {
+  color: #B8321F;
+}
+
+.sc-app :is(.up-opt-add, .up-catpop-go):focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
 }
