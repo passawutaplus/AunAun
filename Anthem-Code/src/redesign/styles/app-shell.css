@@ -693,3 +693,12 @@ html[data-native-app] .sc-app .sc-main {
     flex: none;
   }
 }
+
+/* App Creators heading (owner 2026-11-29): "CREATORS" at the Event months' size */
+@media (max-width: 600px) {
+  html[data-native-app] .sc-app .cr-head .cr-h-all {
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: .02em;
+  }
+}

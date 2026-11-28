@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { isNativeApp } from "@/lib/appShell";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import type { ScCategory } from "../lib/categories";
 import { loginHref } from "../lib/loginHref";
@@ -108,7 +109,10 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
       ) : null}
       <div className="cr-sec">
         <div className="cr-head">
-          <h2 lang="en">ALL CREATORS</h2>
+          {/* App (owner 2026-11-29): "CREATORS", as big as the Event list's months. */}
+          <h2 lang="en" className="cr-h-all">
+            {isNativeApp() ? "CREATORS" : "ALL CREATORS"}
+          </h2>
         </div>
         <div className="cr-all">
           {all.map((c) => (
