@@ -22,6 +22,7 @@ import {
   type ChatRoom,
   type ChatWork,
 } from "../chat/useChatStore";
+import UnsendConfirm from "../chat/UnsendConfirm";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -238,6 +239,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     setSel(null);
     inRef.current?.focus();
   };
+  // Unsend asks first (owner 2026-11-29).
+  const [askUnsend, setAskUnsend] = useState<ChatMsg | null>(null);
   const unsend = (m: ChatMsg) => {
     if (!cur) return;
     setSel(null);
@@ -537,7 +540,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </button>
         ) : null}
         {m.canUnsend ? (
-          <button type="button" className="ch-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => unsend(m)}>
+          <button type="button" className="ch-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => setAskUnsend(m)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
             </svg>
@@ -664,6 +667,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         <>
         {replyTo ? (
           <div className="ch-replybar" role="status">
+            <span aria-hidden="true" className="ch-replybar-ic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 14L4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+              </svg>
+            </span>
             <span className="ch-replybar-t">
               <span>{replyTo.mine ? "ตอบกลับข้อความของคุณ" : `ตอบกลับ ${cur.other.name}`}</span>
               <span>{replyTo.text}</span>
@@ -915,6 +924,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </button>
       ) : null}
       {reporting && cur ? <ReportPicker name={cur.other.name} busy={busy} onSend={sendReport} onClose={() => setReporting(false)} /> : null}
+      {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
     </div>
   );
 

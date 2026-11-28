@@ -909,3 +909,28 @@
     bottom: 100px;
   }
 }
+
+/* Reply bar in the new look (owner 2026-11-29) */
+.sc-app .cd-replybar {
+  gap: 8px;
+  padding: 4px 4px 4px 4px;
+  border-left: 0;
+  border-radius: 18px;
+  background: #F2F2F0;
+}
+
+.sc-app .cd-replybar-ic {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sc-card);
+  color: var(--sc-ink);
+  display: grid;
+  place-items: center;
+}
+
+.sc-app .cd-replybar-t > :first-child {
+  font-weight: 400;
+  color: var(--sc-ink-3);
+}

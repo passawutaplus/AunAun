@@ -18,6 +18,7 @@ import { SC_LINKS } from "../routes";
 import { usePresence } from "../lib/usePresence";
 import { clock, dayWord, listTime, newDay } from "../chat/chatFormat";
 import ChatTools from "../chat/ChatTools";
+import UnsendConfirm from "../chat/UnsendConfirm";
 import { PlanCard } from "../chat/CollabCards";
 import DocCardView, { OfferCardView } from "../chat/DocCard";
 import ReportPicker from "../chat/ReportPicker";
@@ -325,6 +326,8 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
     inRef.current?.focus();
   };
 
+  // Unsend asks first (owner 2026-11-29).
+  const [askUnsend, setAskUnsend] = useState<ChatMsg | null>(null);
   const unsend = (m: ChatMsg) => {
     if (!cur) return;
     if (replyTo?.id === m.id) setReplyTo(null);
@@ -584,7 +587,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                           </button>
                         ) : null}
                         {m.canUnsend ? (
-                          <button type="button" className="cd-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => unsend(m)}>
+                          <button type="button" className="cd-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => setAskUnsend(m)}>
                             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
                             </svg>
@@ -643,6 +646,12 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
             <>
             {replyTo ? (
               <div className="cd-replybar" role="status">
+                <span aria-hidden="true" className="cd-replybar-ic">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 14L4 9l5-5" />
+                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                  </svg>
+                </span>
                 <span className="cd-replybar-t">
                   <span>{replyTo.mine ? "ตอบกลับข้อความของคุณ" : `ตอบกลับ ${cur.other.name}`}</span>
                   <span>{replyTo.text}</span>
@@ -652,6 +661,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                 </button>
               </div>
             ) : null}
+            {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
             <div className="cd-comp">
               <ChatTools small room={cur} say={sayWin} onOpenRoom={(id) => openConv(id)} />
               <label htmlFor="cd-input" className="cd-sr">{`พิมพ์ข้อความถึง ${cur.other.name}`}</label>

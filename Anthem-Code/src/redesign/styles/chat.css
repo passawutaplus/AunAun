@@ -1645,3 +1645,67 @@
 .sc-app .ch-shm-sw button {
   flex: none;
 }
+
+/* Reply bar in the new look (owner 2026-11-29): a soft capsule like the input, a reply icon, no black rule */
+.sc-app .ch-replybar {
+  gap: 10px;
+  margin: 0 24px 4px;
+  padding: 6px 6px 6px 6px;
+  border-left: 0;
+  border-radius: 22px;
+  background: #F2F2F0;
+}
+
+.sc-app .ch-replybar-ic {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sc-card);
+  color: var(--sc-ink);
+  display: grid;
+  place-items: center;
+}
+
+.sc-app .ch-replybar-t > :first-child {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--sc-ink-3);
+}
+
+.sc-app .ch-replybar-t > :last-child {
+  font-size: 14px;
+  color: var(--sc-ink);
+}
+
+/* Room header (owner 2026-11-29): solid white, no fade — messages no longer show through the buttons and the
+   🤝 / ⋯ menus open fully below it */
+.sc-app .ch-rh {
+  padding-bottom: 16px;
+  background: var(--sc-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  border-bottom: 1px solid #EFEFEC;
+}
+
+/* The × (close chat) sits at the card's top right: when the side panel is closed, or below 1100px where it never
+   shows, the header runs under it — keep the header's buttons clear of it. */
+@media (min-width: 601px) {
+  .sc-app .ch-card:not([data-info]) .ch-rh {
+    padding-right: 64px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1100px) {
+  .sc-app .ch-rh {
+    padding-right: 64px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sc-app .ch-rh {
+    padding-bottom: 10px;
+  }
+}
