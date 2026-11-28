@@ -259,14 +259,14 @@ export default function Main() {
   const appFiltersFor = (m: Mode): AppFilterRow[] => {
     const here = m === mode;
     // Section headings in English (owner 2026-11-28).
-    const cats: AppFilterRow = { key: "cat", label: "Category", value: category ?? "", options: [["", "All"], ...SC_CATEGORIES.map((c) => [c, c] as const)] };
+    // Categories sit on the header's second row now (owner 2026-11-28), so the search screen keeps the views only.
     if (m === "showcase") {
       const options = SHOWCASE_VIEWS.map((v) => [v === "explore" ? "" : v, VIEW_LABEL[v]] as const);
-      return [{ key: "view", label: "View", value: here && view !== "explore" ? view : "", options }, cats];
+      return [{ key: "view", label: "View", value: here && view !== "explore" ? view : "", options }];
     }
     if (m === "creators") {
       const options = CREATOR_VIEWS.map((v) => [v === "discover" ? "" : v, CREATOR_VIEW_LABEL[v]] as const);
-      return [{ key: "view", label: "View", value: here && crView !== "discover" ? crView : "", options }, cats];
+      return [{ key: "view", label: "View", value: here && crView !== "discover" ? crView : "", options }];
     }
     // Event: When + Type sit on the Event page under the header (owner 2026-11-28), not in the search screen.
     return [];
@@ -279,7 +279,6 @@ export default function Main() {
     if (mode === "creators" && crView !== "discover") {
       out.push({ key: "view", name: CREATOR_VIEW_LABEL[crView], label: CREATOR_VIEW_LABEL[crView], onRemove: () => set("view", null) });
     }
-    if (mode !== "event" && category) out.push({ key: "cat", name: category, label: category, onRemove: () => set("cat", null) });
     if (mode === "showcase" && colors.length) {
       const label = (
         <>
@@ -368,6 +367,16 @@ export default function Main() {
       ))}
     </div>
   );
+  // Work / creator categories. In the app they sit on the header's second row, before the mode switch (owner 2026-11-28).
+  const catChips = (
+    <div className="mn-chips" role="group" aria-label="หมวดงาน">
+      {(["All", ...SC_CATEGORIES] as const).map((f) => (
+        <button key={f} type="button" className="mn-chip" aria-pressed={f === "All" ? !category : category === f} onClick={() => set("cat", f === "All" ? null : f)}>
+          {f}
+        </button>
+      ))}
+    </div>
+  );
   const eventFld = (
     <div className="mn-fld" data-mode="event">
       {eventView}
@@ -426,19 +435,7 @@ export default function Main() {
             <ViewMenu label="มุมมองครีเอเตอร์" options={CREATOR_VIEWS} labels={CREATOR_VIEW_LABEL} value={crView} onPick={pickCrView} />
           )}
           <span aria-hidden="true" className="mn-fld-rule" />
-          <div className="mn-chips" role="group" aria-label="หมวดงาน">
-            {(["All", ...SC_CATEGORIES] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className="mn-chip"
-                aria-pressed={f === "All" ? !category : category === f}
-                onClick={() => set("cat", f === "All" ? null : f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
+          {catChips}
         </div>
       ) : (
         eventFld
@@ -489,7 +486,9 @@ export default function Main() {
                   <div className="mn-fld" data-mode="event">
                     {eventChips}
                   </div>
-                ) : null
+                ) : (
+                  <div className="mn-fld">{catChips}</div>
+                )
               }
             />,
             appSlot,

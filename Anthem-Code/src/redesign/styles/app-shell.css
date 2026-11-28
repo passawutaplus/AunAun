@@ -694,3 +694,27 @@ html[data-native-app] .sc-app .sc-main {
 .sc-app .ap-bell {
   position: relative;
 }
+
+/* App header second row (owner 2026-11-28): chips scroll on the left, the mode switch stays at the right */
+@media (max-width: 600px) {
+  .sc-app .ap-hd-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: -4px 0 6px;
+  }
+
+  .sc-app .ap-hd-row > .mn-fld {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sc-app .ap-hd-below .ap-hd-row > .mn-fld {
+    margin: 0;
+  }
+
+  .sc-app .ap-hd-row > .ap-modes {
+    flex: none;
+  }
+}

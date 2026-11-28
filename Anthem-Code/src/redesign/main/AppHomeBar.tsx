@@ -175,8 +175,15 @@ export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCale
       </button>
       {/* The bell right after search (owner 2026-11-28). */}
       {bell}
-      {mode === "event" ? null : <AppModeSwitch value={mode} onPick={onPick} />}
-      {below ? <div className="ap-hd-below">{below}</div> : null}
+      {/* Second row: the page's chips, then (Showcase / Creators) the mode switch at the right (owner 2026-11-28). */}
+      {below || mode !== "event" ? (
+        <div className="ap-hd-below">
+          <div className="ap-hd-row">
+            {below}
+            {mode === "event" ? null : <AppModeSwitch value={mode} onPick={onPick} />}
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
