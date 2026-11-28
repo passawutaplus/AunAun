@@ -112,11 +112,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [filter, setFilter] = useState<"all" | "req">("all");
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
-  const [info, setInfo] = useState(false);
+  // Computers (owner 2026-11-29): a room opens with the side panel open and Works open. The panel only shows above
+  // 1100px (chat.css), so smaller screens start closed.
+  const [info, setInfo] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1101px)").matches);
   const [find, setFind] = useState(false);
   const [fq, setFq] = useState("");
   const [share, setShare] = useState(false);
-  const [sec, setSec] = useState({ works: false, media: false, priv: false });
+  const [sec, setSec] = useState({ works: true, media: false, priv: false });
   const [worksAll, setWorksAll] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
