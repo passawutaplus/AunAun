@@ -153,7 +153,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(cur?.id ?? null);
   const theirWorks = usePersonWorks(info && cur ? cur.other.id : null);
   const { user } = useAuth();
-  const myWorks = usePersonWorks(share ? user?.id : null);
+  // Share a work (owner 2026-11-29): my works, or switch to the other person's.
+  const [shareWho, setShareWho] = useState<"me" | "them">("me");
+  const myWorks = usePersonWorks(share ? (shareWho === "me" ? user?.id : cur?.other.id) : null);
   const aboutWork = about && cur && about.room === cur.id && !items.some((m) => m.work?.id === about.work.id) ? about.work : null;
 
   // Open a room / send → the newest message (mock logEnd).
@@ -711,14 +713,26 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </button>
           {share ? (
             <div role="menu" className="ch-shm" aria-label="เลือกผลงานที่จะแชร์">
-              <p lang="en">Share your work</p>
+              <div className="ch-shm-hd">
+                <p lang="en">Share work</p>
+                <div className="ch-shm-sw" role="group" aria-label="ผลงานของใคร">
+                  <button type="button" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
+                    ของฉัน
+                  </button>
+                  <button type="button" aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
+                    {cur.other.name}
+                  </button>
+                </div>
+              </div>
               {(myWorks.data ?? []).map((w) => (
                 <button key={w.id} type="button" role="menuitem" className="ch-row" onClick={() => sendWork(w)}>
                   <span aria-hidden="true" className="ch-shth" style={bg(w.cover)} />
                   <span>{w.title}</span>
                 </button>
               ))}
-              {myWorks.data && !myWorks.data.length ? <p className="ch-none">คุณยังไม่มีผลงาน</p> : null}
+              {myWorks.data && !myWorks.data.length ? (
+                <p className="ch-none">{shareWho === "me" ? "คุณยังไม่มีผลงาน" : `${cur.other.name} ยังไม่มีผลงาน`}</p>
+              ) : null}
             </div>
           ) : null}
         </div>
