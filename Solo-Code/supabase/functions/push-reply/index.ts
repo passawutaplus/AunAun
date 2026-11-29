@@ -1,6 +1,7 @@
-// Reply typed into an iPhone chat notification (the "ตอบ" field). The app posts { token, text } here without
-// a session: the token from the push (see _shared/push-reply-token.ts) proves who is replying and where.
-// Sends the message as that user, with the same rules as the chat's insert policy, and marks the chat read.
+// Answers from a chat notification on the iPhone (1.1.1+) and Android (1.3.0+) apps, posted here without a
+// session: the token from the push (see _shared/push-reply-token.ts) proves who it is and which chat.
+// { token, text } sends the message as that user (same rules as the chat insert policy) and marks the chat read.
+// { token, action: "mute" } turns pushes off for that chat (shared.conversation_prefs.muted).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyReplyToken } from "../_shared/push-reply-token.ts";
 
@@ -18,14 +19,16 @@ Deno.serve(async (req) => {
 
   let token = "";
   let text = "";
+  let action = "reply";
   try {
-    const body = (await req.json()) as { token?: unknown; text?: unknown };
+    const body = (await req.json()) as { token?: unknown; text?: unknown; action?: unknown };
     token = typeof body.token === "string" ? body.token : "";
     text = typeof body.text === "string" ? body.text.trim() : "";
+    if (body.action === "mute") action = "mute";
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
-  if (!text || text.length > MAX_LENGTH || reserved(text))
+  if (action === "reply" && (!text || text.length > MAX_LENGTH || reserved(text)))
     return json({ error: "invalid_text" }, 400);
 
   const claims = await verifyReplyToken(token);
@@ -55,6 +58,26 @@ Deno.serve(async (req) => {
     member = !!count;
   }
   if (!member) return json({ error: "forbidden" }, 403);
+
+  // "ปิดแจ้งเตือนแชทนี้" on the notification: no more pushes for this chat (switch back on in the chat).
+  if (action === "mute") {
+    const { error: muteError } = await shared
+      .from("conversation_prefs")
+      .upsert(
+        {
+          conversation_id: conv.id,
+          user_id: uid,
+          muted: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "conversation_id,user_id" },
+      );
+    if (muteError) {
+      console.warn("[push-reply] mute", muteError.message);
+      return json({ error: "mute_failed" }, 500);
+    }
+    return json({ ok: true, muted: true });
+  }
 
   const { error } = await shared
     .from("messages")

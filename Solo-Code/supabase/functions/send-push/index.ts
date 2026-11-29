@@ -20,6 +20,7 @@ import {
   holdUntil,
   loadPushPrefs,
   pushAllowed,
+  chatMuted,
   type NotificationRow,
   SKIP_KINDS,
 } from "../_shared/push-deliver.ts";
@@ -69,6 +70,7 @@ Deno.serve(async (req) => {
 
   const prefs = await loadPushPrefs(admin, row.user_id);
   if (!pushAllowed(prefs, row.kind)) return json({ skipped: "preferences" });
+  if (await chatMuted(admin, row)) return json({ skipped: "chat_muted" });
 
   const until = holdUntil(row.kind, new Date(), prefs.quietNight);
   if (until) {

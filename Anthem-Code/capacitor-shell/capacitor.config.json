@@ -12,7 +12,7 @@
     "contentInset": "never"
   },
   "android": {
-    "appendUserAgent": "SamecorApp",
+    "appendUserAgent": "SamecorApp SamecorRichPush",
     "allowMixedContent": false,
     "includePlugins": ["@capacitor/push-notifications"]
   },

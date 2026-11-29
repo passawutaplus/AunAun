@@ -48,6 +48,7 @@ import {
   type Conversation,
 } from "@/hooks/useChat";
 import CreateGroupDialog from "@/components/chat/CreateGroupDialog";
+import ChatMuteMenuItem from "@/components/chat/ChatMuteMenuItem";
 import ReportDialog from "@/components/report/ReportDialog";
 import { isAplus1SubscriptionsEnabled } from "@/lib/aplus1Launch";
 import { clockTimeTH } from "@/lib/format";
@@ -517,7 +518,7 @@ const ChatSidebar = ({
                         <MoreVertical className="w-4 h-4" />
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuContent align="end" className="w-52" onClick={(e) => e.stopPropagation()}>
                       <DropdownMenuItem onClick={() => handleTogglePin(c.id)}>
                         {isPinned ? (
                           <PinOff className="w-4 h-4 mr-2" />
@@ -526,6 +527,7 @@ const ChatSidebar = ({
                         )}
                         {tChat(isPinned ? "unpin" : "pin")}
                       </DropdownMenuItem>
+                      <ChatMuteMenuItem conversationId={c.id} userId={user?.id} />
                       {reportUserId ? (
                         <DropdownMenuItem
                           onClick={() =>
