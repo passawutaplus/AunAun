@@ -14,7 +14,8 @@ export const FALLBACK_ICON = `${SITE}/icons/icon-192.png`;
 /** Kinds that are internal / admin bookkeeping: stay in the in-app list, never buzz a phone. */
 export const SKIP_KINDS = /^(admin_|asset_scan_)/;
 /** Kinds that buzz even during quiet hours: chat, hiring / jobs, collabs, money, identity, account safety. */
-export const URGENT_KINDS = /^(chat\.|hire|job|collab|kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account)/;
+export const URGENT_KINDS =
+  /^(chat\.|hire|job|collab|kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account)/;
 /** Kinds collected into one evening summary instead of one push each. */
 export const DIGEST_KINDS = /^(social\.)?follow$/;
 
@@ -27,7 +28,9 @@ const DIGEST_HOUR = 20;
 /** Next time the given Bangkok hour comes round (today if still ahead, else tomorrow). */
 export function nextBangkokHour(hour: number, now = new Date()): Date {
   const local = new Date(now.getTime() + TZ_OFFSET_MS);
-  const target = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), hour) - TZ_OFFSET_MS);
+  const target = new Date(
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), hour) - TZ_OFFSET_MS,
+  );
   if (target.getTime() <= now.getTime()) target.setUTCDate(target.getUTCDate() + 1);
   return target;
 }
@@ -71,6 +74,7 @@ export type PushPayload = {
 };
 
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Admin = SupabaseClient<any, any, any>;
 
 export const absolute = (link: string | null | undefined) => {
@@ -106,7 +110,11 @@ export async function deliverToUser(
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const vapidReady = !!publicKey && !!privateKey;
   if (vapidReady && !vapidSet) {
-    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:support@samecor.com", publicKey!, privateKey!);
+    webpush.setVapidDetails(
+      Deno.env.get("VAPID_SUBJECT") ?? "mailto:support@samecor.com",
+      publicKey!,
+      privateKey!,
+    );
     vapidSet = true;
   }
   const apns = apnsConfigFromEnv();
@@ -231,10 +239,7 @@ export async function actorProfile(admin: Admin, actorId: string | undefined) {
   };
 }
 
-export async function buildPayload(
-  admin: Admin,
-  row: NotificationRow,
-): Promise<PushPayload> {
+export async function buildPayload(admin: Admin, row: NotificationRow): Promise<PushPayload> {
   const meta = row.metadata ?? {};
   const actorId = [meta.sender_id, meta.actor_id, meta.follower_id, meta.from_user_id].find(
     (v): v is string => typeof v === "string",
