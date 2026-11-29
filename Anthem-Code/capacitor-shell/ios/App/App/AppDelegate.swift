@@ -79,14 +79,14 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
         let center = UNUserNotificationCenter.current()
         let reply = UNTextInputNotificationAction(
             identifier: Self.replyAction,
-            title: thai ? "ตอบ" : "Reply",
+            title: "Reply",
             options: [],
-            textInputButtonTitle: thai ? "ส่ง" : "Send",
+            textInputButtonTitle: "Send",
             textInputPlaceholder: thai ? "พิมพ์ข้อความ" : "Message"
         )
         let open = UNNotificationAction(
             identifier: Self.openAction,
-            title: thai ? "เปิดแชท" : "Open chat",
+            title: "Open chat",
             options: [.foreground]
         )
         center.setNotificationCategories([
@@ -174,7 +174,7 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
     /// The reply did not go through: say so, and tapping opens the chat to send it from there.
     private func notifyFailed(text: String, info: [AnyHashable: Any]) {
         let content = UNMutableNotificationContent()
-        content.title = thai ? "ส่งข้อความไม่สำเร็จ" : "Message not sent"
+        content.title = "Message not sent"
         content.body = thai ? "แตะเพื่อเปิดแชทแล้วส่งอีกครั้ง: \(text)" : "Tap to open the chat and try again: \(text)"
         if let url = info["url"] { content.userInfo = ["url": url] }
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)

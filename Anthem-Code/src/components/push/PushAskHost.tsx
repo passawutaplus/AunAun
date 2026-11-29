@@ -1,21 +1,44 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { enablePush, getPushState, pushBlockedMessage } from "@/lib/pushNotifications";
-import { markPushAsked, mayAskPush, onPushAsk, type PushAskMoment } from "@/lib/pushAsk";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/useAuth";
+import { hasNativePush } from "@/lib/nativePush";
+import {
+  enablePush,
+  getPushState,
+  pushBlockedMessage,
+} from "@/lib/pushNotifications";
+import {
+  markPushAsked,
+  mayAskPush,
+  onPushAsk,
+  requestPushAsk,
+  type PushAskMoment,
+} from "@/lib/pushAsk";
+
+const WELCOME_KEY = "samecor:push-welcome-asked";
 
 const COPY: Record<PushAskMoment, { title: string; body: string }> = {
+  welcome: {
+    title: "Stay in the loop",
+    body: "แชทใหม่ คำขอจ้างงาน และการรับเงิน จะเด้งบอกบนเครื่องนี้ทันที",
+  },
   chat: {
-    title: "รู้ทันทีเมื่อเขาตอบกลับ",
+    title: "Know when they reply",
     body: "เปิดแจ้งเตือนไว้ ข้อความตอบกลับและคำชวนจ้างงานจะเด้งบอกบนเครื่องนี้",
   },
   follow: {
-    title: "ไม่พลาดผลงานใหม่ของคนที่คุณติดตาม",
+    title: "Never miss new work",
     body: "เราสรุปผลงานใหม่และผลงานที่น่าจะถูกใจคุณให้ ไม่เด้งรัว",
   },
   post: {
-    title: "รู้ทันทีเมื่อมีคนสนใจผลงานของคุณ",
+    title: "Know when people notice your work",
     body: "คอมเมนต์ คำชวนจ้างงาน และคนติดตามใหม่ จะเด้งบอกบนเครื่องนี้",
   },
 };
@@ -48,6 +71,27 @@ export default function PushAskHost() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Store app only: ask once, a few seconds after the first signed-in open. The OS prompt can be shown only
+  // once on iPhone, so our sheet comes first and the system prompt opens only after "Turn on".
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user || !hasNativePush()) return;
+    try {
+      if (localStorage.getItem(WELCOME_KEY)) return;
+    } catch {
+      return;
+    }
+    const t = window.setTimeout(() => {
+      try {
+        localStorage.setItem(WELCOME_KEY, "1");
+      } catch {
+        /* storage blocked */
+      }
+      requestPushAsk("welcome");
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [user]);
+
   const copy = moment ? COPY[moment] : null;
 
   const turnOn = async () => {
@@ -72,10 +116,15 @@ export default function PushAskHost() {
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-foreground">
             <BellRing className="h-5 w-5" strokeWidth={1.5} aria-hidden />
           </span>
-          <DialogTitle className="mt-1 font-display text-xl font-normal leading-snug text-foreground">{copy.title}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">{copy.body}</DialogDescription>
+          <DialogTitle className="mt-1 font-display text-xl font-normal leading-snug text-foreground">
+            {copy.title}
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
+            {copy.body}
+          </DialogDescription>
           <p className="text-xs text-muted-foreground">
-            ช่วง 22:00–08:00 เราจะเงียบไว้ ยกเว้นแชทและงานจ้าง · ปิดได้ทุกเมื่อในหน้าตั้งค่า
+            ช่วง 22:00–08:00 เราจะเงียบไว้ ยกเว้นแชทและงานจ้าง ·
+            ปิดได้ทุกเมื่อในหน้าตั้งค่า
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row-reverse">
             <button
@@ -84,7 +133,7 @@ export default function PushAskHost() {
               onClick={() => void turnOn()}
               className="inline-flex h-12 w-full items-center sm:flex-1 justify-center rounded-full bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
-              เปิดแจ้งเตือน
+              Turn on
             </button>
             <button
               type="button"
@@ -92,7 +141,7 @@ export default function PushAskHost() {
               onClick={() => setMoment(null)}
               className="inline-flex h-12 w-full items-center sm:flex-1 justify-center rounded-full px-6 text-base text-foreground hover:bg-secondary"
             >
-              ไว้ทีหลัง
+              Not now
             </button>
           </div>
         </DialogContent>

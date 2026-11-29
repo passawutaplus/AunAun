@@ -5,7 +5,8 @@
  *
  * Limits: once per browser session, at most 3 times ever, and 14 days apart after "ไว้ทีหลัง".
  */
-export type PushAskMoment = "chat" | "follow" | "post";
+/** "welcome" = first signed-in open of the store app (once per install), where most apps ask. */
+export type PushAskMoment = "welcome" | "chat" | "follow" | "post";
 
 const EVENT = "samecor:push-ask";
 const STORE_KEY = "samecor:push-ask";
@@ -17,8 +18,13 @@ type AskLog = { count: number; last: number };
 
 function read(): AskLog {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? "null") as Partial<AskLog> | null;
-    return { count: Number(raw?.count ?? 0) || 0, last: Number(raw?.last ?? 0) || 0 };
+    const raw = JSON.parse(
+      localStorage.getItem(STORE_KEY) ?? "null",
+    ) as Partial<AskLog> | null;
+    return {
+      count: Number(raw?.count ?? 0) || 0,
+      last: Number(raw?.last ?? 0) || 0,
+    };
   } catch {
     return { count: 0, last: 0 };
   }
@@ -39,7 +45,10 @@ export function mayAskPush(now = Date.now()): boolean {
 export function markPushAsked(now = Date.now()): void {
   const r = read();
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ count: r.count + 1, last: now }));
+    localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({ count: r.count + 1, last: now }),
+    );
     sessionStorage.setItem(SESSION_KEY, "1");
   } catch {
     /* storage blocked: the sheet may show again next session */
@@ -48,7 +57,9 @@ export function markPushAsked(now = Date.now()): void {
 
 export function requestPushAsk(moment: PushAskMoment): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<PushAskMoment>(EVENT, { detail: moment }));
+  window.dispatchEvent(
+    new CustomEvent<PushAskMoment>(EVENT, { detail: moment }),
+  );
 }
 
 export function onPushAsk(cb: (moment: PushAskMoment) => void): () => void {

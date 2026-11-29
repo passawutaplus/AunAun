@@ -16,37 +16,37 @@ export const IN_APP_NOTIFY_OPTIONS: {
 }[] = [
   {
     key: "hire",
-    label: "คำขอจ้างงาน",
+    label: "Hire requests",
     description: "มีคนส่งคำขอจ้างหรืออัปเดตสถานะงานจ้าง",
   },
   {
     key: "collab",
-    label: "คอลแลป",
+    label: "Collabs",
     description: "คำชวนคอลแลปและอัปเดตแผนร่วม",
   },
   {
     key: "follow",
-    label: "ติดตาม",
+    label: "Follows",
     description: "มีคนติดตามโปรไฟล์ของคุณ",
   },
   {
     key: "chat",
-    label: "ข้อความแชท",
+    label: "Chat messages",
     description: "ข้อความใหม่ในกล่องแชท (กระดิ่ง)",
   },
   {
     key: "community",
-    label: "ชุมชน",
+    label: "Community",
     description: "ไลค์และคอมเมนต์บนโพสต์ชุมชน",
   },
   {
     key: "workLike",
-    label: "ถูกใจผลงาน",
+    label: "Likes",
     description: "มีคนกดถูกใจผลงานที่คุณอัปโหลด",
   },
   {
     key: "system",
-    label: "ระบบ",
+    label: "System",
     description: "สถานะไฟล์ ฟีดแบ็กแอดมิน และการแจ้งเตือนระบบ",
   },
 ];
@@ -63,8 +63,11 @@ export const DEFAULT_IN_APP_NOTIFY_PREFS: Record<InAppNotifyKey, boolean> = {
 
 const storageKey = (userId: string) => `aplus1:in-app-notify-prefs:${userId}`;
 
-export function loadInAppNotifyPrefs(userId: string | null | undefined): Record<InAppNotifyKey, boolean> {
-  if (!userId || typeof window === "undefined") return { ...DEFAULT_IN_APP_NOTIFY_PREFS };
+export function loadInAppNotifyPrefs(
+  userId: string | null | undefined,
+): Record<InAppNotifyKey, boolean> {
+  if (!userId || typeof window === "undefined")
+    return { ...DEFAULT_IN_APP_NOTIFY_PREFS };
   try {
     const raw = window.localStorage.getItem(storageKey(userId));
     if (!raw) return { ...DEFAULT_IN_APP_NOTIFY_PREFS };
@@ -81,7 +84,9 @@ export function saveInAppNotifyPrefs(
 ): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(storageKey(userId), JSON.stringify(prefs));
-  window.dispatchEvent(new CustomEvent("aplus1:in-app-notify-prefs", { detail: { userId } }));
+  window.dispatchEvent(
+    new CustomEvent("aplus1:in-app-notify-prefs", { detail: { userId } }),
+  );
 }
 
 /** Map notification kind → preference bucket. */
@@ -103,7 +108,13 @@ export function inAppPrefKeyForKind(kind: string): InAppNotifyKey {
   }
   if (k.includes("comment") && !k.includes("community")) return "workLike";
   // Unused channels for now — keep under system so they don't get a dedicated toggle
-  if (k.includes("gift") || k.includes("px") || k.includes("job") || k.includes("kyc")) return "system";
+  if (
+    k.includes("gift") ||
+    k.includes("px") ||
+    k.includes("job") ||
+    k.includes("kyc")
+  )
+    return "system";
   return "system";
 }
 

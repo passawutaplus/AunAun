@@ -43,59 +43,59 @@ const ROWS: {
 }[] = [
   {
     key: "chat",
-    label: "แชท",
+    label: "Chat",
     description:
       "ข้อความใหม่ ตอบกลับได้จากแจ้งเตือน · อีเมลเมื่อยังไม่อ่านเกิน 24 ชม.",
     email: "chat",
   },
   {
     key: "follow",
-    label: "คนติดตาม",
+    label: "New followers",
     description: "สรุปรวมวันละครั้ง ตอน 20:00",
   },
   {
     key: "comment",
-    label: "คอมเมนต์และตอบกลับ",
+    label: "Comments & replies",
     description: "บนผลงานและโพสต์ของคุณ",
   },
   {
     key: "like",
-    label: "ถูกใจผลงาน",
+    label: "Likes",
     description: "รวมถึงยอดถูกใจครบ 10, 50, 100",
   },
   {
     key: "tag",
-    label: "แท็กผู้ร่วมงาน",
+    label: "Collaborator tags",
     description: "มีคนใส่ชื่อคุณเป็นผู้ร่วมงาน",
   },
   {
     key: "hire",
-    label: "งานจ้างและคอลแลป",
+    label: "Hires & collabs",
     description: "คำขอจ้าง คำชวนคอลแลป และสถานะงาน",
     email: "hire",
   },
   {
     key: "rec",
-    label: "ผลงานแนะนำ",
+    label: "Recommended work",
     description: "จากคนที่ติดตามและที่คุณน่าจะชอบ ไม่เกินวันละครั้ง",
   },
   {
     key: "event",
-    label: "อีเวนต์ที่สนใจ",
+    label: "Events",
     description: "เตือนก่อนอีเวนต์ที่คุณกดสนใจ",
   },
   {
     key: "news",
-    label: "ข่าวสารจาก SAMECOR",
+    label: "News from SAMECOR",
     description: "ประกาศ ฟีเจอร์ใหม่ · อีเมลสรุปทุกวันจันทร์",
     email: "news",
   },
 ];
 
 const PAUSES: { label: string; until: () => number }[] = [
-  { label: "1 ชม.", until: () => Date.now() + 60 * 60 * 1000 },
-  { label: "8 ชม.", until: () => Date.now() + 8 * 60 * 60 * 1000 },
-  { label: "ถึงเช้า", until: () => nextBangkokMorning() },
+  { label: "1 hr", until: () => Date.now() + 60 * 60 * 1000 },
+  { label: "8 hrs", until: () => Date.now() + 8 * 60 * 60 * 1000 },
+  { label: "Until morning", until: () => nextBangkokMorning() },
 ];
 
 function pausedLabel(until: number): string {
@@ -281,21 +281,21 @@ export function PushNotificationSection() {
   return (
     <SettingsCard
       icon={BellRing}
-      title="แจ้งเตือนบนมือถือ"
+      title="Push notifications"
       status={status}
       description={device.state === "denied" ? pushBlockedMessage() : PITCH}
     >
       {deviceSupported ? (
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground">อุปกรณ์นี้</p>
+            <p className="text-sm font-medium text-foreground">This device</p>
             <p className="text-xs text-muted-foreground">
               {device.state === "on" ? "เปิดอยู่" : "ปิดอยู่"}
             </p>
           </div>
           <SettingsSwitch
             checked={device.state === "on"}
-            label="แจ้งเตือนบนอุปกรณ์นี้"
+            label="Push on this device"
             disabled={device.busy || device.state === "denied"}
             onChange={(next) => void device.set(next)}
           />
@@ -308,24 +308,22 @@ export function PushNotificationSection() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  ปิดการแจ้งเตือนทั้งหมด
+                  Turn off all
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  ทุกอุปกรณ์ของบัญชีนี้ ยกเว้นเรื่องบัญชี ความปลอดภัย และเงิน
+                  ทุกอุปกรณ์ของบัญชีนี้ ยกเว้นเรื่องAccount, security & payments
                 </p>
               </div>
               <SettingsSwitch
                 checked={prefs.allOff}
-                label="ปิดการแจ้งเตือนทั้งหมด"
+                label="Turn off all"
                 onChange={setAllOff}
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">
-                  พักชั่วคราว
-                </p>
+                <p className="text-sm font-medium text-foreground">Pause</p>
                 <p className="text-xs text-muted-foreground">
                   {paused
                     ? pausedLabel(prefs.pausedUntil!)
@@ -339,7 +337,7 @@ export function PushNotificationSection() {
                     onClick={() => setPause(null)}
                     className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
                   >
-                    เปิดต่อเลย
+                    Resume
                   </button>
                 ) : (
                   PAUSES.map((p) => (
@@ -360,7 +358,7 @@ export function PushNotificationSection() {
             <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  เงียบตอนกลางคืน
+                  Quiet night
                 </p>
                 <p className="text-xs text-muted-foreground">
                   22:00–08:00 เก็บไว้ส่งรวมตอนเช้า ยกเว้นแชท งานจ้าง
@@ -369,7 +367,7 @@ export function PushNotificationSection() {
               </div>
               <SettingsSwitch
                 checked={prefs.quietNight}
-                label="เงียบตอนกลางคืน"
+                label="Quiet night"
                 onChange={setQuietNight}
               />
             </div>
@@ -378,9 +376,9 @@ export function PushNotificationSection() {
           <table className="mt-3 w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">เรื่อง</th>
+                <th className="py-2 pr-3 font-medium">Topic</th>
                 <th className="w-16 py-2 text-center font-medium">Push</th>
-                <th className="w-16 py-2 text-center font-medium">อีเมล</th>
+                <th className="w-16 py-2 text-center font-medium">Email</th>
               </tr>
             </thead>
             <tbody>
@@ -425,7 +423,7 @@ export function PushNotificationSection() {
                               !email.master ||
                               (row.email === "hire" && email.busy)
                             }
-                            label={`${row.label} อีเมล`}
+                            label={`${row.label} email`}
                             onChange={(v) =>
                               row.email === "hire"
                                 ? void email.set(v)
@@ -457,17 +455,17 @@ export function PushNotificationSection() {
                       className="h-3.5 w-3.5 text-muted-foreground"
                       aria-hidden
                     />
-                    บัญชี ความปลอดภัย และเงิน
+                    Account, security & payments
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     เข้าสู่ระบบจากเครื่องใหม่ ยืนยันตัวตน รับเงิน — ส่งถึงเสมอ
                   </p>
                 </td>
                 <td className="text-center text-xs text-muted-foreground">
-                  เปิดเสมอ
+                  Always on
                 </td>
                 <td className="text-center text-xs text-muted-foreground">
-                  เปิดเสมอ
+                  Always on
                 </td>
               </tr>
             </tbody>
@@ -507,7 +505,7 @@ export function PushOptInCard() {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">
-          เปิดแจ้งเตือนบนมือถือ
+          Turn on push notifications
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">{PITCH}</p>
         <Button
@@ -516,7 +514,7 @@ export function PushOptInCard() {
           disabled={busy}
           onClick={() => void set(true)}
         >
-          เปิดแจ้งเตือน
+          Turn on
         </Button>
       </div>
       <button
