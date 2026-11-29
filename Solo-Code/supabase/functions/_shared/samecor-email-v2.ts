@@ -90,12 +90,21 @@ export const blocks = {
       `<p style="margin:0;font-size:12px;line-height:1.4;font-weight:500;letter-spacing:.06em;color:${V2.ink}"><span style="display:inline-block;width:6px;height:6px;border-radius:3px;background-color:${V2.red};vertical-align:middle;margin-right:8px"></span>${esc(t)}</p>`,
       "0 0 16px",
     ),
-  /** 2-column grid of benefits: icon (absolute URL) · number · title · copy */
-  benefits: (items: { icon: string; title: string; copy: string }[]) => {
-    const cell = (it: { icon: string; title: string; copy: string } | undefined, i: number) =>
+  /** Full-width picture (absolute URL) with an optional caption under it */
+  image: (src: string, w: number, h: number, alt: string, caption?: string) =>
+    row(
+      `<img src="${esc(src)}" width="${w}" height="${h}" alt="${esc(alt)}" style="display:block;width:100%;max-width:${w}px;height:auto;border:0;border-radius:16px"/>` +
+        (caption
+          ? `<p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:${V2.faint}">${esc(caption)}</p>`
+          : ""),
+      "4px 0 24px",
+    ),
+  /** 2-column grid of benefits: picture 3:2 (absolute URL) · number · title · copy */
+  benefits: (items: { img: string; title: string; copy: string }[]) => {
+    const cell = (it: { img: string; title: string; copy: string } | undefined, i: number) =>
       it
-        ? `<td class="v2-col" width="50%" valign="top" style="padding:0 ${i % 2 === 0 ? "10px" : "0"} 22px ${i % 2 === 1 ? "10px" : "0"}">` +
-          `<img src="${esc(it.icon)}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;margin:0 0 10px"/>` +
+        ? `<td class="v2-col" width="50%" valign="top" style="padding:0 ${i % 2 === 0 ? "10px" : "0"} 24px ${i % 2 === 1 ? "10px" : "0"}">` +
+          `<img src="${esc(it.img)}" width="234" height="156" alt="" style="display:block;width:100%;max-width:480px;height:auto;border:0;border-radius:12px;margin:0 0 12px"/>` +
           `<p style="margin:0 0 2px;font-size:11px;letter-spacing:.08em;color:${V2.faint}">0${i + 1}</p>` +
           `<p style="margin:0 0 4px;font-size:15px;line-height:1.45;font-weight:500;color:${V2.ink}">${esc(it.title)}</p>` +
           `<p style="margin:0;font-size:13px;line-height:1.6;color:${V2.mute}">${esc(it.copy)}</p></td>`
@@ -105,7 +114,7 @@ export const blocks = {
       rows += `<tr>${cell(items[i], i)}${cell(items[i + 1], i + 1)}</tr>`;
     return row(
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table>`,
-      "0 0 6px",
+      "0 0 4px",
     );
   },
   divider: () =>

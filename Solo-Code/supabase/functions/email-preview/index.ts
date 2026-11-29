@@ -1,16 +1,13 @@
 /**
- * Email design preview — sends sample renders of the creator-invitation emails (layout v2) to one inbox.
+ * Email design preview — sends one pre-rendered email to one inbox, for design review.
  * Internal only: POST with header x-internal-secret = PUSH_DISPATCH_SECRET (call it from SQL with the
  * vault secret `push_dispatch_secret` via net.http_post).
- *   { to: "someone@example.com", kinds?: ["invite","reminder","received","review","account"], lang?: "th"|"en" }
- * Nothing is written to the database; subjects start with "[ทดสอบ]".
+ *   { to: "someone@example.com", subject: "…", html: "<!DOCTYPE html>…", text?: "…" }
+ * Render the HTML locally with the shared templates (e.g. renderInviteEmail) first.
+ * Nothing is written to the database; the subject always starts with "[ทดสอบ]".
  */
-import { renderInviteEmail, inviteEmailFrom, type InviteEmailKind } from "../_shared/creator-invite-core.ts";
-import { anthemSiteUrl } from "../_shared/anthem-email-html.ts";
-import { sendResendEmail } from "../_shared/resend-send.ts";
-
-const KINDS: InviteEmailKind[] = ["invite", "reminder", "received", "review", "account"];
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const FROM = "SAMECOR <noreply@samecor.com>";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -23,34 +20,25 @@ Deno.serve(async (req) => {
   }
   const body = await req.json().catch(() => ({}));
   const to = typeof body?.to === "string" ? body.to.trim() : "";
-  if (!EMAIL_RE.test(to)) return json({ error: "bad_to" }, 400);
-  const lang = body?.lang === "en" ? "en" : "th";
-  const kinds = (Array.isArray(body?.kinds) ? body.kinds : ["invite"]).filter((k: unknown) =>
-    KINDS.includes(k as InviteEmailKind),
-  ) as InviteEmailKind[];
-
-  const site = anthemSiteUrl();
-  const { from, replyTo } = inviteEmailFrom();
-  const results: Record<string, unknown> = {};
-  for (const kind of kinds.slice(0, 5)) {
-    const mail = renderInviteEmail(kind, {
-      lang,
-      name: lang === "en" ? "Mind" : "มายด์",
-      note: kind === "invite" ? (lang === "en" ? "We love your blue print series." : "ชอบซีรีส์ภาพพิมพ์สีน้ำเงินมากครับ") : null,
-      link: `${site}/invite/creator/preview`,
-      unsubscribe: `${site}/invite/creator/preview?unsubscribe=1`,
-      email: "mind@example.com",
-      password: "Xy7-kq2-Lm9",
-      profileUrl: `${site}/`,
-    });
-    results[kind] = await sendResendEmail({
-      to,
-      from,
-      replyTo,
-      subject: `[ทดสอบ] ${mail.subject}`,
-      html: mail.html,
-      text: mail.text,
-    });
+  const subject = typeof body?.subject === "string" ? body.subject.slice(0, 200) : "";
+  const html = typeof body?.html === "string" ? body.html : "";
+  if (!EMAIL_RE.test(to) || !subject || !html || html.length > 200_000) {
+    return json({ error: "bad_request" }, 400);
   }
-  return json({ from, results });
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return json({ error: "no_resend_key" }, 500);
+  const from = Deno.env.get("EMAIL_PREVIEW_FROM") ?? FROM;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: `[ทดสอบ] ${subject}`,
+      html,
+      ...(typeof body?.text === "string" ? { text: body.text } : {}),
+    }),
+  });
+  const out = await res.json().catch(() => ({}));
+  return json({ ok: res.ok, status: res.status, id: out?.id ?? null, error: res.ok ? null : out?.message ?? null });
 });

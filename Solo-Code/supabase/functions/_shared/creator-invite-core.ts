@@ -210,7 +210,7 @@ export function renderInviteEmail(
   const site = anthemSiteUrl();
   const name = escapeHtml(d.name);
   const B = blocks;
-  const icon = (n: string) => `${site}/email/flat/${n}.png`;
+  const pic = (n: string) => `${site}/email/invite/${n}.jpg`;
   const reason = en
     ? "You received this because the SAMECOR team personally invited you."
     : "คุณได้รับอีเมลนี้เพราะทีม SAMECOR เชิญคุณเป็นการส่วนตัว";
@@ -253,16 +253,16 @@ export function renderInviteEmail(
         : "โดยทางศิลปินและนักออกแบบ ส่งข้อมูลผลงานและรายละเอียดส่วนตัวเบื้องต้นสำหรับสร้างโปรไฟล์ ทางเราจะช่วยจัดหน้าให้ทั้งหมด และส่งให้ทางคุณตรวจสอบก่อนลงแพลตฟอร์มจริง";
       const benefits = en
         ? [
-            { icon: icon("star"), title: "Your own exhibition room", copy: "One link instead of a whole portfolio, laid out like a gallery." },
-            { icon: icon("bell"), title: "Opportunities picked for you", copy: "Competitions, booths and exhibitions that match your field, every week." },
-            { icon: icon("hire"), title: "An open door to reach you", copy: "Brands, clients and fellow creators can ask about work or a collab from your page." },
-            { icon: icon("follow"), title: "Creative companions", copy: "Follow people you like, swap ideas, and maybe get featured in the Journal." },
+            { img: pic("gallery"), title: "Your own exhibition room", copy: "One link instead of a whole portfolio, laid out like a gallery." },
+            { img: pic("open-call"), title: "Opportunities picked for you", copy: "Competitions, booths and exhibitions that match your field, every week." },
+            { img: pic("contact"), title: "An open door to reach you", copy: "Brands, clients and fellow creators can ask about work or a collab from your page." },
+            { img: pic("journal"), title: "Creative companions", copy: "Follow people you like, swap ideas, and maybe get featured in the Journal." },
           ]
         : [
-            { icon: icon("star"), title: "ห้องแสดงงานของคุณเอง", copy: "ลิงก์เดียวแทนพอร์ตทั้งเล่ม จัดวางแบบแกลเลอรี ส่งให้ใครก็ดูดี" },
-            { icon: icon("bell"), title: "โอกาสที่คัดมาให้", copy: "ประกวด เปิดบูธ นิทรรศการ เลือกให้ตรงสายคุณทุกสัปดาห์" },
-            { icon: icon("hire"), title: "ประตูที่เปิดไว้ให้คนติดต่อ", copy: "แบรนด์ ลูกค้า และเพื่อนครีเอเตอร์ ทักชวนงานหรือ collab ได้จากหน้าคุณ" },
-            { icon: icon("follow"), title: "เพื่อนร่วมทางสายสร้างสรรค์", copy: "ติดตามคนที่ชอบ แลกมุมมอง และมีโอกาสถูกเล่าเรื่องใน Journal" },
+            { img: pic("gallery"), title: "ห้องแสดงงานของคุณเอง", copy: "ลิงก์เดียวแทนพอร์ตทั้งเล่ม จัดวางแบบแกลเลอรี ส่งให้ใครก็ดูดี" },
+            { img: pic("open-call"), title: "โอกาสที่คัดมาให้", copy: "ประกวด เปิดบูธ นิทรรศการ เลือกให้ตรงสายคุณทุกสัปดาห์" },
+            { img: pic("contact"), title: "ประตูที่เปิดไว้ให้คนติดต่อ", copy: "แบรนด์ ลูกค้า และเพื่อนครีเอเตอร์ ทักชวนงานหรือ collab ได้จากหน้าคุณ" },
+            { img: pic("journal"), title: "เพื่อนร่วมทางสายสร้างสรรค์", copy: "ติดตามคนที่ชอบ แลกมุมมอง และมีโอกาสถูกเล่าเรื่องใน Journal" },
           ];
       const steps = en
         ? [
@@ -291,6 +291,13 @@ export function renderInviteEmail(
         B.p(hello) +
         B.p(escapeHtml(how)) +
         (d.note ? B.quote(d.note) : "") +
+        B.image(
+          pic("profile"),
+          488,
+          280,
+          en ? "Example of a creator profile on SAMECOR" : "ตัวอย่างหน้าโปรไฟล์ครีเอเตอร์บน SAMECOR",
+          en ? "An example of how your profile could look (sample works)" : "ตัวอย่างหน้าโปรไฟล์ของคุณบน SAMECOR (ภาพผลงานตัวอย่าง)",
+        ) +
         B.about("Who we are", aboutLead, aboutCopy) +
         B.section(en ? "What's waiting for you" : "สิ่งที่รอคุณอยู่") +
         B.benefits(benefits) +
