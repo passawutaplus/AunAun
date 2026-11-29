@@ -166,6 +166,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const noticeTimer = useRef<number>();
   const logRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLTextAreaElement>(null);
+  // E-mail "ตอบเลย" links open /chat/:id?reply=1: put the cursor in the box once the room is on screen.
+  const wantsReply = !embedded && new URLSearchParams(location.search).get("reply") === "1";
+  useEffect(() => {
+    if (!wantsReply || !cur || lock) return;
+    const t = window.setTimeout(() => inRef.current?.focus(), 120);
+    navigate({ pathname: location.pathname, search: "" }, { replace: true, state: location.state });
+    return () => window.clearTimeout(t);
+  }, [wantsReply, cur, lock, navigate, location.pathname, location.state]);
 
   const say = (text: string) => {
     window.clearTimeout(noticeTimer.current);
