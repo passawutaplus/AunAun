@@ -24,7 +24,36 @@ import {
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
 import { ForwardSheet, MessageSheet, ReactionChips, type MessageAction } from "../chat/MessageMenu";
-import { canForward, forwardText, usePinned, useReactions, useTyping } from "../chat/useChatExtras";
+import {
+  awayOn,
+  canForward,
+  forwardText,
+  useAnnotations,
+  useAway,
+  usePinned,
+  usePlans,
+  useQuickReplies,
+  useReactions,
+  useRoomLabels,
+  useTyping,
+  whenWords,
+  LABEL_WORDS,
+} from "../chat/useChatExtras";
+import {
+  AnnotateSheet,
+  ChatSettingsSheet,
+  ComposerMoreMenu,
+  EventExtras,
+  EventPickSheet,
+  LabelChips,
+  LabelTag,
+  MeetCard,
+  MeetupSheet,
+  QuickMenu,
+  type MoreTool,
+} from "../chat/ChatMore";
+import { MEET_PREFIX } from "../chat/chatFormat";
+import type { RoomLabel } from "@/server/queries/chatExtras";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -122,6 +151,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [fq, setFq] = useState("");
   const [share, setShare] = useState(false);
   const [sec, setSec] = useState({ works: true, media: false, priv: false });
+  const [secEv, setSecEv] = useState(false);
   const [worksAll, setWorksAll] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -164,6 +194,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   /** The message whose "…" box is open, and the one being forwarded. */
   const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
   const [fwd, setFwd] = useState<ChatMsg | null>(null);
+  const plans = usePlans(cur?.id ?? null, user?.id);
+  const notes = useAnnotations(cur?.id ?? null, user?.id);
+  const labels = useRoomLabels(user?.id);
+  const [settings, setSettings] = useState(false);
+  const quick = useQuickReplies(user?.id);
+  const away = useAway(user?.id);
+  /** Composer "+" menu, the quick replies over it, and the box it opened. */
+  const [more, setMore] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [moreTool, setMoreTool] = useState<Exclude<MoreTool, "quick"> | null>(null);
+  /** My text being edited (15 minutes). */
+  const [editing, setEditing] = useState<{ id: string; text: string; before: string } | null>(null);
+  /** The picture whose comments are open. */
+  const [annot, setAnnot] = useState<ChatMsg | null>(null);
   // Share a work (owner 2026-11-29): my works, or switch to the other person's.
   const [shareWho, setShareWho] = useState<"me" | "them">("me");
   const myWorks = usePersonWorks(share ? (shareWho === "me" ? user?.id : cur?.other.id) : null);
@@ -198,6 +242,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     setTool(null);
     setMenuFor(null);
     setFwd(null);
+    setMore(false);
+    setQuickOpen(false);
+    setMoreTool(null);
+    setEditing(null);
+    setAnnot(null);
     if (embedded) setLocalId(id);
     else navigate(id ? `/chat/${id}` : SC_LINKS.chat, { replace: !!id && !!activeId });
   };
@@ -205,7 +254,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const onReq = filter === "req";
   const reqN = rooms.filter((r) => r.request).length;
   const query = q.trim().toLowerCase();
-  const list = rooms.filter((r) => (onReq ? r.request : !r.request) && (!query || r.other.name.toLowerCase().includes(query)));
+  const [labelF, setLabelF] = useState<RoomLabel | null>(null);
+  const usedLabels = [...new Set(rooms.filter((r) => !r.request).map((r) => labels.labels[r.id]).filter((x): x is RoomLabel => !!x))];
+  const list = rooms.filter(
+    (r) =>
+      (onReq ? r.request : !r.request) &&
+      (!query || r.other.name.toLowerCase().includes(query)) &&
+      (onReq || !labelF || labels.labels[r.id] === labelF),
+  );
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     if (busy) return;
@@ -229,6 +285,18 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const send = () => {
     const text = draft.trim();
     if (!cur || !text || lock) return;
+    if (editing) {
+      const e = editing;
+      setEditing(null);
+      setDraft(e.before);
+      if (text === e.text) return;
+      void actions.editText(cur.id, e.id, text).then(
+        () => say("แก้ไขแล้ว"),
+        (err: unknown) => say(err instanceof Error ? err.message : "แก้ไขไม่สำเร็จ"),
+      );
+      return;
+    }
+    setQuickOpen(false);
     const work = aboutWork;
     const answer = replyTo;
     setDraft("");
@@ -299,10 +367,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       e.preventDefault();
       send();
     }
-    // Esc while replying drops the reply first (the big popup stays open).
-    if (e.key === "Escape" && replyTo && !e.nativeEvent.isComposing) {
+    // Esc while replying / editing drops that first (the big popup stays open).
+    if (e.key === "Escape" && (replyTo || editing || quickOpen) && !e.nativeEvent.isComposing) {
       e.stopPropagation();
-      setReplyTo(null);
+      if (quickOpen) setQuickOpen(false);
+      else if (editing) {
+        setDraft(editing.before);
+        setEditing(null);
+      } else setReplyTo(null);
     }
   };
   const toggleFind = () => {
@@ -343,7 +415,27 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     <aside className="ch-list" aria-label="รายการแชท">
       <div className="ch-lh">
         <h1 lang="en">Chat</h1>
+        <button
+          type="button"
+          className="ch-rb cx-gear"
+          aria-label="ตั้งค่าแชท: ข้อความสำเร็จรูป และตอบกลับอัตโนมัติ"
+          title="ตั้งค่าแชท"
+          aria-haspopup="dialog"
+          data-on={awayOn(away.away) || undefined}
+          onClick={() => setSettings(true)}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+        </button>
       </div>
+      {awayOn(away.away) ? (
+        <button type="button" className="cx-away" onClick={() => setSettings(true)}>
+          <span lang="en">Away</span> เปิดตอบกลับอัตโนมัติอยู่{away.away?.until ? ` ถึง ${whenWords(away.away.until)}` : ""}
+        </button>
+      ) : null}
       <div className="ch-q">
         <label htmlFor="ch-q" className="sc-sr">ค้นหาคน</label>
         <div>
@@ -374,6 +466,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             {label}
           </button>
         ))}
+        {!onReq
+          ? usedLabels.map((l) => (
+              <button key={l} type="button" className="ch-chip" data-label={l} aria-pressed={labelF === l} onClick={() => setLabelF((v) => (v === l ? null : l))}>
+                {LABEL_WORDS[l].th}
+              </button>
+            ))
+          : null}
       </div>
       {onReq && reqN > 0 ? <p className="ch-hint">ข้อความจากคนที่คุณยังไม่ได้ติดตาม เขาจะไม่รู้ว่าคุณอ่านแล้ว จนกว่าจะกด Accept</p> : null}
       {notice && !cur ? (
@@ -402,6 +501,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     Collab
                   </span>
                 ) : null}
+                {labels.labels[r.id] ? <LabelTag label={labels.labels[r.id]} /> : null}
                 {r.muted ? (
                   <svg role="img" aria-label="ปิดเสียงแล้ว" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="ch-mut">
                     <path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8" />
@@ -436,7 +536,23 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 
   const bubble = (m: ChatMsg) => {
     if (m.kind === "img" && m.pending) return <Uploading url={m.localUrl} />;
-    if (m.kind === "img" && m.path) return <Picture path={m.path} />;
+    if (m.kind === "img" && m.path) {
+      const n = notes.byMsg[m.id]?.filter((a) => !a.resolved_at).length ?? 0;
+      const all = notes.byMsg[m.id]?.length ?? 0;
+      return (
+        <span className="cx-picw">
+          <Picture path={m.path} />
+          {all ? (
+            <button type="button" className="cx-picn" aria-label={`ดูคอมเมนต์บนรูป ${all} รายการ`} onClick={() => setAnnot(m)}>
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 5h14v10H9l-4 4z" />
+              </svg>
+              {n || all}
+            </button>
+          ) : null}
+        </span>
+      );
+    }
     if (m.kind === "profile" && m.profile)
       return (
         <Link to={m.profile.href} className="ch-card-l ch-prof" onClick={toProfile}>
@@ -454,6 +570,19 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (m.kind === "offer" && m.offer) return <OfferCardView offer={m.offer} />;
     if (m.kind === "collab" && m.collab && cur) return <CollabInviteCard card={m.collab} room={cur} mine={m.me} say={say} onClose={toProfile} />;
     if (m.kind === "plan" && cur) return <PlanCard room={cur} say={say} />;
+    if (m.kind === "meet" && m.meet && cur)
+      return (
+        <MeetCard
+          plan={plans.byId.get(m.meet.id)}
+          fallbackTitle={m.meet.title}
+          kind={m.meet.kind}
+          uid={user?.id}
+          otherName={cur.other.name}
+          canAnswer={canWrite}
+          onRsvp={(st) => void plans.rsvp(m.meet!.id, st).catch((e: unknown) => say(e instanceof Error ? e.message : "ตอบไม่สำเร็จ"))}
+          onCancel={() => void plans.cancel(m.meet!.id).then(() => say("ยกเลิกนัดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+        />
+      );
     if (m.kind === "gone")
       return (
         <span className="ch-bub ch-unsent" data-me={m.me || undefined}>
@@ -511,6 +640,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <span>{q.text}</span>
             </button>
           ) : null}
+          {m.auto ? (
+            <span className="cx-auto" lang="en">
+              Auto-reply
+            </span>
+          ) : null}
           {m.text}
         </span>
       ) : null;
@@ -533,6 +667,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             {ev.when ? <span className="ch-cs">{ev.when}</span> : null}
           </span>
         </Link>
+        <EventExtras event={ev} />
       </span>
     );
   };
@@ -604,6 +739,25 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           ),
       });
     }
+    if (m.canEdit && canWrite)
+      out.push({
+        key: "edit",
+        label: "แก้ไขข้อความ",
+        icon: ic("M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"),
+        run: () => {
+          setReplyTo(null);
+          setEditing({ id: m.id, text: m.text, before: draft });
+          setDraft(m.text);
+          window.setTimeout(() => inRef.current?.focus(), 30);
+        },
+      });
+    if (m.kind === "img" && m.path)
+      out.push({
+        key: "annot",
+        label: (notes.byMsg[m.id]?.length ?? 0) ? `คอมเมนต์บนรูป (${notes.byMsg[m.id].length})` : "คอมเมนต์บนรูป",
+        icon: ic("M5 5h14v10H9l-4 4zM12 8.5v3M10.5 10h3"),
+        run: () => setAnnot(m),
+      });
     if (canForward(m)) out.push({ key: "fwd", label: "ส่งต่อ", icon: ic("M14.5 7l5 5-5 5M19.5 12H10a5.5 5.5 0 0 0-5.5 5.5V19"), run: () => setFwd(m) });
     if (text && !m.me)
       out.push({
@@ -615,6 +769,18 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (m.canUnsend) out.push({ key: "unsend", label: "ยกเลิกการส่ง", danger: true, icon: ic("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"), run: () => setAskUnsend(m) });
     return out;
   };
+
+  const sendPlan = (p: Parameters<typeof plans.create>[0]) => {
+    if (!cur) return;
+    const roomId = cur.id;
+    void run(async () => {
+      const id = await plans.create(p);
+      await actions.sendCard(roomId, MEET_PREFIX + JSON.stringify({ id, kind: p.kind, title: p.title }));
+      setMoreTool(null);
+    }, p.kind === "meetup" ? "ส่งคำชวนนัดเจอแล้ว" : "ส่งคำชวนไปอีเวนต์แล้ว");
+  };
+  const myLabel: RoomLabel | null = cur ? labels.labels[cur.id] ?? null : null;
+  const roomPlans = plans.list.filter((p) => !p.cancelled_at);
 
   const room = cur ? (
     <>
@@ -735,12 +901,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                       <path d="M12 12h3.5" />
                     </svg>
                   ) : (
-                    clock(m.at)
+                    <>
+                      {m.editedAt ? <span className="cx-edited">แก้ไขแล้ว</span> : null}
+                      {clock(m.at)}
+                    </>
                   )}
                 </span>
               ) : null}
               {bubble(m)}
-              {m.me ? null : <span className="ch-t">{clock(m.at)}</span>}
+              {m.me ? null : (
+                <span className="ch-t">
+                  {m.editedAt ? <span className="cx-edited">แก้ไขแล้ว</span> : null}
+                  {clock(m.at)}
+                </span>
+              )}
               {msgActs(m)}
             </div>
             <ReactionChips
@@ -789,7 +963,33 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </p>
       ) : (
         <>
-        {replyTo ? (
+        {editing ? (
+          <div className="ch-replybar" role="status">
+            <span aria-hidden="true" className="ch-replybar-ic">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+              </svg>
+            </span>
+            <span className="ch-replybar-t">
+              <span>แก้ไขข้อความ · ภายใน 15 นาทีหลังส่ง</span>
+              <span>{editing.text}</span>
+            </span>
+            <button
+              type="button"
+              className="ch-rb"
+              aria-label="ยกเลิกการแก้ไข"
+              title="ยกเลิก"
+              onClick={() => {
+                setDraft(editing.before);
+                setEditing(null);
+              }}
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+        ) : replyTo ? (
           <div className="ch-replybar" role="status">
             <span aria-hidden="true" className="ch-replybar-ic">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -818,12 +1018,35 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" />
             </svg>
           </label>
-          <button type="button" className="ch-rb" aria-label="แชร์ผลงานของคุณ" title="แชร์ผลงาน" aria-expanded={share} data-on={share || undefined} onClick={() => setShare((v) => !v)}>
+          <button type="button" className="ch-rb" aria-label="แชร์ผลงานของคุณ" title="แชร์ผลงาน" aria-expanded={share} data-on={share || undefined} onClick={() => {
+              setMore(false);
+              setQuickOpen(false);
+              setShare((v) => !v);
+            }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
               <rect x="3.5" y="3.5" width="7" height="9" rx="1.5" />
               <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
               <rect x="13.5" y="11.5" width="7" height="9" rx="1.5" />
               <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="ch-rb"
+            aria-label="เพิ่มเติม: อีเวนต์ นัดเจอ ข้อความสำเร็จรูป"
+            title="เพิ่มเติม"
+            aria-haspopup="menu"
+            aria-expanded={more}
+            data-on={more || undefined}
+            onClick={() => {
+              setShare(false);
+              setQuickOpen(false);
+              setMore((v) => !v);
+            }}
+          >
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 8.5v7M8.5 12h7" />
             </svg>
           </button>
           <label htmlFor="ch-in" className="sc-sr">
@@ -837,6 +1060,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             maxLength={4000}
             onChange={(e) => {
               setDraft(e.target.value);
+              // "/" at the start opens the quick replies (Slack / WhatsApp Business style).
+              if (!editing) setQuickOpen(e.target.value.startsWith("/"));
               if (e.target.value.trim()) typing.ping();
               else typing.stop();
             }}
@@ -850,6 +1075,30 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </button>
+          {more ? (
+            <ComposerMoreMenu
+              onPick={(t) => {
+                setMore(false);
+                if (t === "quick") setQuickOpen(true);
+                else setMoreTool(t);
+              }}
+            />
+          ) : null}
+          {quickOpen && !more ? (
+            <QuickMenu
+              list={quick.list}
+              filter={draft.startsWith("/") ? draft.slice(1) : ""}
+              onPick={(r) => {
+                setQuickOpen(false);
+                setDraft((d) => (d.startsWith("/") || !d.trim() ? r.body : `${d.trimEnd()} ${r.body}`));
+                window.setTimeout(() => inRef.current?.focus(), 20);
+              }}
+              onManage={() => {
+                setQuickOpen(false);
+                setSettings(true);
+              }}
+            />
+          ) : null}
           {share ? (
             <div role="menu" className="ch-shm" aria-label="เลือกผลงานที่จะแชร์">
               <div className="ch-shm-hd">
@@ -947,7 +1196,50 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <span lang="en">Search</span>
             </button>
           </div>
+          {!cur.request ? (
+            <LabelChips
+              value={myLabel}
+              onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+            />
+          ) : null}
           <div className="ch-secs">
+            <div className="ch-sw">
+              <button type="button" className="ch-sec" lang="en" aria-expanded={secEv} onClick={() => setSecEv((v) => !v)}>
+                <span className="ch-sect">
+                  Events{roomPlans.length ? <span className="cx-cnt">{roomPlans.length}</span> : null}
+                </span>{" "}
+                <Chevron open={secEv} />
+              </button>
+              {secEv ? (
+                <div className="ch-sb cx-evlist">
+                  {roomPlans.map((p) => {
+                    const mine = p.rsvps.find((r) => r.user_id === user?.id)?.status;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="cx-evli"
+                        onClick={() => {
+                          const msg = items.find((m) => m.meet?.id === p.id);
+                          if (msg) jump(msg.id);
+                        }}
+                      >
+                        <span lang="en" className="cx-meet-k">
+                          {p.kind === "meetup" ? "Meetup" : "Event"}
+                        </span>
+                        <span className="cx-evli-t">{p.title}</span>
+                        <span className="cx-evli-s">
+                          {[p.starts_at ? whenWords(p.starts_at, p.kind === "meetup") : "", mine === "going" ? "คุณไป" : mine === "maybe" ? "ไม่แน่ใจ" : mine === "no" ? "ไม่ไป" : ""]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {!roomPlans.length ? <p className="ch-none">ยังไม่มีนัดหรืออีเวนต์ในแชทนี้ ชวนได้จากปุ่ม + ข้างช่องพิมพ์</p> : null}
+                </div>
+              ) : null}
+            </div>
             <div className="ch-sw">
               <button type="button" className="ch-sec" lang="en" aria-expanded={sec.works} onClick={() => setSec((s) => ({ ...s, works: !s.works }))}>
                 Works <Chevron open={sec.works} />
@@ -1059,6 +1351,50 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           onReact={canWrite ? (e) => void react.toggle(menuFor.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
           actions={menuActions(menuFor)}
           onClose={() => setMenuFor(null)}
+        />
+      ) : null}
+      {moreTool === "event" && cur ? (
+        <EventPickSheet
+          onClose={() => setMoreTool(null)}
+          onShare={(e) => {
+            setMoreTool(null);
+            void actions.sendText(cur.id, `https://samecor.com/exhibition/${e.id}`).catch((err: unknown) => say(err instanceof Error ? err.message : "ส่งไม่สำเร็จ"));
+          }}
+          onInvite={(e) =>
+            sendPlan({
+              kind: "event",
+              eventId: e.id,
+              title: e.title,
+              startsAt: e.starts_on ? `${e.starts_on}T09:00:00+07:00` : null,
+              place: e.location_name,
+            })
+          }
+        />
+      ) : null}
+      {moreTool === "meetup" && cur ? (
+        <MeetupSheet busy={busy} onClose={() => setMoreTool(null)} onSend={(m) => sendPlan({ kind: "meetup", title: m.title, startsAt: m.startsAt, place: m.place, note: m.note })} />
+      ) : null}
+      {settings ? (
+        <ChatSettingsSheet
+          away={away.away}
+          quick={quick.list}
+          onSaveAway={away.save}
+          onAddQuick={quick.add}
+          onDeleteQuick={quick.remove}
+          onClose={() => setSettings(false)}
+        />
+      ) : null}
+      {annot && annot.path && cur ? (
+        <AnnotateSheet
+          path={annot.path}
+          notes={notes.byMsg[annot.id] ?? []}
+          uid={user?.id}
+          nameOf={() => cur.other.name}
+          canWrite={canWrite}
+          onAdd={(x, y, body) => notes.add(annot.id, x, y, body)}
+          onResolve={notes.resolve}
+          onDelete={notes.remove}
+          onClose={() => setAnnot(null)}
         />
       ) : null}
       {fwd && cur ? (

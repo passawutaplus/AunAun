@@ -59,3 +59,197 @@ export function typingChannel(roomId: string, onTyping: (p: TypingPayload) => vo
     close: () => void supabase.removeChannel(ch),
   };
 }
+
+/* ───────────── edit (15 minutes) ───────────── */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rpc = (fn: string, args?: Record<string, unknown>) => (supabase.rpc as any)(fn, args);
+
+export const EDIT_MINUTES = 15;
+
+export async function editMessage(id: string, text: string): Promise<void> {
+  const { error } = await rpc("edit_message", { p_message_id: id, p_content: text });
+  if (!error) return;
+  const msg = String(error.message ?? "");
+  if (msg.includes("EDIT_NOT_ALLOWED")) throw new Error(`แก้ไขได้ภายใน ${EDIT_MINUTES} นาทีหลังส่งเท่านั้น`);
+  if (msg.includes("EDIT_TEXT_INVALID")) throw new Error("ข้อความนี้แก้ไขแบบนี้ไม่ได้");
+  throw new Error("แก้ไขไม่สำเร็จ ลองอีกครั้ง");
+}
+
+/* ───────────── quick replies ───────────── */
+
+export type QuickReply = { id: string; title: string; body: string; sort: number };
+
+export async function getQuickReplies(uid: string): Promise<QuickReply[]> {
+  const { data, error } = await table("chat_quick_replies").select("id, title, body, sort").eq("user_id", uid).order("sort").order("created_at");
+  if (error) throw error;
+  return (data ?? []) as QuickReply[];
+}
+
+export async function addQuickReply(uid: string, title: string, body: string, sort: number): Promise<void> {
+  const { error } = await table("chat_quick_replies").insert({ user_id: uid, title: title.trim(), body: body.trim(), sort });
+  if (error) throw new Error("บันทึกไม่สำเร็จ ลองอีกครั้ง");
+}
+
+export async function deleteQuickReply(id: string): Promise<void> {
+  const { error } = await table("chat_quick_replies").delete().eq("id", id);
+  if (error) throw new Error("ลบไม่สำเร็จ ลองอีกครั้ง");
+}
+
+/* ───────────── away auto-reply ───────────── */
+
+export type Away = { enabled: boolean; message: string; until: string | null };
+
+export async function getAway(uid: string): Promise<Away> {
+  const { data } = await table("chat_away").select("enabled, message, until").eq("user_id", uid).maybeSingle();
+  const row = data as Away | null;
+  return { enabled: !!row?.enabled, message: row?.message ?? "", until: row?.until ?? null };
+}
+
+export async function saveAway(uid: string, a: Away): Promise<void> {
+  const { error } = await table("chat_away").upsert(
+    { user_id: uid, enabled: a.enabled, message: a.message.trim(), until: a.until, updated_at: new Date().toISOString() },
+    { onConflict: "user_id" },
+  );
+  if (error) throw new Error("บันทึกไม่สำเร็จ ลองอีกครั้ง");
+}
+
+/* ───────────── my private room labels ───────────── */
+
+export const ROOM_LABELS = ["inquiry", "working", "awaiting_payment", "done"] as const;
+export type RoomLabel = (typeof ROOM_LABELS)[number];
+
+export async function getMyLabels(uid: string): Promise<Record<string, RoomLabel>> {
+  const { data, error } = await table("conversation_prefs").select("conversation_id, label").eq("user_id", uid).not("label", "is", null);
+  if (error) return {};
+  const out: Record<string, RoomLabel> = {};
+  for (const r of (data ?? []) as Array<{ conversation_id: string; label: RoomLabel }>) out[r.conversation_id] = r.label;
+  return out;
+}
+
+export async function setMyLabel(uid: string, roomId: string, label: RoomLabel | null): Promise<void> {
+  const { error } = await table("conversation_prefs").upsert(
+    { conversation_id: roomId, user_id: uid, label, updated_at: new Date().toISOString() },
+    { onConflict: "conversation_id,user_id" },
+  );
+  if (error) throw new Error("ตั้งป้ายไม่สำเร็จ ลองอีกครั้ง");
+}
+
+/* ───────────── comments pinned on a picture ───────────── */
+
+export type Annotation = { id: string; message_id: string; user_id: string; x: number; y: number; body: string; resolved_at: string | null; created_at: string };
+
+export async function getAnnotations(roomId: string): Promise<Annotation[]> {
+  const { data, error } = await table("message_annotations")
+    .select("id, message_id, user_id, x, y, body, resolved_at, created_at")
+    .eq("conversation_id", roomId)
+    .order("created_at")
+    .limit(500);
+  if (error) return [];
+  return (data ?? []) as Annotation[];
+}
+
+export async function addAnnotation(roomId: string, messageId: string, uid: string, x: number, y: number, body: string): Promise<void> {
+  const { error } = await table("message_annotations").insert({ conversation_id: roomId, message_id: messageId, user_id: uid, x, y, body: body.trim() });
+  if (error) throw new Error("ส่งคอมเมนต์ไม่สำเร็จ ลองอีกครั้ง");
+}
+
+export async function resolveAnnotation(id: string, done: boolean): Promise<void> {
+  const { error } = await table("message_annotations").update({ resolved_at: done ? new Date().toISOString() : null }).eq("id", id);
+  if (error) throw new Error("ทำไม่สำเร็จ ลองอีกครั้ง");
+}
+
+export async function deleteAnnotation(id: string): Promise<void> {
+  const { error } = await table("message_annotations").delete().eq("id", id);
+  if (error) throw new Error("ลบไม่สำเร็จ ลองอีกครั้ง");
+}
+
+/* ───────────── event invites and meetups ───────────── */
+
+export type Rsvp = "going" | "maybe" | "no";
+export type PlanRow = {
+  id: string;
+  conversation_id: string;
+  created_by: string;
+  kind: "event" | "meetup";
+  event_id: string | null;
+  title: string;
+  starts_at: string | null;
+  place: string | null;
+  note: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  rsvps: Array<{ user_id: string; status: Rsvp }>;
+};
+
+export async function getPlans(roomId: string): Promise<PlanRow[]> {
+  const { data, error } = await table("chat_plans")
+    .select("id, conversation_id, created_by, kind, event_id, title, starts_at, place, note, cancelled_at, created_at, rsvps:chat_plan_rsvps(user_id, status)")
+    .eq("conversation_id", roomId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) return [];
+  return (data ?? []) as PlanRow[];
+}
+
+export async function createPlan(p: {
+  roomId: string;
+  uid: string;
+  kind: "event" | "meetup";
+  eventId?: string | null;
+  title: string;
+  startsAt: string | null;
+  place?: string | null;
+  note?: string | null;
+}): Promise<string> {
+  const { data, error } = await table("chat_plans")
+    .insert({
+      conversation_id: p.roomId,
+      created_by: p.uid,
+      kind: p.kind,
+      event_id: p.eventId ?? null,
+      title: p.title.trim().slice(0, 120),
+      starts_at: p.startsAt,
+      place: p.place?.trim() || null,
+      note: p.note?.trim() || null,
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("สร้างนัดไม่สำเร็จ ลองอีกครั้ง");
+  const id = (data as { id: string }).id;
+  // The one who invites is going.
+  await table("chat_plan_rsvps").upsert({ plan_id: id, user_id: p.uid, status: "going" }, { onConflict: "plan_id,user_id" });
+  return id;
+}
+
+export async function setRsvp(planId: string, uid: string, status: Rsvp): Promise<void> {
+  const { error } = await table("chat_plan_rsvps").upsert(
+    { plan_id: planId, user_id: uid, status, updated_at: new Date().toISOString() },
+    { onConflict: "plan_id,user_id" },
+  );
+  if (error) throw new Error("ตอบไม่สำเร็จ ลองอีกครั้ง");
+}
+
+export async function cancelPlan(planId: string): Promise<void> {
+  const { error } = await table("chat_plans").update({ cancelled_at: new Date().toISOString() }).eq("id", planId);
+  if (error) throw new Error("ยกเลิกนัดไม่สำเร็จ ลองอีกครั้ง");
+}
+
+export type UpcomingEvent = { id: string; title: string; cover_url: string | null; starts_on: string | null; ends_on: string | null; location_name: string | null };
+
+/** Events that have not ended yet (soonest first), for "แชร์อีเวนต์" / "ชวนไปด้วยกัน". */
+export async function getUpcomingEvents(q: string): Promise<UpcomingEvent[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  let query = table("events")
+    .select("id, title, cover_url, starts_on, ends_on, location_name")
+    .eq("status", "published")
+    .is("parent_id", null)
+    .or(`ends_on.gte.${today},and(ends_on.is.null,starts_on.gte.${today})`)
+    .order("starts_on", { ascending: true })
+    .limit(30);
+  const term = q.trim().replace(/[%,()]/g, " ");
+  if (term) query = query.ilike("title", `%${term}%`);
+  const { data, error } = await query;
+  if (error) return [];
+  return (data ?? []) as UpcomingEvent[];
+}
