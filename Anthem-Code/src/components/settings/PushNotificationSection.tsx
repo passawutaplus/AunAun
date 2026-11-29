@@ -17,6 +17,7 @@ import {
   getPushState,
   nextBangkokMorning,
   pushBlockedMessage,
+  setEmailPreferences,
   setPushPreferences,
   setRecommendationPushes,
   type PushCategoryKey,
@@ -32,16 +33,20 @@ const PITCH =
 type RowKey = PushCategoryKey | "rec";
 
 /** Same order and wording as the chosen mockup (layout A). The server maps kinds in _shared/push-deliver.ts. */
+type EmailKey = "hire" | "chat" | "news";
+
 const ROWS: {
   key: RowKey;
   label: string;
   description: string;
-  email?: boolean;
+  email?: EmailKey;
 }[] = [
   {
     key: "chat",
     label: "แชท",
-    description: "ข้อความใหม่ และตอบกลับได้จากแจ้งเตือน",
+    description:
+      "ข้อความใหม่ ตอบกลับได้จากแจ้งเตือน · อีเมลเมื่อยังไม่อ่านเกิน 24 ชม.",
+    email: "chat",
   },
   {
     key: "follow",
@@ -67,7 +72,7 @@ const ROWS: {
     key: "hire",
     label: "งานจ้างและคอลแลป",
     description: "คำขอจ้าง คำชวนคอลแลป และสถานะงาน",
-    email: true,
+    email: "hire",
   },
   {
     key: "rec",
@@ -82,7 +87,8 @@ const ROWS: {
   {
     key: "news",
     label: "ข่าวสารจาก SAMECOR",
-    description: "ประกาศและฟีเจอร์ใหม่",
+    description: "ประกาศ ฟีเจอร์ใหม่ · อีเมลสรุปทุกวันจันทร์",
+    email: "news",
   },
 ];
 
@@ -202,7 +208,24 @@ function usePushPreferences() {
     prefs &&
     save({ ...prefs, quietNight }, () => setPushPreferences({ quietNight }));
 
-  return { prefs, status, setRow, setAllOff, setPause, setQuietNight };
+  const setEmail = (key: "weekly" | "chatUnread", on: boolean) =>
+    prefs &&
+    save(
+      key === "weekly"
+        ? { ...prefs, emailWeekly: on }
+        : { ...prefs, emailChatUnread: on },
+      () => setEmailPreferences({ [key]: on }),
+    );
+
+  return {
+    prefs,
+    status,
+    setRow,
+    setAllOff,
+    setPause,
+    setQuietNight,
+    setEmail,
+  };
 }
 
 /** Email for hiring / collab requests (profile flags the mailer honours, see _shared/enqueue-anthem-email.ts). */
@@ -235,8 +258,15 @@ function useHireEmail() {
 /** Settings → การแจ้งเตือน (layout A): this device, stop all / pause / quiet night, then one row per topic. */
 export function PushNotificationSection() {
   const device = usePushState();
-  const { prefs, status, setRow, setAllOff, setPause, setQuietNight } =
-    usePushPreferences();
+  const {
+    prefs,
+    status,
+    setRow,
+    setAllOff,
+    setPause,
+    setQuietNight,
+    setEmail,
+  } = usePushPreferences();
   const email = useHireEmail();
 
   const deviceSupported =
@@ -353,7 +383,7 @@ export function PushNotificationSection() {
                 <th className="w-16 py-2 text-center font-medium">อีเมล</th>
               </tr>
             </thead>
-            <tbody className={silenced ? "opacity-50" : undefined}>
+            <tbody>
               {ROWS.map((row) => {
                 const on =
                   row.key === "rec"
@@ -383,10 +413,29 @@ export function PushNotificationSection() {
                         <div className="flex justify-center">
                           <SettingsSwitch
                             size="sm"
-                            checked={email.on}
-                            disabled={!email.master || email.busy}
+                            checked={
+                              email.master &&
+                              (row.email === "hire"
+                                ? email.on
+                                : row.email === "chat"
+                                  ? prefs.emailChatUnread
+                                  : prefs.emailWeekly)
+                            }
+                            disabled={
+                              !email.master ||
+                              (row.email === "hire" && email.busy)
+                            }
                             label={`${row.label} อีเมล`}
-                            onChange={(v) => void email.set(v)}
+                            onChange={(v) =>
+                              row.email === "hire"
+                                ? void email.set(v)
+                                : setEmail(
+                                    row.email === "chat"
+                                      ? "chatUnread"
+                                      : "weekly",
+                                    v,
+                                  )
+                            }
                           />
                         </div>
                       ) : (

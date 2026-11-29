@@ -158,6 +158,10 @@ export type PushPreferences = {
   allOff: boolean;
   pausedUntil: number | null;
   quietNight: boolean;
+  /** Weekly summary / news e-mail (weekly-digest), on unless turned off. */
+  emailWeekly: boolean;
+  /** One e-mail when a chat message is still unread after 24 hours (chat-unread-email). */
+  emailChatUnread: boolean;
 };
 
 type RawPrefs = {
@@ -166,6 +170,8 @@ type RawPrefs = {
   push_all_off?: boolean;
   push_paused_until?: string | null;
   push_quiet_night?: boolean;
+  email_weekly?: boolean;
+  email_chat_unread?: boolean;
 };
 
 function parsePushPreferences(raw: RawPrefs | null): PushPreferences {
@@ -178,6 +184,8 @@ function parsePushPreferences(raw: RawPrefs | null): PushPreferences {
     allOff: raw?.push_all_off === true,
     pausedUntil: Number.isFinite(paused) ? paused : null,
     quietNight: raw?.push_quiet_night !== false,
+    emailWeekly: raw?.email_weekly !== false,
+    emailChatUnread: raw?.email_chat_unread !== false,
   };
 }
 
@@ -204,6 +212,21 @@ export async function setPushPreferences(change: {
   if (change.quietNight !== undefined) args._quiet_night = change.quietNight;
   const { data, error } = await supabase.rpc(
     "set_push_preferences" as never,
+    args as never,
+  );
+  if (error) throw error;
+  return parsePushPreferences(data as RawPrefs | null);
+}
+
+export async function setEmailPreferences(change: {
+  weekly?: boolean;
+  chatUnread?: boolean;
+}): Promise<PushPreferences> {
+  const args: Record<string, unknown> = {};
+  if (change.weekly !== undefined) args._weekly = change.weekly;
+  if (change.chatUnread !== undefined) args._chat_unread = change.chatUnread;
+  const { data, error } = await supabase.rpc(
+    "set_email_preferences" as never,
     args as never,
   );
   if (error) throw error;
