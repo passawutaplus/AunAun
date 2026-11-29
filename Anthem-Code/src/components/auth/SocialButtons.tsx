@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { openOAuthPopup, signInWithApple, signInWithOAuth, type OAuthProviderId } from "@/integrations/oauth";
-import { signInProviders } from "@/lib/authProviders";
+import { allSignInProviders, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
 import { GoogleIcon, PROVIDER_ICONS } from "@/components/auth/ProviderIcons";
 import { isWebViewApp } from "@/lib/appShell";
 import { hasShellFeature } from "@/lib/nativeShell";
@@ -32,10 +32,17 @@ export function SocialButtons({
 }) {
   const [busy, setBusy] = useState<OAuthProviderId | null>(null);
   // iOS app: Sign in with Apple sits next to the other providers (App Review 4.8); web/Android use Apple's web sign-in.
-  const providers = signInProviders(hasShellFeature("apple"));
+  const nativeApple = hasShellFeature("apple");
+  const providers = allSignInProviders(nativeApple);
   const extras = providers.filter((p) => p.key !== "google");
 
-  const start = async (provider: OAuthProviderId, name: string) => {
+  const start = async (p: SignInProvider) => {
+    const { id: provider, name } = p;
+    const unavailable = signInUnavailableNote(p, nativeApple);
+    if (unavailable) {
+      toast.info(unavailable);
+      return;
+    }
     setBusy(provider);
     // Open the popup synchronously (still inside the click gesture) so
     // browsers don't block it once we `await` the Supabase call below.
@@ -66,7 +73,7 @@ export function SocialButtons({
                 disabled={!!busy}
                 aria-label={`เข้าสู่ระบบด้วย ${p.name}`}
                 title={p.name}
-                onClick={() => void start(p.id, p.name)}
+                onClick={() => void start(p)}
                 className={cn("h-11 w-full rounded-xl bg-background/60 backdrop-blur [&_svg]:h-5 [&_svg]:w-5", buttonClassName)}
               >
                 {busy === p.id ? <Loader2 className="animate-spin" /> : <Icon />}
@@ -75,7 +82,7 @@ export function SocialButtons({
           })}
         </div>
       ) : null}
-      {extras.some((p) => p.key === "line") ? (
+      {extras.some((p) => p.key === "line" && p.enabled) ? (
         // Consent + purpose for the email LINE shares (required by LINE's email permission).
         <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">
           เข้าสู่ระบบด้วย LINE เราขออีเมลของคุณ เพื่อสร้างบัญชีและแจ้งเรื่องบัญชีเท่านั้น ·{" "}
@@ -89,7 +96,7 @@ export function SocialButtons({
           type="button"
           variant="outline"
           disabled={!!busy}
-          onClick={() => void start("google", "Google")}
+          onClick={() => void start(providers[0])}
           className={cn("h-11 w-full gap-2 rounded-xl bg-background/60 backdrop-blur", buttonClassName)}
         >
           {busy === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
