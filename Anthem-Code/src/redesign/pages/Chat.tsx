@@ -23,6 +23,8 @@ import {
   type ChatWork,
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
+import { ForwardSheet, MessageSheet, ReactionChips, type MessageAction } from "../chat/MessageMenu";
+import { canForward, forwardText, usePinned, useReactions, useTyping } from "../chat/useChatExtras";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -156,6 +158,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(cur?.id ?? null);
   const theirWorks = usePersonWorks(info && cur ? cur.other.id : null);
   const { user } = useAuth();
+  const react = useReactions(cur?.id ?? null, items.map((m) => m.id), user?.id);
+  const pin = usePinned(cur?.id ?? null);
+  const typing = useTyping(cur && !cur.request ? cur.id : null, user?.id);
+  /** The message whose "…" box is open, and the one being forwarded. */
+  const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
+  const [fwd, setFwd] = useState<ChatMsg | null>(null);
   // Share a work (owner 2026-11-29): my works, or switch to the other person's.
   const [shareWho, setShareWho] = useState<"me" | "them">("me");
   const myWorks = usePersonWorks(share ? (shareWho === "me" ? user?.id : cur?.other.id) : null);
@@ -188,6 +196,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     setReplyTo(null);
     setSel(null);
     setTool(null);
+    setMenuFor(null);
+    setFwd(null);
     if (embedded) setLocalId(id);
     else navigate(id ? `/chat/${id}` : SC_LINKS.chat, { replace: !!id && !!activeId });
   };
@@ -223,6 +233,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     const answer = replyTo;
     setDraft("");
     setReplyTo(null);
+    typing.stop();
     void actions.sendText(cur.id, text, { about: work, replyTo: answer?.id }).then(
       () => {
         if (work) setAbout(null);
@@ -529,7 +540,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   // Reply (when I can write here) · Unsend (mine, 24 hours). On the outer side of the bubble.
   const canWrite = !!cur && !cur.request && !lock;
   const msgActs = (m: ChatMsg) =>
-    m.pending || m.kind === "gone" || (!canWrite && !m.canUnsend) ? null : (
+    m.pending || m.kind === "gone" ? null : (
       <span className="ch-macts" data-me={m.me || undefined}>
         {canWrite ? (
           <button type="button" className="ch-mact" aria-label="ตอบกลับข้อความนี้" title="ตอบกลับ" onClick={() => startReply(m)}>
@@ -539,6 +550,15 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             </svg>
           </button>
         ) : null}
+        {m.id.startsWith("tmp") ? null : (
+          <button type="button" className="ch-mact" aria-label="ตัวเลือกเพิ่มเติม อีโมจิ ปักหมุด ส่งต่อ" title="เพิ่มเติม" aria-haspopup="dialog" onClick={() => setMenuFor(m)}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5.5" cy="12" r="1.4" />
+              <circle cx="12" cy="12" r="1.4" />
+              <circle cx="18.5" cy="12" r="1.4" />
+            </svg>
+          </button>
+        )}
         {m.canUnsend ? (
           <button type="button" className="ch-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => setAskUnsend(m)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -548,6 +568,53 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         ) : null}
       </span>
     );
+
+  const ic = (d: string) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+  /** What the "…" box of a message offers (only what fits it). */
+  const menuActions = (m: ChatMsg): MessageAction[] => {
+    const out: MessageAction[] = [];
+    const text = forwardText(m);
+    const quote = chatMsgQuote(m);
+    if (canWrite) out.push({ key: "reply", label: "ตอบกลับ", icon: ic("M9.5 7L4.5 12l5 5M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5V19"), run: () => startReply(m) });
+    if (text)
+      out.push({
+        key: "copy",
+        label: "คัดลอก",
+        icon: ic("M9 9h10v10H9zM5 15V5h10"),
+        run: () =>
+          void navigator.clipboard?.writeText(text).then(
+            () => say("คัดลอกแล้ว"),
+            () => say("คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทนนะ"),
+          ),
+      });
+    if (canWrite && quote) {
+      const pinned = pin.pinned?.messageId === m.id;
+      out.push({
+        key: "pin",
+        label: pinned ? "เลิกปักหมุด" : "ปักหมุดไว้บนสุด",
+        icon: ic("M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"),
+        run: () =>
+          void (pinned ? pin.unpin() : pin.pin(m, quote)).then(
+            () => say(pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว ทั้งสองคนจะเห็นข้อความนี้บนสุด"),
+            (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"),
+          ),
+      });
+    }
+    if (canForward(m)) out.push({ key: "fwd", label: "ส่งต่อ", icon: ic("M14.5 7l5 5-5 5M19.5 12H10a5.5 5.5 0 0 0-5.5 5.5V19"), run: () => setFwd(m) });
+    if (text && !m.me)
+      out.push({
+        key: "tr",
+        label: "แปลภาษา",
+        icon: ic("M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 7M11 6c-.5 3-2.5 5.5-5 7M13 20l3.5-8 3.5 8M14.2 17.5h4.6"),
+        run: () => window.open(`https://translate.google.com/?sl=auto&tl=${/[\u0E00-\u0E7F]/.test(text) ? "en" : "th"}&text=${encodeURIComponent(text.slice(0, 900))}`, "_blank", "noopener,noreferrer"),
+      });
+    if (m.canUnsend) out.push({ key: "unsend", label: "ยกเลิกการส่ง", danger: true, icon: ic("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"), run: () => setAskUnsend(m) });
+    return out;
+  };
 
   const room = cur ? (
     <>
@@ -561,7 +628,18 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           <Avatar room={cur} size={48} />
           <span className="ch-whot">
             <span className="ch-whon">{cur.other.name}</span>
-            <span className="ch-whos">{(cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
+            {typing.theirs ? (
+              <span className="ch-whos cx-typing" role="status">
+                กำลังพิมพ์
+                <span aria-hidden="true" className="cx-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </span>
+            ) : (
+              <span className="ch-whos">{(cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
+            )}
           </span>
         </Link>
         {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
@@ -582,7 +660,43 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </div>
       ) : null}
       {cur.kind === "collab" && !find ? <CollabBar room={cur} onPlan={() => setTool("plan")} /> : null}
-      <div role="log" aria-live="polite" className="ch-log" ref={logRef} data-collab={cur.kind === "collab" && !find ? "" : undefined}>
+      {pin.pinned && !find ? (
+        <div className="cx-pin" data-stack={cur.kind === "collab" || undefined}>
+          <button
+            type="button"
+            className="cx-pin-t"
+            aria-label={`ข้อความที่ปักหมุด: ${pin.pinned.text}`}
+            onClick={() => pin.pinned?.messageId && jump(pin.pinned.messageId)}
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" />
+            </svg>
+            <span lang="en" className="cx-pin-k">
+              Pinned
+            </span>
+            <span>{pin.pinned.text}</span>
+          </button>
+          <button
+            type="button"
+            className="cx-pin-x"
+            aria-label="เลิกปักหมุด"
+            title="เลิกปักหมุด"
+            onClick={() => void pin.unpin().then(() => say("เลิกปักหมุดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+          >
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
+      <div
+        role="log"
+        aria-live="polite"
+        className="ch-log"
+        ref={logRef}
+        data-collab={cur.kind === "collab" && !find ? "" : undefined}
+        data-pin={pin.pinned && !find ? "" : undefined}
+      >
         {aboutWork ? (
           <Link to={`/showcase/${aboutWork.id}`} className="ch-about" onClick={toProfile}>
             <span aria-hidden="true" className="ch-about-th" style={bg(aboutWork.cover)} />
@@ -605,6 +719,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               data-sel={sel === m.id || undefined}
               data-hl={hl === m.id || undefined}
               onClick={(e) => pickRow(e, m)}
+              onDoubleClick={(e) => {
+                // Double-tap a bubble → ❤️ (IG style).
+                if ((e.target as HTMLElement).closest("a, button, input, textarea") || m.pending || m.kind === "gone" || !canWrite) return;
+                void react.toggle(m.id, "❤️").catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ"));
+              }}
             >
               {m.me ? null : <Avatar room={cur} size={32} hidden={!first} />}
               {m.me ? (
@@ -624,6 +743,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               {m.me ? null : <span className="ch-t">{clock(m.at)}</span>}
               {msgActs(m)}
             </div>
+            <ReactionChips
+              tallies={react.byMsg[m.id] ?? []}
+              me={m.me}
+              onToggle={canWrite ? (e) => void react.toggle(m.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
+            />
           </div>
         ))}
       </div>
@@ -711,7 +835,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             rows={1}
             value={draft}
             maxLength={4000}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (e.target.value.trim()) typing.ping();
+              else typing.stop();
+            }}
             onKeyDown={onKey}
             placeholder="พิมพ์ข้อความ"
             autoComplete="off"
@@ -925,6 +1053,32 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       ) : null}
       {reporting && cur ? <ReportPicker name={cur.other.name} busy={busy} onSend={sendReport} onClose={() => setReporting(false)} /> : null}
       {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
+      {menuFor && cur ? (
+        <MessageSheet
+          tallies={react.byMsg[menuFor.id] ?? []}
+          onReact={canWrite ? (e) => void react.toggle(menuFor.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
+          actions={menuActions(menuFor)}
+          onClose={() => setMenuFor(null)}
+        />
+      ) : null}
+      {fwd && cur ? (
+        <ForwardSheet
+          rooms={rooms}
+          currentId={cur.id}
+          preview={fwd.work ? `ผลงาน: ${fwd.work.title}` : forwardText(fwd) ?? ""}
+          onPick={(to) => {
+            const m = fwd;
+            setFwd(null);
+            const text = forwardText(m);
+            const job = m.work ? actions.sendWork(to.id, m.work) : text ? actions.sendText(to.id, text) : Promise.resolve();
+            void job.then(
+              () => say(`ส่งต่อให้ ${to.other.name} แล้ว`),
+              (e: unknown) => say(e instanceof Error ? e.message : "ส่งต่อไม่สำเร็จ"),
+            );
+          }}
+          onClose={() => setFwd(null)}
+        />
+      ) : null}
     </div>
   );
 
