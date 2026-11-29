@@ -28,9 +28,9 @@ export default function InviteProjectPreview({
   const images = project.media.map((id) => media.get(id)?.url).filter(Boolean) as string[];
   const credit = [name.trim() ? `${t.by} ${name.trim()}` : "", project.role].filter(Boolean).join(" · ");
   return (
-    <section aria-label={`${t.projectPv} ${index + 1}`} className={cn("overflow-hidden rounded-2xl border border-border bg-card", className)}>
+    <section aria-label={`${t.projectPv} ${index + 1}`} className={cn("overflow-hidden rounded-[24px] border border-border bg-card", className)}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
-        <h2 className="font-display text-sm font-semibold text-foreground">
+        <h2 className="font-display text-sm font-medium text-foreground">
           Project page preview · Project {index + 1}
         </h2>
         <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
@@ -50,7 +50,7 @@ export default function InviteProjectPreview({
         </Button>
       </div>
       <div id={bodyId} hidden={!open} className="px-4 py-5 sm:px-6">
-        <h3 className="font-display text-xl font-semibold text-foreground sm:text-2xl">{project.title || t.projectTitle}</h3>
+        <h3 className="font-display text-xl font-medium text-foreground sm:text-2xl">{project.title || t.projectTitle}</h3>
         {credit ? <p className="mt-1 text-xs text-muted-foreground">{credit}</p> : null}
         {project.description ? <p className="mt-3 whitespace-pre-line text-sm text-foreground/85">{project.description}</p> : null}
         {project.url ? (
