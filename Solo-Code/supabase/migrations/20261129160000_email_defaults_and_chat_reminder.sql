@@ -115,6 +115,12 @@ $$;
 REVOKE ALL ON FUNCTION shared.chat_unread_email_due(integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION shared.chat_unread_email_due(integer) TO service_role;
 
+-- Messages already in the 24 h–7 day window were e-mailed right away under the old per-message rule, so mark
+-- them as reminded: the new reminder only covers messages sent from now on.
+INSERT INTO shared.chat_email_reminders (user_id, conversation_id, message_id, sent_at)
+SELECT d.user_id, d.conversation_id, d.message_id, now() FROM shared.chat_unread_email_due(500) d
+ON CONFLICT (user_id, conversation_id) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION shared.run_chat_unread_email()
 RETURNS void
 LANGUAGE plpgsql
