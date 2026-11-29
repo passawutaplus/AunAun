@@ -68,7 +68,12 @@ Deno.serve(async (req) => {
   const until = holdUntil(row.kind);
   if (until) {
     const { error } = await shared.from("push_queue").upsert(
-      { notification_id: row.id, user_id: row.user_id, kind: row.kind, send_after: until.toISOString() },
+      {
+        notification_id: row.id,
+        user_id: row.user_id,
+        kind: row.kind,
+        send_after: until.toISOString(),
+      },
       { onConflict: "notification_id", ignoreDuplicates: true },
     );
     // Queue table missing (migration not applied yet): fall back to pushing now.

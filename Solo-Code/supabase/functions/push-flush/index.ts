@@ -32,7 +32,10 @@ Deno.serve(async (req) => {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
   const shared = admin.schema("shared");
 
   const { data: due, error } = await shared
@@ -50,13 +53,16 @@ Deno.serve(async (req) => {
     .from("notifications")
     .select("id, user_id, app, kind, title, body, link, metadata, is_read, is_dismissed")
     .in("id", ids);
-  const byId = new Map((notes as Note[] | null ?? []).map((n) => [n.id, n]));
+  const byId = new Map(((notes as Note[] | null) ?? []).map((n) => [n.id, n]));
 
   // Claim first, so an overlapping run cannot push the same rows twice.
   await shared
     .from("push_queue")
     .update({ sent_at: new Date().toISOString() })
-    .in("id", (due as QueueRow[]).map((q) => q.id));
+    .in(
+      "id",
+      (due as QueueRow[]).map((q) => q.id),
+    );
 
   const perUser = new Map<string, Note[]>();
   for (const q of due as QueueRow[]) {
@@ -70,7 +76,8 @@ Deno.serve(async (req) => {
     const follows = list.filter((n) => DIGEST_KINDS.test(n.kind));
     const others = list.filter((n) => !DIGEST_KINDS.test(n.kind));
     try {
-      if (follows.length) sent += await deliverToUser(admin, userId, await followSummary(admin, follows), false);
+      if (follows.length)
+        sent += await deliverToUser(admin, userId, await followSummary(admin, follows), false);
       if (others.length === 1) {
         sent += await deliverToUser(admin, userId, await buildPayload(admin, others[0]), false);
       } else if (others.length > 1) {
