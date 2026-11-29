@@ -325,3 +325,674 @@
     padding-left: 40px;
   }
 }
+
+/* ── more on the composer ── */
+.sc-app .cx-more .ch-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: #282929;
+  border-radius: 14px;
+}
+
+.sc-app .cx-more .ch-row:hover {
+  background: #F2F2F0;
+}
+
+.sc-app .cx-more-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: #F2F2F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .cx-more-t {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .cx-more-t > :first-child {
+  font-size: 14px;
+  color: #282929;
+}
+
+.sc-app .cx-more-t > :last-child {
+  font-size: 12px;
+  color: #8A8A87;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .cx-qr .cx-more-t > :last-child {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sc-app .cx-manage {
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  margin-top: 4px;
+  border-top: 1px solid #ECECEA !important;
+  border-radius: 0 0 14px 14px !important;
+}
+
+.sc-app .cx-manage > :first-child {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sc-app .cx-manage > :last-child {
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+/* ── forms in the boxes ── */
+.sc-app .cx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.sc-app .cx-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sc-app .cx-form label > span,
+.sc-app .cx-lbl {
+  font-size: 12px;
+  color: #666666;
+}
+
+.sc-app .cx-form input,
+.sc-app .cx-form textarea,
+.sc-app .cx-an-new input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  border: 1px solid #E2E2DF;
+  border-radius: 14px;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  color: #282929;
+  outline: none;
+  resize: vertical;
+}
+
+.sc-app .cx-form input:focus,
+.sc-app .cx-form textarea:focus,
+.sc-app .cx-an-new input:focus {
+  border-color: #282929;
+}
+
+.sc-app .cx-form-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sc-app .cx-ok {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sc-app .cx-ok:disabled {
+  background: #E2E2DF;
+  color: #8A8A87;
+  cursor: default;
+}
+
+.sc-app .cx-hint {
+  margin: 10px 4px 0;
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+.sc-app .cx-tabs {
+  margin: 12px 0 8px;
+  padding: 0;
+}
+
+.sc-app .cx-days {
+  padding: 0;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.sc-app .cx-switch {
+  margin: 4px 0 8px;
+  padding: 0 4px;
+}
+
+.sc-app .cx-qlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.sc-app .cx-qitem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px 10px 14px;
+  border-radius: 14px;
+  background: #F5F5F3;
+}
+
+/* ── events ── */
+.sc-app .cx-evx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-app .cx-st {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 11px;
+}
+
+.sc-app .cx-st[data-past] {
+  background: #ECECEA;
+  color: #8A8A87;
+}
+
+.sc-app .cx-cal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sc-app .cx-calb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid #E2E2DF;
+  border-radius: 999px;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 12px;
+  color: #282929;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sc-app .cx-calb:hover {
+  border-color: #282929;
+}
+
+.sc-app .cx-meet {
+  width: 280px;
+  max-width: 72vw;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 1px #ECECEA;
+  color: #282929;
+}
+
+.sc-app .cx-meet[data-off] {
+  opacity: .6;
+}
+
+.sc-app .cx-meet-k {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #8A8A87;
+}
+
+.sc-app .cx-meet-t {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .cx-meet-s {
+  font-size: 13px;
+  color: #666666;
+}
+
+.sc-app .cx-meet-n {
+  font-size: 13px;
+  color: #282929;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .cx-meet-who {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+.sc-app .cx-meet-who b {
+  font-weight: 600;
+  color: #282929;
+}
+
+.sc-app .cx-rsvp {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.sc-app .cx-rsvp button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #F2F2F0;
+  font: inherit;
+  font-size: 13px;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cx-rsvp button[aria-pressed="true"] {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-app .cx-meet-l,
+.sc-app .cx-meet-x {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: #666666;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sc-app .cx-evrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+}
+
+.sc-app .cx-evrow:hover {
+  background: #F5F5F3;
+}
+
+.sc-app .cx-evth {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 12px;
+  background: #ECECEA center / cover no-repeat;
+}
+
+.sc-app .cx-evt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .cx-evt > :first-child {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .cx-evt > :last-child {
+  font-size: 12px;
+  color: #8A8A87;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .cx-evb {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.sc-app .cx-evb button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #F2F2F0;
+  font: inherit;
+  font-size: 12px;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cx-evb button[data-main] {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+/* info panel */
+.sc-app .cx-cnt {
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #F2F2F0;
+  font-size: 11px;
+  color: #666666;
+}
+
+.sc-app .cx-evlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-app .cx-evli {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #F5F5F3;
+  font: inherit;
+  text-align: left;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cx-evli-t {
+  font-size: 14px;
+}
+
+.sc-app .cx-evli-s {
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+/* ── labels (only I see them) ── */
+.sc-app .cx-labels .cx-lbl {
+  margin: 0 0 2px;
+}
+
+.sc-app .cx-ltag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: #F2F2F0;
+  color: #666666;
+}
+
+.sc-app .cx-ltag[data-label="working"] {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-app .cx-ltag[data-label="awaiting_payment"] {
+  background: #FDECEA;
+  color: #C8372D;
+}
+
+.sc-app .cx-ltag[data-label="done"] {
+  background: #ECECEA;
+  color: #8A8A87;
+}
+
+/* ── list header: settings + away ── */
+.sc-app .cx-gear[data-on] {
+  color: #EE3D29;
+}
+
+.sc-app .cx-away {
+  display: block;
+  margin: 0 20px 10px 28px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #F7F7F5;
+  font: inherit;
+  font-size: 12px;
+  color: #666666;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-app .cx-away > span {
+  margin-right: 6px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #EE3D29;
+}
+
+/* ── auto-reply label in a bubble ── */
+.sc-app .cx-auto {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+
+/* ── comments on a picture ── */
+.sc-app .cx-picw {
+  position: relative;
+  display: inline-block;
+}
+
+.sc-app .cx-picn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(40, 41, 41, .82);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sc-app .cx-an {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sc-app .cx-an-pic {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #F2F2F0;
+  line-height: 0;
+}
+
+.sc-app .cx-an-pic[data-can] {
+  cursor: crosshair;
+}
+
+.sc-app .cx-an-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 64vh;
+  object-fit: contain;
+  user-select: none;
+}
+
+.sc-app .cx-an-wait {
+  display: block;
+  aspect-ratio: 4 / 3;
+}
+
+.sc-app .cx-dot {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: #EE3D29;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(40, 41, 41, .3);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sc-app .cx-dot[data-done] {
+  background: #8A8A87;
+}
+
+.sc-app .cx-dot[data-new] {
+  background: #282929;
+}
+
+.sc-app .cx-dot[data-lit] {
+  transform: scale(1.2);
+}
+
+.sc-app .cx-an-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sc-app .cx-an-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 6px 10px 10px;
+  border-radius: 14px;
+  background: #F5F5F3;
+}
+
+.sc-app .cx-an-item[data-lit] {
+  box-shadow: inset 0 0 0 1.5px #282929;
+}
+
+.sc-app .cx-an-item[data-done] .cx-an-t {
+  opacity: .55;
+  text-decoration: line-through;
+}
+
+.sc-app .cx-an-n {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: #EE3D29;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+}
+
+.sc-app .cx-an-item[data-done] .cx-an-n {
+  background: #8A8A87;
+}
+
+.sc-app .cx-an-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .cx-an-t > :first-child {
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+.sc-app .cx-an-b {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 12px;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cx-an-new {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .sc-app .cx-an {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .sc-app .cx-away {
+    margin: 0 16px 10px;
+  }
+
+  .sc-app .cx-evb {
+    flex-direction: column;
+  }
+}

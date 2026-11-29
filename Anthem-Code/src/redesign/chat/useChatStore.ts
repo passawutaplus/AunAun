@@ -48,8 +48,9 @@ import {
   type ChatReportReason,
   type RoomPrefPatch,
 } from "@/server/mutations/chatRooms";
+import { EDIT_MINUTES, editMessage } from "@/server/queries/chatExtras";
 import { profileHref } from "../main/useCreators";
-import { collabOf, docOf, eventOf, msgKind, msgLabel, objectOf, offerOf, quoteText, textOf, type CollabCard, type DocCard, type MsgKind, type ObjectCard, type OfferCard } from "./chatFormat";
+import { collabOf, docOf, eventOf, meetOf, msgKind, msgLabel, objectOf, offerOf, quoteText, textOf, type CollabCard, type DocCard, type MeetRef, type MsgKind, type ObjectCard, type OfferCard } from "./chatFormat";
 
 export const chatKeys = {
   rooms: (uid?: string) => ["sc-chat-rooms", uid] as const,
@@ -88,7 +89,7 @@ export type ChatRoom = {
 
 export type ChatWork = { id: string; title: string; cover: string };
 
-export type ChatEvent = { id: string; title: string; cover: string; when: string };
+export type ChatEvent = { id: string; title: string; cover: string; when: string; startsOn?: string | null; endsOn?: string | null; place?: string | null };
 
 export type ChatMsg = {
   id: string;
@@ -116,6 +117,13 @@ export type ChatMsg = {
   replyTo: { id: string; mine: boolean; text: string } | null;
   /** Mine, stored and younger than 24 hours (old chat rule). */
   canUnsend: boolean;
+  /** Mine, a plain text, younger than 15 minutes (owner 2026-11-29). */
+  canEdit: boolean;
+  editedAt: string | null;
+  /** Sent by the away auto-reply. */
+  auto: boolean;
+  /** Event invite / meetup card (kind "meet"). */
+  meet: MeetRef | null;
   pending: boolean;
 };
 
@@ -405,7 +413,17 @@ export function useRoomMessages(roomId: string | null) {
         path: kind === "img" ? m.attachment_url : null,
         work: kind === "work" ? { id: m.project_id!, title: w?.title?.trim() || m.content?.trim() || "ผลงาน", cover: workCover(w) } : null,
         profile: profileId ? { ...person(profileId, profiles?.[profileId]), ...(profiles ? null : { name: "โปรไฟล์" }) } : null,
-        event: eventId ? { id: eventId, title: ev?.title?.trim() || "อีเวนต์", cover: proxiedImageUrl(ev?.cover_url, 240), when: eventWhen(ev) } : null,
+        event: eventId
+          ? {
+              id: eventId,
+              title: ev?.title?.trim() || "อีเวนต์",
+              cover: proxiedImageUrl(ev?.cover_url, 240),
+              when: eventWhen(ev),
+              startsOn: ev?.starts_on ?? null,
+              endsOn: ev?.ends_on ?? null,
+              place: ev?.location_name ?? null,
+            }
+          : null,
         doc: kind === "doc" ? docOf(m.content) : null,
         offer: kind === "offer" ? offerOf(m.content) : null,
         collab: kind === "collab" ? collabOf(m.content) : null,
@@ -417,6 +435,17 @@ export function useRoomMessages(roomId: string | null) {
         })(),
         canUnsend:
           m.sender_id === uid && !m.pending && kind !== "gone" && now.getTime() - new Date(m.created_at).getTime() < UNSEND_HOURS * 3_600_000,
+        canEdit:
+          m.sender_id === uid &&
+          !m.pending &&
+          kind === "text" &&
+          !m.auto_reply &&
+          !eventOf(m) &&
+          (m.message_type || "text") === "text" &&
+          now.getTime() - new Date(m.created_at).getTime() < EDIT_MINUTES * 60_000,
+        editedAt: m.edited_at ?? null,
+        auto: !!m.auto_reply,
+        meet: kind === "meet" ? meetOf(m.content) : null,
         pending: !!m.pending,
       });
     }
@@ -539,6 +568,12 @@ export function useChatActions() {
       if (about) await sendWork(roomId, about).catch(() => undefined);
     },
     sendWork,
+    /** Edit my text (15 minutes): the room reads again so both sides see "แก้ไขแล้ว". */
+    editText: async (roomId: string, messageId: string, text: string) => {
+      await editMessage(messageId, text);
+      void qc.invalidateQueries({ queryKey: chatKeys.msgs(uid, roomId) });
+      refresh();
+    },
     /** A card blob (quotation, collab): shows at once with a clock like a text. */
     sendCard: (roomId: string, content: string) =>
       post(roomId, { message_type: "text", content }, () => send.mutateAsync({ conversationId: roomId, content })),

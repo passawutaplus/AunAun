@@ -5,7 +5,38 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getPinned, getReactions, setPinned, setReaction, subscribePinned, typingChannel, type PinnedRow, type ReactionRow } from "@/server/queries/chatExtras";
+import {
+  addAnnotation,
+  addQuickReply,
+  cancelPlan,
+  createPlan,
+  deleteAnnotation,
+  deleteQuickReply,
+  getAnnotations,
+  getAway,
+  getMyLabels,
+  getPinned,
+  getPlans,
+  getQuickReplies,
+  getReactions,
+  getUpcomingEvents,
+  resolveAnnotation,
+  saveAway,
+  setMyLabel,
+  setPinned,
+  setReaction,
+  setRsvp,
+  subscribePinned,
+  typingChannel,
+  type Annotation,
+  type Away,
+  type PinnedRow,
+  type PlanRow,
+  type ReactionRow,
+  type RoomLabel,
+  type Rsvp,
+} from "@/server/queries/chatExtras";
+import { clock } from "./chatFormat";
 import type { ChatMsg } from "./useChatStore";
 
 export const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"] as const;
@@ -156,3 +187,211 @@ export function forwardText(m: ChatMsg): string | null {
 }
 
 export const canForward = (m: ChatMsg) => !!m.work || !!forwardText(m);
+
+/* ───────────── quick replies + away (my chat settings) ───────────── */
+
+export function useQuickReplies(uid: string | undefined, enabled = true) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-quick", uid] as const;
+  const q = useQuery({ queryKey: key, enabled: enabled && !!uid, staleTime: 5 * 60_000, queryFn: () => getQuickReplies(uid!) });
+  const refresh = () => void qc.invalidateQueries({ queryKey: key });
+  return {
+    list: q.data ?? [],
+    loading: q.isLoading,
+    add: async (title: string, body: string) => {
+      await addQuickReply(uid!, title, body, (q.data?.length ?? 0) + 1);
+      refresh();
+    },
+    remove: async (id: string) => {
+      await deleteQuickReply(id);
+      refresh();
+    },
+  };
+}
+
+export function useAway(uid: string | undefined, enabled = true) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-away", uid] as const;
+  const q = useQuery({ queryKey: key, enabled: enabled && !!uid, staleTime: 5 * 60_000, queryFn: () => getAway(uid!) });
+  return {
+    away: q.data ?? null,
+    save: async (a: Away) => {
+      await saveAway(uid!, a);
+      qc.setQueryData(key, a);
+    },
+  };
+}
+
+/** Away is on now (switched on and not past its end). */
+export const awayOn = (a: Away | null) => !!a?.enabled && !!a.message.trim() && (!a.until || new Date(a.until) > new Date());
+
+/* ───────────── labels (only I see them) ───────────── */
+
+export const LABEL_WORDS: Record<RoomLabel, { en: string; th: string }> = {
+  inquiry: { en: "Inquiry", th: "สอบถาม" },
+  working: { en: "Working", th: "กำลังทำ" },
+  awaiting_payment: { en: "Awaiting payment", th: "รอจ่าย" },
+  done: { en: "Done", th: "เสร็จแล้ว" },
+};
+
+export function useRoomLabels(uid: string | undefined) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-labels", uid] as const;
+  const q = useQuery({ queryKey: key, enabled: !!uid, staleTime: 60_000, queryFn: () => getMyLabels(uid!) });
+  return {
+    labels: q.data ?? {},
+    set: async (roomId: string, label: RoomLabel | null) => {
+      qc.setQueryData<Record<string, RoomLabel>>(key, (m = {}) => {
+        const next = { ...m };
+        if (label) next[roomId] = label;
+        else delete next[roomId];
+        return next;
+      });
+      try {
+        await setMyLabel(uid!, roomId, label);
+      } catch (e) {
+        void q.refetch();
+        throw e;
+      }
+    },
+  };
+}
+
+/* ───────────── comments on pictures ───────────── */
+
+export function useAnnotations(roomId: string | null, uid: string | undefined) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-annot", roomId] as const;
+  const q = useQuery({ queryKey: key, enabled: !!roomId && !!uid, staleTime: 15_000, refetchInterval: 30_000, queryFn: () => getAnnotations(roomId!) });
+  const byMsg = useMemo(() => {
+    const m: Record<string, Annotation[]> = {};
+    for (const a of q.data ?? []) (m[a.message_id] ??= []).push(a);
+    return m;
+  }, [q.data]);
+  const refresh = () => void qc.invalidateQueries({ queryKey: key });
+  return {
+    byMsg,
+    add: async (messageId: string, x: number, y: number, body: string) => {
+      await addAnnotation(roomId!, messageId, uid!, x, y, body);
+      refresh();
+    },
+    resolve: async (id: string, done: boolean) => {
+      await resolveAnnotation(id, done);
+      refresh();
+    },
+    remove: async (id: string) => {
+      await deleteAnnotation(id);
+      refresh();
+    },
+  };
+}
+
+/* ───────────── event invites and meetups ───────────── */
+
+export type { PlanRow, Rsvp };
+
+export function usePlans(roomId: string | null, uid: string | undefined) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-plans", roomId] as const;
+  const q = useQuery({ queryKey: key, enabled: !!roomId && !!uid, staleTime: 15_000, refetchInterval: 30_000, queryFn: () => getPlans(roomId!) });
+  const byId = useMemo(() => new Map((q.data ?? []).map((p) => [p.id, p])), [q.data]);
+  const refresh = () => void qc.invalidateQueries({ queryKey: key });
+  return {
+    list: q.data ?? [],
+    byId,
+    loading: q.isLoading,
+    create: async (p: Omit<Parameters<typeof createPlan>[0], "roomId" | "uid">) => {
+      const id = await createPlan({ ...p, roomId: roomId!, uid: uid! });
+      refresh();
+      return id;
+    },
+    rsvp: async (planId: string, status: Rsvp) => {
+      qc.setQueryData<PlanRow[]>(key, (rows = []) =>
+        rows.map((r) => (r.id === planId ? { ...r, rsvps: [...r.rsvps.filter((x) => x.user_id !== uid), { user_id: uid!, status }] } : r)),
+      );
+      try {
+        await setRsvp(planId, uid!, status);
+      } finally {
+        refresh();
+      }
+    },
+    cancel: async (planId: string) => {
+      await cancelPlan(planId);
+      refresh();
+    },
+  };
+}
+
+export function useUpcomingEvents(q: string, enabled: boolean) {
+  const term = q.trim();
+  return useQuery({ queryKey: ["sc-chat-upcoming", term], enabled, staleTime: 5 * 60_000, queryFn: () => getUpcomingEvents(term) });
+}
+
+/* ───────────── calendar ───────────── */
+
+const icsDate = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+export type CalItem = { title: string; start: Date; end?: Date; allDay?: boolean; place?: string | null; note?: string | null; url?: string };
+
+const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+
+export function googleCalUrl(c: CalItem): string {
+  const end = c.end ?? new Date(c.start.getTime() + (c.allDay ? 86_400_000 : 3_600_000));
+  const dates = c.allDay ? `${ymd(c.start)}/${ymd(end)}` : `${icsDate(c.start)}/${icsDate(end)}`;
+  const p = new URLSearchParams({ action: "TEMPLATE", text: c.title, dates });
+  if (c.place) p.set("location", c.place);
+  const details = [c.note, c.url].filter(Boolean).join("\n");
+  if (details) p.set("details", details);
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+
+/** A small .ics file (iPhone / Outlook calendars). */
+export function downloadIcs(c: CalItem): void {
+  const end = c.end ?? new Date(c.start.getTime() + (c.allDay ? 86_400_000 : 3_600_000));
+  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SAMECOR//Chat//TH",
+    "BEGIN:VEVENT",
+    `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@samecor.com`,
+    `DTSTAMP:${icsDate(new Date())}`,
+    c.allDay ? `DTSTART;VALUE=DATE:${ymd(c.start)}` : `DTSTART:${icsDate(c.start)}`,
+    c.allDay ? `DTEND;VALUE=DATE:${ymd(end)}` : `DTEND:${icsDate(end)}`,
+    `SUMMARY:${esc(c.title)}`,
+    c.place ? `LOCATION:${esc(c.place)}` : "",
+    c.note || c.url ? `DESCRIPTION:${esc([c.note, c.url].filter(Boolean).join("\n"))}` : "",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].filter(Boolean);
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "samecor-event.ics";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/** "อีก 3 วัน" / "พรุ่งนี้" / "วันนี้" / "กำลังจัด" / "จบแล้ว" for a date range (YYYY-MM-DD, Bangkok days). */
+export function eventStatus(startsOn: string | null | undefined, endsOn: string | null | undefined, now = new Date()): string {
+  if (!startsOn) return "";
+  const day = (s: string) => new Date(`${s}T00:00:00+07:00`).getTime();
+  const today = day(new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10));
+  const a = day(startsOn);
+  const b = day(endsOn || startsOn);
+  if (b < today) return "จบแล้ว";
+  if (a <= today) return a === b ? "วันนี้" : "กำลังจัด";
+  const n = Math.round((a - today) / 86_400_000);
+  return n === 1 ? "พรุ่งนี้" : `อีก ${n} วัน`;
+}
+
+const TH_DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+/** "ส. 6 ธ.ค. · 14:00" */
+export const whenWords = (iso: string, withTime = true) => {
+  const d = new Date(iso);
+  return `${TH_DAYS[d.getDay()]} ${d.getDate()} ${TH_MONTHS[d.getMonth()]}${withTime ? ` · ${clock(iso)} น.` : ""}`;
+};
+

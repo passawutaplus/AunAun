@@ -29,7 +29,22 @@ export type MsgInput = {
 
 /** `gone` = unsent (old chat: "ข้อความถูกยกเลิก"). */
 /** `collab` = a collab invite, `plan` = the collab plan card (both plain-text markers of the old chat). */
-export type MsgKind = "text" | "img" | "exp" | "work" | "file" | "profile" | "doc" | "offer" | "collab" | "plan" | "object" | "gone";
+export type MsgKind = "text" | "img" | "exp" | "work" | "file" | "profile" | "doc" | "offer" | "collab" | "plan" | "object" | "meet" | "gone";
+
+/** Event invite / meetup card (shared.chat_plans): `__SC_PLAN__:{"id","kind","title"}`. */
+export const MEET_PREFIX = "__SC_PLAN__:";
+export type MeetRef = { id: string; kind: "event" | "meetup"; title: string };
+export function meetOf(content: string | null | undefined): MeetRef | null {
+  const c = (content ?? "").trim();
+  if (!c.startsWith(MEET_PREFIX)) return null;
+  try {
+    const j = JSON.parse(c.slice(MEET_PREFIX.length)) as Partial<MeetRef>;
+    if (typeof j.id !== "string" || !/^[0-9a-f-]{36}$/i.test(j.id)) return null;
+    return { id: j.id, kind: j.kind === "meetup" ? "meetup" : "event", title: String(j.title ?? "").slice(0, 120) };
+  } catch {
+    return null;
+  }
+}
 
 /** How a message shows, or null when the new design leaves it out. An unsent message keeps its place as `gone`. */
 export function msgKind(m: MsgInput, now: Date): MsgKind | null {
@@ -44,6 +59,7 @@ function baseKind(m: MsgInput, now: Date): MsgKind | null {
   // A quotation (old offer blob) is a card when it parses; a broken one stays hidden like the hiring blobs.
   if (type === "text" && content.includes(CHAT_OFFER_PREFIX)) return parseChatOffer(content) ? "offer" : null;
   if (content.startsWith("__APLUS1_") || content.startsWith(CONTEXT_PREFIX)) return null;
+  if (type === "text" && content.startsWith(MEET_PREFIX)) return meetOf(content) ? "meet" : null;
   if (type === "image") return now.getTime() - new Date(m.created_at).getTime() > IMAGE_DAYS * DAY ? "exp" : "img";
   if (type === "project") return m.project_id ? "work" : content ? "text" : null;
   if (type === "file") return "file";
@@ -161,6 +177,7 @@ export function msgLabel(m: MsgInput, now: Date): string {
   }
   if (kind === "collab") return "ชวนคอลแลป";
   if (kind === "plan") return "แผนคอลแลป";
+  if (kind === "meet") return meetOf(m.content)?.kind === "meetup" ? "ชวนนัดเจอ" : "ชวนไปอีเวนต์ด้วยกัน";
   if (kind === "offer") return `ใบเสนอราคา ${offerOf(m.content)?.title ?? ""}`.trim();
   if (kind === "object") {
     const o = objectOf(m.content);
