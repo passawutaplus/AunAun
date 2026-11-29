@@ -43,7 +43,17 @@ const COPY: Record<PushAskMoment, { title: string; body: string }> = {
   },
 };
 
-/** Shows the "turn on notifications?" sheet after a moment requested with requestPushAsk(). */
+/** Opens the OS prompt directly when the store app asks for notification permission. */
+async function enablePushNow() {
+  try {
+    const s = await enablePush();
+    if (s === "on") toast.success("เปิดแจ้งเตือนแล้ว");
+  } catch {
+    /* the person can turn it on later in Settings */
+  }
+}
+
+/** Shows the "turn on notifications?" sheet (web) or the OS prompt (store app) after requestPushAsk(). */
 export default function PushAskHost() {
   const [moment, setMoment] = useState<PushAskMoment | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +71,12 @@ export default function PushAskHost() {
               // Only "off" can be fixed with one tap; denied / unsupported stay quiet.
               if (s !== "off" || !mayAskPush()) return;
               markPushAsked();
+              // Store app: go straight to the system prompt (our sheet + the OS prompt was a double ask).
+              // Browsers still need a tap first, so the web keeps the sheet.
+              if (hasNativePush()) {
+                void enablePushNow();
+                return;
+              }
               setMoment(m);
             })
             .catch(() => undefined);
@@ -71,8 +87,7 @@ export default function PushAskHost() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  // Store app only: ask once, a few seconds after the first signed-in open. The OS prompt can be shown only
-  // once on iPhone, so our sheet comes first and the system prompt opens only after "Turn on".
+  // Store app only: ask once, a few seconds after the first signed-in open, with the system prompt directly.
   const { user } = useAuth();
   useEffect(() => {
     if (!user || !hasNativePush()) return;
