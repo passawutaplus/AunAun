@@ -18,6 +18,8 @@ import {
   buildPayload,
   deliverToUser,
   holdUntil,
+  loadPushPrefs,
+  pushAllowed,
   type NotificationRow,
   SKIP_KINDS,
 } from "../_shared/push-deliver.ts";
@@ -65,7 +67,10 @@ Deno.serve(async (req) => {
     .eq("user_id", row.user_id);
   if (!count) return json({ sent: 0 });
 
-  const until = holdUntil(row.kind);
+  const prefs = await loadPushPrefs(admin, row.user_id);
+  if (!pushAllowed(prefs, row.kind)) return json({ skipped: "preferences" });
+
+  const until = holdUntil(row.kind, new Date(), prefs.quietNight);
   if (until) {
     const { error } = await shared.from("push_queue").upsert(
       {

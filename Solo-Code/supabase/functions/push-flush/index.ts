@@ -13,7 +13,9 @@ import {
   deliverToUser,
   DIGEST_KINDS,
   FALLBACK_ICON,
+  loadPushPrefs,
   type NotificationRow,
+  pushAllowed,
   type PushPayload,
   SITE,
   truncate,
@@ -72,7 +74,11 @@ Deno.serve(async (req) => {
   }
 
   let sent = 0;
-  for (const [userId, list] of perUser) {
+  for (const [userId, queued] of perUser) {
+    // Settings may have changed since the row was queued (switched off, paused, stopped all).
+    const prefs = await loadPushPrefs(admin, userId);
+    const list = queued.filter((n) => pushAllowed(prefs, n.kind));
+    if (!list.length) continue;
     const follows = list.filter((n) => DIGEST_KINDS.test(n.kind));
     const others = list.filter((n) => !DIGEST_KINDS.test(n.kind));
     try {
