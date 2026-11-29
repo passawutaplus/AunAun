@@ -92,3 +92,6 @@ verify_jwt = false
 
 [functions.push-reply]
 verify_jwt = false
+
+[functions.chat-unread-email]
+verify_jwt = false

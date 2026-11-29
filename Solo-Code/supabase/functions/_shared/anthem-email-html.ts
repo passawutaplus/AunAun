@@ -264,24 +264,39 @@ export function renderChatMessageEmail(data: {
   conversationTitle: string;
   preview: string;
   actionUrl: string;
+  /** Set by chat-unread-email: messages still unread after 24 hours (a reminder, not "new message"). */
+  unread?: number;
 }): { html: string; text: string; subject: string } {
+  const reminder = typeof data.unread === "number" && data.unread > 0;
   const rows = [
     cardRow("จาก", data.senderName, true),
-    cardRow("ข้อความ", data.preview || "(ไฟล์แนบ)"),
+    cardRow(reminder ? "ข้อความล่าสุด" : "ข้อความ", data.preview || "(ไฟล์แนบ)"),
   ].join("");
-  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(data.recipientName)} — <strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong></p>
+  const lead = reminder
+    ? `<strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความถึงคุณ ${data.unread} ข้อความที่ยังไม่ได้เปิดอ่าน ใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong>`
+    : `<strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong>`;
+  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(data.recipientName)} — ${lead}</p>
 ${detailCard(rows)}`;
   const { html, text } = layout({
     preview: `${data.senderName}: ${data.preview.slice(0, 60) || "ข้อความใหม่"}`,
-    badge: "ข้อความใหม่",
+    badge: reminder ? "รอคำตอบ" : "ข้อความใหม่",
     badgeTone: "brand",
     icon: "chat",
-    title: "มีข้อความในแชท",
+    title: reminder ? "มีข้อความรอคุณอยู่" : "มีข้อความในแชท",
     bodyHtml,
     ctaLabel: "เปิดแชท",
     ctaUrl: data.actionUrl,
+    reason: reminder
+      ? "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง"
+      : undefined,
   });
-  return { html, text, subject: `[SAMECOR] ข้อความใหม่จาก ${data.senderName}` };
+  return {
+    html,
+    text,
+    subject: reminder
+      ? `[SAMECOR] ${data.senderName} รอคำตอบจากคุณ`
+      : `[SAMECOR] ข้อความใหม่จาก ${data.senderName}`,
+  };
 }
 
 export function renderJobMatchEmail(data: {
