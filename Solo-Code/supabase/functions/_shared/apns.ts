@@ -23,6 +23,8 @@ export type ApnsMessage = {
   /** Same id → the new notification replaces the old one (like the web push tag). */
   collapseId?: string;
   highPriority?: boolean;
+  /** https image; the app's Notification Service Extension downloads it and shows it in the notification. */
+  image?: string;
 };
 
 export type ApnsResult =
@@ -76,8 +78,11 @@ export async function sendApns(
       alert: { title: message.title, body: message.body },
       sound: "default",
       ...(message.collapseId ? { "thread-id": message.collapseId } : {}),
+      // Wakes the Notification Service Extension so it can attach the image.
+      ...(message.image ? { "mutable-content": 1 } : {}),
     },
     url: message.url,
+    ...(message.image ? { image: message.image } : {}),
   };
 
   const res = await fetch(`https://${config.host}/3/device/${deviceToken}`, {

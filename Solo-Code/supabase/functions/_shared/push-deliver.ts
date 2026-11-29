@@ -190,6 +190,7 @@ export async function deliverToUser(
             body: payload.body,
             url: payload.url,
             collapseId: payload.tag,
+            image: payload.image,
             highPriority,
           });
           if (result.ok) {

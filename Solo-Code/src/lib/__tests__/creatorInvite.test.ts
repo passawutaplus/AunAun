@@ -57,7 +57,8 @@ describe("creator invite emails", () => {
       link: "https://samecor.com/invite/creator/x",
       unsubscribe: "https://u",
     });
-    expect(th.subject).toContain("ครีเอเตอร์กลุ่มแรก");
+    expect(th.subject).toContain("คุณTanawat");
+    expect(th.subject).toContain("โอกาสใหม่");
     expect(th.html).toContain("https://samecor.com/invite/creator/x");
     expect(th.html).toContain("ชอบงานโปสเตอร์");
     expect(th.html).toContain("หยุดรับอีเมลคำเชิญ");

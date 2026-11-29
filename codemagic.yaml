@@ -16,6 +16,8 @@ workflows:
         - samecor_ios
       vars:
         BUNDLE_ID: com.samecor.app
+        # Notification Service Extension (pictures in notifications), embedded in the app.
+        EXT_BUNDLE_ID: com.samecor.app.NotificationService
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 22
@@ -30,6 +32,9 @@ workflows:
           keychain initialize
           # Reuses the distribution certificate made from CERTIFICATE_PRIVATE_KEY, or creates it (and the profile) once.
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          # The extension needs its own App ID and profile. Registering it fails harmlessly once it exists.
+          app-store-connect bundle-ids create "$EXT_BUNDLE_ID" --name "SAMECOR Notification Service" --platform IOS || true
+          app-store-connect fetch-signing-files "$EXT_BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
           xcode-project use-profiles
       - name: Build number
