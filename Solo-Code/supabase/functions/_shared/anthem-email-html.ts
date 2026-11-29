@@ -258,6 +258,57 @@ ${detailCard(rows)}`;
   return { html, text, subject: `[SAMECOR] คำขอจ้างใหม่ — ${data.projectTitle}` };
 }
 
+export type ChatDigestItem = {
+  senderName: string;
+  conversationTitle: string;
+  preview: string;
+  unread: number;
+  url: string;
+};
+
+/** One e-mail for every chat still unread after 24 hours, newest first, up to 8 rooms listed. */
+function renderChatDigestEmail(
+  recipientName: string,
+  chats: ChatDigestItem[],
+  inboxUrl: string,
+): { html: string; text: string; subject: string } {
+  const shown = chats.slice(0, 8);
+  const total = chats.reduce((n, c) => n + (c.unread || 0), 0);
+  const rows = shown
+    .map(
+      (
+        c,
+        i,
+      ) => `<a href="${escapeHtml(c.url)}" style="display:block;text-decoration:none;padding:${i ? "14px" : "0"} 0 14px;${i ? `border-top:1px solid ${brand.border};` : ""}">
+<p style="font-size:15px;color:${brand.ink};font-weight:600;margin:0 0 2px;line-height:1.5">${escapeHtml(c.senderName)} <span style="color:${brand.mute};font-weight:400;font-size:12px">· ${c.unread} ข้อความ</span></p>
+<p style="font-size:14px;color:${brand.body};margin:0 0 6px;line-height:1.5">${escapeHtml(c.preview.slice(0, 90) || "(ไฟล์แนบ)")}</p>
+<p style="font-size:13px;color:${brand.ink};font-weight:600;margin:0;text-decoration:underline">ตอบเลย</p></a>`,
+    )
+    .join("");
+  const more =
+    chats.length > shown.length
+      ? `<p style="color:${brand.mute};font-size:13px;margin:0 0 20px">และอีก ${chats.length - shown.length} แชท</p>`
+      : "";
+  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(recipientName)} — มี <strong style="color:${brand.ink}">${chats.length} แชท</strong> (${total} ข้อความ) ที่ยังไม่ได้เปิดอ่าน</p>
+${detailCard(rows)}${more}`;
+  const { html, text } = layout({
+    preview: `${shown
+      .map((c) => c.senderName)
+      .slice(0, 3)
+      .join(", ")} รอคำตอบจากคุณ`,
+    badge: "รอคำตอบ",
+    badgeTone: "brand",
+    icon: "chat",
+    title: `มี ${chats.length} แชทรอคุณอยู่`,
+    bodyHtml,
+    ctaLabel: "เปิดกล่องแชท",
+    ctaUrl: inboxUrl,
+    reason:
+      "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง (รวมไว้ฉบับเดียว)",
+  });
+  return { html, text, subject: `[SAMECOR] ${chats.length} แชทรอคำตอบจากคุณ` };
+}
+
 export function renderChatMessageEmail(data: {
   recipientName: string;
   senderName: string;
@@ -266,7 +317,11 @@ export function renderChatMessageEmail(data: {
   actionUrl: string;
   /** Set by chat-unread-email: messages still unread after 24 hours (a reminder, not "new message"). */
   unread?: number;
+  /** Several rooms waiting at once: one digest e-mail lists them all (owner 2026-11-29, set C). */
+  chats?: ChatDigestItem[];
 }): { html: string; text: string; subject: string } {
+  if (data.chats && data.chats.length > 1)
+    return renderChatDigestEmail(data.recipientName, data.chats, data.actionUrl);
   const reminder = typeof data.unread === "number" && data.unread > 0;
   const rows = [
     cardRow("จาก", data.senderName, true),
@@ -284,7 +339,7 @@ ${detailCard(rows)}`;
     icon: "chat",
     title: reminder ? "มีข้อความรอคุณอยู่" : "มีข้อความในแชท",
     bodyHtml,
-    ctaLabel: "เปิดแชท",
+    ctaLabel: reminder ? "ตอบเลย" : "เปิดแชท",
     ctaUrl: data.actionUrl,
     reason: reminder
       ? "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง"

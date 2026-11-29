@@ -125,6 +125,13 @@ public class SamecorMessagingService extends MessagingService {
             .setContentIntent(openIntent(ctx, url, id))
             .setPriority(chat ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
         if (avatar != null) b.setLargeIcon(avatar);
+        // Unread count for launchers that show a number on the app icon.
+        try {
+            String badge = data.get("badge");
+            if (badge != null) b.setNumber(Integer.parseInt(badge));
+        } catch (NumberFormatException ignored) {
+            // no number
+        }
 
         if (chat) {
             Person.Builder sender = new Person.Builder().setName(title);

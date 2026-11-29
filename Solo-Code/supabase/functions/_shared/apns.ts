@@ -29,6 +29,8 @@ export type ApnsMessage = {
   category?: string;
   /** Extra top-level keys for the app, e.g. the chat sender for the avatar and the reply token. */
   extra?: Record<string, string>;
+  /** Red number on the app icon: unread notifications. */
+  badge?: number;
 };
 
 export type ApnsResult =
@@ -81,6 +83,7 @@ export async function sendApns(
     aps: {
       alert: { title: message.title, body: message.body },
       sound: "default",
+      ...(typeof message.badge === "number" ? { badge: message.badge } : {}),
       ...(message.collapseId ? { "thread-id": message.collapseId } : {}),
       ...(message.category ? { category: message.category } : {}),
       // Wakes the Notification Service Extension so it can attach the image or the sender's avatar.

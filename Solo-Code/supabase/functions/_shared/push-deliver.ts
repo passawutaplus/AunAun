@@ -155,7 +155,23 @@ export type PushPayload = {
   actions: PushAction[];
   /** Chat pushes: who sent it, so the iPhone shows their photo and can reply from the notification. */
   chat?: { conversationId: string; senderName: string; senderAvatar?: string };
+  /** Red number on the app icon (unread notifications), filled in by deliverToUser. */
+  badge_count?: number;
 };
+
+/** Unread notifications of a user (the number on the app icon), at most 99. */
+export async function unreadCount(admin: Admin, userId: string): Promise<number | undefined> {
+  const { count, error } = await admin
+    .schema("shared")
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("app", "anthem")
+    .eq("is_read", false)
+    .eq("is_dismissed", false);
+  if (error || typeof count !== "number") return undefined;
+  return Math.min(count, 99);
+}
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -209,6 +225,8 @@ export async function deliverToUser(
     .select("id, endpoint, p256dh, auth, shell, failure_count, user_agent")
     .eq("user_id", userId);
   if (!subs?.length) return 0;
+  const badge = payload.badge_count ?? (await unreadCount(admin, userId));
+  if (typeof badge === "number") payload = { ...payload, badge_count: badge };
   // Android app 1.3.0+ draws its own notifications (photo, cover, reply / mute buttons).
   const richAndroid = (sub: { user_agent?: string | null }) =>
     (sub.user_agent ?? "").includes("SamecorRichPush");
@@ -259,6 +277,7 @@ export async function deliverToUser(
             tag: payload.tag,
             image: payload.image,
             highPriority,
+            badge,
             ...(richAndroid(sub)
               ? {
                   rich: {
@@ -297,6 +316,7 @@ export async function deliverToUser(
             collapseId: payload.tag,
             image: payload.image,
             highPriority,
+            badge,
             ...(payload.chat
               ? {
                   category: "CHAT_MESSAGE",
@@ -404,6 +424,37 @@ export function personLine(
     return { title: actorName, body: work ? `ถูกใจผลงาน ${work}` : "ถูกใจผลงานของคุณ" };
   }
   return null;
+}
+
+/** Other people (not this actor) with an unread notification of the same kind on the same work in the last 2 days. */
+async function othersOnWork(
+  admin: Admin,
+  row: NotificationRow,
+  projectId: string,
+  actorId: string | undefined,
+) {
+  const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  const { data, error } = await admin
+    .schema("shared")
+    .from("notifications")
+    .select("metadata")
+    .eq("user_id", row.user_id)
+    .eq("kind", row.kind)
+    .eq("is_read", false)
+    .eq("metadata->>project_id", projectId)
+    .neq("id", row.id)
+    .gte("created_at", since)
+    .limit(200);
+  if (error || !data) return 0;
+  const people = new Set<string>();
+  for (const r of data as Array<{ metadata: Record<string, unknown> | null }>) {
+    const m = r.metadata ?? {};
+    const who = [m.sender_id, m.actor_id, m.from_user_id].find(
+      (v): v is string => typeof v === "string",
+    );
+    if (who && who !== actorId) people.add(who);
+  }
+  return people.size;
 }
 
 export async function buildPayload(admin: Admin, row: NotificationRow): Promise<PushPayload> {
@@ -530,9 +581,15 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
     };
   }
 
+  // Likes on one work fold into one line (Instagram): "มายด์" · "และอีก 12 คนถูกใจผลงาน “X”".
+  let body = person?.body ?? text;
+  if (person && projectId && /like/.test(row.kind) && row.user_id) {
+    const others = await othersOnWork(admin, row, projectId, actorId);
+    if (others > 0) body = `และอีก ${others} คน${person.body}`;
+  }
   return {
     title: person?.title ?? title,
-    body: truncate(person?.body ?? text, 140),
+    body: truncate(body, 140),
     icon,
     badge: BADGE,
     image,
