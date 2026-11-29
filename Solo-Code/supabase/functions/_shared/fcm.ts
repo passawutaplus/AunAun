@@ -26,6 +26,8 @@ export type FcmMessage = {
    * (title, body, icon, image, tag, style, reply_token). Older apps get a normal FCM notification.
    */
   rich?: Record<string, string>;
+  /** Unread count for launchers that show a number on the app icon. */
+  badge?: number;
 };
 
 export type FcmResult = { ok: true } | { ok: false; status: number; reason: string; gone: boolean };
@@ -132,7 +134,13 @@ export async function sendFcm(
     ? {
         message: {
           token: deviceToken,
-          data: { ...message.rich, title: message.title, body: message.body, url: message.url },
+          data: {
+            ...message.rich,
+            title: message.title,
+            body: message.body,
+            url: message.url,
+            ...(typeof message.badge === "number" ? { badge: String(message.badge) } : {}),
+          },
           android: {
             priority: message.highPriority ? "HIGH" : "NORMAL",
             ttl: "86400s",
@@ -157,6 +165,7 @@ export async function sendFcm(
             notification: {
               sound: "default",
               ...(tag ? { tag } : {}),
+              ...(typeof message.badge === "number" ? { notification_count: message.badge } : {}),
             },
           },
         },
