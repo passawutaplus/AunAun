@@ -4,7 +4,11 @@ const rpc = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     rpc: (...args: unknown[]) => rpc(...args),
-    auth: { onAuthStateChange: vi.fn() },
+    auth: {
+      onAuthStateChange: vi.fn(),
+      getSession: () =>
+        Promise.resolve({ data: { session: { access_token: "t" } } }),
+    },
   },
 }));
 
@@ -144,7 +148,9 @@ describe("iOS app: App Review rules", () => {
       const token = "fcm-token_" + "x".repeat(150);
       const push = fakePushPlugin("granted", token);
       (window as Win).Capacitor = { Plugins: { PushNotifications: push } };
-      const shellWindow = window as Window & { SamecorShell?: { getFeatures?: () => string } };
+      const shellWindow = window as Window & {
+        SamecorShell?: { getFeatures?: () => string };
+      };
 
       shellWindow.SamecorShell = { getFeatures: () => "auth,review" };
       expect(hasNativePush()).toBe(false);
