@@ -398,8 +398,8 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
         senderAvatar: icon === FALLBACK_ICON ? undefined : icon,
       },
       actions: [
-        { action: "reply", title: "ตอบกลับ" },
-        { action: "open", title: "เปิดแชท" },
+        { action: "reply", title: "Reply" },
+        { action: "open", title: "Open chat" },
       ],
     };
   }
@@ -418,16 +418,16 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
       renotify: false,
       actions: following
         ? [
-            { action: "open", title: "ดูผลงาน" },
+            { action: "open", title: "View work" },
             ...(actorId
-              ? [{ action: "profile", title: "ดูโปรไฟล์", url: `${SITE}/u/${actorId}` }]
+              ? [{ action: "profile", title: "View profile", url: `${SITE}/u/${actorId}` }]
               : []),
           ]
         : [
-            { action: "open", title: "ดูผลงาน" },
+            { action: "open", title: "View work" },
             {
               action: "mute-recs",
-              title: "ปิดแจ้งเตือนแนะนำ",
+              title: "Mute picks",
               url: `${SITE}/settings?mute=recommendations#notifications`,
             },
           ],
@@ -444,20 +444,23 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
       url,
       tag: row.kind === "system.milestone" ? `milestone:${projectId ?? row.id}` : `n:${row.id}`,
       renotify: false,
-      actions: [{ action: "open", title: projectId ? "ดูผลงาน" : "เปิดดู" }],
+      actions: [{ action: "open", title: projectId ? "View work" : "Open" }],
     };
   }
 
   if (DIGEST_KINDS.test(row.kind)) {
     return {
-      title: actorName ? `${actorName} เริ่มติดตามคุณ` : title,
-      body: truncate(text || "ดูโปรไฟล์และผลงานของเขา", 140),
+      title: "New follower",
+      body: truncate(
+        actorName ? `${actorName} เริ่มติดตามคุณ` : text || "ดูโปรไฟล์และผลงานของเขา",
+        140,
+      ),
       icon,
       badge: BADGE,
       url,
       tag: `follow:${actorId ?? row.id}`,
       renotify: false,
-      actions: [{ action: "open", title: "ดูโปรไฟล์" }],
+      actions: [{ action: "open", title: "View profile" }],
     };
   }
 
@@ -470,6 +473,6 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
     url,
     tag: projectId ? `project:${projectId}:${row.kind}` : `n:${row.id}`,
     renotify: false,
-    actions: [{ action: "open", title: projectId ? "ดูผลงาน" : "เปิดดู" }],
+    actions: [{ action: "open", title: projectId ? "View work" : "Open" }],
   };
 }

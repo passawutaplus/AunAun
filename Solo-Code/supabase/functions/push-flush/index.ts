@@ -1,6 +1,6 @@
 // Sends the pushes send-push held back in shared.push_queue (migration 20261129120000_push_queue.sql):
 // - new followers: one summary per person, "A และอีก 2 คนเริ่มติดตามคุณ" (20:00 Bangkok)
-// - anything held over quiet hours: the one notification, or "มีการแจ้งเตือนใหม่ N รายการ" (08:00 Bangkok)
+// - anything held over quiet hours: the one notification, or "N new notifications" (08:00 Bangkok)
 // Rows the person already read in the app are dropped without a push.
 // Called hourly by the samecor-push-flush cron with header x-internal-secret = PUSH_DISPATCH_SECRET.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -109,14 +109,16 @@ async function followSummary(admin: Admin, follows: Note[]): Promise<PushPayload
   const name = first?.name ?? "มีคน";
   const single = count === 1;
   return {
-    title: single ? `${name} เริ่มติดตามคุณ` : `${name} และอีก ${count - 1} คนเริ่มติดตามคุณ`,
-    body: single ? "ดูโปรไฟล์ แล้วติดตามกลับได้" : "ดูว่าใครบ้าง แล้วติดตามกลับได้",
+    title: single ? "New follower" : `${count} new followers`,
+    body: single
+      ? `${name} เริ่มติดตามคุณ · ดูโปรไฟล์ แล้วติดตามกลับได้`
+      : `${name} และอีก ${count - 1} คนเริ่มติดตามคุณ`,
     icon: first?.icon ?? FALLBACK_ICON,
     badge: BADGE,
     url: single && actorIds[0] ? `${SITE}/u/${actorIds[0]}` : `${SITE}/notifications`,
     tag: "follow-digest",
     renotify: false,
-    actions: [{ action: "open", title: single ? "ดูโปรไฟล์" : "ดูทั้งหมด" }],
+    actions: [{ action: "open", title: single ? "View profile" : "View all" }],
   };
 }
 
@@ -124,13 +126,16 @@ function roundUp(list: Note[]): PushPayload {
   const latest = list[list.length - 1];
   const head = latest.title?.trim() || "SAMECOR";
   return {
-    title: `มีการแจ้งเตือนใหม่ ${list.length} รายการ`,
-    body: truncate(`${head}${list.length > 1 ? ` และอีก ${list.length - 1} รายการ` : ""}`, 140),
+    title: list.length === 1 ? head : `${list.length} new notifications`,
+    body: truncate(
+      list.length === 1 ? latest.body?.trim() || "" : `${head} และอีก ${list.length - 1} รายการ`,
+      140,
+    ),
     icon: FALLBACK_ICON,
     badge: BADGE,
     url: list.length === 1 ? absolute(latest.link) : `${SITE}/notifications`,
     tag: "morning-roundup",
     renotify: false,
-    actions: [{ action: "open", title: "เปิดดู" }],
+    actions: [{ action: "open", title: "Open" }],
   };
 }

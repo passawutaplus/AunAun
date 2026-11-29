@@ -111,7 +111,7 @@ export function InAppNotificationSection() {
   return (
     <SettingsCard
       icon={Bell}
-      title="การแจ้งเตือน"
+      title="Notifications"
       status={status}
       description={
         <>
@@ -120,7 +120,7 @@ export function InAppNotificationSection() {
             to="/notifications"
             className="inline-flex items-center gap-0.5 text-primary hover:underline"
           >
-            ดูกล่องแจ้งเตือน
+            Open inbox
             <ChevronRight className="h-3 w-3" />
           </Link>
         </>
@@ -129,7 +129,7 @@ export function InAppNotificationSection() {
       <div className="flex items-center justify-between gap-4 rounded-xl bg-secondary/50 px-3 py-2.5">
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">
-            รับอีเมลแจ้งเตือน
+            Email notifications
           </p>
           <p className="text-xs text-muted-foreground">
             อีเมลสำคัญ เช่น ยืนยันอีเมล หรือรีเซ็ตรหัสผ่าน ยังส่งถึงเสมอ
@@ -137,16 +137,14 @@ export function InAppNotificationSection() {
         </div>
         <SettingsSwitch
           checked={email.notifyEmail}
-          label="รับอีเมลแจ้งเตือน"
+          label="Email notifications"
           onChange={(v) => setEmailField("notifyEmail", v)}
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-2.5">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">
-            พักกระดิ่งชั่วคราว
-          </p>
+          <p className="text-sm font-medium text-foreground">Pause bell</p>
           <p className="text-xs text-muted-foreground">
             {notifyMuteRemainingLabel(muteUntil) ?? "เงียบจนครบเวลาที่เลือก"}
           </p>
@@ -158,7 +156,7 @@ export function InAppNotificationSection() {
               onClick={() => setMute(null)}
               className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
             >
-              เปิดเสียง
+              Resume
             </button>
           ) : (
             MUTE_DURATIONS_MS.map((d) => (
@@ -178,9 +176,9 @@ export function InAppNotificationSection() {
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-[11px] text-muted-foreground">
-            <th className="py-2 pr-3 font-medium">เรื่อง</th>
-            <th className="w-16 py-2 text-center font-medium">ในเว็บ</th>
-            <th className="w-16 py-2 text-center font-medium">อีเมล</th>
+            <th className="py-2 pr-3 font-medium">Topic</th>
+            <th className="w-16 py-2 text-center font-medium">In-app</th>
+            <th className="w-16 py-2 text-center font-medium">Email</th>
           </tr>
         </thead>
         <tbody>
@@ -199,7 +197,7 @@ export function InAppNotificationSection() {
                     <SettingsSwitch
                       size="sm"
                       checked={prefs[opt.key]}
-                      label={`${opt.label} ในเว็บ`}
+                      label={`${opt.label} in-app`}
                       onChange={(v) => setInApp(opt.key, v)}
                     />
                   </div>
@@ -211,7 +209,7 @@ export function InAppNotificationSection() {
                         size="sm"
                         checked={email[emailKey] && !emailOff}
                         disabled={emailOff}
-                        label={`${opt.label} อีเมล`}
+                        label={`${opt.label} email`}
                         onChange={(v) => setEmailField(emailKey, v)}
                       />
                     </div>
@@ -229,7 +227,7 @@ export function InAppNotificationSection() {
           })}
           <tr className="border-t border-border/50">
             <td className="py-2.5 pr-3">
-              <p className="font-medium text-foreground">งานที่ตรงสาย</p>
+              <p className="font-medium text-foreground">Job matches</p>
               <p className="text-[11px] text-muted-foreground">
                 ประกาศงานที่ตรงกับสายงานของคุณ
               </p>
@@ -248,7 +246,7 @@ export function InAppNotificationSection() {
                   size="sm"
                   checked={email.notifyJobMatch && !emailOff}
                   disabled={emailOff}
-                  label="งานที่ตรงสาย อีเมล"
+                  label="Job matches email"
                   onChange={(v) => setEmailField("notifyJobMatch", v)}
                 />
               </div>
