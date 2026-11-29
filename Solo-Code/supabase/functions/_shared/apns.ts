@@ -25,6 +25,10 @@ export type ApnsMessage = {
   highPriority?: boolean;
   /** https image; the app's Notification Service Extension downloads it and shows it in the notification. */
   image?: string;
+  /** Notification category the app registered (AppDelegate.swift): "CHAT_MESSAGE" adds the Reply field. */
+  category?: string;
+  /** Extra top-level keys for the app, e.g. the chat sender for the avatar and the reply token. */
+  extra?: Record<string, string>;
 };
 
 export type ApnsResult =
@@ -78,9 +82,11 @@ export async function sendApns(
       alert: { title: message.title, body: message.body },
       sound: "default",
       ...(message.collapseId ? { "thread-id": message.collapseId } : {}),
-      // Wakes the Notification Service Extension so it can attach the image.
-      ...(message.image ? { "mutable-content": 1 } : {}),
+      ...(message.category ? { category: message.category } : {}),
+      // Wakes the Notification Service Extension so it can attach the image or the sender's avatar.
+      ...(message.image || message.extra?.sender_name ? { "mutable-content": 1 } : {}),
     },
+    ...(message.extra ?? {}),
     url: message.url,
     ...(message.image ? { image: message.image } : {}),
   };

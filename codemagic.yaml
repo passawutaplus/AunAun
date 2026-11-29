@@ -31,7 +31,9 @@ workflows:
         script: |
           keychain initialize
           # Reuses the distribution certificate made from CERTIFICATE_PRIVATE_KEY, or creates it (and the profile) once.
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          # A capability ticked on the App ID (e.g. Communication Notifications, 1.1.1) makes the old profile
+          # invalid: --delete-stale-profiles removes it so --create makes a fresh one that carries it.
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --strict-match-identifier --delete-stale-profiles --create
           # The extension needs its own App ID and profile. Registering it fails harmlessly once it exists.
           app-store-connect bundle-ids create "$EXT_BUNDLE_ID" --name "SAMECOR Notification Service" --platform IOS || true
           app-store-connect fetch-signing-files "$EXT_BUNDLE_ID" --type IOS_APP_STORE --create

@@ -89,3 +89,6 @@ verify_jwt = false
 
 [functions.push-flush]
 verify_jwt = false
+
+[functions.push-reply]
+verify_jwt = false

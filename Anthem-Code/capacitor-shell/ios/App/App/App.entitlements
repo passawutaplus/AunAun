@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Builds are only made on Codemagic with an App Store profile, which carries aps-environment = production.
      For a Debug build on a device with a development profile, switch this to development.
-     Sign in with Apple and Associated Domains (applinks + webcredentials for samecor.com) need those capabilities
+     Communication Notifications (chat pushes show the sender's photo), Sign in with Apple and Associated Domains (applinks + webcredentials for samecor.com) need those capabilities
      ticked on the App ID, or signing fails (ios/README.md). -->
 <plist version="1.0">
 <dict>
@@ -12,6 +12,8 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:samecor.com</string>
