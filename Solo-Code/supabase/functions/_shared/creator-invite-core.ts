@@ -204,6 +204,8 @@ export function renderInviteEmail(
     email?: string;
     password?: string;
     profileUrl?: string;
+    /** Invitation expiry (ISO), shown in the closing line as on the wireframe. */
+    expiresAt?: string | null;
   },
 ): { subject: string; html: string; text: string } {
   const en = d.lang === "en";
@@ -253,38 +255,46 @@ export function renderInviteEmail(
         : "โดยทางศิลปินและนักออกแบบ ส่งข้อมูลผลงานและรายละเอียดส่วนตัวเบื้องต้นสำหรับสร้างโปรไฟล์ ทางเราจะช่วยจัดหน้าให้ทั้งหมด และส่งให้ทางคุณตรวจสอบก่อนลงแพลตฟอร์มจริง";
       const benefits = en
         ? [
-            { img: pic("gallery"), title: "Your own exhibition room", copy: "One link instead of a whole portfolio, laid out like a gallery." },
+            { img: pic("gallery"), title: "A space to show what you can do", copy: "One link instead of a whole portfolio, laid out like a gallery." },
             { img: pic("open-call"), title: "Opportunities picked for you", copy: "Competitions, booths and exhibitions that match your field, every week." },
-            { img: pic("contact"), title: "An open door to reach you", copy: "Brands, clients and fellow creators can ask about work or a collab from your page." },
+            { img: pic("contact"), title: "A good profile, many connections", copy: "Brands, clients and fellow creators can ask about work or a collab from your page." },
             { img: pic("journal"), title: "Creative companions", copy: "Follow people you like, swap ideas, and maybe get featured in the Journal." },
           ]
         : [
-            { img: pic("gallery"), title: "ห้องแสดงงานของคุณเอง", copy: "ลิงก์เดียวแทนพอร์ตทั้งเล่ม จัดวางแบบแกลเลอรี ส่งให้ใครก็ดูดี" },
+            { img: pic("gallery"), title: "พื้นที่แสดงศักยภาพของคุณ", copy: "ลิงก์เดียวแทนพอร์ตทั้งเล่ม จัดวางแบบแกลเลอรี ส่งให้ใครก็ดูดี" },
             { img: pic("open-call"), title: "โอกาสที่คัดมาให้", copy: "ประกวด เปิดบูธ นิทรรศการ เลือกให้ตรงสายคุณทุกสัปดาห์" },
-            { img: pic("contact"), title: "ประตูที่เปิดไว้ให้คนติดต่อ", copy: "แบรนด์ ลูกค้า และเพื่อนครีเอเตอร์ ทักชวนงานหรือ collab ได้จากหน้าคุณ" },
+            { img: pic("contact"), title: "โปรไฟล์ที่ดีสู่คอนเนกชันมากมาย", copy: "แบรนด์ ลูกค้า และเพื่อนครีเอเตอร์ ทักชวนงานหรือ collab ได้จากหน้าคุณ" },
             { img: pic("journal"), title: "เพื่อนร่วมทางสายสร้างสรรค์", copy: "ติดตามคนที่ชอบ แลกมุมมอง และมีโอกาสถูกเล่าเรื่องใน Journal" },
           ];
       const steps = en
         ? [
             { title: "Accept the invitation", copy: "Confirm your name and add links to the work you want to show." },
             { title: "We set up your page", copy: "Our team lays out your work, usually within 3 working days." },
-            { title: "Check it, then open your room", copy: "Edit anything. It's free, and your work stays yours." },
+            { title: "Check it, then open your room", copy: "Edit anything. It's free." },
           ]
         : [
             { title: "รับคำเชิญ", copy: "ยืนยันชื่อ แล้วแนบลิงก์ผลงานที่อยากโชว์" },
             { title: "เราจัดหน้าให้", copy: "ทีมงานจัดวางผลงานให้ภายในประมาณ 3 วันทำการ" },
-            { title: "ตรวจแล้วเปิดห้อง", copy: "ปรับแก้ได้ทุกส่วน ไม่มีค่าใช้จ่าย ผลงานยังเป็นสิทธิ์ของคุณ" },
+            { title: "ตรวจแล้วเปิดห้อง", copy: "ปรับแก้ได้ทุกส่วน ไม่มีค่าใช้จ่าย" },
           ];
-      const aboutLead = en ? "An online gallery where the work is the star" : "แกลเลอรีออนไลน์ ที่ผลงานเป็นพระเอก";
-      const aboutCopy = en
+            const aboutCopy = en
         ? "SAMECOR is a home for designers and artists, bringing together work, open calls, events and the people looking for creators in one place, so your work can lead to new opportunities."
         : "SAMECOR คือพื้นที่ของนักออกแบบและศิลปิน รวมผลงาน Open call อีเวนต์ และผู้คนที่กำลังมองหาครีเอเตอร์ไว้ในที่เดียว เพื่อให้ผลงานของคุณนำไปสู่โอกาสใหม่ๆ";
       const cta = en ? "Accept invitation" : "รับคำเชิญ";
+      const until = d.expiresAt
+        ? new Date(d.expiresAt).toLocaleDateString(en ? "en-GB" : "th-TH", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Asia/Bangkok",
+          })
+        : "";
+      const openUntil = until ? (en ? `This invitation is open until ${until}. ` : `คำเชิญนี้เปิดไว้ถึง ${until} `) : "";
       const closing = reminder
         ? reason
         : en
-          ? "Not ready yet? No need to reply. We'll only check in once more."
-          : "ถ้ายังไม่พร้อม ไม่ต้องตอบก็ได้ เราจะทักอีกเพียงครั้งเดียว";
+          ? `${openUntil}Not ready yet? No need to reply. We'll only check in once more.`
+          : `${openUntil}ถ้ายังไม่พร้อม ไม่ต้องตอบก็ได้ เราจะทักอีกเพียงครั้งเดียว`;
       rows =
         B.overline(reminder ? "Reminder" : "Invitation") +
         B.title(en ? "Your work deserves more new opportunities" : "ผลงานของคุณ ควรได้เจอโอกาสใหม่ๆ มากกว่านี้") +
@@ -296,9 +306,9 @@ export function renderInviteEmail(
           488,
           280,
           en ? "Example of a creator profile on SAMECOR" : "ตัวอย่างหน้าโปรไฟล์ครีเอเตอร์บน SAMECOR",
-          en ? "An example of how your profile could look (sample works)" : "ตัวอย่างหน้าโปรไฟล์ของคุณบน SAMECOR (ภาพผลงานตัวอย่าง)",
+          en ? "An example of your page, laid out from work you have already published" : "ตัวอย่างหน้าของคุณ จัดจากผลงานที่เผยแพร่อยู่แล้ว",
         ) +
-        B.about("Who we are", aboutLead, aboutCopy) +
+        B.about("Who we are", "", aboutCopy) +
         B.section(en ? "What's waiting for you" : "สิ่งที่รอคุณอยู่") +
         B.benefits(benefits) +
         B.divider() +
@@ -307,14 +317,13 @@ export function renderInviteEmail(
         B.button(cta, ctaUrl) +
         B.link(en ? "See creators already on SAMECOR" : "ดูห้องแสดงงานของครีเอเตอร์คนอื่น", `${site}/`) +
         B.small(escapeHtml(closing)) +
-        (reminder ? "" : B.small(escapeHtml(reason))) +
         B.fallback(fallbackLabel, ctaUrl);
       text = [
         en ? "Your work deserves more new opportunities" : "ผลงานของคุณ ควรได้เจอโอกาสใหม่ๆ มากกว่านี้",
         hello.replace(/&[^;]+;/g, (m) => (m === "&amp;" ? "&" : m)),
         how,
         d.note ? `“${d.note}”` : "",
-        `${aboutLead}\n${aboutCopy}`,
+        aboutCopy,
         benefits.map((b, i) => `0${i + 1} ${b.title}: ${b.copy}`).join("\n"),
         steps.map((s, i) => `${i + 1}. ${s.title}: ${s.copy}`).join("\n"),
         `${cta}: ${ctaUrl}`,
@@ -560,6 +569,7 @@ export async function processOutbox(
       note: row.kind === "invite" || row.kind === "reminder" ? inv.personal_note : null,
       link,
       unsubscribe: bulk && inviteToken ? unsubscribeLink(inviteToken) : undefined,
+      expiresAt: inv.expires_at,
     });
     const r = await sendResendEmail({
       to: inv.contact_email,

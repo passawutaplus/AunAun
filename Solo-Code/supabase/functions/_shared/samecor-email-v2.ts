@@ -68,12 +68,14 @@ export const blocks = {
       `<p style="margin:0;font-size:15px;line-height:1.7;font-weight:300;color:${V2.body}">${html}</p>`,
       "0 0 16px",
     ),
-  /** Grey rounded box with an overline, a lead line and copy */
+  /** Grey rounded box with an overline, an optional lead line and copy */
   about: (over: string, lead: string, copy: string) =>
     row(
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="${V2.soft}" style="background-color:${V2.soft};border-radius:20px;padding:24px">` +
         `<p style="margin:0 0 10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${V2.faint}">${esc(over)}</p>` +
-        `<p style="margin:0 0 8px;font-family:${FONT_HEAD};font-size:18px;line-height:1.45;font-weight:500;color:${V2.ink}">${esc(lead)}</p>` +
+        (lead
+          ? `<p style="margin:0 0 8px;font-family:${FONT_HEAD};font-size:18px;line-height:1.45;font-weight:500;color:${V2.ink}">${esc(lead)}</p>`
+          : "") +
         `<p style="margin:0;font-size:14px;line-height:1.65;color:${V2.mute}">${esc(copy)}</p>` +
         `</td></tr></table>`,
       "4px 0 28px",
