@@ -341,6 +341,39 @@ export async function actorProfile(admin: Admin, actorId: string | undefined) {
   };
 }
 
+/**
+ * Instagram-style lines: the person's name is the title and the body says what they did.
+ * Returns null when the kind has no person line or we don't know who did it.
+ */
+export function personLine(
+  kind: string,
+  actorName: string | undefined,
+  projectTitle: string | undefined,
+  text: string,
+): { title: string; body: string } | null {
+  if (!actorName) return null;
+  const work = projectTitle ? `“${projectTitle}”` : "";
+  if (kind === "rec.following") {
+    const name = projectTitle || text;
+    return { title: actorName, body: name ? `ลงผลงานใหม่: ${name}` : "ลงผลงานใหม่" };
+  }
+  if (kind === "collab_invite" || /(^|[._])tag/.test(kind)) {
+    return {
+      title: actorName,
+      body: work ? `แท็กคุณเป็นผู้ร่วมงานใน ${work}` : "แท็กคุณเป็นผู้ร่วมงาน",
+    };
+  }
+  if (/reply/.test(kind))
+    return { title: actorName, body: text ? `ตอบกลับ: ${text}` : "ตอบกลับคุณ" };
+  if (/comment/.test(kind)) {
+    return { title: actorName, body: text ? `คอมเมนต์: ${text}` : `คอมเมนต์ผลงาน ${work}`.trim() };
+  }
+  if (/like/.test(kind)) {
+    return { title: actorName, body: work ? `ถูกใจผลงาน ${work}` : "ถูกใจผลงานของคุณ" };
+  }
+  return null;
+}
+
 export async function buildPayload(admin: Admin, row: NotificationRow): Promise<PushPayload> {
   const meta = row.metadata ?? {};
   const actorId = [meta.sender_id, meta.actor_id, meta.follower_id, meta.from_user_id].find(
@@ -377,9 +410,11 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
     rasterAvatar(httpsOrUndefined((actor.data as { avatar_url?: string } | null)?.avatar_url)) ??
     FALLBACK_ICON;
   const image = httpsOrUndefined((project.data as { cover_url?: string } | null)?.cover_url);
+  const projectTitle = (project.data as { title?: string } | null)?.title?.trim() || undefined;
   const url = absolute(row.link);
   const title = row.title?.trim() || "SAMECOR";
   const text = row.body?.trim() || "";
+  const person = personLine(row.kind, actorName, projectTitle, text);
 
   if (row.kind === "chat.message") {
     const conversationId = typeof meta.conversation_id === "string" ? meta.conversation_id : row.id;
@@ -407,8 +442,8 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
   if (row.kind === "rec.following" || row.kind === "rec.weekly") {
     const following = row.kind === "rec.following";
     return {
-      title,
-      body: truncate(text, 160),
+      title: person?.title ?? title,
+      body: truncate(person?.body ?? text, 160),
       // Weekly picks come from SAMECOR itself; new work is from a person you follow.
       icon: following ? icon : FALLBACK_ICON,
       badge: BADGE,
@@ -435,9 +470,11 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
   }
 
   if (row.kind.startsWith("system.")) {
+    const views =
+      row.kind === "system.milestone" ? title.match(/([\d,]+)\s*ครั้ง/)?.[1] : undefined;
     return {
-      title,
-      body: truncate(text, 160),
+      title: views ? `ยอดวิวครบ ${views} ครั้ง` : title,
+      body: truncate(views && projectTitle ? projectTitle : text, 160),
       icon: FALLBACK_ICON,
       badge: BADGE,
       image,
@@ -462,8 +499,8 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
   }
 
   return {
-    title,
-    body: truncate(text, 140),
+    title: person?.title ?? title,
+    body: truncate(person?.body ?? text, 140),
     icon,
     badge: BADGE,
     image,
