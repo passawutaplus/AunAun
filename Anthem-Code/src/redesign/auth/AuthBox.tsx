@@ -79,7 +79,7 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
 
   if (isWebViewApp() && !hasShellFeature("auth")) return null;
   const nativeApple = hasShellFeature("apple");
-  const ORDER = nativeApple ? ["apple", "google", "line", "facebook"] : ["google", "line", "facebook", "apple"];
+  const ORDER = nativeApple ? ["apple", "google", "line", "facebook"] : ["google", "apple", "line", "facebook"];
   const providers = allSignInProviders(nativeApple).sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
 
   const start = async (p: SignInProvider) => {
