@@ -15,6 +15,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.widget.RemoteViews;
 import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -115,6 +116,8 @@ public class SamecorMessagingService extends MessagingService {
 
         Bitmap avatar = circle(download(data.get("icon"), 256));
         Bitmap picture = chat ? null : download(data.get("image"), 1024);
+        // Weekly picks: strip of thumbnails in our own layout (collapsed shows only the strip).
+        Bitmap strip = "picks".equals(data.get("style")) ? download(data.get("strip"), 1400) : null;
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, chat ? CHANNEL_CHAT : CHANNEL_GENERAL)
             .setSmallIcon(R.drawable.ic_stat_samecor)
@@ -180,6 +183,16 @@ public class SamecorMessagingService extends MessagingService {
                 );
                 b.addAction(R.drawable.ic_stat_samecor, "ปิดแจ้งเตือนแชทนี้", mutePending);
             }
+        } else if (strip != null) {
+            RemoteViews small = new RemoteViews(ctx.getPackageName(), R.layout.notification_picks_collapsed);
+            small.setImageViewBitmap(R.id.picks_strip, strip);
+            RemoteViews big = new RemoteViews(ctx.getPackageName(), R.layout.notification_picks_expanded);
+            big.setTextViewText(R.id.picks_title, title);
+            big.setTextViewText(R.id.picks_text, body);
+            big.setImageViewBitmap(R.id.picks_strip, strip);
+            b.setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(small)
+                .setCustomBigContentView(big);
         } else if (picture != null) {
             b.setStyle(
                 new NotificationCompat.BigPictureStyle()
