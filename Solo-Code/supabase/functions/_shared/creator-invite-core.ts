@@ -3,8 +3,8 @@
  * creator-invite-mail edge functions: tokens, emails (TH/EN), the throttled outbox, audit events.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { anthemSiteUrl, escapeHtml } from "./anthem-email-html.ts";
-import { blocks, layoutV2, V2 } from "./samecor-email-v2.ts";
+import { samecorSiteUrl as anthemSiteUrl } from "./samecor-site.ts";
+import { blocks, esc as escapeHtml, layoutV2, V2 } from "./samecor-email-v2.ts";
 import { sendResendEmail } from "./resend-send.ts";
 import { supabaseSecretKey } from "./supabase-keys.ts";
 

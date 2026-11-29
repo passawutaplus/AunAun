@@ -1,6 +1,6 @@
 /** Shared publish step for Creator Invitations (admin publish + artist approve). */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { anthemSiteUrl } from "./anthem-email-html.ts";
+import { samecorSiteUrl as anthemSiteUrl } from "./samecor-site.ts";
 import { sendResendEmail } from "./resend-send.ts";
 import {
   INVITE_BUCKET,
