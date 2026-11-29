@@ -66,6 +66,7 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
     private static let category = "CHAT_MESSAGE"
     private static let replyAction = "REPLY"
     private static let openAction = "OPEN_CHAT"
+    private static let muteAction = "MUTE_CHAT"
     private static let endpoint = URL(string: "https://zkflkpbmbozrchqncpzi.supabase.co/functions/v1/push-reply")!
 
     /// Capacitor's router once the bridge has loaded; strong, because the notification centre holds its delegate weakly.
@@ -89,10 +90,15 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
             title: thai ? "เปิดแชท" : "Open chat",
             options: [.foreground]
         )
+        let mute = UNNotificationAction(
+            identifier: Self.muteAction,
+            title: thai ? "ปิดแจ้งเตือนแชทนี้" : "Mute this chat",
+            options: [.destructive]
+        )
         center.setNotificationCategories([
             UNNotificationCategory(
                 identifier: Self.category,
-                actions: [reply, open],
+                actions: [reply, open, mute],
                 intentIdentifiers: ["INSendMessageIntent"],
                 options: []
             )
@@ -131,6 +137,10 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
             sendReply(text, done: completionHandler)
             return
         }
+        if response.actionIdentifier == Self.muteAction {
+            muteChat(response, done: completionHandler)
+            return
+        }
         if next == nil {
             pending.append((response, completionHandler))
             return
@@ -164,6 +174,27 @@ final class NotificationReplyRouter: NSObject, UNUserNotificationCenterDelegate 
         URLSession.shared.dataTask(with: request) { [weak self] _, http, error in
             let ok = error == nil && ((http as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false)
             if !ok { self?.notifyFailed(text: text, info: info) }
+            DispatchQueue.main.async {
+                done()
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }.resume()
+    }
+
+    /// "ปิดแจ้งเตือนแชทนี้": push-reply turns off pushes for this one chat (it can be turned back on in the chat).
+    private func muteChat(_ response: UNNotificationResponse, done: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        guard let token = info["reply_token"] as? String else {
+            done()
+            return
+        }
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+        var request = URLRequest(url: Self.endpoint, timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "action": "mute"])
+        URLSession.shared.dataTask(with: request) { _, _, _ in
             DispatchQueue.main.async {
                 done()
                 UIApplication.shared.endBackgroundTask(task)

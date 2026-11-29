@@ -27,6 +27,7 @@ import { ChatHireDialogs } from "@/components/chat/ChatHireDialogs";
 import CreateGroupDialog from "@/components/chat/CreateGroupDialog";
 import CreateCollabGroupDialog from "@/components/chat/CreateCollabGroupDialog";
 import GroupSettingsDialog from "@/components/chat/GroupSettingsDialog";
+import ChatMuteMenuItem, { ChatPinMenuItem } from "@/components/chat/ChatMuteMenuItem";
 import { groupTagLabel, normalizeGroupTag } from "@/lib/groupChatTag";
 import { supabase } from "@/integrations/supabase/client";
 import { profilesPublicFrom } from "@/lib/profileAccess";
@@ -1307,7 +1308,9 @@ const ChatThreadView = ({
                   <MoreVertical className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent align="end" className="w-56">
+                <ChatPinMenuItem conversationId={conv.id} />
+                <ChatMuteMenuItem conversationId={conv.id} userId={user?.id} />
                 {!isGroup && otherId ? (
                   // Phones keep the header to one row: "create group" lives in this menu.
                   <DropdownMenuItem onClick={openCreateGroupDialog} className="md:hidden">

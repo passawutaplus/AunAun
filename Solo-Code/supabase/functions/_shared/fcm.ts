@@ -21,6 +21,11 @@ export type FcmMessage = {
   /** Large picture under the text (https only). */
   image?: string;
   highPriority?: boolean;
+  /**
+   * App 1.3.0+ draws the notification itself (SamecorMessagingService.java): send data only, with these fields
+   * (title, body, icon, image, tag, style, reply_token). Older apps get a normal FCM notification.
+   */
+  rich?: Record<string, string>;
 };
 
 export type FcmResult = { ok: true } | { ok: false; status: number; reason: string; gone: boolean };
@@ -123,27 +128,39 @@ export async function sendFcm(
   message: FcmMessage,
 ): Promise<FcmResult> {
   const tag = message.tag?.slice(0, 64);
-  const payload = {
-    message: {
-      token: deviceToken,
-      notification: {
-        title: message.title,
-        body: message.body,
-        ...(message.image ? { image: message.image } : {}),
-      },
-      // Every value in data must be a string.
-      data: { url: message.url },
-      android: {
-        priority: message.highPriority ? "HIGH" : "NORMAL",
-        ttl: "86400s",
-        ...(tag ? { collapse_key: tag } : {}),
-        notification: {
-          sound: "default",
-          ...(tag ? { tag } : {}),
+  const payload = message.rich
+    ? {
+        message: {
+          token: deviceToken,
+          data: { ...message.rich, title: message.title, body: message.body, url: message.url },
+          android: {
+            priority: message.highPriority ? "HIGH" : "NORMAL",
+            ttl: "86400s",
+            ...(tag ? { collapse_key: tag } : {}),
+          },
         },
-      },
-    },
-  };
+      }
+    : {
+        message: {
+          token: deviceToken,
+          notification: {
+            title: message.title,
+            body: message.body,
+            ...(message.image ? { image: message.image } : {}),
+          },
+          // Every value in data must be a string.
+          data: { url: message.url },
+          android: {
+            priority: message.highPriority ? "HIGH" : "NORMAL",
+            ttl: "86400s",
+            ...(tag ? { collapse_key: tag } : {}),
+            notification: {
+              sound: "default",
+              ...(tag ? { tag } : {}),
+            },
+          },
+        },
+      };
 
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/messages:send`,

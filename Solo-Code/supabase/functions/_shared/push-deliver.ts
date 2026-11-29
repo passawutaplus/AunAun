@@ -206,11 +206,14 @@ export async function deliverToUser(
 
   const { data: subs } = await shared
     .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth, shell, failure_count")
+    .select("id, endpoint, p256dh, auth, shell, failure_count, user_agent")
     .eq("user_id", userId);
   if (!subs?.length) return 0;
+  // Android app 1.3.0+ draws its own notifications (photo, cover, reply / mute buttons).
+  const richAndroid = (sub: { user_agent?: string | null }) =>
+    (sub.user_agent ?? "").includes("SamecorRichPush");
   const replyToken =
-    payload.chat && subs.some((s) => s.shell === "ios")
+    payload.chat && subs.some((s) => s.shell === "ios" || richAndroid(s))
       ? await signReplyToken(payload.chat.conversationId, userId).catch(() => null)
       : null;
 
@@ -256,6 +259,20 @@ export async function deliverToUser(
             tag: payload.tag,
             image: payload.image,
             highPriority,
+            ...(richAndroid(sub)
+              ? {
+                  rich: {
+                    style: payload.chat ? "chat" : "general",
+                    ...(payload.tag ? { tag: payload.tag } : {}),
+                    ...(payload.icon && payload.icon !== FALLBACK_ICON
+                      ? { icon: payload.icon }
+                      : {}),
+                    ...(payload.image ? { image: payload.image } : {}),
+                    ...(payload.chat ? { conversation_id: payload.chat.conversationId } : {}),
+                    ...(payload.chat && replyToken ? { reply_token: replyToken } : {}),
+                  },
+                }
+              : {}),
           });
           if (result.ok) {
             sent += 1;
@@ -324,6 +341,21 @@ export async function deliverToUser(
     }),
   );
   return sent;
+}
+
+/** "ปิดแจ้งเตือนแชทนี้" (shared.conversation_prefs.muted): no push for that chat; it stays in the app. */
+export async function chatMuted(admin: Admin, row: NotificationRow): Promise<boolean> {
+  if (row.kind !== "chat.message") return false;
+  const conversationId = row.metadata?.conversation_id;
+  if (typeof conversationId !== "string") return false;
+  const { data } = await admin
+    .schema("shared")
+    .from("conversation_prefs")
+    .select("muted")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", row.user_id)
+    .maybeSingle();
+  return (data as { muted?: boolean } | null)?.muted === true;
 }
 
 export async function actorProfile(admin: Admin, actorId: string | undefined) {
