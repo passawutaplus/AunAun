@@ -1,22 +1,106 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BellRing, X } from "lucide-react";
+import { BellRing, Lock, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { SettingsCard, SettingsSwitch } from "@/components/settings/SettingsCard";
+import {
+  SettingsCard,
+  SettingsSwitch,
+  useSaveStatus,
+} from "@/components/settings/SettingsCard";
+import { useAuth } from "@/hooks/useAuth";
+import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import {
   disablePush,
   enablePush,
+  getPushPreferences,
   getPushState,
+  nextBangkokMorning,
   pushBlockedMessage,
-  getRecommendationPushes,
+  setPushPreferences,
   setRecommendationPushes,
+  type PushCategoryKey,
+  type PushPreferences,
   type PushState,
 } from "@/lib/pushNotifications";
 import { userFacingError } from "@/lib/userFacingError";
 
 const CARD_DISMISS_KEY = "samecor:push-card-dismissed";
-const PITCH = "รู้ทันทีเมื่อมีคนทักแชท ติดตาม หรือถูกใจผลงาน — เด้งขึ้นบนมือถือพร้อมรูป";
+const PITCH =
+  "รู้ทันทีเมื่อมีคนทักแชท ติดตาม หรือถูกใจผลงาน — เด้งขึ้นบนมือถือพร้อมรูป";
+
+type RowKey = PushCategoryKey | "rec";
+
+/** Same order and wording as the chosen mockup (layout A). The server maps kinds in _shared/push-deliver.ts. */
+const ROWS: {
+  key: RowKey;
+  label: string;
+  description: string;
+  email?: boolean;
+}[] = [
+  {
+    key: "chat",
+    label: "แชท",
+    description: "ข้อความใหม่ และตอบกลับได้จากแจ้งเตือน",
+  },
+  {
+    key: "follow",
+    label: "คนติดตาม",
+    description: "สรุปรวมวันละครั้ง ตอน 20:00",
+  },
+  {
+    key: "comment",
+    label: "คอมเมนต์และตอบกลับ",
+    description: "บนผลงานและโพสต์ของคุณ",
+  },
+  {
+    key: "like",
+    label: "ถูกใจผลงาน",
+    description: "รวมถึงยอดถูกใจครบ 10, 50, 100",
+  },
+  {
+    key: "tag",
+    label: "แท็กผู้ร่วมงาน",
+    description: "มีคนใส่ชื่อคุณเป็นผู้ร่วมงาน",
+  },
+  {
+    key: "hire",
+    label: "งานจ้างและคอลแลป",
+    description: "คำขอจ้าง คำชวนคอลแลป และสถานะงาน",
+    email: true,
+  },
+  {
+    key: "rec",
+    label: "ผลงานแนะนำ",
+    description: "จากคนที่ติดตามและที่คุณน่าจะชอบ ไม่เกินวันละครั้ง",
+  },
+  {
+    key: "event",
+    label: "อีเวนต์ที่สนใจ",
+    description: "เตือนก่อนอีเวนต์ที่คุณกดสนใจ",
+  },
+  {
+    key: "news",
+    label: "ข่าวสารจาก SAMECOR",
+    description: "ประกาศและฟีเจอร์ใหม่",
+  },
+];
+
+const PAUSES: { label: string; until: () => number }[] = [
+  { label: "1 ชม.", until: () => Date.now() + 60 * 60 * 1000 },
+  { label: "8 ชม.", until: () => Date.now() + 8 * 60 * 60 * 1000 },
+  { label: "ถึงเช้า", until: () => nextBangkokMorning() },
+];
+
+function pausedLabel(until: number): string {
+  const d = new Date(until);
+  const time = d.toLocaleTimeString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Bangkok",
+  });
+  return `พักไว้ถึง ${time} น.`;
+}
 
 function usePushState() {
   const [state, setState] = useState<PushState | null>(null);
@@ -47,35 +131,46 @@ function usePushState() {
   return { state, busy, set };
 }
 
-/** Account-wide switch for recommendation pushes; `?mute=recommendations` (the push button) turns it off. */
-function useRecommendationPushes() {
+/** Account-wide push settings; `?mute=recommendations` (the button on a recommendation push) turns those off. */
+function usePushPreferences() {
   const [params, setParams] = useSearchParams();
-  const [on, setOn] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [prefs, setPrefs] = useState<PushPreferences | null>(null);
+  const { status, track } = useSaveStatus();
 
-  const set = async (next: boolean, quiet = false) => {
-    setBusy(true);
-    try {
-      await setRecommendationPushes(next);
-      setOn(next);
-      if (!quiet) toast.success(next ? "เปิดแจ้งเตือนแนะนำผลงานแล้ว" : "ปิดแจ้งเตือนแนะนำผลงานแล้ว");
-    } catch (err) {
-      toast.error(userFacingError(err, "บันทึกไม่สำเร็จ"));
-    } finally {
-      setBusy(false);
-    }
+  const save = (
+    optimistic: PushPreferences,
+    run: () => Promise<PushPreferences | void>,
+  ) => {
+    const prev = prefs;
+    setPrefs(optimistic);
+    void track(
+      run()
+        .then((next) => {
+          if (next) setPrefs(next);
+        })
+        .catch((err) => {
+          setPrefs(prev);
+          toast.error(userFacingError(err, "บันทึกไม่สำเร็จ"));
+          throw err;
+        }),
+    );
   };
 
   useEffect(() => {
     let alive = true;
-    void getRecommendationPushes().then((value) => {
-      if (!alive) return;
-      setOn(value);
-      if (value !== null && params.get("mute") === "recommendations") {
+    void getPushPreferences().then((value) => {
+      if (!alive || !value) return;
+      setPrefs(value);
+      if (params.get("mute") === "recommendations") {
         const next = new URLSearchParams(params);
         next.delete("mute");
         setParams(next, { replace: true });
-        if (value) void set(false);
+        if (value.recommendations) {
+          setPrefs({ ...value, recommendations: false });
+          void setRecommendationPushes(false).then(() =>
+            toast.success("ปิดแจ้งเตือนผลงานแนะนำแล้ว"),
+          );
+        }
       }
     });
     return () => {
@@ -84,49 +179,251 @@ function useRecommendationPushes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once on open
   }, []);
 
-  return { on, busy, set };
+  const setRow = (key: RowKey, on: boolean) => {
+    if (!prefs) return;
+    if (key === "rec") {
+      save({ ...prefs, recommendations: on }, () =>
+        setRecommendationPushes(on),
+      );
+      return;
+    }
+    const off = { ...prefs.off };
+    if (on) delete off[key];
+    else off[key] = true;
+    save({ ...prefs, off }, () => setPushPreferences({ off }));
+  };
+
+  const setAllOff = (allOff: boolean) =>
+    prefs && save({ ...prefs, allOff }, () => setPushPreferences({ allOff }));
+  const setPause = (pausedUntil: number | null) =>
+    prefs &&
+    save({ ...prefs, pausedUntil }, () => setPushPreferences({ pausedUntil }));
+  const setQuietNight = (quietNight: boolean) =>
+    prefs &&
+    save({ ...prefs, quietNight }, () => setPushPreferences({ quietNight }));
+
+  return { prefs, status, setRow, setAllOff, setPause, setQuietNight };
 }
 
-/** Settings → การแจ้งเตือน: on/off for this device, plus recommendation pushes for the account. */
+/** Email for hiring / collab requests (profile flags the mailer honours, see _shared/enqueue-anthem-email.ts). */
+function useHireEmail() {
+  const { user } = useAuth();
+  const { data: profile } = useProfile(user?.id);
+  const updateMut = useUpdateProfile(user?.id);
+  const p = (profile ?? {}) as {
+    notify_email?: boolean;
+    notify_hire?: boolean;
+    notify_collab?: boolean;
+  };
+  const master = p.notify_email ?? true;
+  const on = (p.notify_hire ?? true) && (p.notify_collab ?? true);
+  const set = (next: boolean) =>
+    updateMut
+      .mutateAsync({ notifyHire: next, notifyCollab: next })
+      .catch((err) => {
+        toast.error(userFacingError(err, "บันทึกไม่สำเร็จ"));
+      });
+  return {
+    available: !!profile,
+    master,
+    on: on && master,
+    set,
+    busy: updateMut.isPending,
+  };
+}
+
+/** Settings → การแจ้งเตือน (layout A): this device, stop all / pause / quiet night, then one row per topic. */
 export function PushNotificationSection() {
-  const { state, busy, set } = usePushState();
-  const recs = useRecommendationPushes();
-  if (state === null || state === "unsupported" || state === "unconfigured") return null;
+  const device = usePushState();
+  const { prefs, status, setRow, setAllOff, setPause, setQuietNight } =
+    usePushPreferences();
+  const email = useHireEmail();
+
+  const deviceSupported =
+    device.state !== null &&
+    device.state !== "unsupported" &&
+    device.state !== "unconfigured";
+  if (!deviceSupported && !prefs) return null;
+
+  const paused = !!prefs?.pausedUntil && prefs.pausedUntil > Date.now();
+  const silenced = !!prefs?.allOff || paused;
 
   return (
     <SettingsCard
       icon={BellRing}
-      title="แจ้งเตือนบนอุปกรณ์นี้"
-      description={
-        state === "denied"
-          ? pushBlockedMessage()
-          : PITCH
-      }
+      title="แจ้งเตือนบนมือถือ"
+      status={status}
+      description={device.state === "denied" ? pushBlockedMessage() : PITCH}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-foreground">{state === "on" ? "เปิดอยู่" : "ปิดอยู่"}</span>
-        <SettingsSwitch
-          checked={state === "on"}
-          label="แจ้งเตือนบนอุปกรณ์นี้"
-          disabled={busy || state === "denied"}
-          onChange={(next) => void set(next)}
-        />
-      </div>
-      {recs.on !== null ? (
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+      {deviceSupported ? (
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-foreground">แนะนำผลงาน</p>
+            <p className="text-sm font-medium text-foreground">อุปกรณ์นี้</p>
             <p className="text-xs text-muted-foreground">
-              ผลงานใหม่จากคนที่คุณติดตาม และผลงานแนะนำสัปดาห์ละครั้ง — ไม่เกินวันละ 1 ครั้ง
+              {device.state === "on" ? "เปิดอยู่" : "ปิดอยู่"}
             </p>
           </div>
           <SettingsSwitch
-            checked={recs.on}
-            label="แจ้งเตือนแนะนำผลงาน"
-            disabled={recs.busy}
-            onChange={(next) => void recs.set(next)}
+            checked={device.state === "on"}
+            label="แจ้งเตือนบนอุปกรณ์นี้"
+            disabled={device.busy || device.state === "denied"}
+            onChange={(next) => void device.set(next)}
           />
         </div>
+      ) : null}
+
+      {prefs ? (
+        <>
+          <div className="mt-3 space-y-2 rounded-xl bg-secondary/50 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  ปิดการแจ้งเตือนทั้งหมด
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  ทุกอุปกรณ์ของบัญชีนี้ ยกเว้นเรื่องบัญชี ความปลอดภัย และเงิน
+                </p>
+              </div>
+              <SettingsSwitch
+                checked={prefs.allOff}
+                label="ปิดการแจ้งเตือนทั้งหมด"
+                onChange={setAllOff}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  พักชั่วคราว
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {paused
+                    ? pausedLabel(prefs.pausedUntil!)
+                    : "เงียบไว้ก่อน แล้วกลับมาเองอัตโนมัติ"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {paused ? (
+                  <button
+                    type="button"
+                    onClick={() => setPause(null)}
+                    className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+                  >
+                    เปิดต่อเลย
+                  </button>
+                ) : (
+                  PAUSES.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      disabled={prefs.allOff}
+                      onClick={() => setPause(p.until())}
+                      className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-40"
+                    >
+                      {p.label}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">
+                  เงียบตอนกลางคืน
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  22:00–08:00 เก็บไว้ส่งรวมตอนเช้า ยกเว้นแชท งานจ้าง
+                  และเรื่องเงิน
+                </p>
+              </div>
+              <SettingsSwitch
+                checked={prefs.quietNight}
+                label="เงียบตอนกลางคืน"
+                onChange={setQuietNight}
+              />
+            </div>
+          </div>
+
+          <table className="mt-3 w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">เรื่อง</th>
+                <th className="w-16 py-2 text-center font-medium">Push</th>
+                <th className="w-16 py-2 text-center font-medium">อีเมล</th>
+              </tr>
+            </thead>
+            <tbody className={silenced ? "opacity-50" : undefined}>
+              {ROWS.map((row) => {
+                const on =
+                  row.key === "rec"
+                    ? prefs.recommendations
+                    : prefs.off[row.key] !== true;
+                return (
+                  <tr key={row.key} className="border-t border-border/50">
+                    <td className="py-2.5 pr-3">
+                      <p className="font-medium text-foreground">{row.label}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {row.description}
+                      </p>
+                    </td>
+                    <td className="text-center">
+                      <div className="flex justify-center">
+                        <SettingsSwitch
+                          size="sm"
+                          checked={on}
+                          disabled={silenced}
+                          label={`${row.label} Push`}
+                          onChange={(v) => setRow(row.key, v)}
+                        />
+                      </div>
+                    </td>
+                    <td className="text-center">
+                      {row.email && email.available ? (
+                        <div className="flex justify-center">
+                          <SettingsSwitch
+                            size="sm"
+                            checked={email.on}
+                            disabled={!email.master || email.busy}
+                            label={`${row.label} อีเมล`}
+                            onChange={(v) => void email.set(v)}
+                          />
+                        </div>
+                      ) : (
+                        <span
+                          className="text-xs text-muted-foreground"
+                          aria-label="ไม่มีอีเมล"
+                        >
+                          —
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr className="border-t border-border/50">
+                <td className="py-2.5 pr-3">
+                  <p className="flex items-center gap-1.5 font-medium text-foreground">
+                    <Lock
+                      className="h-3.5 w-3.5 text-muted-foreground"
+                      aria-hidden
+                    />
+                    บัญชี ความปลอดภัย และเงิน
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    เข้าสู่ระบบจากเครื่องใหม่ ยืนยันตัวตน รับเงิน — ส่งถึงเสมอ
+                  </p>
+                </td>
+                <td className="text-center text-xs text-muted-foreground">
+                  เปิดเสมอ
+                </td>
+                <td className="text-center text-xs text-muted-foreground">
+                  เปิดเสมอ
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </>
       ) : null}
     </SettingsCard>
   );
@@ -160,9 +457,16 @@ export function PushOptInCard() {
         <BellRing className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">เปิดแจ้งเตือนบนมือถือ</p>
+        <p className="text-sm font-semibold text-foreground">
+          เปิดแจ้งเตือนบนมือถือ
+        </p>
         <p className="mt-0.5 text-xs text-muted-foreground">{PITCH}</p>
-        <Button size="sm" className="mt-3 rounded-full" disabled={busy} onClick={() => void set(true)}>
+        <Button
+          size="sm"
+          className="mt-3 rounded-full"
+          disabled={busy}
+          onClick={() => void set(true)}
+        >
           เปิดแจ้งเตือน
         </Button>
       </div>

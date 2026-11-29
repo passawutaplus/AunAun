@@ -42,11 +42,92 @@ export function isQuietHour(now = new Date()): boolean {
 }
 
 /** null = push now; a date = hold it in shared.push_queue until then. */
-export function holdUntil(kind: string, now = new Date()): Date | null {
+export function holdUntil(kind: string, now = new Date(), quietNight = true): Date | null {
   if (DIGEST_KINDS.test(kind)) return nextBangkokHour(DIGEST_HOUR, now);
   if (URGENT_KINDS.test(kind)) return null;
-  if (isQuietHour(now)) return nextBangkokHour(QUIET_END, now);
+  if (quietNight && isQuietHour(now)) return nextBangkokHour(QUIET_END, now);
   return null;
+}
+
+/** Account, security and money: always pushed, whatever the settings say (the locked row in Settings). */
+export const ESSENTIAL_KINDS =
+  /^(kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account|receipt|hire_paid|hire_receipt)/;
+
+/** Settings → การแจ้งเตือน categories (public.set_push_preferences). "rec" uses the recommendations column. */
+export type PushCategory =
+  | "chat"
+  | "follow"
+  | "comment"
+  | "like"
+  | "tag"
+  | "hire"
+  | "rec"
+  | "event"
+  | "news";
+
+export function pushCategory(kind: string): PushCategory | null {
+  const k = kind.toLowerCase();
+  if (ESSENTIAL_KINDS.test(k)) return null;
+  if (k.startsWith("chat.")) return "chat";
+  if (k.startsWith("rec.")) return "rec";
+  if (k.startsWith("event")) return "event";
+  if (/(^tag|collab_invite|credit|mention)/.test(k)) return "tag";
+  if (/^(hire|collab|job)/.test(k)) return "hire";
+  if (k.includes("follow")) return "follow";
+  if (/(comment|reply)/.test(k)) return "comment";
+  if (/(like|milestone)/.test(k)) return "like";
+  if (k === "system.announcement" || k.startsWith("news")) return "news";
+  return null;
+}
+
+export type PushPrefs = {
+  recommendations: boolean;
+  off: Partial<Record<PushCategory, boolean>>;
+  allOff: boolean;
+  pausedUntil: number | null;
+  quietNight: boolean;
+};
+
+const DEFAULT_PUSH_PREFS: PushPrefs = {
+  recommendations: true,
+  off: {},
+  allOff: false,
+  pausedUntil: null,
+  quietNight: true,
+};
+
+/** Reads shared.notification_preferences; columns that don't exist yet fall back to the defaults. */
+export async function loadPushPrefs(admin: Admin, userId: string): Promise<PushPrefs> {
+  const { data, error } = await admin
+    .schema("shared")
+    .from("notification_preferences")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data) return DEFAULT_PUSH_PREFS;
+  const row = data as Record<string, unknown>;
+  const off =
+    row.push_off && typeof row.push_off === "object" ? (row.push_off as PushPrefs["off"]) : {};
+  const paused =
+    typeof row.push_paused_until === "string" ? Date.parse(row.push_paused_until) : NaN;
+  return {
+    recommendations: row.recommendations !== false,
+    off,
+    allOff: row.push_all_off === true,
+    pausedUntil: Number.isFinite(paused) ? paused : null,
+    quietNight: row.push_quiet_night !== false,
+  };
+}
+
+/** false = the person switched this kind of push off (or paused / stopped all), so skip the push. */
+export function pushAllowed(prefs: PushPrefs, kind: string, now = Date.now()): boolean {
+  if (ESSENTIAL_KINDS.test(kind.toLowerCase())) return true;
+  if (prefs.allOff) return false;
+  if (prefs.pausedUntil && prefs.pausedUntil > now) return false;
+  const cat = pushCategory(kind);
+  if (!cat) return true;
+  if (cat === "rec") return prefs.recommendations;
+  return prefs.off[cat] !== true;
 }
 
 export type NotificationRow = {

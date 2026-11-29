@@ -17,17 +17,24 @@ import {
   saveNotifyDeliveryPrefs,
 } from "@/lib/notifyDeliveryPrefs";
 import { pushCloudPrefs } from "@/lib/settingsCloudPrefs";
-import { SettingsCard, SettingsSwitch, useSaveStatus } from "@/components/settings/SettingsCard";
+import {
+  SettingsCard,
+  SettingsSwitch,
+  useSaveStatus,
+} from "@/components/settings/SettingsCard";
 
 type EmailField = "notifyHire" | "notifyCollab" | "notifyJobMatch";
 
-/** Email kinds the server actually honours (see _shared/enqueue-anthem-email.ts). */
-const EMAIL_FOR: Partial<Record<InAppNotifyKey, EmailField>> = {
-  hire: "notifyHire",
-  collab: "notifyCollab",
-};
+/** Email kinds the server actually honours (see _shared/enqueue-anthem-email.ts). Hiring / collab email
+ * moved to the push table above (PushNotificationSection), so it is switched in one place only. */
+const EMAIL_FOR: Partial<Record<InAppNotifyKey, EmailField>> = {};
 
-type EmailState = { notifyEmail: boolean; notifyHire: boolean; notifyCollab: boolean; notifyJobMatch: boolean };
+type EmailState = {
+  notifyEmail: boolean;
+  notifyHire: boolean;
+  notifyCollab: boolean;
+  notifyJobMatch: boolean;
+};
 
 /** One table: kind × in-web bell × email. Everything saves as soon as it is switched. */
 export function InAppNotificationSection() {
@@ -35,7 +42,9 @@ export function InAppNotificationSection() {
   const { data: profile } = useProfile(user?.id);
   const updateMut = useUpdateProfile(user?.id);
   const { status, track, saved } = useSaveStatus();
-  const [prefs, setPrefs] = useState<Record<InAppNotifyKey, boolean>>(DEFAULT_IN_APP_NOTIFY_PREFS);
+  const [prefs, setPrefs] = useState<Record<InAppNotifyKey, boolean>>(
+    DEFAULT_IN_APP_NOTIFY_PREFS,
+  );
   const [email, setEmail] = useState<EmailState>({
     notifyEmail: true,
     notifyHire: true,
@@ -54,13 +63,21 @@ export function InAppNotificationSection() {
   const setMute = (until: number | null) => {
     if (!user?.id) return;
     setMuteUntil(until);
-    saveNotifyDeliveryPrefs(user.id, { ...loadNotifyDeliveryPrefs(user.id), muteUntil: until });
+    saveNotifyDeliveryPrefs(user.id, {
+      ...loadNotifyDeliveryPrefs(user.id),
+      muteUntil: until,
+    });
     saved();
   };
 
   useEffect(() => {
     if (!profile) return;
-    const p = profile as { notify_email?: boolean; notify_hire?: boolean; notify_collab?: boolean; notify_job_match?: boolean };
+    const p = profile as {
+      notify_email?: boolean;
+      notify_hire?: boolean;
+      notify_collab?: boolean;
+      notify_job_match?: boolean;
+    };
     setEmail({
       notifyEmail: p.notify_email ?? true,
       notifyHire: p.notify_hire ?? true,
@@ -99,7 +116,10 @@ export function InAppNotificationSection() {
       description={
         <>
           เลือกว่าอยากรู้เรื่องไหน ทางกระดิ่งในเว็บหรืออีเมล ·{" "}
-          <Link to="/notifications" className="inline-flex items-center gap-0.5 text-primary hover:underline">
+          <Link
+            to="/notifications"
+            className="inline-flex items-center gap-0.5 text-primary hover:underline"
+          >
             ดูกล่องแจ้งเตือน
             <ChevronRight className="h-3 w-3" />
           </Link>
@@ -108,8 +128,12 @@ export function InAppNotificationSection() {
     >
       <div className="flex items-center justify-between gap-4 rounded-xl bg-secondary/50 px-3 py-2.5">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">รับอีเมลแจ้งเตือน</p>
-          <p className="text-xs text-muted-foreground">อีเมลสำคัญ เช่น ยืนยันอีเมล หรือรีเซ็ตรหัสผ่าน ยังส่งถึงเสมอ</p>
+          <p className="text-sm font-medium text-foreground">
+            รับอีเมลแจ้งเตือน
+          </p>
+          <p className="text-xs text-muted-foreground">
+            อีเมลสำคัญ เช่น ยืนยันอีเมล หรือรีเซ็ตรหัสผ่าน ยังส่งถึงเสมอ
+          </p>
         </div>
         <SettingsSwitch
           checked={email.notifyEmail}
@@ -120,8 +144,12 @@ export function InAppNotificationSection() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-2.5">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground">พักกระดิ่งชั่วคราว</p>
-          <p className="text-xs text-muted-foreground">{notifyMuteRemainingLabel(muteUntil) ?? "เงียบจนครบเวลาที่เลือก"}</p>
+          <p className="text-sm font-medium text-foreground">
+            พักกระดิ่งชั่วคราว
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {notifyMuteRemainingLabel(muteUntil) ?? "เงียบจนครบเวลาที่เลือก"}
+          </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {muteUntil ? (
@@ -162,7 +190,9 @@ export function InAppNotificationSection() {
               <tr key={opt.key} className="border-t border-border/50">
                 <td className="py-2.5 pr-3">
                   <p className="font-medium text-foreground">{opt.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{opt.description}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {opt.description}
+                  </p>
                 </td>
                 <td className="text-center">
                   <div className="flex justify-center">
@@ -186,7 +216,10 @@ export function InAppNotificationSection() {
                       />
                     </div>
                   ) : (
-                    <span className="text-xs text-muted-foreground" aria-label="ไม่มีอีเมล">
+                    <span
+                      className="text-xs text-muted-foreground"
+                      aria-label="ไม่มีอีเมล"
+                    >
                       —
                     </span>
                   )}
@@ -197,10 +230,15 @@ export function InAppNotificationSection() {
           <tr className="border-t border-border/50">
             <td className="py-2.5 pr-3">
               <p className="font-medium text-foreground">งานที่ตรงสาย</p>
-              <p className="text-[11px] text-muted-foreground">ประกาศงานที่ตรงกับสายงานของคุณ</p>
+              <p className="text-[11px] text-muted-foreground">
+                ประกาศงานที่ตรงกับสายงานของคุณ
+              </p>
             </td>
             <td className="text-center">
-              <span className="text-xs text-muted-foreground" aria-label="ไม่มีในเว็บ">
+              <span
+                className="text-xs text-muted-foreground"
+                aria-label="ไม่มีในเว็บ"
+              >
                 —
               </span>
             </td>
