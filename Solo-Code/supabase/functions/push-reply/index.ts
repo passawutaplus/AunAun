@@ -61,17 +61,15 @@ Deno.serve(async (req) => {
 
   // "ปิดแจ้งเตือนแชทนี้" on the notification: no more pushes for this chat (switch back on in the chat).
   if (action === "mute") {
-    const { error: muteError } = await shared
-      .from("conversation_prefs")
-      .upsert(
-        {
-          conversation_id: conv.id,
-          user_id: uid,
-          muted: true,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "conversation_id,user_id" },
-      );
+    const { error: muteError } = await shared.from("conversation_prefs").upsert(
+      {
+        conversation_id: conv.id,
+        user_id: uid,
+        muted: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "conversation_id,user_id" },
+    );
     if (muteError) {
       console.warn("[push-reply] mute", muteError.message);
       return json({ error: "mute_failed" }, 500);
