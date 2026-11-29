@@ -145,3 +145,11 @@ creates one that includes them. Owner steps for the whole release: `../capacitor
 - `app-privacy.md`: draft answers for App Store Connect → App Privacy.
 - `app-store-listing.md`: listing text (Thai and English) and screenshot sizes.
 - `review-notes.md`: what to tell App Review, with the demo account.
+
+## Pictures in notifications (1.1.1)
+
+`capacitor-shell/ios/App/NotificationService` is a Notification Service Extension (`com.samecor.app.NotificationService`).
+When a push carries a picture, the server sends `mutable-content: 1` and a top-level `image` URL
+(`Solo-Code/supabase/functions/_shared/apns.ts`). The extension downloads it and attaches it, so iPhone shows the work's
+cover, or the 3-work collage for weekly picks. If the download fails or takes too long, the text-only notification is shown.
+Codemagic registers the extension's App ID and fetches its profile next to the app's (`codemagic.yaml`).
