@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
-import { hasNativePush } from "@/lib/nativePush";
+import { hasNativePush, syncNativePush } from "@/lib/nativePush";
 import {
   enablePush,
   getPushState,
@@ -91,6 +91,7 @@ export default function PushAskHost() {
   const { user } = useAuth();
   useEffect(() => {
     if (!user || !hasNativePush()) return;
+    void syncNativePush().catch(() => undefined);
     try {
       if (localStorage.getItem(WELCOME_KEY)) return;
     } catch {
