@@ -52,7 +52,7 @@ export function isAppleDevice(): boolean {
 export function allSignInProviders(nativeApple: boolean): SignInProvider[] {
   const on = new Set<string>(["google", ...enabledExtraProviders().map((p) => p.key)]);
   if (nativeApple) on.add("apple");
-  const order: SignInProvider["key"][] = ["google", "line", "facebook", "apple"];
+  const order: SignInProvider["key"][] = ["google", "apple", "line", "facebook"];
   const info = { google: { id: "google", name: "Google" }, ...Object.fromEntries(EXTRA_PROVIDERS.map((p) => [p.key, { id: p.id, name: p.name }])) } as Record<string, { id: OAuthProviderId; name: string }>;
   return order.map((key) => ({ key, id: info[key].id, name: info[key].name, enabled: on.has(key) }));
 }
