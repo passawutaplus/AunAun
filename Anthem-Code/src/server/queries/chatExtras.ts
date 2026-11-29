@@ -218,16 +218,23 @@ export async function createPlan(p: {
   if (error || !data) throw new Error("สร้างนัดไม่สำเร็จ ลองอีกครั้ง");
   const id = (data as { id: string }).id;
   // The one who invites is going.
-  await table("chat_plan_rsvps").upsert({ plan_id: id, user_id: p.uid, status: "going" }, { onConflict: "plan_id,user_id" });
+  await table("chat_plan_rsvps").insert({ plan_id: id, user_id: p.uid, status: "going" });
   return id;
 }
 
+/**
+ * Only status and updated_at may be updated (column grant), and an upsert also
+ * sets plan_id and user_id, so: update my row, or add it when there is none.
+ */
 export async function setRsvp(planId: string, uid: string, status: Rsvp): Promise<void> {
-  const { error } = await table("chat_plan_rsvps").upsert(
-    { plan_id: planId, user_id: uid, status, updated_at: new Date().toISOString() },
-    { onConflict: "plan_id,user_id" },
-  );
-  if (error) throw new Error("ตอบไม่สำเร็จ ลองอีกครั้ง");
+  const updated = await table("chat_plan_rsvps")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("plan_id", planId)
+    .eq("user_id", uid)
+    .select("plan_id");
+  if (!updated.error && (updated.data ?? []).length > 0) return;
+  const added = updated.error ? updated : await table("chat_plan_rsvps").insert({ plan_id: planId, user_id: uid, status });
+  if (added.error) throw new Error("ตอบไม่สำเร็จ ลองอีกครั้ง");
 }
 
 export async function cancelPlan(planId: string): Promise<void> {
