@@ -82,7 +82,7 @@ export default function PushAskHost() {
               type="button"
               disabled={busy}
               onClick={() => void turnOn()}
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-full bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+              className="inline-flex h-12 w-full items-center sm:flex-1 justify-center rounded-full bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
               เปิดแจ้งเตือน
             </button>
@@ -90,7 +90,7 @@ export default function PushAskHost() {
               type="button"
               disabled={busy}
               onClick={() => setMoment(null)}
-              className="inline-flex h-12 flex-1 items-center justify-center rounded-full px-6 text-base text-foreground hover:bg-secondary"
+              className="inline-flex h-12 w-full items-center sm:flex-1 justify-center rounded-full px-6 text-base text-foreground hover:bg-secondary"
             >
               ไว้ทีหลัง
             </button>
