@@ -1,0 +1,85 @@
+name: Deploy Supabase edge functions
+
+# Deploys every edge function whose code (or a _shared file it uses) changed on main.
+# Needs the repository secret SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens).
+# Without the secret the job skips, so nothing breaks before it is added.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Solo-Code/supabase/functions/**"
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: "Function names to deploy, separated by spaces (blank = all changed in the last commit)"
+        required: false
+        default: ""
+
+concurrency:
+  group: supabase-functions-deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: zkflkpbmbozrchqncpzi
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the secret
+        id: secret
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "SUPABASE_ACCESS_TOKEN is not set; skipping the deploy."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          node-version: "22"
+
+      - name: Find the functions to deploy
+        if: steps.secret.outputs.ok == 'true'
+        id: list
+        env:
+          MANUAL: ${{ github.event.inputs.functions }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$MANUAL" ]; then
+            fns="$MANUAL"
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE=HEAD~1; fi
+            npm i --no-save --prefix /tmp/esb esbuild@0.24.0 >/dev/null
+            fns=$(git diff --name-only "$BEFORE" HEAD | ESBUILD_DIR=/tmp/esb node .github/scripts/affected-functions.mjs)
+          fi
+          echo "Functions: ${fns:-none}"
+          echo "fns=$fns" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        if: steps.secret.outputs.ok == 'true' && steps.list.outputs.fns != ''
+        with:
+          version: latest
+
+      - name: Deploy
+        if: steps.secret.outputs.ok == 'true' && steps.list.outputs.fns != ''
+        working-directory: Solo-Code
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FNS: ${{ steps.list.outputs.fns }}
+        run: |
+          for fn in $FNS; do
+            echo "::group::$fn"
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api
+            echo "::endgroup::"
+          done
