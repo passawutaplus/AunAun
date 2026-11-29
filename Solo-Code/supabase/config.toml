@@ -83,3 +83,9 @@ verify_jwt = false
 
 [functions.email-preview]
 verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.push-flush]
+verify_jwt = false
