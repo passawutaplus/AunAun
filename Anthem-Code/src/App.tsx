@@ -36,6 +36,7 @@ const FeedbackTicketHost = lazy(
   () => import("./components/feedback/FeedbackTicketHost.tsx"),
 );
 import PullToRefresh from "./components/PullToRefresh.tsx";
+const PushAskHost = lazy(() => import("./components/push/PushAskHost.tsx"));
 const RatingPrompt = lazy(
   () => import("./components/feedback/RatingPrompt.tsx"),
 );
@@ -1481,6 +1482,9 @@ const App = () => (
                 <PullToRefresh />
                 <Suspense fallback={null}>
                   <RatingPrompt />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <PushAskHost />
                 </Suspense>
                 <CloudPrefsSync />
                 <Suspense fallback={null}>

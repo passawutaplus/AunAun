@@ -1,0 +1,363 @@
+// Shared by send-push (one notification, right away) and push-flush (queued notifications, batched):
+// builds the push payload for a shared.notifications row and delivers it to every device the user
+// registered (web push, APNs for the iOS app, FCM for the Android app).
+//
+// Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, APNS_* (./apns.ts), FCM_SERVICE_ACCOUNT (./fcm.ts).
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+import { apnsConfigFromEnv, sendApns } from "./apns.ts";
+import { fcmConfigFromEnv, sendFcm } from "./fcm.ts";
+
+export const SITE = "https://samecor.com";
+export const BADGE = `${SITE}/icons/notification-badge.png`;
+export const FALLBACK_ICON = `${SITE}/icons/icon-192.png`;
+/** Kinds that are internal / admin bookkeeping: stay in the in-app list, never buzz a phone. */
+export const SKIP_KINDS = /^(admin_|asset_scan_)/;
+/** Kinds that buzz even during quiet hours: chat, hiring / jobs, collabs, money, identity, account safety. */
+export const URGENT_KINDS = /^(chat\.|hire|job|collab|kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account)/;
+/** Kinds collected into one evening summary instead of one push each. */
+export const DIGEST_KINDS = /^(social\.)?follow$/;
+
+/** Quiet hours in Bangkok time: 22:00 up to 08:00. Evening digest at 20:00. */
+const TZ_OFFSET_MS = 7 * 60 * 60 * 1000;
+const QUIET_START = 22;
+const QUIET_END = 8;
+const DIGEST_HOUR = 20;
+
+/** Next time the given Bangkok hour comes round (today if still ahead, else tomorrow). */
+export function nextBangkokHour(hour: number, now = new Date()): Date {
+  const local = new Date(now.getTime() + TZ_OFFSET_MS);
+  const target = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), hour) - TZ_OFFSET_MS);
+  if (target.getTime() <= now.getTime()) target.setUTCDate(target.getUTCDate() + 1);
+  return target;
+}
+
+export function isQuietHour(now = new Date()): boolean {
+  const h = new Date(now.getTime() + TZ_OFFSET_MS).getUTCHours();
+  return h >= QUIET_START || h < QUIET_END;
+}
+
+/** null = push now; a date = hold it in shared.push_queue until then. */
+export function holdUntil(kind: string, now = new Date()): Date | null {
+  if (DIGEST_KINDS.test(kind)) return nextBangkokHour(DIGEST_HOUR, now);
+  if (URGENT_KINDS.test(kind)) return null;
+  if (isQuietHour(now)) return nextBangkokHour(QUIET_END, now);
+  return null;
+}
+
+export type NotificationRow = {
+  id: string;
+  user_id: string;
+  app: string;
+  kind: string;
+  title: string | null;
+  body: string | null;
+  link: string | null;
+  metadata: Record<string, unknown> | null;
+};
+
+export type PushAction = { action: string; title: string; url?: string };
+
+export type PushPayload = {
+  title: string;
+  body: string;
+  icon: string;
+  badge: string;
+  image?: string;
+  url: string;
+  tag: string;
+  renotify: boolean;
+  actions: PushAction[];
+};
+
+// deno-lint-ignore no-explicit-any
+export type Admin = SupabaseClient<any, any, any>;
+
+export const absolute = (link: string | null | undefined) => {
+  if (!link) return `${SITE}/notifications`;
+  if (/^https?:\/\//.test(link)) return link.replace(/^https?:\/\/(an1hem\.app|aplus1\.app)/, SITE);
+  return `${SITE}${link.startsWith("/") ? "" : "/"}${link}`;
+};
+
+const httpsOrUndefined = (url: unknown) =>
+  typeof url === "string" && url.startsWith("https://") ? url : undefined;
+
+/** Notification icons must be raster: DiceBear default avatars come as SVG, ask for PNG instead. */
+export const rasterAvatar = (url: string | undefined) =>
+  url?.includes("api.dicebear.com/") ? url.replace(/\/svg(\?|$)/, "/png$1") : url;
+
+/** 2–3 recommended works → one 2:1 image composed by the website (api/push-collage.js). */
+const collageUrl = (ids: string[]) => `${SITE}/api/push-collage?ids=${ids.slice(0, 3).join(",")}`;
+
+export const truncate = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+let vapidSet = false;
+
+/** Sends one payload to every device of one user. Returns how many devices accepted it. */
+export async function deliverToUser(
+  admin: Admin,
+  userId: string,
+  payload: PushPayload,
+  highPriority: boolean,
+): Promise<number> {
+  const shared = admin.schema("shared");
+  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+  const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+  const vapidReady = !!publicKey && !!privateKey;
+  if (vapidReady && !vapidSet) {
+    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:support@samecor.com", publicKey!, privateKey!);
+    vapidSet = true;
+  }
+  const apns = apnsConfigFromEnv();
+  const fcm = fcmConfigFromEnv();
+
+  const { data: subs } = await shared
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth, shell, failure_count")
+    .eq("user_id", userId);
+  if (!subs?.length) return 0;
+
+  // Opened from the Android app's notification → keep the app-only rules (see src/lib/appShell.ts).
+  const bodyFor = (shell: string | null) => {
+    if (shell !== "android") return JSON.stringify(payload);
+    const tag = (href: string) => {
+      const u = new URL(href);
+      u.searchParams.set("source", "android");
+      return u.toString();
+    };
+    return JSON.stringify({
+      ...payload,
+      url: tag(payload.url),
+      actions: payload.actions.map((a) => (a.url ? { ...a, url: tag(a.url) } : a)),
+    });
+  };
+
+  const markSent = (id: string) =>
+    shared
+      .from("push_subscriptions")
+      .update({ last_success_at: new Date().toISOString(), failure_count: 0 })
+      .eq("id", id);
+  const markFailed = (id: string, failures: number, gone: boolean) =>
+    gone || failures >= 4
+      ? shared.from("push_subscriptions").delete().eq("id", id)
+      : shared
+          .from("push_subscriptions")
+          .update({ failure_count: failures + 1 })
+          .eq("id", id);
+
+  let sent = 0;
+  await Promise.all(
+    subs.map(async (sub) => {
+      const failures = sub.failure_count ?? 0;
+      if (sub.endpoint.startsWith("fcm:")) {
+        if (!fcm) return;
+        try {
+          const result = await sendFcm(fcm, sub.endpoint.slice("fcm:".length), {
+            title: payload.title,
+            body: payload.body,
+            url: payload.url,
+            tag: payload.tag,
+            image: payload.image,
+            highPriority,
+          });
+          if (result.ok) {
+            sent += 1;
+            await markSent(sub.id);
+          } else {
+            console.warn("[push] fcm", result.status, result.reason);
+            await markFailed(sub.id, failures, result.gone);
+          }
+        } catch (err) {
+          console.warn("[push] fcm error", err instanceof Error ? err.message : err);
+          await markFailed(sub.id, failures, false);
+        }
+        return;
+      }
+      if (sub.shell === "ios") {
+        if (!apns || !sub.endpoint.startsWith("apns:")) return;
+        try {
+          const result = await sendApns(apns, sub.endpoint.slice("apns:".length), {
+            title: payload.title,
+            body: payload.body,
+            url: payload.url,
+            collapseId: payload.tag,
+            highPriority,
+          });
+          if (result.ok) {
+            sent += 1;
+            await markSent(sub.id);
+          } else {
+            console.warn("[push] apns", result.status, result.reason);
+            await markFailed(sub.id, failures, result.gone);
+          }
+        } catch (err) {
+          console.warn("[push] apns error", err instanceof Error ? err.message : err);
+          await markFailed(sub.id, failures, false);
+        }
+        return;
+      }
+      if (!vapidReady) return;
+      try {
+        await webpush.sendNotification(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+          bodyFor(sub.shell),
+          { TTL: 60 * 60 * 24, urgency: highPriority ? "high" : "normal" },
+        );
+        sent += 1;
+        await markSent(sub.id);
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        // 404 / 410: the device unsubscribed or the app was uninstalled.
+        await markFailed(sub.id, failures, status === 404 || status === 410);
+      }
+    }),
+  );
+  return sent;
+}
+
+export async function actorProfile(admin: Admin, actorId: string | undefined) {
+  if (!actorId) return null;
+  const { data } = await admin
+    .from("profiles")
+    .select("display_name, username, avatar_url")
+    .eq("user_id", actorId)
+    .maybeSingle();
+  const p = data as { display_name?: string; username?: string; avatar_url?: string } | null;
+  if (!p) return null;
+  return {
+    name: p.display_name?.trim() || p.username || undefined,
+    icon: rasterAvatar(httpsOrUndefined(p.avatar_url)),
+  };
+}
+
+export async function buildPayload(
+  admin: Admin,
+  row: NotificationRow,
+): Promise<PushPayload> {
+  const meta = row.metadata ?? {};
+  const actorId = [meta.sender_id, meta.actor_id, meta.follower_id, meta.from_user_id].find(
+    (v): v is string => typeof v === "string",
+  );
+  const projectIds = Array.isArray(meta.project_ids)
+    ? meta.project_ids.filter((v): v is string => typeof v === "string")
+    : [];
+  const projectId = typeof meta.project_id === "string" ? meta.project_id : projectIds[0];
+
+  const [actor, project] = await Promise.all([
+    actorId
+      ? admin
+          .from("profiles")
+          .select("display_name, username, avatar_url")
+          .eq("user_id", actorId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    projectId
+      ? admin
+          .schema("anthem")
+          .from("projects")
+          .select("title, cover_url")
+          .eq("id", projectId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const actorName =
+    (actor.data as { display_name?: string; username?: string } | null)?.display_name?.trim() ||
+    (actor.data as { username?: string } | null)?.username ||
+    undefined;
+  const icon =
+    rasterAvatar(httpsOrUndefined((actor.data as { avatar_url?: string } | null)?.avatar_url)) ??
+    FALLBACK_ICON;
+  const image = httpsOrUndefined((project.data as { cover_url?: string } | null)?.cover_url);
+  const url = absolute(row.link);
+  const title = row.title?.trim() || "SAMECOR";
+  const text = row.body?.trim() || "";
+
+  if (row.kind === "chat.message") {
+    const conversationId = typeof meta.conversation_id === "string" ? meta.conversation_id : row.id;
+    return {
+      title: actorName ?? title,
+      body: truncate(text || "ส่งข้อความถึงคุณ", 140),
+      icon,
+      badge: BADGE,
+      url,
+      // One notification per chat: new messages replace the old one and buzz again.
+      tag: `chat:${conversationId}`,
+      renotify: true,
+      actions: [
+        { action: "reply", title: "ตอบกลับ" },
+        { action: "open", title: "เปิดแชท" },
+      ],
+    };
+  }
+
+  if (row.kind === "rec.following" || row.kind === "rec.weekly") {
+    const following = row.kind === "rec.following";
+    return {
+      title,
+      body: truncate(text, 160),
+      // Weekly picks come from SAMECOR itself; new work is from a person you follow.
+      icon: following ? icon : FALLBACK_ICON,
+      badge: BADGE,
+      image: projectIds.length > 1 ? collageUrl(projectIds) : image,
+      url,
+      tag: row.kind,
+      renotify: false,
+      actions: following
+        ? [
+            { action: "open", title: "ดูผลงาน" },
+            ...(actorId
+              ? [{ action: "profile", title: "ดูโปรไฟล์", url: `${SITE}/u/${actorId}` }]
+              : []),
+          ]
+        : [
+            { action: "open", title: "ดูผลงาน" },
+            {
+              action: "mute-recs",
+              title: "ปิดแจ้งเตือนแนะนำ",
+              url: `${SITE}/settings?mute=recommendations#notifications`,
+            },
+          ],
+    };
+  }
+
+  if (row.kind.startsWith("system.")) {
+    return {
+      title,
+      body: truncate(text, 160),
+      icon: FALLBACK_ICON,
+      badge: BADGE,
+      image,
+      url,
+      tag: row.kind === "system.milestone" ? `milestone:${projectId ?? row.id}` : `n:${row.id}`,
+      renotify: false,
+      actions: [{ action: "open", title: projectId ? "ดูผลงาน" : "เปิดดู" }],
+    };
+  }
+
+  if (DIGEST_KINDS.test(row.kind)) {
+    return {
+      title: actorName ? `${actorName} เริ่มติดตามคุณ` : title,
+      body: truncate(text || "ดูโปรไฟล์และผลงานของเขา", 140),
+      icon,
+      badge: BADGE,
+      url,
+      tag: `follow:${actorId ?? row.id}`,
+      renotify: false,
+      actions: [{ action: "open", title: "ดูโปรไฟล์" }],
+    };
+  }
+
+  return {
+    title,
+    body: truncate(text, 140),
+    icon,
+    badge: BADGE,
+    image,
+    url,
+    tag: projectId ? `project:${projectId}:${row.kind}` : `n:${row.id}`,
+    renotify: false,
+    actions: [{ action: "open", title: projectId ? "ดูผลงาน" : "เปิดดู" }],
+  };
+}
