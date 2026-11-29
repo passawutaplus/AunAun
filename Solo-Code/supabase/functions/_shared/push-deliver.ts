@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { apnsConfigFromEnv, sendApns } from "./apns.ts";
+import { signReplyToken } from "./push-reply-token.ts";
 import { fcmConfigFromEnv, sendFcm } from "./fcm.ts";
 
 export const SITE = "https://samecor.com";
@@ -71,6 +72,8 @@ export type PushPayload = {
   tag: string;
   renotify: boolean;
   actions: PushAction[];
+  /** Chat pushes: who sent it, so the iPhone shows their photo and can reply from the notification. */
+  chat?: { conversationId: string; senderName: string; senderAvatar?: string };
 };
 
 // deno-lint-ignore no-explicit-any
@@ -125,6 +128,10 @@ export async function deliverToUser(
     .select("id, endpoint, p256dh, auth, shell, failure_count")
     .eq("user_id", userId);
   if (!subs?.length) return 0;
+  const replyToken =
+    payload.chat && subs.some((s) => s.shell === "ios")
+      ? await signReplyToken(payload.chat.conversationId, userId).catch(() => null)
+      : null;
 
   // Opened from the Android app's notification → keep the app-only rules (see src/lib/appShell.ts).
   const bodyFor = (shell: string | null) => {
@@ -192,6 +199,19 @@ export async function deliverToUser(
             collapseId: payload.tag,
             image: payload.image,
             highPriority,
+            ...(payload.chat
+              ? {
+                  category: "CHAT_MESSAGE",
+                  extra: {
+                    conversation_id: payload.chat.conversationId,
+                    sender_name: payload.chat.senderName,
+                    ...(payload.chat.senderAvatar
+                      ? { sender_avatar: payload.chat.senderAvatar }
+                      : {}),
+                    ...(replyToken ? { reply_token: replyToken } : {}),
+                  },
+                }
+              : {}),
           });
           if (result.ok) {
             sent += 1;
@@ -291,6 +311,11 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
       // One notification per chat: new messages replace the old one and buzz again.
       tag: `chat:${conversationId}`,
       renotify: true,
+      chat: {
+        conversationId,
+        senderName: actorName ?? title,
+        senderAvatar: icon === FALLBACK_ICON ? undefined : icon,
+      },
       actions: [
         { action: "reply", title: "ตอบกลับ" },
         { action: "open", title: "เปิดแชท" },

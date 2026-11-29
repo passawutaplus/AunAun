@@ -68,6 +68,7 @@ final class SamecorBridgeViewController: CAPBridgeViewController, WKScriptMessag
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        NotificationReplyRouter.shared.adoptCapacitorRouter()
         guard let webView = webView else { return }
 
         // Edge swipe goes back a page, like Safari (the site is a single-page app, so this walks its history).

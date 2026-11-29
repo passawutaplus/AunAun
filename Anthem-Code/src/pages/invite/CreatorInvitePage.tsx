@@ -112,6 +112,11 @@ export default function CreatorInvitePage() {
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+  // Opening the page from the link is the "clicked" step of the funnel (draft/sent → opened, once).
+  const loaded = !!q.data;
+  useEffect(() => {
+    if (loaded) void publicInviteApi.open(token).catch(() => undefined);
+  }, [loaded, token]);
   const [lang, setLang] = useState<PageLang | null>(null);
   // Invitation pages open in English; the artist can switch (the invitation language only sets the emails)
   const effectiveLang: PageLang = lang ?? "en";
@@ -1277,7 +1282,11 @@ function StepHead({
   return (
     <div>
       <h2 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-normal text-foreground">
-        <Icon className="h-6 w-6 shrink-0 text-foreground" strokeWidth={1.5} aria-hidden />
+        <Icon
+          className="h-6 w-6 shrink-0 text-foreground"
+          strokeWidth={1.5}
+          aria-hidden
+        />
         {title}
       </h2>
       {sub ? (
@@ -1712,7 +1721,11 @@ function QuickStep({
     <div className="space-y-5">
       <div>
         <h2 className="flex items-center gap-2.5 font-display text-2xl font-normal text-foreground">
-          <Link2 className="h-6 w-6 shrink-0 text-foreground" strokeWidth={1.5} aria-hidden />
+          <Link2
+            className="h-6 w-6 shrink-0 text-foreground"
+            strokeWidth={1.5}
+            aria-hidden
+          />
           {t.quickTitle}
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">{t.quickSub}</p>
@@ -1803,7 +1816,8 @@ function Thanks({
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-16">
       <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[.08em] text-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden /> {t.thanksBadge}
+        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />{" "}
+        {t.thanksBadge}
       </span>
       <h1 className="mt-4 font-display text-4xl font-normal tracking-tight text-foreground sm:text-5xl">
         {t.thanksTitle}

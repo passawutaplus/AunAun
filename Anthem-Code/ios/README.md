@@ -153,3 +153,16 @@ When a push carries a picture, the server sends `mutable-content: 1` and a top-l
 (`Solo-Code/supabase/functions/_shared/apns.ts`). The extension downloads it and attaches it, so iPhone shows the work's
 cover, or the 3-work collage for weekly picks. If the download fails or takes too long, the text-only notification is shown.
 Codemagic registers the extension's App ID and fetches its profile next to the app's (`codemagic.yaml`).
+
+## Chat pushes: sender photo and Reply (1.1.1)
+
+- **Sender photo (Communication Notifications):** chat pushes carry `sender_name`, `sender_avatar` and `conversation_id`.
+  The extension turns them into an `INSendMessageIntent`, so the notification shows the person's photo instead of the app
+  icon, like LINE. Needs **Communication Notifications** ticked on the App ID `com.samecor.app` (Certificates, Identifiers
+  & Profiles → Identifiers). Codemagic's CLI cannot tick it, so it is a one-time manual step; the next build deletes the
+  stale profile and makes one that carries it (`--delete-stale-profiles`). Without the tick, signing fails.
+- **Reply from the notification:** `AppDelegate.swift` registers category `CHAT_MESSAGE` with a text field
+  (ตอบ / Reply) and Open chat. `NotificationReplyRouter` posts the typed text with the push's signed `reply_token` to the
+  `push-reply` edge function (no session needed; the token is HMAC-signed with `PUSH_DISPATCH_SECRET`, valid 7 days,
+  for that user and chat only). Works while the app is closed. Taps and Open chat still go to Capacitor and the page.
+- Covers in WebP are re-encoded as JPEG in the extension (notification attachments take JPEG, PNG and GIF only).
