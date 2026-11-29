@@ -67,17 +67,15 @@ Deno.serve(async (req) => {
   let skipped = 0;
   for (const d of due) {
     // Remember first, so an overlapping run cannot e-mail the same conversation twice.
-    await shared
-      .from("chat_email_reminders")
-      .upsert(
-        {
-          user_id: d.user_id,
-          conversation_id: d.conversation_id,
-          message_id: d.message_id,
-          sent_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,conversation_id" },
-      );
+    await shared.from("chat_email_reminders").upsert(
+      {
+        user_id: d.user_id,
+        conversation_id: d.conversation_id,
+        message_id: d.message_id,
+        sent_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,conversation_id" },
+    );
     const notify = await shouldSendAnthemEmail(admin, d.user_id, { kind: "chat" });
     if (!notify.send || !notify.email) {
       skipped += 1;
