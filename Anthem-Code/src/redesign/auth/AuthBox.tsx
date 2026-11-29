@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { AppleIcon, FacebookIcon } from "@/components/auth/ProviderIcons";
 import { openOAuthPopup, signInWithApple, signInWithOAuth, type OAuthProviderId } from "@/integrations/oauth";
 import { isWebViewApp } from "@/lib/appShell";
-import { signInProviders } from "@/lib/authProviders";
+import { allSignInProviders, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
 import { hasShellFeature } from "@/lib/nativeShell";
 import logoUrl from "../assets/logo.svg";
 import { onEscape } from "../shell/panels";
@@ -68,6 +68,7 @@ const MARK: Record<string, ComponentType> = { google: GoogleMark, line: LineMark
  */
 export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "Sign up"; redirectTo: string; onError: (text: string) => void }) {
   const [busy, setBusy] = useState<OAuthProviderId | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -79,10 +80,17 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
   if (isWebViewApp() && !hasShellFeature("auth")) return null;
   const nativeApple = hasShellFeature("apple");
   const ORDER = nativeApple ? ["apple", "google", "line", "facebook"] : ["google", "line", "facebook", "apple"];
-  const providers = signInProviders(nativeApple).sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+  const providers = allSignInProviders(nativeApple).sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
 
-  const start = async (id: OAuthProviderId, name: string) => {
+  const start = async (p: SignInProvider) => {
+    const { id, name } = p;
     if (busy) return;
+    const unavailable = signInUnavailableNote(p, nativeApple);
+    if (unavailable) {
+      setNote(unavailable);
+      return;
+    }
+    setNote(null);
     setBusy(id);
     // The popup must open inside the click, before any await, or the browser blocks it.
     const popup = id === "apple" && nativeApple ? null : openOAuthPopup();
@@ -109,14 +117,19 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
               aria-label={`${verb} with ${p.name}`}
               title={p.name}
               aria-busy={busy === p.id}
-              onClick={() => void start(p.id, p.name)}
+              onClick={() => void start(p)}
             >
               <Mark />
             </button>
           );
         })}
       </div>
-      {providers.some((p) => p.key === "line") ? (
+      {note ? (
+        <p className="lg-note" role="status">
+          {note}
+        </p>
+      ) : null}
+      {providers.some((p) => p.key === "line" && p.enabled) ? (
         // LINE's e-mail permission requires saying why the address is asked for.
         <p className="lg-note">เข้าสู่ระบบด้วย LINE เราขออีเมลของคุณ เพื่อสร้างบัญชีและแจ้งเรื่องบัญชีเท่านั้น</p>
       ) : null}
