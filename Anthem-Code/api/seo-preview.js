@@ -847,14 +847,15 @@ async function resolveMeta(pathname, base) {
     }
     const name = profile.display_name || profile.username || "ครีเอเตอร์";
     const path = profile.username ? `/@${profile.username}` : `/u/${profile.user_id}`;
-    // Thin profiles, and anyone who turned "ให้ค้นเจอจาก Google" off (Settings → Privacy), are not indexed.
-    const thin = !(profile.bio && profile.bio.trim().length >= 40) || profile.public_visibility?.search === false;
+    // Only someone who turned "ให้ค้นเจอจาก Google" off (Settings → Privacy) is kept out of search; same rule as
+    // the page (src/redesign/pages/Profile.tsx). A bio hidden from the profile stays out of the preview too.
+    const bio = profile.public_visibility?.bio === false ? "" : (profile.bio || "").trim();
     return {
       title: `${name} | SAMECOR`,
-      description: (profile.bio || `ดูพอร์ตโฟลิโอของ ${name} บน SAMECOR`).slice(0, 160),
+      description: (bio || `ดูพอร์ตโฟลิโอของ ${name} บน SAMECOR`).slice(0, 160),
       url: `${base}${path}`,
       image: profile.avatar_url || defaultMeta.image,
-      noindex: thin,
+      noindex: profile.public_visibility?.search === false,
       status: 200,
       jsonLd: {
         "@context": "https://schema.org",

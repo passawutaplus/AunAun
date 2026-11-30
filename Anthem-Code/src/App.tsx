@@ -17,18 +17,21 @@ import { isRedesignPath } from "./redesign/routes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import ErrorPage from "./pages/ErrorPage.tsx";
+// Old home, 404 and error pages: the new design (VITE_REDESIGN) has its own, so they stay out of the first-paint bundle.
+const Index = lazy(() => import("./pages/Index.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 import AuthCallbackPage from "./pages/AuthCallbackPage.tsx";
 const AuthForgotPage = lazy(() => import("./pages/AuthForgotPage.tsx"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage.tsx"));
-import CookieConsent from "./components/CookieConsent.tsx";
-import AndroidAppBanner from "./components/AndroidAppBanner.tsx";
+// Old site chrome (LegacyChrome): never on a page of the new design, so loaded only where an old page shows.
+const CookieConsent = lazy(() => import("./components/CookieConsent.tsx"));
+const AndroidAppBanner = lazy(() => import("./components/AndroidAppBanner.tsx"));
 import GoogleAnalytics from "./components/seo/GoogleAnalytics.tsx";
-import PolicyReconsentGate from "./components/legal/PolicyReconsentGate.tsx";
-import FloatingNav from "./components/FloatingNav.tsx";
-import DesktopTopNav from "./components/DesktopTopNav.tsx";
+// Re-consent popup: renders nothing until a policy changed, so it loads after the page.
+const PolicyReconsentGate = lazy(() => import("./components/legal/PolicyReconsentGate.tsx"));
+const FloatingNav = lazy(() => import("./components/FloatingNav.tsx"));
+const DesktopTopNav = lazy(() => import("./components/DesktopTopNav.tsx"));
 import RequireAuth from "./components/RequireAuth.tsx";
 import SeoHead from "./components/SeoHead.tsx";
 import { TITLES } from "./lib/i18n/pageTitles.ts";
@@ -37,7 +40,7 @@ import AdminGuard from "./components/admin/AdminGuard.tsx";
 const FeedbackTicketHost = lazy(
   () => import("./components/feedback/FeedbackTicketHost.tsx"),
 );
-import PullToRefresh from "./components/PullToRefresh.tsx";
+const PullToRefresh = lazy(() => import("./components/PullToRefresh.tsx"));
 const RatingPrompt = lazy(
   () => import("./components/feedback/RatingPrompt.tsx"),
 );
@@ -54,7 +57,7 @@ import RedirectTo, {
   ProjectToShowcaseRedirect,
   SearchShortcutRedirect,
 } from "./components/RedirectTo.tsx";
-import VanityProfileRoute from "./components/profile/VanityProfileRoute.tsx";
+const VanityProfileRoute = lazy(() => import("./components/profile/VanityProfileRoute.tsx"));
 import RouteFallback from "./components/RouteFallback.tsx";
 import DemoModeBanner from "./components/DemoModeBanner.tsx";
 import AvatarPoolBootstrap from "./components/AvatarPoolBootstrap.tsx";
@@ -64,8 +67,9 @@ import { CreatorInviteAccountGuards } from "./components/invite/CreatorInviteAcc
 import { ScrollToTop } from "./components/ScrollToTop.tsx";
 import { OAuthErrorGate } from "./components/auth/OAuthErrorGate.tsx";
 import { ProductEventTracker } from "./components/ProductEventTracker.tsx";
-import LaunchMinimalGate from "./components/LaunchMinimalGate.tsx";
-import PageTransition from "./components/motion/PageTransition.tsx";
+// Frame of the old pages (framer-motion): the new design renders its pages without it.
+const LaunchMinimalGate = lazy(() => import("./components/LaunchMinimalGate.tsx"));
+const PageTransition = lazy(() => import("./components/motion/PageTransition.tsx"));
 
 // Only mounted content is the sign-in sheet; keep it out of the first-paint bundle.
 const AuthDialog = lazy(() => import("./components/AuthDialog.tsx"));
@@ -500,7 +504,9 @@ const App = () => (
                 <ReferralAttribution />
                 <CreatorInviteAccountGuards />
                 <LegacyChrome>
-                  <DesktopTopNav />
+                  <Suspense fallback={null}>
+                    <DesktopTopNav />
+                  </Suspense>
                 </LegacyChrome>
                 <Suspense fallback={<RouteFallback />}>
                   <BackgroundAwareRoutes>
@@ -1583,13 +1589,19 @@ const App = () => (
                 </Suspense>
                 <OfflineBanner />
                 <LegacyChrome>
-                  <CookieConsent />
+                  <Suspense fallback={null}>
+                    <CookieConsent />
+                  </Suspense>
                 </LegacyChrome>
                 <GoogleAnalytics />
-                <PolicyReconsentGate />
+                <Suspense fallback={null}>
+                  <PolicyReconsentGate />
+                </Suspense>
                 <LegacyChrome>
-                  <FloatingNav />
-                  <AndroidAppBanner />
+                  <Suspense fallback={null}>
+                    <FloatingNav />
+                    <AndroidAppBanner />
+                  </Suspense>
                 </LegacyChrome>
                 <Suspense fallback={null}>
                   <AuthDialog />
@@ -1598,8 +1610,8 @@ const App = () => (
                   <FeedbackTicketHost />
                 </Suspense>
                 <LegacyChrome>
-                  <PullToRefresh />
                   <Suspense fallback={null}>
+                    <PullToRefresh />
                     <RatingPrompt />
                   </Suspense>
                 </LegacyChrome>
