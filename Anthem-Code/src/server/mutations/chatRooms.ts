@@ -4,8 +4,9 @@
  * keeps the change on this device only.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { sharedStorage, SHARED_MEDIA_BUCKET } from "@/integrations/supabase/sharedStorageClient";
 import { normalizeImageForUpload } from "@/lib/normalizeImageUpload";
+import { chatMediaPath } from "@/lib/privateMediaRef";
+import { uploadPrivateMedia } from "@/server/mutations/privateMedia";
 import { isBenignQueryError } from "@/lib/supabaseErrors";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -77,7 +78,10 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "ima
 const HEIC_NAME = /\.(heic|heif)$/i;
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
-/** Same path and size rules as the old chat: HEIC → JPEG, big photos down to 2560 px webp. Returns the storage path. */
+/**
+ * Same size rules as the old chat: HEIC → JPEG, big photos down to 2560 px webp. Goes to the private bucket;
+ * returns the ref to store in messages.attachment_url (`private-media/chat/<room>/<uuid>.<ext>`).
+ */
 export async function uploadChatImage(roomId: string, file: File): Promise<string> {
   if (!IMAGE_TYPES.includes(file.type) && !HEIC_NAME.test(file.name)) throw new Error("ส่งได้เฉพาะรูป JPG, PNG, WebP หรือ HEIC");
   if (file.size > MAX_INPUT_BYTES) throw new Error("รูปใหญ่เกิน 25 MB");
@@ -87,10 +91,5 @@ export async function uploadChatImage(roomId: string, file: File): Promise<strin
     ready = await imageCompression(ready, { maxSizeMB: 2, maxWidthOrHeight: 2560, useWebWorker: true, fileType: "image/webp", initialQuality: 0.88 });
   }
   const ext = ready.type === "image/png" ? "png" : ready.type === "image/webp" ? "webp" : "jpg";
-  const path = `anthem/chat/${roomId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await sharedStorage.storage
-    .from(SHARED_MEDIA_BUCKET)
-    .upload(path, ready, { upsert: false, contentType: ready.type || "image/jpeg" });
-  if (error) throw error;
-  return path;
+  return uploadPrivateMedia(chatMediaPath(roomId, ext), ready, ready.type || "image/jpeg");
 }
