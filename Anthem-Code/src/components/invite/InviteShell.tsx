@@ -31,7 +31,7 @@ export function LangMenu({ lang, onChange, label }: { lang: PageLang; onChange: 
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-full px-3" aria-label={`${label}: ${current.label}`}>
           <Globe className="h-4 w-4" aria-hidden />
-          <span className="text-xs font-semibold">{current.short}</span>
+          <span className="text-xs font-medium">{current.short}</span>
           <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -137,7 +137,7 @@ export function InviteStateCard({
 }) {
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center sm:py-24">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
+      <h1 className="font-display text-3xl font-normal tracking-tight text-foreground">{title}</h1>
       {body ? <p className="mt-3 text-sm text-muted-foreground">{body}</p> : null}
       {children ? <div className="mt-6 flex justify-center gap-3">{children}</div> : null}
       {explore ? (

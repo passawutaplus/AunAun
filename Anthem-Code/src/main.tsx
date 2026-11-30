@@ -47,4 +47,12 @@ document.head
     link.href = initialUrl;
   });
 
+// Opening the site clears the number on the installed app's icon (pushes set it again).
+const clearIconBadge = () => {
+  const nav = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
+  if (document.visibilityState === "visible") void nav.clearAppBadge?.().catch(() => undefined);
+};
+clearIconBadge();
+document.addEventListener("visibilitychange", clearIconBadge);
+
 createRoot(document.getElementById("root")!).render(<App />);

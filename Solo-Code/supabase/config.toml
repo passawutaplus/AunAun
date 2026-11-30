@@ -7,6 +7,10 @@ schemas = ["public", "graphql_public", "shared", "anthem", "so1o", "ops"]
 [functions.similar-images]
 verify_jwt = false
 
+# Called by the event-scout workflow with a one-time database ticket (no JWT); see the function header.
+[functions.scout-cover]
+verify_jwt = false
+
 [functions.generate-contract]
 verify_jwt = false
 
@@ -83,4 +87,19 @@ verify_jwt = false
 
 # Deletes chat pictures 30 days after they were sent: daily cron only (x-internal-secret), no sign-in.
 [functions.chat-media-expire]
+verify_jwt = false
+
+[functions.email-preview]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.push-flush]
+verify_jwt = false
+
+[functions.push-reply]
+verify_jwt = false
+
+[functions.chat-unread-email]
 verify_jwt = false

@@ -46,6 +46,7 @@ const FeedbackTicketHost = lazy(
   () => import("./components/feedback/FeedbackTicketHost.tsx"),
 );
 const PullToRefresh = lazy(() => import("./components/PullToRefresh.tsx"));
+const PushAskHost = lazy(() => import("./components/push/PushAskHost.tsx"));
 const RatingPrompt = lazy(
   () => import("./components/feedback/RatingPrompt.tsx"),
 );
@@ -1626,6 +1627,10 @@ const App = () => (
                     <RatingPrompt />
                   </Suspense>
                 </LegacyChrome>
+                {/* Push opt-in asks: both looks (old Dialog for now, forced light on the new design). */}
+                <Suspense fallback={null}>
+                  <PushAskHost />
+                </Suspense>
                 <CloudPrefsSync />
                 <LegacyChrome>
                   <Suspense fallback={null}>

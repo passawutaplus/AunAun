@@ -12,7 +12,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Check,
   ImagePlus,
   Loader2,
   Mail,
@@ -113,6 +112,11 @@ export default function CreatorInvitePage() {
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+  // Opening the page from the link is the "clicked" step of the funnel (draft/sent → opened, once).
+  const loaded = !!q.data;
+  useEffect(() => {
+    if (loaded) void publicInviteApi.open(token).catch(() => undefined);
+  }, [loaded, token]);
   const [lang, setLang] = useState<PageLang | null>(null);
   // Invitation pages open in English; the artist can switch (the invitation language only sets the emails)
   const effectiveLang: PageLang = lang ?? "en";
@@ -593,7 +597,7 @@ function InviteForm({
             {modeSwitch}
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 sm:p-8 lg:p-10">
+          <div className="rounded-[24px] border border-border bg-card p-5 sm:p-8 lg:rounded-[38px] lg:p-10">
             {quick ? (
               <QuickStep
                 t={t}
@@ -785,10 +789,10 @@ function InviteForm({
                     {data.projects.map((p, i) => (
                       <div
                         key={p.slot}
-                        className="space-y-5 rounded-xl border border-border p-4 sm:p-6"
+                        className="space-y-5 rounded-[20px] border border-border p-4 sm:p-6"
                       >
                         <div className="flex items-center justify-between">
-                          <h3 className="font-display text-lg font-semibold">
+                          <h3 className="font-display text-lg font-normal">
                             Project {i + 1}
                           </h3>
                           {i > 0 ? (
@@ -960,7 +964,7 @@ function InviteForm({
                 ) : (
                   <div className="space-y-6">
                     <StepHead n={3} title={t.s3} sub={t.s3sub} />
-                    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                    <div className="divide-y divide-border overflow-hidden rounded-[20px] border border-border">
                       <ReviewRow
                         icon={UserRound}
                         title={t.rowBasic}
@@ -968,7 +972,7 @@ function InviteForm({
                         editLabel={t.edit}
                         onEdit={() => goStep(1)}
                       >
-                        <p className="font-semibold text-foreground">
+                        <p className="font-medium text-foreground">
                           {data.about.name}
                         </p>
                         <p className="text-muted-foreground">
@@ -1016,7 +1020,7 @@ function InviteForm({
                                   ) : null}
                                 </span>
                                 <span className="min-w-0">
-                                  <span className="block truncate font-semibold text-foreground">
+                                  <span className="block truncate font-medium text-foreground">
                                     {p.title || t.untitled}
                                   </span>
                                   {p.description ? (
@@ -1034,11 +1038,11 @@ function InviteForm({
                     <div
                       data-field="consent"
                       className={cn(
-                        "rounded-xl border p-4 sm:p-5",
+                        "rounded-[20px] border p-4 sm:p-5",
                         errors.consent
                           ? "border-destructive"
                           : consent
-                            ? "border-brand/60"
+                            ? "border-foreground/60"
                             : "border-border",
                       )}
                     >
@@ -1051,9 +1055,9 @@ function InviteForm({
                             clearErr("consent")
                           )}
                           aria-invalid={!!errors.consent || undefined}
-                          className="mt-0.5 h-5 w-5 data-[state=checked]:border-brand data-[state=checked]:bg-brand"
+                          className="mt-0.5 h-5 w-5 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
                         />
-                        <span className="text-base font-semibold text-foreground">
+                        <span className="text-base font-medium text-foreground">
                           {t.consentTitle}
                         </span>
                       </label>
@@ -1160,7 +1164,7 @@ function InviteForm({
               {quick || step === 3 ? (
                 <Button
                   type="button"
-                  className="h-12 w-full rounded-xl bg-brand px-6 text-base font-semibold text-white hover:bg-brand/90 sm:w-auto"
+                  className="h-12 w-full rounded-full bg-primary px-7 text-base font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
                   disabled={submitting || !!uploading}
                   onClick={() => void submit(quick ? "quick" : "full")}
                 >
@@ -1245,7 +1249,7 @@ function Stepper({ step, t }: { step: number; t: InviteCopy }) {
             <span
               className={cn(
                 "block h-1.5 rounded-full",
-                i <= step ? "bg-brand" : "bg-muted",
+                i <= step ? "bg-foreground" : "bg-muted",
               )}
             />
             <span
@@ -1277,8 +1281,12 @@ function StepHead({
   const Icon = n === 1 ? UserRound : n === 2 ? Images : ShieldCheck;
   return (
     <div>
-      <h2 className="mt-1 flex items-center gap-2.5 text-2xl font-semibold text-foreground">
-        <Icon className="h-6 w-6 shrink-0 text-brand" aria-hidden />
+      <h2 className="mt-1 flex items-center gap-2.5 font-display text-2xl font-normal text-foreground">
+        <Icon
+          className="h-6 w-6 shrink-0 text-foreground"
+          strokeWidth={1.5}
+          aria-hidden
+        />
         {title}
       </h2>
       {sub ? (
@@ -1374,7 +1382,7 @@ function ReviewRow({
     <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 p-4 sm:gap-x-4 sm:p-5">
       <Icon className="mt-0.5 h-5 w-5 shrink-0 text-foreground" aria-hidden />
       <div className="min-w-0">
-        <p className="font-semibold text-foreground">{title}</p>
+        <p className="font-medium text-foreground">{title}</p>
         <div className="mt-2 min-w-0 text-sm">{children}</div>
       </div>
       <button
@@ -1408,7 +1416,7 @@ function ConsentBox({
     <div
       data-field={id}
       className={cn(
-        "rounded-xl border p-4",
+        "rounded-[20px] border p-4",
         error ? "border-destructive" : "border-border",
       )}
     >
@@ -1651,7 +1659,7 @@ function SortableTile({
         "group relative touch-manipulation select-none overflow-hidden bg-muted",
         shape,
         sortable && "cursor-grab active:cursor-grabbing",
-        isDragging && "z-10 opacity-80 shadow-xl ring-2 ring-brand",
+        isDragging && "z-10 opacity-80 shadow-xl ring-2 ring-foreground",
       )}
       {...(sortable
         ? { ...attributes, ...listeners, "aria-roledescription": dragLabel }
@@ -1671,7 +1679,7 @@ function SortableTile({
         />
       )}
       {coverLabel ? (
-        <span className="absolute bottom-1 left-1 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white">
+        <span className="absolute bottom-1 left-1 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-medium text-background">
           {coverLabel}
         </span>
       ) : null}
@@ -1712,8 +1720,12 @@ function QuickStep({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="flex items-center gap-2.5 text-2xl font-semibold text-foreground">
-          <Link2 className="h-6 w-6 shrink-0 text-brand" aria-hidden />
+        <h2 className="flex items-center gap-2.5 font-display text-2xl font-normal text-foreground">
+          <Link2
+            className="h-6 w-6 shrink-0 text-foreground"
+            strokeWidth={1.5}
+            aria-hidden
+          />
           {t.quickTitle}
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">{t.quickSub}</p>
@@ -1803,10 +1815,11 @@ function Thanks({
 }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-16">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1 text-xs font-semibold text-brand">
-        <Check className="h-3.5 w-3.5" aria-hidden /> {t.thanksBadge}
+      <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[.08em] text-foreground">
+        <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />{" "}
+        {t.thanksBadge}
       </span>
-      <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+      <h1 className="mt-4 font-display text-4xl font-normal tracking-tight text-foreground sm:text-5xl">
         {t.thanksTitle}
       </h1>
       <p className="mt-4 max-w-2xl text-base text-foreground/85">
@@ -1839,9 +1852,9 @@ function Thanks({
             href={href}
             target="_blank"
             rel="noopener"
-            className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/40"
+            className="rounded-[20px] border border-border bg-card p-4 transition-colors hover:border-foreground/40"
           >
-            <span className="flex items-center gap-1 text-sm font-semibold text-foreground">
+            <span className="flex items-center gap-1 text-sm font-medium text-foreground">
               {title} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
@@ -1852,9 +1865,9 @@ function Thanks({
         {invite.can_edit ? (
           <Link
             to={`/invite/creator/${token}/form${invite.submit_mode === "quick" ? "?mode=quick" : ""}`}
-            className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/40"
+            className="rounded-[20px] border border-border bg-card p-4 transition-colors hover:border-foreground/40"
           >
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-sm font-medium text-foreground">
               {t.editSent} →
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">

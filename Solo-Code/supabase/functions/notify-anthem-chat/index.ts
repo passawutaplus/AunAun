@@ -3,11 +3,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { enqueueLineNotification } from "../_shared/line-enqueue.ts";
 import { corsHeadersForRequest } from "../_shared/cors.ts";
-import { anthemSiteUrl } from "../_shared/anthem-email-html.ts";
-import {
-  enqueueAnthemNotificationEmail,
-  shouldSendAnthemEmail,
-} from "../_shared/enqueue-anthem-email.ts";
 import { sharedDb } from "../_shared/ecosystem-db.ts";
 import { chatMessagePreview } from "../_shared/chat-protocol-preview.ts";
 
@@ -131,9 +126,7 @@ Deno.serve(async (req) => {
 
   const senderName = senderProfile?.display_name ?? "มีข้อความใหม่";
   const preview = chatMessagePreview(msgRow.content ?? "");
-  const siteUrl = anthemSiteUrl();
   const chatPath = `/chat/${conv.id}`;
-  const actionUrl = `${siteUrl}${chatPath}`;
 
   // In-app bell backup (DB trigger usually inserts first; keep idempotent)
   const notifications = sharedDb(admin).from("notifications");
@@ -168,32 +161,15 @@ Deno.serve(async (req) => {
     inAppResults.push({ userId: recipientId, ok: !nErr });
   }
 
-  // Email + LINE are independent — do not gate LINE on email prefs
-  const emailResults = [];
+  // E-mail no longer goes out for every message: chat-unread-email sends one reminder when a message is still
+  // unread after 24 hours (Settings → การแจ้งเตือน → แชท อีเมล). LINE still follows each message.
+  const emailResults = recipientIds.map(() => ({
+    ok: true,
+    skipped: true,
+    reason: "unread_reminder_only",
+  }));
   const lineResults = [];
   for (const recipientId of recipientIds) {
-    const notify = await shouldSendAnthemEmail(admin, recipientId, { kind: "chat" });
-    if (notify.send && notify.email) {
-      emailResults.push(
-        await enqueueAnthemNotificationEmail(admin, {
-          template: "chat-message",
-          templateName: "anthem-chat-message",
-          recipientEmail: notify.email,
-          idempotencyKey: `chat-${msgRow.id}-${recipientId}`,
-          label: "anthem-chat-message",
-          templateData: {
-            recipientName: notify.displayName ?? "คุณ",
-            senderName,
-            conversationTitle: conv.project_title ?? "แชท SAMECOR",
-            preview,
-            actionUrl,
-          },
-        }),
-      );
-    } else {
-      emailResults.push({ ok: true, skipped: true, reason: "notifications_disabled" });
-    }
-
     lineResults.push(
       await enqueueLineNotification({
         userId: recipientId,

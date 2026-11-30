@@ -92,8 +92,13 @@ self.addEventListener("push", (event) => {
     data = { title: "SAMECOR", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "SAMECOR";
+  // Number on the installed app's icon (unread notifications), where the browser supports it.
+  const setBadge =
+    typeof data.badge_count === "number" && self.navigator && "setAppBadge" in self.navigator
+      ? (data.badge_count > 0 ? self.navigator.setAppBadge(data.badge_count) : self.navigator.clearAppBadge()).catch(() => undefined)
+      : Promise.resolve();
   event.waitUntil(
-    self.registration.showNotification(title, {
+    setBadge.then(() => self.registration.showNotification(title, {
       body: data.body || "",
       icon: data.icon || "/icons/icon-192.png",
       badge: data.badge || "/icons/notification-badge.png",
@@ -112,7 +117,7 @@ self.addEventListener("push", (event) => {
           (Array.isArray(data.actions) ? data.actions : []).filter((a) => a.url).map((a) => [a.action, a.url]),
         ),
       },
-    }),
+    })),
   );
 });
 

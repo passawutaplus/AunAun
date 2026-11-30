@@ -3,6 +3,7 @@
  * Keep in sync with Anthem-Code/src/lib/email-templates/
  */
 import { samecorLink, samecorSiteUrl } from "./samecor-site.ts";
+import { blocks, layoutV2, V2 } from "./samecor-email-v2.ts";
 
 // Brand Book v1.0 — Gallery Black ink on Studio White, one red accent (never small red text: 3.7:1)
 export const brand = {
@@ -14,29 +15,16 @@ export const brand = {
   body: "#474847",
   mute: "#696966",
   faint: "#8A8A86",
-  border: "#E4E4E0",
-  surface: "#F6F6F4",
+  border: "#E2E2DF",
+  surface: "#F5F5F3",
   canvas: "#F2F2F0",
   white: "#FFFFFF",
   success: "#18794E",
 } as const;
 
-/** Elms Sans for Latin headings, IBM Plex Sans Thai for Thai; most mail apps fall back to the system fonts. */
 export const FONT = "'IBM Plex Sans Thai','Helvetica Neue',Arial,sans-serif";
+/** Elms Sans for Latin headings (weekly digest numbers and labels); mail apps fall back to system fonts. */
 export const FONT_HEADING = "'Elms Sans','IBM Plex Sans Thai','Helvetica Neue',Arial,sans-serif";
-const FONTS_CSS =
-  "https://fonts.googleapis.com/css2?family=Elms+Sans:wght@500;600&amp;family=IBM+Plex+Sans+Thai:wght@400;600&amp;display=swap";
-const SUPPORT_EMAIL = "support@samecor.com";
-
-const TAGLINE = "You Create. We Connect.";
-// Brand used as the sender name until the company is registered — keep in sync with Anthem-Code/src/lib/legalConfig.ts
-const LEGAL_NAME = "SAMECOR";
-const LEGAL_ADDRESS = "90 เพชรเกษม 63/2 แขวงหลักสอง เขตบางแค กรุงเทพมหานคร 10160";
-const FACEBOOK_URL = "https://www.facebook.com/samecor2026";
-
-// SAMECOR LINE OA (contact) — keep in sync with Anthem-Code/src/lib/brandConfig.ts
-const LINE_URL = "https://lin.ee/usLnwhN";
-const LINE_ID = "@567rveid";
 
 /** Site origin for email links and images — old-brand hosts in the secrets are ignored (see samecor-site.ts). */
 export function anthemSiteUrl(): string {
@@ -78,9 +66,6 @@ export function escapeHtml(value: string): string {
 
 type BadgeTone = "brand" | "success";
 
-/** Flat icon tiles in public/email/flat (brand red on soft red) — legacy names map onto them */
-const ICON_ALIAS: Record<string, string> = { check: "kyc", warning: "info" };
-
 function cardRow(label: string, value: string, highlight = false): string {
   const v = escapeHtml(value);
   return `<p style="color:${brand.mute};font-size:12px;line-height:1.5;margin:0 0 2px">${escapeHtml(label)}</p>
@@ -89,7 +74,7 @@ function cardRow(label: string, value: string, highlight = false): string {
 
 /** Soft grey box for the detail rows (table-based so Outlook keeps the padding). */
 function detailCard(innerHtml: string): string {
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px"><tr><td bgcolor="${brand.surface}" style="background-color:${brand.surface};border-radius:12px;padding:18px 20px 4px">${innerHtml}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 28px"><tr><td bgcolor="${brand.surface}" style="background-color:${brand.surface};border-radius:16px;padding:18px 20px 4px">${innerHtml}</td></tr></table>`;
 }
 
 /** Shared SAMECOR email shell (also used by the creator-invitation emails). */
@@ -117,123 +102,66 @@ export function layout(opts: {
   /** One-click turn-off link for this kind of email, shown in the footer (weekly summary) */
   unsubscribeUrl?: string;
 }): { html: string; text: string } {
+  // Layout v2 (owner 2026-11-29): every SAMECOR e-mail uses the "SAMECOR Email Wireframes" design —
+  // logo header, overline · title · copy, and the shared Gallery Label footer from samecor-email-v2.ts.
   const siteUrl = anthemSiteUrl();
-  const siteDomain = new URL(siteUrl).host;
-  const icon = ICON_ALIAS[opts.icon] ?? opts.icon;
-  const iconUrl = `${siteUrl}/email/flat/${icon}.png`;
-  // Logo on its own white plate: invisible on the white card, still readable when a mail app darkens it.
-  const logoUrl = `${siteUrl}/email/logo-email.png`;
   const settingsUrl = opts.settingsUrl
     ? samecorLink(opts.settingsUrl, siteUrl)
     : `${siteUrl}/settings#notifications`;
   const unsubscribeUrl = opts.unsubscribeUrl ? samecorLink(opts.unsubscribeUrl, siteUrl) : "";
-  const year = new Date().getFullYear();
   const en = opts.lang === "en";
   const t = en
     ? {
         reason: "You're getting this because of activity on your SAMECOR account.",
-        manage: "Choose which emails you get in",
-        settings: "notification settings",
+        settings: "Notification settings",
         fallback: "Button not working? Copy this link into your browser",
         security:
-          "SAMECOR will never ask for your password, OTP or card details by email, phone or LINE",
-        help: "Questions? Reach us at",
-        links: ["Help", "Privacy", "Terms"],
+          "SAMECOR will never ask for your password, OTP or card details by email, phone or LINE.",
         unsubscribe: "Unsubscribe from this email",
       }
     : {
         reason: "คุณได้รับอีเมลนี้เพราะมีความเคลื่อนไหวในบัญชี SAMECOR ของคุณ",
-        manage: "เลือกรับหรือปิดอีเมลแบบนี้ได้ที่",
         settings: "ตั้งค่าการแจ้งเตือน",
         fallback: "ปุ่มกดไม่ได้? คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์",
-        security:
-          "SAMECOR จะไม่ขอรหัสผ่าน รหัส OTP หรือข้อมูลบัตรของคุณทางอีเมล โทรศัพท์ หรือ LINE",
-        help: "มีคำถาม ทักมาได้เลยที่",
-        links: ["ศูนย์ช่วยเหลือ", "ความเป็นส่วนตัว", "ข้อกำหนด"],
+        security: "SAMECOR จะไม่ขอรหัสผ่าน รหัส OTP หรือข้อมูลบัตรของคุณทางอีเมล โทรศัพท์ หรือ LINE",
         unsubscribe: "เลิกรับอีเมลนี้",
       };
   const reason = opts.reason ?? t.reason;
   const optOut = opts.optOut !== false;
   const ctaUrl = samecorLink(opts.ctaUrl, siteUrl);
-  const ctaHref = opts.ctaHrefRaw ?? escapeHtml(ctaUrl);
-  const link = (href: string, label: string, underline = true) =>
-    `<a href="${href}" target="_blank" style="color:${brand.ink};text-decoration:${underline ? "underline" : "none"}">${label}</a>`;
-  // Keeps the inbox preview to the preheader instead of pulling in the logo alt text and body copy.
-  const preheaderPad = "&#847;&zwnj;&nbsp;".repeat(60);
-
-  const html = `<!DOCTYPE html>
-<html lang="${opts.lang ?? "th"}" dir="ltr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="x-apple-disable-message-reformatting"/>
-<meta name="format-detection" content="telephone=no,date=no,address=no,email=no"/>
-<meta name="color-scheme" content="light"/>
-<meta name="supported-color-schemes" content="light"/>
-<title>${escapeHtml(opts.title)} — SAMECOR</title>
-<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
-<style>body,table,td,p,a,h1,span,strong{font-family:Tahoma,Arial,sans-serif !important}</style><![endif]-->
-<!--[if !mso]><!--><link href="${FONTS_CSS}" rel="stylesheet"/><!--<![endif]-->
-<style>
-:root { color-scheme: light; supported-color-schemes: light; }
-a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
-@media only screen and (max-width: 600px) {
-  .sc-outer { padding: 16px 8px 32px !important; }
-  .sc-px { padding-left: 24px !important; padding-right: 24px !important; }
-  .sc-logo { padding-left: 16px !important; }
-  .sc-title { font-size: 22px !important; }
-}
-</style>
-</head>
-<body style="margin:0;padding:0;background-color:${brand.canvas};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
-<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:${brand.canvas}">${escapeHtml(opts.preview)}${preheaderPad}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${brand.canvas}" style="background-color:${brand.canvas}">
-<tr><td align="center" class="sc-outer" style="padding:32px 12px 48px">
-<!--[if mso]><table role="presentation" width="560" align="center" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto">
-<tr><td bgcolor="${brand.white}" style="background-color:${brand.white};border:1px solid ${brand.border};border-radius:16px">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-<tr><td class="sc-px sc-logo" style="padding:28px 40px 0 32px"><a href="${siteUrl}" target="_blank" style="text-decoration:none"><img src="${logoUrl}" alt="SAMECOR" width="144" height="44" style="display:block;width:144px;height:44px;border:0;outline:none;text-decoration:none"/></a></td></tr>
-<tr><td class="sc-px" style="padding:28px 40px 0;font-family:${FONT};color:${brand.body}">
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px"><tr>
-<td width="32" style="width:32px;vertical-align:middle"><img src="${iconUrl}" alt="" width="32" height="32" style="display:block;width:32px;height:32px;border:0"/></td>
-<td style="vertical-align:middle;padding-left:10px;font-family:${FONT};font-size:13px;line-height:1.4;font-weight:600;color:${opts.badgeTone === "success" ? brand.success : brand.mute}">${escapeHtml(opts.badge)}</td>
-</tr></table>
-<h1 class="sc-title" style="margin:0 0 16px;font-family:${FONT_HEADING};font-size:26px;line-height:1.4;font-weight:600;color:${brand.ink}">${escapeHtml(opts.title)}</h1>
-${opts.bodyHtml}
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 28px"><tr>
-<td align="center" bgcolor="${brand.ink}" style="background-color:${brand.ink};border-radius:999px;mso-padding-alt:14px 32px"><a href="${ctaHref}" target="_blank" style="display:inline-block;padding:14px 32px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;color:${brand.white};text-decoration:none;border-radius:999px;mso-padding-alt:0">${escapeHtml(opts.ctaLabel)}</a></td>
-</tr></table>
-${opts.afterCtaHtml ?? ""}
-<p style="margin:0 0 4px;font-size:12px;line-height:1.6;color:${brand.mute}">${t.fallback}</p>
-<p style="margin:0 0 32px;font-size:12px;line-height:1.6;word-break:break-all"><a href="${ctaHref}" target="_blank" style="color:${brand.mute};text-decoration:underline">${ctaHref}</a></p>
-</td></tr>
-<tr><td class="sc-px" style="padding:18px 40px 22px;border-top:1px solid ${brand.border};font-family:${FONT};font-size:12px;line-height:1.6;color:${brand.mute}">${t.security}</td></tr>
-</table>
-</td></tr>
-<tr><td class="sc-px" style="padding:28px 40px 0;font-family:${FONT};font-size:12px;line-height:1.7;color:${brand.mute}">
-<p style="margin:0 0 14px;font-family:${FONT_HEADING};font-size:14px;font-weight:500;color:${brand.ink}">${TAGLINE}</p>
-<p style="margin:0 0 10px">${escapeHtml(reason)}${optOut ? ` ${t.manage} ${link(escapeHtml(settingsUrl), t.settings)}` : ""}${unsubscribeUrl ? ` · ${link(escapeHtml(unsubscribeUrl), t.unsubscribe)}` : ""}</p>
-<p style="margin:0 0 10px">${t.help} ${link(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL)} · ${link(LINE_URL, `LINE ${LINE_ID}`)} · ${link(FACEBOOK_URL, "Facebook")}</p>
-<p style="margin:0 0 10px"><a href="${siteUrl}" target="_blank" style="color:${brand.ink};font-weight:600;text-decoration:none">${siteDomain}</a> · ${link(`${siteUrl}/help`, t.links[0], false)} · ${link(`${siteUrl}/legal/privacy`, t.links[1], false)} · ${link(`${siteUrl}/legal/terms`, t.links[2], false)}</p>
-<p style="margin:0;font-size:11px;line-height:1.6">© ${year} ${LEGAL_NAME} · ${LEGAL_ADDRESS}</p>
-</td></tr>
-</table>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr></table>
-</body></html>`;
-
-  const text = `${opts.title}
-
-${opts.preview}
-
-${opts.ctaLabel}: ${ctaUrl}
-
-—
-${reason}${optOut ? `\n${t.settings}: ${settingsUrl}` : ""}${unsubscribeUrl ? `\n${t.unsubscribe}: ${unsubscribeUrl}` : ""}
-${t.help} ${SUPPORT_EMAIL} · LINE ${LINE_ID}
-${siteDomain} · © ${year} ${LEGAL_NAME} · ${LEGAL_ADDRESS}`;
-  return { html, text };
+  // ctaHrefRaw (Supabase Go template) is used verbatim, so the button is built here instead of blocks.button.
+  const href = opts.ctaHrefRaw ?? escapeHtml(ctaUrl);
+  const button = blocks.raw(
+    `<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="${V2.ink}" style="background-color:${V2.ink};border-radius:999px">` +
+      `<a href="${href}" target="_blank" style="display:inline-block;padding:14px 32px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:500;color:${V2.white};text-decoration:none;border-radius:999px">${escapeHtml(opts.ctaLabel)}</a></td></tr></table>`,
+    "4px 0 18px",
+  );
+  const fallback = blocks.raw(
+    `<p style="margin:0 0 2px;font-size:12px;line-height:1.6;color:${V2.faint}">${escapeHtml(t.fallback)}</p>` +
+      `<p style="margin:0;font-size:12px;line-height:1.6;word-break:break-all"><a href="${href}" target="_blank" style="color:${V2.mute}">${href}</a></p>`,
+    "8px 0 16px",
+  );
+  const bodyRows = [
+    blocks.overline(opts.badge),
+    blocks.title(opts.title),
+    blocks.raw(opts.bodyHtml, "0 0 4px"),
+    button,
+    opts.afterCtaHtml ? blocks.raw(opts.afterCtaHtml, "0 0 4px") : "",
+    fallback,
+    blocks.small(`${escapeHtml(reason)}<br/>${escapeHtml(t.security)}`),
+  ].join("\n");
+  return layoutV2({
+    lang: opts.lang,
+    preview: opts.preview,
+    bodyRows,
+    footerLinks: optOut
+      ? [
+          { label: t.settings, href: settingsUrl },
+          ...(unsubscribeUrl ? [{ label: t.unsubscribe, href: unsubscribeUrl }] : []),
+        ]
+      : [],
+    text: `${opts.title}\n\n${opts.preview}\n\n${opts.ctaLabel}: ${ctaUrl}\n\n${reason}`,
+  });
 }
 
 export function renderHireRequestEmail(data: {
@@ -267,30 +195,97 @@ ${detailCard(rows)}`;
   return { html, text, subject: `[SAMECOR] คำขอจ้างใหม่ — ${data.projectTitle}` };
 }
 
+export type ChatDigestItem = {
+  senderName: string;
+  conversationTitle: string;
+  preview: string;
+  unread: number;
+  url: string;
+};
+
+/** One e-mail for every chat still unread after 24 hours, newest first, up to 8 rooms listed. */
+function renderChatDigestEmail(
+  recipientName: string,
+  chats: ChatDigestItem[],
+  inboxUrl: string,
+): { html: string; text: string; subject: string } {
+  const shown = chats.slice(0, 8);
+  const total = chats.reduce((n, c) => n + (c.unread || 0), 0);
+  const rows = shown
+    .map(
+      (
+        c,
+        i,
+      ) => `<a href="${escapeHtml(c.url)}" style="display:block;text-decoration:none;padding:${i ? "14px" : "0"} 0 14px;${i ? `border-top:1px solid ${brand.border};` : ""}">
+<p style="font-size:15px;color:${brand.ink};font-weight:600;margin:0 0 2px;line-height:1.5">${escapeHtml(c.senderName)} <span style="color:${brand.mute};font-weight:400;font-size:12px">· ${c.unread} ข้อความ</span></p>
+<p style="font-size:14px;color:${brand.body};margin:0 0 6px;line-height:1.5">${escapeHtml(c.preview.slice(0, 90) || "(ไฟล์แนบ)")}</p>
+<p style="font-size:13px;color:${brand.ink};font-weight:600;margin:0;text-decoration:underline">ตอบเลย</p></a>`,
+    )
+    .join("");
+  const more =
+    chats.length > shown.length
+      ? `<p style="color:${brand.mute};font-size:13px;margin:0 0 20px">และอีก ${chats.length - shown.length} แชท</p>`
+      : "";
+  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(recipientName)} — มี <strong style="color:${brand.ink}">${chats.length} แชท</strong> (${total} ข้อความ) ที่ยังไม่ได้เปิดอ่าน</p>
+${detailCard(rows)}${more}`;
+  const { html, text } = layout({
+    preview: `${shown
+      .map((c) => c.senderName)
+      .slice(0, 3)
+      .join(", ")} รอคำตอบจากคุณ`,
+    badge: "รอคำตอบ",
+    badgeTone: "brand",
+    icon: "chat",
+    title: `มี ${chats.length} แชทรอคุณอยู่`,
+    bodyHtml,
+    ctaLabel: "เปิดกล่องแชท",
+    ctaUrl: inboxUrl,
+    reason: "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง (รวมไว้ฉบับเดียว)",
+  });
+  return { html, text, subject: `[SAMECOR] ${chats.length} แชทรอคำตอบจากคุณ` };
+}
+
 export function renderChatMessageEmail(data: {
   recipientName: string;
   senderName: string;
   conversationTitle: string;
   preview: string;
   actionUrl: string;
+  /** Set by chat-unread-email: messages still unread after 24 hours (a reminder, not "new message"). */
+  unread?: number;
+  /** Several rooms waiting at once: one digest e-mail lists them all (owner 2026-11-29, set C). */
+  chats?: ChatDigestItem[];
 }): { html: string; text: string; subject: string } {
+  if (data.chats && data.chats.length > 1)
+    return renderChatDigestEmail(data.recipientName, data.chats, data.actionUrl);
+  const reminder = typeof data.unread === "number" && data.unread > 0;
   const rows = [
     cardRow("จาก", data.senderName, true),
-    cardRow("ข้อความ", data.preview || "(ไฟล์แนบ)"),
+    cardRow(reminder ? "ข้อความล่าสุด" : "ข้อความ", data.preview || "(ไฟล์แนบ)"),
   ].join("");
-  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(data.recipientName)} — <strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong></p>
+  const lead = reminder
+    ? `<strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความถึงคุณ ${data.unread} ข้อความที่ยังไม่ได้เปิดอ่าน ใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong>`
+    : `<strong style="color:${brand.ink}">${escapeHtml(data.senderName)}</strong> ส่งข้อความใน <strong style="color:${brand.ink}">${escapeHtml(data.conversationTitle)}</strong>`;
+  const bodyHtml = `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">สวัสดี ${escapeHtml(data.recipientName)} — ${lead}</p>
 ${detailCard(rows)}`;
   const { html, text } = layout({
     preview: `${data.senderName}: ${data.preview.slice(0, 60) || "ข้อความใหม่"}`,
-    badge: "ข้อความใหม่",
+    badge: reminder ? "รอคำตอบ" : "ข้อความใหม่",
     badgeTone: "brand",
     icon: "chat",
-    title: "มีข้อความในแชท",
+    title: reminder ? "มีข้อความรอคุณอยู่" : "มีข้อความในแชท",
     bodyHtml,
-    ctaLabel: "เปิดแชท",
+    ctaLabel: reminder ? "ตอบเลย" : "เปิดแชท",
     ctaUrl: data.actionUrl,
+    reason: reminder ? "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง" : undefined,
   });
-  return { html, text, subject: `[SAMECOR] ข้อความใหม่จาก ${data.senderName}` };
+  return {
+    html,
+    text,
+    subject: reminder
+      ? `[SAMECOR] ${data.senderName} รอคำตอบจากคุณ`
+      : `[SAMECOR] ข้อความใหม่จาก ${data.senderName}`,
+  };
 }
 
 export function renderJobMatchEmail(data: {

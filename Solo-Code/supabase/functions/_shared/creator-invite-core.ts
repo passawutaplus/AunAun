@@ -3,7 +3,8 @@
  * creator-invite-mail edge functions: tokens, emails (TH/EN), the throttled outbox, audit events.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { anthemSiteUrl, escapeHtml, layout } from "./anthem-email-html.ts";
+import { samecorSiteUrl as anthemSiteUrl } from "./samecor-site.ts";
+import { blocks, esc as escapeHtml, layoutV2, V2 } from "./samecor-email-v2.ts";
 import { sendResendEmail } from "./resend-send.ts";
 import { supabaseSecretKey } from "./supabase-keys.ts";
 
@@ -181,13 +182,6 @@ export async function logEvent(
 // ---------------------------------------------------------------------------
 export type InviteEmailKind = "invite" | "reminder" | "received" | "review" | "account";
 
-const p = (html: string) =>
-  `<p style="font-size:15px;color:#3D3D3D;line-height:1.7;margin:0 0 14px">${html}</p>`;
-const list = (items: string[]) =>
-  `<ul style="font-size:15px;color:#3D3D3D;line-height:1.7;margin:0 0 16px;padding-left:20px">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
-const box = (html: string) =>
-  `<div style="background:#F3F2EC;border:1px solid #E6E6E3;border-radius:8px;padding:16px 18px;margin:0 0 20px">${html}</div>`;
-
 export function inviteEmailFrom(): { from: string; replyTo: string } {
   return {
     from: Deno.env.get("CREATOR_INVITE_EMAIL_FROM") ?? "Aun · SAMECOR <invite@samecor.com>",
@@ -195,6 +189,10 @@ export function inviteEmailFrom(): { from: string; replyTo: string } {
   };
 }
 
+/**
+ * Creator invitation emails, layout v2 (2026-11-29, "SAMECOR Email Wireframes" E1–E5).
+ * Thai copy for the invitation was written by the founder; English mirrors it.
+ */
 export function renderInviteEmail(
   kind: InviteEmailKind,
   d: {
@@ -206,31 +204,30 @@ export function renderInviteEmail(
     email?: string;
     password?: string;
     profileUrl?: string;
+    /** Invitation expiry (ISO), shown in the closing line as on the wireframe. */
+    expiresAt?: string | null;
   },
 ): { subject: string; html: string; text: string } {
   const en = d.lang === "en";
+  const site = anthemSiteUrl();
   const name = escapeHtml(d.name);
-  const note = d.note
-    ? box(
-        `<p style="margin:0;font-size:14px;color:#3D3D3D;line-height:1.7">“${escapeHtml(d.note)}”</p>`,
-      )
-    : "";
-  const unsub = d.unsubscribe
-    ? `<p style="margin:0 0 16px;font-size:12px;color:#666">${en ? "Not interested? " : "ไม่สะดวกรับอีเมลนี้? "}<a href="${escapeHtml(d.unsubscribe)}" style="color:#3D3D3D">${en ? "Stop invitation emails" : "หยุดรับอีเมลคำเชิญ"}</a></p>`
-    : "";
+  const B = blocks;
+  const pic = (n: string) => `${site}/email/invite/${n}.jpg`;
   const reason = en
     ? "You received this because the SAMECOR team personally invited you."
     : "คุณได้รับอีเมลนี้เพราะทีม SAMECOR เชิญคุณเป็นการส่วนตัว";
+  const footerLinks = d.unsubscribe
+    ? [{ label: en ? "Stop invitation emails" : "หยุดรับอีเมลคำเชิญ", href: d.unsubscribe }]
+    : [];
+  const fallbackLabel = en
+    ? "Button not working? Copy this link into your browser"
+    : "ปุ่มกดไม่ได้? คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์";
 
   let subject: string;
-  let title: string;
-  let badge: string;
-  let body: string;
-  let cta: string;
   let preview: string;
-  let icon = "info";
+  let rows: string;
+  let text: string;
   let ctaUrl = d.link;
-  let textExtra = "";
 
   switch (kind) {
     case "invite":
@@ -238,174 +235,209 @@ export function renderInviteEmail(
       const reminder = kind === "reminder";
       subject = en
         ? reminder
-          ? "A gentle reminder: your SAMECOR invitation"
-          : "Invitation to Join SAMECOR — A Creative Platform from Thailand"
+          ? `A gentle reminder: your SAMECOR invitation`
+          : `${d.name}, your work deserves more new opportunities`
         : reminder
-          ? "เตือนความจำ: คำเชิญร่วมเป็นครีเอเตอร์กลุ่มแรกของ SAMECOR"
-          : "คำเชิญร่วมเป็นครีเอเตอร์กลุ่มแรกของ SAMECOR";
-      title = en ? `An invitation for ${d.name}` : `คำเชิญสำหรับคุณ${d.name}`;
-      badge = reminder ? (en ? "Reminder" : "เตือนความจำ") : "Founding Creator Invitation";
+          ? `เตือนความจำ: คำเชิญจาก SAMECOR ยังรอคุณอยู่`
+          : `คุณ${d.name} ผลงานของคุณควรได้เจอโอกาสใหม่ๆ มากกว่านี้`;
       preview = en
-        ? "We'll prepare your space. You choose what to share."
-        : "เราจะเตรียมพื้นที่ให้ คุณเลือกเองว่าจะแชร์อะไร";
-      body = en
-        ? (reminder
-            ? p(`Dear ${name}, just a short note in case our invitation got buried.`)
-            : p(`Dear ${name},`)) +
-          p(
-            "I'm Passawut Saelore (Aun), Founder of SAMECOR. I'm interested in your creative work and would love to invite you to be among our first featured creators.",
-          ) +
-          p(
-            "SAMECOR is a new creative community from Thailand where artists and designers can showcase work, meet people, and discover opportunities through online connections and real-world events — <strong>1 Profile. 100+ Opportunities.</strong>",
-          ) +
-          note +
-          p("With your permission, we'd love to prepare a simple profile using:") +
-          list([
-            "Your artist name and creative discipline",
-            "A short introduction",
-            "1–3 projects with images of your choice",
-            "Website or preferred social links",
-          ]) +
-          p(
-            "You can use the short form below, reply to this email, or sign up and upload your work yourself at samecor.com. We'll give proper credit and send the draft for your approval before anything is published. It's free, with no obligations, and you keep ownership of your work.",
-          ) +
-          p(
-            "Thank you for considering our invitation.<br/>Passawut Saelore (Aun) · Founder, SAMECOR",
-          )
-        : (reminder
-            ? p(`สวัสดีครับคุณ${name} ขอส่งคำเชิญนี้อีกครั้ง เผื่ออีเมลก่อนหน้าหลุดไปครับ`)
-            : p(`สวัสดีครับคุณ${name}`)) +
-          p(
-            "ผมภาสวุฒิ แซ่ล้อ (อั๋น) ผู้ก่อตั้ง SAMECOR ครับ ผมสนใจผลงานของคุณ จึงอยากเชิญมาร่วมเป็นหนึ่งในครีเอเตอร์กลุ่มแรกของแพลตฟอร์มสร้างสรรค์จากประเทศไทย",
-          ) +
-          p(
-            "SAMECOR เป็น Creative Community สำหรับแสดงผลงาน พบผู้คน และสร้างโอกาสผ่านการเชื่อมต่อทั้งออนไลน์และกิจกรรมออนไซต์ ภายใต้แนวคิด <strong>“1 Profile. 100+ Opportunities.”</strong>",
-          ) +
-          note +
-          p("หากสะดวก เราอยากขอข้อมูลสั้น ๆ เพื่อเตรียมโปรไฟล์ให้:") +
-          list([
-            "ชื่อ/ชื่อศิลปินและสาขาที่ทำงาน",
-            "ข้อความแนะนำตัวสั้น ๆ",
-            "ผลงาน 1–3 โปรเจกต์ พร้อมภาพตามสะดวก",
-            "เว็บไซต์หรือช่องทางติดต่อที่ต้องการแสดง",
-          ]) +
-          p(
-            "กรอกแบบฟอร์มสั้น ๆ จากปุ่มด้านล่าง ตอบกลับอีเมลนี้ หรือสมัครและลงผลงานเองที่ samecor.com ได้เลยครับ เราจะให้เครดิตและส่งโปรไฟล์ให้ตรวจก่อนเผยแพร่ ไม่มีค่าใช้จ่าย ไม่มีข้อผูกมัด และผลงานยังเป็นสิทธิ์ของคุณเช่นเดิมครับ",
-          ) +
-          p("ขอบคุณที่พิจารณาคำเชิญครับ<br/>ภาสวุฒิ แซ่ล้อ (อั๋น) · Founder, SAMECOR");
-      cta = en ? "Open my invitation" : "เปิดคำเชิญของฉัน";
+        ? "We'll set up your profile for you, and you check it before anything goes live."
+        : "เราจัดหน้าโปรไฟล์ให้ทั้งหมด และส่งให้คุณตรวจก่อนลงแพลตฟอร์มจริง";
+      const hello = en
+        ? reminder
+          ? `Hi ${name}, a short note in case our invitation got buried. All of us at SAMECOR are genuinely interested in your work, and we'd love you to join our platform.`
+          : `Hi ${name}, all of us at SAMECOR are genuinely interested in your work, so we're sending this invitation to join and share your work on our platform.`
+        : reminder
+          ? `สวัสดีคุณ${name} ขอส่งคำเชิญนี้อีกครั้ง เผื่ออีเมลก่อนหน้าหลุดไป พวกเราชาว SAMECOR สนใจผลงานของคุณเป็นอย่างมาก และยังอยากชวนคุณมาร่วมลงผลงานในแพลตฟอร์มของเราด้วยกัน`
+          : `สวัสดีคุณ${name} พวกเราชาว SAMECOR สนใจผลงานของคุณเป็นอย่างมาก จึงขอส่งคำเชิญนี้ชวนคุณมาร่วมลงผลงานในแพลตฟอร์มของเราด้วยกัน`;
+      const how = en
+        ? "Send us your work and a few basic details for your profile. We'll set up the whole page for you, and send it to you to check before it goes live on the platform."
+        : "โดยทางศิลปินและนักออกแบบ ส่งข้อมูลผลงานและรายละเอียดส่วนตัวเบื้องต้นสำหรับสร้างโปรไฟล์ ทางเราจะช่วยจัดหน้าให้ทั้งหมด และส่งให้ทางคุณตรวจสอบก่อนลงแพลตฟอร์มจริง";
+      const benefits = en
+        ? [
+            { img: pic("gallery"), title: "A space to show what you can do", copy: "One link instead of a whole portfolio, laid out like a gallery." },
+            { img: pic("open-call"), title: "Opportunities picked for you", copy: "Competitions, booths and exhibitions that match your field, every week." },
+            { img: pic("contact"), title: "A good profile, many connections", copy: "Brands, clients and fellow creators can ask about work or a collab from your page." },
+            { img: pic("journal"), title: "Creative companions", copy: "Follow people you like, swap ideas, and maybe get featured in the Journal." },
+          ]
+        : [
+            { img: pic("gallery"), title: "พื้นที่แสดงศักยภาพของคุณ", copy: "ลิงก์เดียวแทนพอร์ตทั้งเล่ม จัดวางแบบแกลเลอรี ส่งให้ใครก็ดูดี" },
+            { img: pic("open-call"), title: "โอกาสที่คัดมาให้", copy: "ประกวด เปิดบูธ นิทรรศการ เลือกให้ตรงสายคุณทุกสัปดาห์" },
+            { img: pic("contact"), title: "โปรไฟล์ที่ดีสู่คอนเนกชันมากมาย", copy: "แบรนด์ ลูกค้า และเพื่อนครีเอเตอร์ ทักชวนงานหรือ collab ได้จากหน้าคุณ" },
+            { img: pic("journal"), title: "เพื่อนร่วมทางสายสร้างสรรค์", copy: "ติดตามคนที่ชอบ แลกมุมมอง และมีโอกาสถูกเล่าเรื่องใน Journal" },
+          ];
+      const steps = en
+        ? [
+            { title: "Accept the invitation", copy: "Confirm your name and add links to the work you want to show." },
+            { title: "We set up your page", copy: "Our team lays out your work, usually within 3 working days." },
+            { title: "Check it, then open your room", copy: "Edit anything. It's free." },
+          ]
+        : [
+            { title: "รับคำเชิญ", copy: "ยืนยันชื่อ แล้วแนบลิงก์ผลงานที่อยากโชว์" },
+            { title: "เราจัดหน้าให้", copy: "ทีมงานจัดวางผลงานให้ภายในประมาณ 3 วันทำการ" },
+            { title: "ตรวจแล้วเปิดห้อง", copy: "ปรับแก้ได้ทุกส่วน ไม่มีค่าใช้จ่าย" },
+          ];
+            const aboutCopy = en
+        ? "SAMECOR is a home for designers and artists, bringing together work, open calls, events and the people looking for creators in one place, so your work can lead to new opportunities."
+        : "SAMECOR คือพื้นที่ของนักออกแบบและศิลปิน รวมผลงาน Open call อีเวนต์ และผู้คนที่กำลังมองหาครีเอเตอร์ไว้ในที่เดียว เพื่อให้ผลงานของคุณนำไปสู่โอกาสใหม่ๆ";
+      const cta = en ? "Accept invitation" : "รับคำเชิญ";
+      const until = d.expiresAt
+        ? new Date(d.expiresAt).toLocaleDateString(en ? "en-GB" : "th-TH", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Asia/Bangkok",
+          })
+        : "";
+      const openUntil = until ? (en ? `This invitation is open until ${until}. ` : `คำเชิญนี้เปิดไว้ถึง ${until} `) : "";
+      const closing = reminder
+        ? reason
+        : en
+          ? `${openUntil}Not ready yet? No need to reply. We'll only check in once more.`
+          : `${openUntil}ถ้ายังไม่พร้อม ไม่ต้องตอบก็ได้ เราจะทักอีกเพียงครั้งเดียว`;
+      rows =
+        B.overline(reminder ? "Reminder" : "Invitation") +
+        B.title(en ? "Your work deserves more new opportunities" : "ผลงานของคุณ ควรได้เจอโอกาสใหม่ๆ มากกว่านี้") +
+        B.p(hello) +
+        B.p(escapeHtml(how)) +
+        (d.note ? B.quote(d.note) : "") +
+        B.image(
+          pic("profile"),
+          488,
+          280,
+          en ? "Example of a creator profile on SAMECOR" : "ตัวอย่างหน้าโปรไฟล์ครีเอเตอร์บน SAMECOR",
+          en ? "An example of your page, laid out from work you have already published" : "ตัวอย่างหน้าของคุณ จัดจากผลงานที่เผยแพร่อยู่แล้ว",
+        ) +
+        B.about("Who we are", "", aboutCopy) +
+        B.section(en ? "What's waiting for you" : "สิ่งที่รอคุณอยู่") +
+        B.benefits(benefits) +
+        B.divider() +
+        B.section(en ? "Three easy steps" : "เริ่มได้ใน 3 ขั้น") +
+        B.steps(steps) +
+        B.button(cta, ctaUrl) +
+        B.link(en ? "See creators already on SAMECOR" : "ดูห้องแสดงงานของครีเอเตอร์คนอื่น", `${site}/`) +
+        B.small(escapeHtml(closing)) +
+        B.fallback(fallbackLabel, ctaUrl);
+      text = [
+        en ? "Your work deserves more new opportunities" : "ผลงานของคุณ ควรได้เจอโอกาสใหม่ๆ มากกว่านี้",
+        hello.replace(/&[^;]+;/g, (m) => (m === "&amp;" ? "&" : m)),
+        how,
+        d.note ? `“${d.note}”` : "",
+        aboutCopy,
+        benefits.map((b, i) => `0${i + 1} ${b.title}: ${b.copy}`).join("\n"),
+        steps.map((s, i) => `${i + 1}. ${s.title}: ${s.copy}`).join("\n"),
+        `${cta}: ${ctaUrl}`,
+        closing,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
       break;
     }
-    case "received":
-      subject = en
-        ? "We've received your details — SAMECOR"
-        : "เราได้รับข้อมูลของคุณแล้ว — SAMECOR";
-      title = en ? "Thank you — we've got it" : "ขอบคุณ เราได้รับข้อมูลแล้ว";
-      badge = en ? "Submitted" : "ส่งแล้ว";
-      icon = "kyc";
+    case "received": {
+      subject = en ? "We've received your details — SAMECOR" : "เราได้รับข้อมูลของคุณแล้ว — SAMECOR";
       preview = en
         ? "We'll prepare a private draft and send it for your approval."
         : "ทีมจะเตรียมโปรไฟล์ร่างแบบส่วนตัว แล้วส่งให้คุณตรวจก่อนเผยแพร่";
-      body = en
-        ? p(
-            `Thank you, ${name}. Our team will prepare a private draft of your profile and email you a review link, usually within 3 working days.`,
-          ) +
-          p(
-            "Nothing is published until you approve it. You can still edit what you sent until we start preparing the draft.",
-          )
-        : p(
-            `ขอบคุณ คุณ${name} ทีมจะเตรียมโปรไฟล์ร่างแบบส่วนตัว แล้วส่งลิงก์ให้ตรวจทางอีเมลภายในประมาณ 3 วันทำการ`,
-          ) +
-          p(
-            "ไม่มีอะไรเผยแพร่จนกว่าคุณกดอนุมัติ และยังกลับไปแก้ข้อมูลที่ส่งได้จนกว่าทีมจะเริ่มทำ Draft",
-          );
-      cta = en ? "View or edit what I sent" : "ดูหรือแก้ข้อมูลที่ส่ง";
+      const a = en
+        ? `Thank you, ${name}. Our team will prepare a private draft of your profile and email you a review link, usually within 3 working days.`
+        : `ขอบคุณ คุณ${name} ทีมจะเตรียมโปรไฟล์ร่างแบบส่วนตัว แล้วส่งลิงก์ให้ตรวจทางอีเมลภายในประมาณ 3 วันทำการ`;
+      const b = en
+        ? "Nothing is published until you approve it. You can still edit what you sent until we start preparing the draft."
+        : "ไม่มีอะไรเผยแพร่จนกว่าคุณกดอนุมัติ และยังกลับไปแก้ข้อมูลที่ส่งได้จนกว่าทีมจะเริ่มทำ Draft";
+      const cta = en ? "View or edit what I sent" : "ดูหรือแก้ข้อมูลที่ส่ง";
+      rows =
+        B.overline("Received") +
+        B.title(en ? "Thank you, we've got it" : "ขอบคุณ เราได้รับข้อมูลแล้ว") +
+        B.p(a) +
+        B.p(escapeHtml(b)) +
+        B.button(cta, ctaUrl) +
+        B.fallback(fallbackLabel, ctaUrl);
+      text = `${a.replace(/&amp;/g, "&")}\n\n${b}\n\n${cta}: ${ctaUrl}`;
       break;
-    case "review":
+    }
+    case "review": {
       subject = en
         ? "Your SAMECOR profile draft is ready for review"
         : "โปรไฟล์ร่าง SAMECOR ของคุณพร้อมให้ตรวจแล้ว";
-      title = en ? "Review your profile before it goes live" : "ตรวจโปรไฟล์ก่อนเผยแพร่";
-      badge = en ? "Awaiting your approval" : "รอคุณอนุมัติ";
       preview = en
-        ? "Approve, request changes, or decline — your call."
-        : "อนุมัติ ขอแก้ไข หรือปฏิเสธ — คุณเป็นคนตัดสินใจ";
-      body = en
-        ? p(
-            `Hi ${name}, we've prepared a draft of your profile. The link shows exactly what visitors will see — text, images and links.`,
-          ) + p("Approve it, ask for changes, or decline.")
-        : p(
-            `สวัสดีครับคุณ${name} ทีมเตรียมโปรไฟล์ร่างให้แล้ว ลิงก์นี้แสดงทุกอย่างที่จะเห็นบนหน้าสาธารณะ ทั้งข้อความ รูป และลิงก์`,
-          ) + p("กดอนุมัติ ขอแก้ไข หรือปฏิเสธได้เลยครับ");
-      cta = en ? "Review my profile" : "ตรวจโปรไฟล์ของฉัน";
+        ? "Approve, request changes, or decline. It's your call."
+        : "อนุมัติ ขอแก้ไข หรือปฏิเสธ คุณเป็นคนตัดสินใจ";
+      const a = en
+        ? `Hi ${name}, we've prepared a draft of your profile. The link shows exactly what visitors will see: text, images and links.`
+        : `สวัสดีคุณ${name} ทีมเตรียมโปรไฟล์ร่างให้แล้ว ลิงก์นี้แสดงทุกอย่างที่จะเห็นบนหน้าสาธารณะ ทั้งข้อความ รูป และลิงก์`;
+      const b = en ? "Approve it, ask for changes, or decline." : "กดอนุมัติ ขอแก้ไข หรือปฏิเสธได้เลย";
+      const cta = en ? "Review my profile" : "ตรวจโปรไฟล์ของฉัน";
+      rows =
+        B.overline("Review") +
+        B.title(en ? "Review your profile before it goes live" : "ตรวจโปรไฟล์ก่อนเผยแพร่") +
+        B.p(a) +
+        B.p(escapeHtml(b)) +
+        B.button(cta, ctaUrl) +
+        B.fallback(fallbackLabel, ctaUrl);
+      text = `${a.replace(/&amp;/g, "&")}\n\n${b}\n\n${cta}: ${ctaUrl}`;
       break;
+    }
     case "account": {
       subject = en ? "Your SAMECOR profile is live" : "โปรไฟล์ SAMECOR ของคุณออนไลน์แล้ว";
-      title = en ? "Your profile is live" : "โปรไฟล์ของคุณออนไลน์แล้ว";
-      badge = en ? "Published" : "เผยแพร่แล้ว";
-      icon = "kyc";
       preview = en
         ? "Sign in details for your new SAMECOR account inside."
         : "ข้อมูลเข้าใช้บัญชี SAMECOR ของคุณอยู่ในอีเมลนี้";
       ctaUrl = d.profileUrl ?? d.link;
-      const creds = d.password
-        ? box(
-            `<p style="margin:0 0 6px;font-size:13px;color:#666">${en ? "Sign-in email" : "อีเมลเข้าใช้"}</p>` +
-              `<p style="margin:0 0 12px;font-size:15px;color:#111;font-weight:600">${escapeHtml(d.email ?? "")}</p>` +
-              `<p style="margin:0 0 6px;font-size:13px;color:#666">${en ? "One-time password" : "รหัสผ่านชั่วคราว (ใช้ครั้งเดียว)"}</p>` +
-              `<p style="margin:0;font-size:17px;color:#111;font-weight:600;font-family:Menlo,Consolas,monospace;letter-spacing:.5px">${escapeHtml(d.password)}</p>`,
-          )
-        : "";
-      body = en
-        ? p(`Welcome to SAMECOR, ${name}. Your approved profile is now public.`) +
-          (d.password
-            ? p(
-                "We created your account with this email address. Sign in with the one-time password below — you'll be asked to set your own password straight away.",
-              ) +
-              creds +
-              p(
-                `The one-time password works for ${TEMP_PASSWORD_DAYS} days. After that, use “Forgot password” on the sign-in page.`,
-              ) +
-              p(
-                "Prefer Google or Apple sign-in? Reply to this email and we'll link it for you (the email must match).",
-              )
-            : p("It's linked to the account you created with your invitation."))
-        : p(`ยินดีต้อนรับสู่ SAMECOR คุณ${name} โปรไฟล์ที่คุณอนุมัติเผยแพร่แล้ว`) +
-          (d.password
-            ? p(
-                "เราสร้างบัญชีให้ด้วยอีเมลนี้แล้ว เข้าสู่ระบบด้วยรหัสผ่านชั่วคราวด้านล่าง แล้วระบบจะให้ตั้งรหัสใหม่ทันที",
-              ) +
-              creds +
-              p(
-                `รหัสชั่วคราวใช้ได้ ${TEMP_PASSWORD_DAYS} วัน หลังจากนั้นใช้ “ลืมรหัสผ่าน” ที่หน้าเข้าสู่ระบบ`,
-              ) +
-              p(
-                "อยากเข้าด้วย Google หรือ Apple? ตอบกลับอีเมลนี้ ทีมจะเชื่อมบัญชีให้ (อีเมลต้องตรงกัน)",
-              )
-            : p("โปรไฟล์ผูกกับบัญชีที่คุณสมัครผ่านคำเชิญแล้ว"));
-      cta = en ? "Sign in to SAMECOR" : "เข้าสู่ระบบ SAMECOR";
+      const cta = en ? "Sign in to SAMECOR" : "เข้าสู่ระบบ SAMECOR";
+      const welcome = en
+        ? `Welcome to SAMECOR, ${name}. Your approved profile is now public.`
+        : `ยินดีต้อนรับสู่ SAMECOR คุณ${name} โปรไฟล์ที่คุณอนุมัติเผยแพร่แล้ว`;
+      let extra = "";
+      let extraText = "";
       if (d.password) {
-        textExtra = `\n${en ? "Sign-in email" : "อีเมลเข้าใช้"}: ${d.email}\n${en ? "One-time password" : "รหัสผ่านชั่วคราว"}: ${d.password}\n`;
+        const lines = en
+          ? [
+              "We created your account with this email address. Sign in with the one-time password below, and you'll be asked to set your own password straight away.",
+              `The one-time password works for ${TEMP_PASSWORD_DAYS} days. After that, use “Forgot password” on the sign-in page.`,
+              "Prefer Google or Apple sign-in? Reply to this email and we'll link it for you (the email must match).",
+            ]
+          : [
+              "เราสร้างบัญชีให้ด้วยอีเมลนี้แล้ว เข้าสู่ระบบด้วยรหัสผ่านชั่วคราวด้านล่าง แล้วระบบจะให้ตั้งรหัสใหม่ทันที",
+              `รหัสชั่วคราวใช้ได้ ${TEMP_PASSWORD_DAYS} วัน หลังจากนั้นใช้ “ลืมรหัสผ่าน” ที่หน้าเข้าสู่ระบบ`,
+              "อยากเข้าด้วย Google หรือ Apple? ตอบกลับอีเมลนี้ ทีมจะเชื่อมบัญชีให้ (อีเมลต้องตรงกัน)",
+            ];
+        const creds = B.raw(
+          `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="${V2.soft}" style="background-color:${V2.soft};border-radius:20px;padding:18px 20px">` +
+            `<p style="margin:0 0 4px;font-size:12px;color:${V2.mute}">${en ? "Sign-in email" : "อีเมลเข้าใช้"}</p>` +
+            `<p style="margin:0 0 12px;font-size:15px;font-weight:500;color:${V2.ink}">${escapeHtml(d.email ?? "")}</p>` +
+            `<p style="margin:0 0 4px;font-size:12px;color:${V2.mute}">${en ? "One-time password" : "รหัสผ่านชั่วคราว (ใช้ครั้งเดียว)"}</p>` +
+            `<p style="margin:0;font-size:17px;font-weight:600;color:${V2.ink};font-family:Menlo,Consolas,monospace;letter-spacing:.5px">${escapeHtml(d.password)}</p>` +
+            `</td></tr></table>`,
+        );
+        extra = B.p(escapeHtml(lines[0])) + creds + B.p(escapeHtml(lines[1])) + B.p(escapeHtml(lines[2]));
+        extraText = `\n\n${lines[0]}\n${en ? "Sign-in email" : "อีเมลเข้าใช้"}: ${d.email}\n${en ? "One-time password" : "รหัสผ่านชั่วคราว"}: ${d.password}\n${lines[1]}\n${lines[2]}`;
+      } else {
+        const l = en
+          ? "It's linked to the account you created with your invitation."
+          : "โปรไฟล์ผูกกับบัญชีที่คุณสมัครผ่านคำเชิญแล้ว";
+        extra = B.p(escapeHtml(l));
+        extraText = `\n\n${l}`;
       }
+      rows =
+        B.overline("Live") +
+        B.title(en ? "Your profile is live" : "โปรไฟล์ของคุณออนไลน์แล้ว") +
+        B.p(welcome) +
+        extra +
+        B.button(cta, ctaUrl) +
+        B.fallback(fallbackLabel, ctaUrl);
+      text = `${welcome.replace(/&amp;/g, "&")}${extraText}\n\n${cta}: ${ctaUrl}`;
       break;
     }
   }
 
-  const { html, text } = layout({
+  const { html, text: fullText } = layoutV2({
     lang: d.lang,
     preview,
-    badge,
-    badgeTone: kind === "received" || kind === "account" ? "success" : "brand",
-    icon,
-    title,
-    bodyHtml: body,
-    ctaLabel: cta,
-    ctaUrl,
-    reason,
-    optOut: false,
-    afterCtaHtml: unsub,
+    bodyRows: rows,
+    footerLinks,
+    text,
   });
-  return { subject, html, text: textExtra ? `${text}\n${textExtra}` : text };
+  return { subject, html, text: fullText };
 }
 
 // ---------------------------------------------------------------------------
@@ -537,6 +569,7 @@ export async function processOutbox(
       note: row.kind === "invite" || row.kind === "reminder" ? inv.personal_note : null,
       link,
       unsubscribe: bulk && inviteToken ? unsubscribeLink(inviteToken) : undefined,
+      expiresAt: inv.expires_at,
     });
     const r = await sendResendEmail({
       to: inv.contact_email,

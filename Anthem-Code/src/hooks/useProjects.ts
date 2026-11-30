@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { requestPushAsk } from "@/lib/pushAsk";
 import { withImageSizes } from "@/lib/imageSize";
 import { useFeedProjectSelect } from "./useFeedProjectSelect";
 import { supabase } from "@/integrations/supabase/client";
@@ -530,6 +531,7 @@ export const useCreateProject = () => {
     mutationFn: async (payload: TablesInsert<"projects">) =>
       writeProjectRow("insert", { row: payload }),
     onSuccess: () => {
+      requestPushAsk("post");
       qc.invalidateQueries({ queryKey: ["my-projects"] });
       qc.invalidateQueries({ queryKey: ["published-projects"] });
       qc.invalidateQueries({ queryKey: ["has-published-project"] });

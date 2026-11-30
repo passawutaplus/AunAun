@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Weekly picks, collapsed: just the strip of thumbnails next to the app icon (Pinterest style). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="64dp">
+    <ImageView
+        android:id="@+id/picks_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:adjustViewBounds="true"
+        android:maxHeight="72dp"
+        android:scaleType="fitStart"
+        android:contentDescription="@null" />
+</FrameLayout>
