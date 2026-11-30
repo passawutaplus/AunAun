@@ -517,8 +517,6 @@
   font-size: 12px;
   display: inline-flex;
   align-items: center;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .sc-app .ms-stc-draft {
@@ -531,8 +529,9 @@
   color: #FFFFFF;
 }
 
+/* Chips and tools sit on every tile: solid tints, no backdrop-filter (a blur per tile was slow on phones). */
 .sc-app .ms-stc-latest {
-  background: rgba(255, 255, 255, .14);
+  background: linear-gradient(rgba(255, 255, 255, .18), rgba(255, 255, 255, .18)), rgba(40, 41, 41, .16);
   color: #FFFFFF;
   letter-spacing: .06em;
 }
@@ -554,9 +553,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(40, 41, 41, .48);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(40, 41, 41, .54);
 }
 
 .sc-app .ms-tl2:hover {

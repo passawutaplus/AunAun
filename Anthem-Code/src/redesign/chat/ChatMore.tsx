@@ -156,10 +156,18 @@ export function EventPickSheet({
   const list = useUpcomingEvents(q, true);
   return (
     <ChatSheet label={{ id: "cx-ev-h" }} onClose={onClose}>
-      <p id="cx-ev-h" className="cs-h" lang="en">
-        Events
-      </p>
-      <p className="cs-sub">เลือกอีเวนต์เพื่อชวนอีกฝ่ายไปด้วยกัน ส่งเป็นการ์ดพร้อมภาพปก เขาตอบ ไป / ไม่แน่ใจ / ไม่ไป ได้ และจะได้รับการแจ้งเตือนก่อนวันงาน</p>
+      <div className="cs-doc-hd">
+        <div>
+          <p id="cx-ev-h" className="cs-h" lang="en">
+            Events
+          </p>
+        </div>
+        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
       <label htmlFor="cx-ev-q" className="sc-sr">
         ค้นหาอีเวนต์
       </label>
@@ -183,11 +191,6 @@ export function EventPickSheet({
         ))}
         {list.isLoading ? <p className="cs-state">กำลังโหลด…</p> : null}
         {!list.isLoading && !(list.data ?? []).length ? <p className="cs-state">{q.trim() ? "ไม่เจออีเวนต์ที่ตรงกัน" : "ยังไม่มีอีเวนต์ที่กำลังจะมาถึง"}</p> : null}
-      </div>
-      <div className="cs-acts">
-        <button type="button" className="cs-cancel" onClick={onClose}>
-          ปิด
-        </button>
       </div>
     </ChatSheet>
   );

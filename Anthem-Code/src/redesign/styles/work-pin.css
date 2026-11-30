@@ -14,8 +14,7 @@
   color: #282929;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  /* No backdrop-filter: under a 90% white fill it showed nothing and cost a blur per tile. */
   pointer-events: none;
 }
 

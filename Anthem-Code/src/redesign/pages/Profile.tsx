@@ -99,8 +99,8 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
     setParams(next, { replace: true });
   };
 
-  // Same words and the same "not indexed" rule as the bots' version (api/seo-preview.js): Settings → Privacy
-  // "ให้ค้นเจอจาก Google" off, or a thin profile (bio under 40 letters).
+  // Same words and the same "not indexed" rule as the bots' version (api/seo-preview.js): only Settings → Privacy
+  // "ให้ค้นเจอจาก Google" off keeps a profile out of search (a short or hidden bio no longer does).
   const bioText = p && parseProfileVisibility(p.public_visibility).bio ? p.bio?.trim() ?? "" : "";
   const seo = useMemo<PageSeo>(() => {
     if (!p || (!isSelf && blocked.has(p.user_id))) {
@@ -114,7 +114,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
       path,
       image: p.avatar_url || null,
       type: "profile",
-      noindex: !indexableBySearch(p.public_visibility) || bioText.length < 40,
+      noindex: !indexableBySearch(p.public_visibility),
       jsonLd: profilePageJsonLd({ name, description, image: p.avatar_url || undefined, url: absoluteUrl(path) }),
     };
   }, [p, isSelf, blocked, profile.isPending, byId, slug, handle, name, bioText]);
