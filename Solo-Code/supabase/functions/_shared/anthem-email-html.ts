@@ -123,7 +123,8 @@ export function layout(opts: {
         reason: "คุณได้รับอีเมลนี้เพราะมีความเคลื่อนไหวในบัญชี SAMECOR ของคุณ",
         settings: "ตั้งค่าการแจ้งเตือน",
         fallback: "ปุ่มกดไม่ได้? คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์",
-        security: "SAMECOR จะไม่ขอรหัสผ่าน รหัส OTP หรือข้อมูลบัตรของคุณทางอีเมล โทรศัพท์ หรือ LINE",
+        security:
+          "SAMECOR จะไม่ขอรหัสผ่าน รหัส OTP หรือข้อมูลบัตรของคุณทางอีเมล โทรศัพท์ หรือ LINE",
         unsubscribe: "เลิกรับอีเมลนี้",
       };
   const reason = opts.reason ?? t.reason;
@@ -240,7 +241,8 @@ ${detailCard(rows)}${more}`;
     bodyHtml,
     ctaLabel: "เปิดกล่องแชท",
     ctaUrl: inboxUrl,
-    reason: "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง (รวมไว้ฉบับเดียว)",
+    reason:
+      "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง (รวมไว้ฉบับเดียว)",
   });
   return { html, text, subject: `[SAMECOR] ${chats.length} แชทรอคำตอบจากคุณ` };
 }
@@ -277,7 +279,9 @@ ${detailCard(rows)}`;
     bodyHtml,
     ctaLabel: reminder ? "ตอบเลย" : "เปิดแชท",
     ctaUrl: data.actionUrl,
-    reason: reminder ? "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง" : undefined,
+    reason: reminder
+      ? "เราส่งอีเมลนี้เพราะมีข้อความในแชทที่ยังไม่ได้เปิดอ่านเกิน 24 ชั่วโมง"
+      : undefined,
   });
   return {
     html,
