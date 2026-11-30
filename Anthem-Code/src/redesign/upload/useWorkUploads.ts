@@ -147,6 +147,11 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
     [stop, patch],
   );
 
+  /** Publish cancelled: every upload still running stops (each row: "ยกเลิกแล้ว" + Retry). */
+  const cancelAll = useCallback(() => {
+    [...aborts.current.keys()].forEach(cancel);
+  }, [cancel]);
+
   const retry = useCallback(
     (id: string) => {
       const f = files.current.get(id);
@@ -174,5 +179,5 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
   const latest = useCallback(() => now.current, []);
 
   const uploading = Object.values(media).some((m) => m.progress != null);
-  return { media, latest, start, retry, cancel, settle, replaceAll, uploading };
+  return { media, latest, start, retry, cancel, cancelAll, settle, replaceAll, uploading };
 }

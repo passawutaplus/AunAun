@@ -7,6 +7,7 @@ import { getStudioEvents, type StudioWork } from "@/server/queries/studio";
 import ScLoader from "../main/ScLoader";
 import { useMyCatalogs } from "../profile/useMyProfile";
 import { SC_LINKS } from "../routes";
+import { onEscape } from "../shell/panels";
 import { usePageSeo } from "../lib/usePageSeo";
 import LoadError from "../shell/LoadError";
 import StudioCatalogs from "../studio/StudioCatalogs";
@@ -75,6 +76,7 @@ function MyStudioView({ uid }: { uid: string }) {
   const events = useQuery({ queryKey: ["sc-studio-events", uid], queryFn: () => getStudioEvents(uid), enabled: tab === "event", staleTime: 30_000 });
   const del = useDeleteWork(uid);
   const [confirm, setConfirm] = useState<StudioWork | null>(null);
+  useEffect(() => (confirm ? onEscape(() => setConfirm(null)) : undefined), [confirm]);
 
   const [toast, setToast] = useState("");
   const toastTimer = useRef<number | undefined>(undefined);

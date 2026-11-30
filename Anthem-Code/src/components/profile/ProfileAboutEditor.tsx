@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   Award,
   BadgeCheck,
@@ -274,6 +274,8 @@ type Props = {
    * (in its old order) instead of moving only into the CV's own software list.
    */
   keepSoftwareInSkills?: boolean;
+  /** Esc leaves like the cancel button (a menu or the preview open inside closes first). */
+  cancelOnEscape?: boolean;
 };
 
 /** Craft skills + software as one list, keeping the order the profile already had. */
@@ -332,7 +334,7 @@ export default function ProfileAboutEditor(props: Props) {
   );
 }
 
-function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionClassName, profileUrl, keepSoftwareInSkills }: Props) {
+function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionClassName, profileUrl, keepSoftwareInSkills, cancelOnEscape }: Props) {
   const { t, lang } = useAboutEditLocale();
   const updateMut = useUpdateProfile(userId);
   const [form, setForm] = useState<FormState>(() => formFromProfile(profile));
@@ -364,6 +366,18 @@ function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionCl
     if (dirty && !window.confirm(t.discardConfirm)) return;
     onCancel?.();
   };
+  const cancelRef = useRef(handleCancel);
+  cancelRef.current = handleCancel;
+  useEffect(() => {
+    if (!cancelOnEscape || !onCancel) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A select, menu or the preview dialog inside marks its own Esc as handled.
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      cancelRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [cancelOnEscape, onCancel]);
 
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) =>
     setForm((f) => ({ ...f, [k]: v }));

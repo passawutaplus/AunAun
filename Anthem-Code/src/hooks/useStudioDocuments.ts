@@ -226,6 +226,34 @@ export function useIssueQuotation() {
   });
 }
 
+/**
+ * The document was saved but its chat card did not go out. Retry with `reuse: error.doc`: only the card is
+ * posted again, so a retry never makes a second invoice / receipt.
+ */
+export class DocCardError extends Error {
+  readonly doc: StudioDocumentRow;
+  constructor(doc: StudioDocumentRow) {
+    super("บันทึกเอกสารแล้ว แต่ส่งในแชทไม่สำเร็จ ลองอีกครั้งนะ");
+    this.name = "DocCardError";
+    this.doc = doc;
+  }
+}
+
+/** `reuse` when it is this kind of document for this quotation and installment (a retry), else null. */
+function reusable(
+  reuse: StudioDocumentRow | null | undefined,
+  kind: "invoice" | "receipt",
+  quoteId: string,
+  installmentNo: number,
+): StudioDocumentRow | null {
+  return reuse &&
+    reuse.kind === kind &&
+    reuse.quote_id === quoteId &&
+    reuse.installment_no === installmentNo
+    ? reuse
+    : null;
+}
+
 /** Freelancer: send the invoice for installment N of a quotation (posts a card in chat). */
 export function useIssueInvoice() {
   const invalidate = useInvalidateDocs();
@@ -238,54 +266,64 @@ export function useIssueInvoice() {
       notes?: string | null;
       paidNos?: number[];
       promptPayId?: string | null;
+      /** The invoice of a try whose card failed (DocCardError.doc): post its card, no new invoice. */
+      reuse?: StudioDocumentRow | null;
     }): Promise<StudioDocumentRow> => {
       const { quote, installmentNo } = args;
       if (!quote.offer) throw new Error("ใบเสนอราคานี้ไม่มีข้อมูลรายการ");
       const rows = offerInstallmentAmounts(quote.offer);
       const row = rows[installmentNo - 1];
       if (!row) throw new Error("ไม่พบงวดนี้");
-      const number = await allocateDocNumber("invoice");
-      const snapshot = offerToInvoiceDocument(quote.offer, installmentNo, {
-        docNumber: number,
-        dueDate: args.dueDate,
-        paidNos: args.paidNos,
-        notes: args.notes ?? null,
-        promptPayId: args.promptPayId ?? null,
-      });
-      const doc = await insertDoc({
-        conversation_id: quote.conversation_id,
-        client_user_id: quote.client_user_id,
-        kind: "invoice",
-        doc_number: number,
-        status: "sent",
-        quote_id: quote.id,
-        installment_no: installmentNo,
-        installment_total: rows.length,
-        title: quote.title,
-        client_name: quote.client_name,
-        amount_satang: thbToSatang(row.gross),
-        wht_satang: thbToSatang(row.wht),
-        net_satang: thbToSatang(row.net),
-        due_date: args.dueDate,
-        offer: quote.offer,
-        snapshot,
-      });
-      if (quote.conversation_id) {
-        await send.mutateAsync({
-          conversationId: quote.conversation_id,
-          content: encodeStudioDocCard({
-            id: doc.id,
-            kind: "invoice",
-            number,
-            title: quote.title,
-            net: row.net,
-            installmentNo,
-            installmentTotal: rows.length,
-            installmentLabel: row.installment.label,
-            dueDate: args.dueDate,
+      const saved = reusable(args.reuse, "invoice", quote.id, installmentNo);
+      const number = saved?.doc_number ?? (await allocateDocNumber("invoice"));
+      const dueDate = saved ? saved.due_date : args.dueDate;
+      const doc =
+        saved ??
+        (await insertDoc({
+          conversation_id: quote.conversation_id,
+          client_user_id: quote.client_user_id,
+          kind: "invoice",
+          doc_number: number,
+          status: "sent",
+          quote_id: quote.id,
+          installment_no: installmentNo,
+          installment_total: rows.length,
+          title: quote.title,
+          client_name: quote.client_name,
+          amount_satang: thbToSatang(row.gross),
+          wht_satang: thbToSatang(row.wht),
+          net_satang: thbToSatang(row.net),
+          due_date: dueDate,
+          offer: quote.offer,
+          snapshot: offerToInvoiceDocument(quote.offer, installmentNo, {
+            docNumber: number,
+            dueDate,
+            paidNos: args.paidNos,
+            notes: args.notes ?? null,
+            promptPayId: args.promptPayId ?? null,
           }),
-          messageType: "text",
-        });
+        }));
+      if (quote.conversation_id) {
+        try {
+          await send.mutateAsync({
+            conversationId: quote.conversation_id,
+            content: encodeStudioDocCard({
+              id: doc.id,
+              kind: "invoice",
+              number,
+              title: quote.title,
+              net: row.net,
+              installmentNo,
+              installmentTotal: rows.length,
+              installmentLabel: row.installment.label,
+              dueDate,
+            }),
+            messageType: "text",
+          });
+        } catch {
+          void invalidate();
+          throw new DocCardError(doc);
+        }
       }
       return doc;
     },
@@ -308,73 +346,86 @@ export function useRecordPayment() {
       paidDate: string;
       method: string;
       paidNos?: number[];
+      /** The receipt of a try that failed after it was saved (DocCardError.doc): finish that one, no new receipt. */
+      reuse?: StudioDocumentRow | null;
     }): Promise<StudioDocumentRow> => {
       const { quote, installmentNo, invoice } = args;
       if (!quote.offer) throw new Error("ใบเสนอราคานี้ไม่มีข้อมูลรายการ");
       const rows = offerInstallmentAmounts(quote.offer);
       const row = rows[installmentNo - 1];
       if (!row) throw new Error("ไม่พบงวดนี้");
-      const paidAt = new Date(`${args.paidDate}T12:00:00+07:00`).toISOString();
-      const number = await allocateDocNumber("receipt");
+      const saved = reusable(args.reuse, "receipt", quote.id, installmentNo);
+      const paidAt =
+        saved?.paid_at ??
+        new Date(`${args.paidDate}T12:00:00+07:00`).toISOString();
+      const method = saved?.payment_method ?? args.method;
+      const number = saved?.doc_number ?? (await allocateDocNumber("receipt"));
       const paidNos = Array.from(
         new Set([...(args.paidNos ?? []), installmentNo]),
       );
-      const snapshot = offerToReceiptDocument(quote.offer, installmentNo, {
-        docNumber: number,
-        invoiceNumber: invoice?.doc_number,
-        paidAt,
-        paymentMethodLabel: paymentMethodLabel(args.method),
-        paidNos,
-      });
-      const receipt = await insertDoc({
-        conversation_id: quote.conversation_id,
-        client_user_id: quote.client_user_id,
-        kind: "receipt",
-        doc_number: number,
-        status: "paid",
-        quote_id: quote.id,
-        invoice_id: invoice?.id ?? null,
-        installment_no: installmentNo,
-        installment_total: rows.length,
-        title: quote.title,
-        client_name: quote.client_name,
-        amount_satang: thbToSatang(row.gross),
-        wht_satang: thbToSatang(row.wht),
-        net_satang: thbToSatang(row.net),
-        issue_date: args.paidDate,
-        paid_at: paidAt,
-        payment_method: args.method,
-        offer: quote.offer,
-        snapshot,
-      });
-      if (invoice) {
-        await updateDoc(invoice.id, {
+      const receipt =
+        saved ??
+        (await insertDoc({
+          conversation_id: quote.conversation_id,
+          client_user_id: quote.client_user_id,
+          kind: "receipt",
+          doc_number: number,
           status: "paid",
+          quote_id: quote.id,
+          invoice_id: invoice?.id ?? null,
+          installment_no: installmentNo,
+          installment_total: rows.length,
+          title: quote.title,
+          client_name: quote.client_name,
+          amount_satang: thbToSatang(row.gross),
+          wht_satang: thbToSatang(row.wht),
+          net_satang: thbToSatang(row.net),
+          issue_date: args.paidDate,
           paid_at: paidAt,
-          payment_method: args.method,
-        });
-      }
-      if (quote.status === "sent") {
-        // Paying means the deal is on, even if nobody pressed "accept".
-        await updateDoc(quote.id, { status: "accepted" }).catch(
-          () => undefined,
-        );
-      }
-      if (quote.conversation_id) {
-        await send.mutateAsync({
-          conversationId: quote.conversation_id,
-          content: encodeStudioDocCard({
-            id: receipt.id,
-            kind: "receipt",
-            number,
-            title: quote.title,
-            net: row.net,
-            installmentNo,
-            installmentTotal: rows.length,
-            installmentLabel: row.installment.label,
+          payment_method: method,
+          offer: quote.offer,
+          snapshot: offerToReceiptDocument(quote.offer, installmentNo, {
+            docNumber: number,
+            invoiceNumber: invoice?.doc_number,
+            paidAt,
+            paymentMethodLabel: paymentMethodLabel(method),
+            paidNos,
           }),
-          messageType: "text",
-        });
+        }));
+      // From here on the receipt exists: a failure is retried with `reuse` (these steps are safe to repeat).
+      try {
+        if (invoice) {
+          await updateDoc(invoice.id, {
+            status: "paid",
+            paid_at: paidAt,
+            payment_method: method,
+          });
+        }
+        if (quote.status === "sent") {
+          // Paying means the deal is on, even if nobody pressed "accept".
+          await updateDoc(quote.id, { status: "accepted" }).catch(
+            () => undefined,
+          );
+        }
+        if (quote.conversation_id) {
+          await send.mutateAsync({
+            conversationId: quote.conversation_id,
+            content: encodeStudioDocCard({
+              id: receipt.id,
+              kind: "receipt",
+              number,
+              title: quote.title,
+              net: row.net,
+              installmentNo,
+              installmentTotal: rows.length,
+              installmentLabel: row.installment.label,
+            }),
+            messageType: "text",
+          });
+        }
+      } catch {
+        void invalidate();
+        throw new DocCardError(receipt);
       }
       return receipt;
     },
