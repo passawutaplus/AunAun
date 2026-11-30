@@ -2,10 +2,12 @@
 // app already shows them as "รูปนี้หมดอายุแล้ว" then — Anthem-Code/src/redesign/chat/chatFormat.ts IMAGE_DAYS).
 // Daily cron 03:30 Bangkok (supabase/manual/setup-chat-media-expire-cron.sql → anthem.run_chat_media_expire()).
 //
-// Image messages older than 30 days that still point at a file under anthem/chat/ get their file removed from
-// bucket project-media (Storage API — SQL cannot delete storage objects), then attachment_url = NULL.
+// Image messages older than 30 days that still point at a chat file get their file removed (Storage API — SQL
+// cannot delete storage objects), then attachment_url = NULL. Chat files live in the private bucket
+// private-media (attachment_url "private-media/chat/<room>/<file>", since 2026-11-30); older ones are still in the
+// public bucket project-media (attachment_url "anthem/chat/<room>/<file>"). Both are cleaned.
 // File attachments (message_type 'file') and auto-reply pictures (anthem/chat-auto-reply/, shared by many
-// messages) are never touched. A path that is not the message's own folder (anthem/chat/<its conversation>/<file>)
+// messages) are never touched. A path that is not the message's own folder (…/chat/<its conversation>/<file>)
 // is only cleared, its file is left alone ("skipped").
 //
 // POST + header x-internal-secret (= PUSH_DISPATCH_SECRET; Vault push_dispatch_secret):
@@ -20,8 +22,12 @@
 //   No new secret: PUSH_DISPATCH_SECRET is already set for send-push / weekly-digest.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const BUCKET = "project-media";
-const PREFIX = "anthem/chat/";
+/** Where chat files went before 2026-11-30 (public bucket; attachment_url = the path in it). */
+const LEGACY_BUCKET = "project-media";
+const LEGACY_PREFIX = "anthem/chat/";
+/** Where they go now (private bucket; attachment_url = "private-media/" + the path in it). */
+const PRIVATE_BUCKET = "private-media";
+const PRIVATE_PREFIX = `${PRIVATE_BUCKET}/chat/`;
 const IMAGE_DAYS = 30;
 const DAY_MS = 86_400_000;
 /** Storage remove: at most this many paths per call. */
@@ -54,13 +60,23 @@ function sameText(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** The picture's own file (anthem/chat/<its conversation>/<one file name>), else null. */
-function ownPath(r: Row): string | null {
+type StoredFile = { bucket: string; path: string };
+
+/** The picture's own file (…/chat/<its conversation>/<one file name>) and its bucket, else null. */
+function ownFile(r: Row): StoredFile | null {
   const p = r.attachment_url ?? "";
-  const dir = `${PREFIX}${r.conversation_id}/`;
-  if (!p.startsWith(dir)) return null;
-  const name = p.slice(dir.length);
-  return name && !name.includes("/") && !name.includes("..") ? p : null;
+  for (const [bucket, prefix, strip] of [
+    [PRIVATE_BUCKET, PRIVATE_PREFIX, `${PRIVATE_BUCKET}/`],
+    [LEGACY_BUCKET, LEGACY_PREFIX, ""],
+  ] as const) {
+    const dir = `${prefix}${r.conversation_id}/`;
+    if (!p.startsWith(dir)) continue;
+    const name = p.slice(dir.length);
+    return name && !name.includes("/") && !name.includes("..")
+      ? { bucket, path: p.slice(strip.length) }
+      : null;
+  }
+  return null;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -94,7 +110,7 @@ Deno.serve(async (req) => {
   const { data, error } = await messages()
     .select("id, conversation_id, attachment_url, content")
     .eq("message_type", "image")
-    .like("attachment_url", `${PREFIX}%`)
+    .or(`attachment_url.like.${LEGACY_PREFIX}*,attachment_url.like.${PRIVATE_PREFIX}*`)
     .lt("created_at", cutoff)
     .order("created_at", { ascending: true })
     .limit(RUN_CAP);
@@ -132,7 +148,7 @@ Deno.serve(async (req) => {
   const rows: Row[] = loaded.filter(
     (r) => kinds.get(r.conversation_id) && !(r.content ?? "").startsWith("สลิปโอนเงิน"),
   );
-  const skipped = rows.filter((r) => !ownPath(r)).length;
+  const skipped = rows.filter((r) => !ownFile(r)).length;
   if (dryRun)
     return json({
       found: rows.length,
@@ -148,17 +164,25 @@ Deno.serve(async (req) => {
   let failed = 0;
   for (let i = 0; i < rows.length; i += REMOVE_CHUNK) {
     const chunk = rows.slice(i, i + REMOVE_CHUNK);
-    const paths = [...new Set(chunk.map(ownPath).filter((p): p is string => !!p))];
-    if (paths.length) {
+    const byBucket = new Map<string, Set<string>>();
+    for (const f of chunk.map(ownFile)) {
+      if (f) byBucket.set(f.bucket, (byBucket.get(f.bucket) ?? new Set()).add(f.path));
+    }
+    let rmFailed = false;
+    for (const [bucket, paths] of byBucket) {
       // Files already gone are not an error; they just are not in the answer.
-      const { data: gone, error: rmErr } = await admin.storage.from(BUCKET).remove(paths);
+      const { data: gone, error: rmErr } = await admin.storage.from(bucket).remove([...paths]);
       if (rmErr) {
-        // Rows keep their path, so tomorrow's run tries them again.
-        console.error("[chat-media-expire] remove", rmErr.message);
-        failed += chunk.length;
-        continue;
+        console.error("[chat-media-expire] remove", bucket, rmErr.message);
+        rmFailed = true;
+        break;
       }
       removed += gone?.length ?? 0;
+    }
+    if (rmFailed) {
+      // Rows keep their path, so tomorrow's run tries them again.
+      failed += chunk.length;
+      continue;
     }
     const { data: done, error: upErr } = await messages()
       .update({ attachment_url: null })

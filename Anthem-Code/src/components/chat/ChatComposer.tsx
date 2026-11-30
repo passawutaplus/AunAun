@@ -4,10 +4,8 @@ import { useRef, useState, useEffect } from "react";
 import { Send, Image as ImageIcon, Loader2, X, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  sharedStorage,
-  SHARED_MEDIA_BUCKET,
-} from "@/integrations/supabase/sharedStorageClient";
+import { chatMediaPath } from "@/lib/privateMediaRef";
+import { uploadPrivateMedia } from "@/server/mutations/privateMedia";
 import { useSendMessage, type Message } from "@/hooks/useChat";
 import { replyPreviewText } from "@/lib/chatReply";
 import { toast } from "sonner";
@@ -170,13 +168,9 @@ const ChatComposer = ({
       if (ac.signal.aborted) return;
       setUploadProgress(35);
       const ext = ready.type === "image/png" ? "png" : ready.type === "image/webp" ? "webp" : "jpg";
-      const path = `anthem/chat/${conversationId}/${crypto.randomUUID()}.${ext}`;
       setUploadProgress(45);
-      const { error: upErr } = await sharedStorage.storage
-        .from(SHARED_MEDIA_BUCKET)
-        .upload(path, ready, { upsert: false, contentType: ready.type || "image/jpeg" });
+      const path = await uploadPrivateMedia(chatMediaPath(conversationId, ext), ready, ready.type || "image/jpeg");
       if (ac.signal.aborted) return;
-      if (upErr) throw upErr;
       setUploadProgress(80);
       await send.mutateAsync({
         conversationId,
@@ -221,16 +215,9 @@ const ChatComposer = ({
     setUploadProgress(15);
     try {
       const safeName = file.name.replace(/[^\w.\-()\u0E00-\u0E7F]+/g, "_").slice(0, 120);
-      const path = `anthem/chat/${conversationId}/${crypto.randomUUID()}.${ext}`;
       setUploadProgress(45);
-      const { error: upErr } = await sharedStorage.storage
-        .from(SHARED_MEDIA_BUCKET)
-        .upload(path, file, {
-          upsert: false,
-          contentType: file.type || "application/octet-stream",
-        });
+      const path = await uploadPrivateMedia(chatMediaPath(conversationId, ext), file, file.type || "application/octet-stream");
       if (ac.signal.aborted) return;
-      if (upErr) throw upErr;
       setUploadProgress(80);
       await send.mutateAsync({
         conversationId,
