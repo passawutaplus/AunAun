@@ -47,6 +47,9 @@ const FeedbackTicketHost = lazy(
 );
 const PullToRefresh = lazy(() => import("./components/PullToRefresh.tsx"));
 const PushAskHost = lazy(() => import("./components/push/PushAskHost.tsx"));
+const PushAskBox = lazy(() =>
+  import("./redesign/shell/PushAskBox.tsx").then((m) => ({ default: m.PushAskBox })),
+);
 const RatingPrompt = lazy(
   () => import("./components/feedback/RatingPrompt.tsx"),
 );
@@ -1650,9 +1653,9 @@ const App = () => (
                     <RatingPrompt />
                   </Suspense>
                 </LegacyChrome>
-                {/* Push opt-in asks: both looks (old Dialog for now, forced light on the new design). */}
+                {/* Push opt-in asks: the new look's box on its pages, the old Dialog elsewhere (same usePushAsk). */}
                 <Suspense fallback={null}>
-                  <PushAskHost />
+                  <ByLook next={<PushAskBox />} old={<PushAskHost />} />
                 </Suspense>
                 <CloudPrefsSync />
                 <LegacyChrome>
