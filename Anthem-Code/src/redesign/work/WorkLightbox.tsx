@@ -1,6 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { copyText } from "@/lib/copyText";
+import { isolateColorUrl } from "@/lib/imageColorTools";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { ColorsPanel, GuidesOverlay, GuidesPanel, LightboxDefs, Loupe, LoupePanel, ToolBar, ViewPanel, type ToolPanel } from "./LightboxTools";
+import {
+  UPRIGHT,
+  isUpright,
+  orientationTransform,
+  rotateNext,
+  sampleImageColor,
+  toImagePoint,
+  turned,
+  viewFilter,
+  type Guide,
+  type Orientation,
+  type ViewMode,
+} from "./lightboxMath";
+
+type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
+/** Phones get the tools in a bottom sheet (same breakpoint as the CSS). */
+const isPhone = () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 600px)").matches;
 
 type Props = {
   /** The work's pictures, top to bottom. */
@@ -18,9 +38,12 @@ const MAX_ZOOM = 4;
 const clampScale = (s: number) => Math.min(MAX_ZOOM, Math.max(1, s));
 
 /**
- * A picture full screen (old ImageLightbox, new look; no colour tools): the whole picture, never cropped.
+ * A picture full screen (old ImageLightbox, new look): the whole picture, never cropped.
  * Tap / click zooms in where you tapped and back; drag moves the zoomed picture; pinch or the mouse wheel zoom;
- * ‹ › and the arrow keys (or a swipe on phones) go to the next picture; Esc zooms out first, then closes.
+ * ‹ › and the arrow keys (or a swipe on phones) go to the next picture.
+ * Tools (old lightbox tools): palette + eyedropper with HEX / RGB / CMYK, view filters (blur, pixelate, negative,
+ * colour blindness, black & white), guides (thirds, golden ratio), loupe 2/4/8×, rotate, mirror.
+ * Esc closes one layer at a time: a tool panel, the phone's tool sheet, the eyedropper, the zoom, then the picture.
  */
 export default function WorkLightbox({ pictures, start, title, onClose }: Props) {
   const [i, setI] = useState(() => Math.min(Math.max(0, start), pictures.length - 1));
@@ -35,6 +58,36 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
   const viewRef = useRef(view);
   viewRef.current = view;
 
+  // Tools. Looks, guides and turning stay when the picture changes; colours belong to one picture.
+  const [panel, setPanel] = useState<ToolPanel | null>(null);
+  const [sheet, setSheet] = useState(false); // phones only
+  const [mode, setMode] = useState<ViewMode>("normal");
+  const [blurPx, setBlurPx] = useState(6);
+  const [gray, setGray] = useState(false);
+  const [guide, setGuide] = useState<Guide>("none");
+  const [spiral, setSpiral] = useState(0);
+  const [orient, setOrient] = useState<Orientation>(UPRIGHT);
+  const [loupe, setLoupe] = useState(false);
+  const [loupeZoom, setLoupeZoom] = useState(4);
+  const [pick, setPick] = useState(false); // tap-the-picture eyedropper (browsers without EyeDropper)
+  const [picked, setPicked] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [isolate, setIsolate] = useState<string | null>(null);
+  const [isolated, setIsolated] = useState<{ src: string; url: string } | null>(null);
+  const [portrait, setPortrait] = useState(false);
+  const [note, setNote] = useState("");
+  const noteTimer = useRef<number | undefined>(undefined);
+  const say = useCallback((t: string) => {
+    window.clearTimeout(noteTimer.current);
+    setNote(t);
+    noteTimer.current = window.setTimeout(() => setNote(""), 1800);
+  }, []);
+  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+  const btns = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
+  const toolsBtn = useRef<HTMLButtonElement>(null);
+  const layers = useRef({ panel, sheet, pick });
+  layers.current = { panel, sheet, pick };
+
   const go = useCallback(
     (d: number) => {
       setI((v) => Math.min(count - 1, Math.max(0, v + d)));
@@ -42,6 +95,109 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
     },
     [count],
   );
+
+  const src = pictures[i];
+  useEffect(() => {
+    setPick(false);
+    setPicked(null);
+    setChosen(null);
+    setIsolate(null);
+  }, [src]);
+
+  // Isolate: a processed copy of the picture (only that colour, the rest grey); dropped when either changes.
+  useEffect(() => {
+    if (!isolate) return setIsolated(null);
+    let url: string | null = null;
+    let alive = true;
+    void isolateColorUrl(src, isolate).then((u) => {
+      url = u;
+      if (!alive) {
+        if (u) URL.revokeObjectURL(u);
+        return;
+      }
+      if (!u) {
+        setIsolate(null);
+        say("แยกสีจากภาพนี้ไม่ได้");
+      }
+      setIsolated(u ? { src, url: u } : null);
+    });
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [isolate, src, say]);
+
+  /** Show the colours panel on one colour (after the eyedropper). */
+  const showColor = (hex: string) => {
+    setNote("");
+    setPicked(hex);
+    setChosen(hex);
+    setPanel("colors");
+    if (isPhone()) setSheet(true);
+  };
+  const eyedropper = async () => {
+    setPanel(null);
+    const Ctor = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+    if (Ctor && !isPhone()) {
+      try {
+        const res = await new Ctor().open();
+        showColor(res.sRGBHex.toLowerCase());
+      } catch {
+        /* cancelled */
+      }
+      return;
+    }
+    if (pick) return setPick(false);
+    setPick(true);
+    setLoupe(false);
+    setSheet(false);
+    say("แตะบนภาพเพื่อดูดสี");
+  };
+  const pickAt = (x: number, y: number) => {
+    const el = img.current;
+    const pt = el ? toImagePoint(el.getBoundingClientRect(), el.offsetWidth, el.offsetHeight, x, y, orient, viewRef.current.s) : null;
+    setPick(false);
+    if (!pt) return;
+    void sampleImageColor(src, pt.x / pt.w, pt.y / pt.h).then((hex) => (hex ? showColor(hex) : say("อ่านสีจากภาพนี้ไม่ได้")));
+  };
+  const toggleLoupe = () => {
+    setPick(false);
+    if (loupe) {
+      setLoupe(false);
+      if (panel === "loupe") setPanel(null);
+      return;
+    }
+    setView(REST);
+    setLoupe(true);
+    setPanel("loupe");
+  };
+  const copy = (name: string, value: string) =>
+    copyText(value).then(
+      () => say(`คัดลอก ${name} แล้ว`),
+      () => say("คัดลอกไม่สำเร็จ"),
+    );
+
+  /** Closes the top tool layer; false when none is open. */
+  const closeLayer = () => {
+    const l = layers.current;
+    if (l.panel) {
+      const back = btns.current[l.panel];
+      setPanel(null);
+      back?.focus();
+      return true;
+    }
+    if (l.sheet && isPhone()) {
+      setSheet(false);
+      toolsBtn.current?.focus();
+      return true;
+    }
+    if (l.pick) {
+      setPick(false);
+      setNote("");
+      return true;
+    }
+    return false;
+  };
 
   /** The picture's centre without the zoom (layout, not transform). */
   const centre = () => {
@@ -67,19 +223,31 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
   };
 
   // Keys: handled before the page's own Esc / arrows, and not passed on (the work stays open behind).
+  // Z loupe, R rotate, M mirror (the old lightbox's keys).
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const keyActs = useRef({ closeLayer, toggleLoupe });
+  keyActs.current = { closeLayer, toggleLoupe };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      const field = (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]");
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
+        if (keyActs.current.closeLayer()) return;
         if (viewRef.current.s > 1.01) setView(REST);
         else closeRef.current();
-      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && viewRef.current.s <= 1.01) {
+      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && viewRef.current.s <= 1.01 && !field) {
         e.preventDefault();
         e.stopPropagation();
         go(e.key === "ArrowRight" ? 1 : -1);
+      } else if (!field && !e.metaKey && !e.ctrlKey && !e.altKey && /^[zrm]$/i.test(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = e.key.toLowerCase();
+        if (key === "z") keyActs.current.toggleLoupe();
+        else if (key === "r") setOrient(rotateNext);
+        else setOrient((o) => ({ ...o, mirror: !o.mirror }));
       }
     };
     window.addEventListener("keydown", k, true);
@@ -191,34 +359,62 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
     }
   };
 
-  const src = pictures[i];
   const transform = zoomed ? `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.s})` : nudge ? `translate3d(${nudge * 0.4}px, 0, 0)` : undefined;
+  const filter = viewFilter(mode, blurPx, gray);
+  // Only this picture's processed copy (a picture change renders once before the old copy is dropped).
+  const shownIsolated = isolated?.src === src ? isolated.url : null;
+
+  /** A press outside the tools while a panel (or the phone's sheet) is open closes it and does nothing else. */
+  const outside = (e: React.PointerEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest(".wk-lb-tools, .wk-lb-toolsbtn")) return;
+    const sheetOpen = sheet && isPhone();
+    if (!panel && !sheetOpen) return;
+    setPanel(null);
+    if (sheetOpen) setSheet(false);
+    if (!t.closest("button, a")) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  };
 
   // On <body>, above everything (the work layer, the chat button): its own .sc-app root for the tokens.
   return createPortal(
-    <div className="sc-app wk-lb" role="dialog" aria-modal="true" aria-label={`ภาพ ${i + 1} จาก ${count}`}>
+    <div className="sc-app wk-lb" role="dialog" aria-modal="true" aria-label={`ภาพ ${i + 1} จาก ${count}`} onPointerDownCapture={outside}>
+      <LightboxDefs />
       <div
         ref={box}
         className="wk-lb-stage"
         data-zoomed={zoomed ? "" : undefined}
         data-live={live ? "" : undefined}
+        data-turned={turned(orient) ? "" : undefined}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={cancel}
       >
-        <img
-          key={src}
-          ref={img}
-          className="wk-lb-img"
-          src={proxiedImageUrl(src, 1920, 85)}
-          srcSet={proxiedImageSrcSet(src, [1080, 1920], 85) || undefined}
-          sizes="100vw"
-          alt={title ? `${title} (${i + 1}/${count})` : ""}
-          draggable={false}
-          style={transform ? { transform } : undefined}
-        />
+        {/* zoom / swipe on the frame; the turn wraps the picture and its guides so both turn together */}
+        <div className="wk-lb-frame" style={transform ? { transform } : undefined}>
+          <div className="wk-lb-turn" style={isUpright(orient) ? undefined : { transform: orientationTransform(orient) }}>
+            <img
+              key={src}
+              ref={img}
+              className="wk-lb-img"
+              src={shownIsolated ?? proxiedImageUrl(src, 1920, 85)}
+              srcSet={shownIsolated ? undefined : proxiedImageSrcSet(src, [1080, 1920], 85) || undefined}
+              sizes="100vw"
+              alt={title ? `${title} (${i + 1}/${count})` : ""}
+              draggable={false}
+              style={filter ? { filter } : undefined}
+              onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
+            />
+            <GuidesOverlay guide={guide} spiralTurn={spiral} portrait={portrait} />
+          </div>
+        </div>
       </div>
+
+      {loupe && !pick ? <Loupe img={img} filter={filter} orientation={orient} zoom={loupeZoom} onZoom={setLoupeZoom} /> : null}
+      {pick ? <div className="wk-lb-pick" onClick={(e) => pickAt(e.clientX, e.clientY)} /> : null}
 
       <button ref={closeBtn} type="button" className="wk-lb-btn wk-lb-x" aria-label={zoomed ? "ย่อกลับ" : "ปิด"} onClick={() => (zoomed ? setView(REST) : onClose())}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -243,6 +439,47 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
             <path d="M9 5l7 7-7 7" />
           </svg>
         </button>
+      ) : null}
+
+      <ToolBar
+        panel={panel}
+        onPanel={setPanel}
+        on={{
+          colors: !!isolate,
+          pick,
+          view: mode !== "normal" || gray,
+          guides: guide !== "none",
+          loupe,
+          rotate: orient.rotate !== 0,
+          mirror: orient.mirror,
+        }}
+        onPick={() => void eyedropper()}
+        onLoupe={toggleLoupe}
+        onRotate={() => setOrient(rotateNext)}
+        onMirror={() => setOrient((o) => ({ ...o, mirror: !o.mirror }))}
+        btns={btns}
+        sheet={sheet}
+        onSheet={(open) => {
+          setSheet(open);
+          if (!open) setPanel(null);
+        }}
+        toolsBtn={toolsBtn}
+      >
+        {panel === "colors" ? (
+          <ColorsPanel key={src} src={src} picked={picked} chosen={chosen} onChoose={setChosen} isolate={isolate} onIsolate={setIsolate} onCopy={copy} />
+        ) : panel === "view" ? (
+          <ViewPanel mode={mode} onMode={setMode} blurPx={blurPx} onBlur={setBlurPx} gray={gray} onGray={setGray} />
+        ) : panel === "guides" ? (
+          <GuidesPanel guide={guide} onGuide={setGuide} onTurn={() => setSpiral((t) => t + 1)} />
+        ) : panel === "loupe" ? (
+          <LoupePanel zoom={loupeZoom} onZoom={setLoupeZoom} />
+        ) : null}
+      </ToolBar>
+
+      {note ? (
+        <div role="status" className="wk-lb-note">
+          {note}
+        </div>
       ) : null}
     </div>,
     document.body,

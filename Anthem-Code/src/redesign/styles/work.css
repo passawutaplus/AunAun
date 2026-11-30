@@ -1728,26 +1728,43 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   -webkit-user-select: none;
 }
 
+/* zoom / swipe move the frame; the turn (rotate, mirror) wraps the picture and its guides */
+.sc-app .wk-lb-frame {
+  transform-origin: center;
+  transition: transform .28s var(--sc-ease);
+  will-change: transform;
+}
+
+.sc-app .wk-lb-turn {
+  position: relative;
+  transition: transform .3s var(--sc-ease);
+}
+
 .sc-app .wk-lb-img {
   display: block;
   width: auto;
   height: auto;
   max-width: calc(100vw - 176px);
-  max-height: calc(100vh - 112px);
-  max-height: calc(100dvh - 112px);
+  max-height: calc(100vh - 160px);
+  max-height: calc(100dvh - 160px);
   border-radius: var(--sc-r-img);
   cursor: zoom-in;
-  transform-origin: center;
-  transition: transform .28s var(--sc-ease);
-  will-change: transform;
+  transition: filter .3s var(--sc-ease);
   -webkit-user-drag: none;
+}
+
+/* turned a quarter: the picture's width becomes its height on screen, so the limits swap */
+.sc-app .wk-lb-stage[data-turned] .wk-lb-img {
+  max-width: calc(100vh - 160px);
+  max-width: calc(100dvh - 160px);
+  max-height: calc(100vw - 176px);
 }
 
 .sc-app .wk-lb-stage[data-zoomed] .wk-lb-img {
   cursor: grab;
 }
 
-.sc-app .wk-lb-stage[data-live] .wk-lb-img {
+.sc-app .wk-lb-stage[data-live] .wk-lb-frame {
   transition: none;
 }
 
@@ -1808,7 +1825,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-app .wk-lb-img {
+  .sc-app :is(.wk-lb-frame, .wk-lb-turn, .wk-lb-img) {
     transition: none;
   }
 }
@@ -1819,6 +1836,12 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
     max-height: calc(100vh - 160px);
     max-height: calc(100dvh - 160px);
     border-radius: 0;
+  }
+
+  .sc-app .wk-lb-stage[data-turned] .wk-lb-img {
+    max-width: calc(100vh - 160px);
+    max-width: calc(100dvh - 160px);
+    max-height: 100vw;
   }
 
   .sc-app .wk-lb-x {
@@ -1843,5 +1866,491 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
   .sc-app .wk-lb-next {
     right: 12px;
+  }
+}
+
+/* ---------- full screen picture: tools (old lightbox tools, new look) ----------
+   Desktop: an icon bar at the bottom, one small panel above it. Phones: one Tools button, the bar and its
+   panel in a bottom sheet. */
+.sc-app .wk-lb-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sc-app .wk-lb-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sc-app .wk-lb-loupe,
+.sc-app .wk-lb-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+
+.sc-app .wk-lb-loupe[data-on] {
+  cursor: none;
+}
+
+.sc-app .wk-lb-pick {
+  cursor: crosshair;
+}
+
+.sc-app .wk-lb-lens {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  box-sizing: border-box;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--sc-bg);
+  box-shadow: var(--sc-shadow);
+  pointer-events: none;
+}
+
+.sc-app .wk-lb-lens > div {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.sc-app .wk-lb-lens > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(40, 41, 41, .72);
+  color: #FFFFFF;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.sc-app .wk-lb-toolsbtn {
+  display: none;
+}
+
+.sc-app .wk-lb-tools {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 20px;
+  translate: -50% 0;
+}
+
+.sc-app .wk-lb-head {
+  display: none;
+}
+
+.sc-app .wk-lb-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: #FFFFFF;
+  border-radius: 999px;
+  box-shadow: var(--sc-shadow);
+}
+
+.sc-app .wk-lb-tool {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sc-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-app .wk-lb-tool:hover,
+.sc-app .wk-lb-tool[data-open] {
+  background: var(--sc-soft);
+}
+
+.sc-app .wk-lb-tool[data-on] {
+  background: var(--sc-ink);
+  color: #FFFFFF;
+}
+
+.sc-app :is(.wk-lb-tool, .wk-lb-chip, .wk-lb-line, .wk-lb-sw, .wk-lb-code, .wk-lb-switch, .wk-lb-shut):focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+.sc-app .wk-lb-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--sc-divider);
+}
+
+.sc-app .wk-lb-pop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  width: 336px;
+  margin-left: -168px;
+  max-height: calc(100vh - 200px);
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  background: #FFFFFF;
+  border-radius: var(--sc-r-box);
+  box-shadow: var(--sc-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-app .wk-lb-cap {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--sc-ink-3);
+}
+
+.sc-app .wk-lb-cap ~ .wk-lb-cap {
+  margin-top: 4px;
+}
+
+.sc-app .wk-lb-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sc-ink-3);
+}
+
+.sc-app .wk-lb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sc-app .wk-lb-chip,
+.sc-app .wk-lb-line {
+  height: var(--sc-h-chip);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--sc-line);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--sc-ink);
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sc-app .wk-lb-line {
+  align-self: flex-start;
+}
+
+.sc-app .wk-lb-chip:hover,
+.sc-app .wk-lb-line:hover {
+  border-color: var(--sc-ink-3);
+}
+
+.sc-app .wk-lb-chip[aria-pressed="true"] {
+  background: var(--sc-ink);
+  border-color: var(--sc-ink);
+  color: #FFFFFF;
+}
+
+.sc-app .wk-lb-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--sc-ink);
+}
+
+.sc-app .wk-lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--sc-divider);
+  font-size: 14px;
+}
+
+.sc-app .wk-lb-switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sc-seg);
+  cursor: pointer;
+}
+
+.sc-app .wk-lb-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(40, 41, 41, .2);
+}
+
+.sc-app .wk-lb-switch[aria-checked="true"] {
+  background: var(--sc-ink);
+}
+
+.sc-app .wk-lb-switch[aria-checked="true"]::after {
+  translate: 16px 0;
+}
+
+.sc-app .wk-lb-sws {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sc-app .wk-lb-sw {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(40, 41, 41, .12);
+  border-radius: var(--sc-r-img);
+  cursor: pointer;
+}
+
+.sc-app .wk-lb-sw[aria-pressed="true"] {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+.sc-app .wk-lb-dna {
+  display: flex;
+  height: 8px;
+  border-radius: var(--sc-r-img);
+  overflow: hidden;
+}
+
+.sc-app .wk-lb-dna > span {
+  height: 100%;
+}
+
+.sc-app .wk-lb-dna:has([data-on]) > span:not([data-on]) {
+  opacity: .45;
+}
+
+.sc-app .wk-lb-codes {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--sc-r-input);
+  background: var(--sc-soft);
+  overflow: hidden;
+}
+
+.sc-app .wk-lb-code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--sc-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-app .wk-lb-code + .wk-lb-code {
+  border-top: 1px solid var(--sc-divider);
+}
+
+.sc-app .wk-lb-code:hover {
+  background: var(--sc-seg);
+}
+
+.sc-app .wk-lb-code-k {
+  flex: none;
+  width: 40px;
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--sc-ink-3);
+}
+
+.sc-app .wk-lb-code-v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-app .wk-lb-code svg {
+  flex: none;
+  color: var(--sc-ink-3);
+}
+
+/* at the top: never over a tool panel or the phone's sheet */
+.sc-app .wk-lb-note {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 76px;
+  translate: -50% 0;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--sc-ink);
+  color: #FFFFFF;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@keyframes wk-lb-rise {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: none; }
+}
+
+@keyframes wk-lb-sheet {
+  from { translate: 0 100%; }
+  to { translate: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .wk-lb-pop {
+    animation: wk-lb-rise .38s var(--sc-ease) both;
+  }
+
+  .sc-app .wk-lb-switch::after {
+    transition: translate .2s var(--sc-ease);
+  }
+}
+
+@media (max-width: 600px) {
+  .sc-app .wk-lb-toolsbtn {
+    display: flex;
+    left: 50%;
+    bottom: 16px;
+    margin-left: -22px;
+  }
+
+  .sc-app .wk-lb-toolsbtn[data-on]::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sc-red);
+  }
+
+  /* the sheet: the panel above the bar, the bar at the thumb */
+  .sc-app .wk-lb-tools {
+    display: none;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    translate: none;
+    max-height: 72vh;
+    max-height: 72dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 6px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: #FFFFFF;
+    border-radius: var(--sc-r-card-m) var(--sc-r-card-m) 0 0;
+    box-shadow: var(--sc-shadow);
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sc-app .wk-lb-tools[data-sheet] {
+    display: flex;
+  }
+
+  .sc-app .wk-lb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding-left: 4px;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sc-ink-3);
+  }
+
+  .sc-app .wk-lb-shut {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--sc-soft);
+    color: var(--sc-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .sc-app .wk-lb-pop {
+    position: static;
+    width: auto;
+    margin: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 4px 4px 14px;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--sc-divider);
+  }
+
+  .sc-app .wk-lb-bar {
+    justify-content: space-between;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .sc-app .wk-lb-tool {
+    flex: 0 1 40px;
+    min-width: 32px;
+  }
+
+  .sc-app .wk-lb-note {
+    top: 64px;
+  }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .sc-app .wk-lb-tools[data-sheet] {
+    animation: wk-lb-sheet .38s var(--sc-ease) both;
   }
 }
