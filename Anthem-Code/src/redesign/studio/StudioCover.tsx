@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CommunityImageCropDialog } from "@/components/community/CommunityImageCropDialog";
+import { CropBox } from "./CropBox";
 import { useSubscription } from "@/core/subscription";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { assertImageWithinUploadLimit, uploadProjectImage } from "@/lib/uploadImage";
@@ -146,13 +146,9 @@ export default function StudioCover({
           }}
         />
       </div>
-      <CommunityImageCropDialog
+      <CropBox
         file={session?.file ?? null}
         aspect="coverBanner"
-        open={!!session}
-        onOpenChange={(open) => {
-          if (!open) setSession(null);
-        }}
         onCancel={() => setSession(null)}
         onConfirm={(file) => void confirm(file)}
         title="ปรับภาพปก"

@@ -14,20 +14,37 @@ import { useState } from "react";
 import { useConsentStatus, useRecordReconsent } from "@/hooks/useLegalCompliance";
 import { useEnsureSensitiveAction } from "@/components/legal/SensitiveActionReauthProvider";
 
-/** แสดงเมื่อนโยบายเปลี่ยนและต้องยอมรับใหม่ */
-const PolicyReconsentGate = () => {
+/** State of the "policy changed, accept again" gate; shared with the new design's box (redesign/shell/ReconsentBox). */
+export function usePolicyReconsent() {
   const { data, isLoading } = useConsentStatus();
   const reconsent = useRecordReconsent();
   const ensureVerified = useEnsureSensitiveAction();
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
 
-  const open = !isLoading && data?.authenticated && data.needs_reconsent;
+  const open = !!(!isLoading && data?.authenticated && data.needs_reconsent);
   const missing = data?.missing ?? [];
   const needTerms = missing.includes("terms");
   const needPrivacy = missing.includes("privacy");
   const canSubmit =
     (!needTerms || terms) && (!needPrivacy || privacy) && (needTerms || needPrivacy);
+
+  const submit = async () => {
+    try {
+      await ensureVerified("ยอมรับนโยบายฉบับใหม่");
+    } catch {
+      return;
+    }
+    reconsent.mutate({ terms: needTerms && terms, privacy: needPrivacy && privacy });
+  };
+
+  return { open, needTerms, needPrivacy, terms, setTerms, privacy, setPrivacy, canSubmit, pending: reconsent.isPending, submit };
+}
+
+/** แสดงเมื่อนโยบายเปลี่ยนและต้องยอมรับใหม่ */
+const PolicyReconsentGate = () => {
+  const { open, needTerms, needPrivacy, terms, setTerms, privacy, setPrivacy, canSubmit, pending, submit } =
+    usePolicyReconsent();
 
   if (!open) return null;
 
@@ -72,17 +89,10 @@ const PolicyReconsentGate = () => {
         <DialogFooter>
           <Button
             className="w-full sm:w-auto"
-            disabled={!canSubmit || reconsent.isPending}
-            onClick={async () => {
-              try {
-                await ensureVerified("ยอมรับนโยบายฉบับใหม่");
-              } catch {
-                return;
-              }
-              reconsent.mutate({ terms: needTerms && terms, privacy: needPrivacy && privacy });
-            }}
+            disabled={!canSubmit || pending}
+            onClick={() => void submit()}
           >
-            {reconsent.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+            {pending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
             ยืนยันและใช้งานต่อ
           </Button>
         </DialogFooter>

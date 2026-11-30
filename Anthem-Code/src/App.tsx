@@ -15,6 +15,8 @@ import { isInspireEnabled } from "@/lib/aplus1Launch";
 import { isRedesignEnabled } from "./redesign/flag";
 import { isRedesignPath } from "./redesign/routes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { RedesignToaster } from "./redesign/shell/Toaster";
+import { OfflineNote } from "./redesign/shell/OfflineNote";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 // Old home, 404 and error pages: the new design (VITE_REDESIGN) has its own, so they stay out of the first-paint bundle.
@@ -30,6 +32,9 @@ const AndroidAppBanner = lazy(() => import("./components/AndroidAppBanner.tsx"))
 import GoogleAnalytics from "./components/seo/GoogleAnalytics.tsx";
 // Re-consent popup: renders nothing until a policy changed, so it loads after the page.
 const PolicyReconsentGate = lazy(() => import("./components/legal/PolicyReconsentGate.tsx"));
+const ReconsentBox = lazy(() =>
+  import("./redesign/shell/ReconsentBox.tsx").then((m) => ({ default: m.ReconsentBox })),
+);
 const FloatingNav = lazy(() => import("./components/FloatingNav.tsx"));
 const DesktopTopNav = lazy(() => import("./components/DesktopTopNav.tsx"));
 import RequireAuth from "./components/RequireAuth.tsx";
@@ -444,6 +449,12 @@ const LegacyChrome = ({ children }: { children: ReactNode }) => {
   return isRedesignEnabled() && isRedesignPath(pathname) ? null : <>{children}</>;
 };
 
+/** App-wide toasts, bars and popups: the new design's look on its pages, the old one everywhere else. */
+const ByLook = ({ next, old }: { next: ReactNode; old: ReactNode }) => {
+  const { pathname } = useLocation();
+  return <>{isRedesignEnabled() && isRedesignPath(pathname) ? next : old}</>;
+};
+
 /** Routes render the page underneath; a work opened with router state `backgroundLocation` sits on top as an overlay. */
 const BackgroundAwareRoutes = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -489,12 +500,12 @@ const App = () => (
       <SensitiveActionReauthProvider>
         <ThemeProvider>
           <TooltipProvider>
-            <Sonner />
             {/* startTransition: keep the current page on screen while a lazy route chunk loads (no full-screen loader flash). */}
             <BrowserRouter
               future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
             >
               <ScrollToTop />
+              <ByLook next={<RedesignToaster />} old={<Sonner />} />
               <OAuthErrorGate />
               <ProductEventTracker />
               <ErrorBoundary>
@@ -1587,7 +1598,7 @@ const App = () => (
                     </Route>
                   </BackgroundAwareRoutes>
                 </Suspense>
-                <OfflineBanner />
+                <ByLook next={<OfflineNote />} old={<OfflineBanner />} />
                 <LegacyChrome>
                   <Suspense fallback={null}>
                     <CookieConsent />
@@ -1595,7 +1606,7 @@ const App = () => (
                 </LegacyChrome>
                 <GoogleAnalytics />
                 <Suspense fallback={null}>
-                  <PolicyReconsentGate />
+                  <ByLook next={<ReconsentBox />} old={<PolicyReconsentGate />} />
                 </Suspense>
                 <LegacyChrome>
                   <Suspense fallback={null}>

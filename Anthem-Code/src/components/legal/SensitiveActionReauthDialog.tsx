@@ -28,7 +28,7 @@ const PROVIDER_NAMES: Record<string, string> = {
 };
 
 /** "LINE", "Google", ... for the sign-in this account used. */
-function providerName(user: User | null | undefined): string {
+export function providerName(user: User | null | undefined): string {
   const provider = String(user?.app_metadata?.provider ?? "");
   return PROVIDER_NAMES[provider] ?? (provider.includes("line") ? "LINE" : "บัญชีภายนอก");
 }
@@ -44,7 +44,8 @@ interface Props {
   onClose: () => void;
 }
 
-const SensitiveActionReauthDialog = ({ request, onClose }: Props) => {
+/** State + checks of the reauth dialog; shared with the new design's box (redesign/shell/ReauthBox). */
+export function useReauthForm(request: ReauthRequest | null, onClose: () => void) {
   const { user } = useAuth();
   const [password, setPassword] = useState("");
   const [emailConfirm, setEmailConfirm] = useState("");
@@ -98,6 +99,40 @@ const SensitiveActionReauthDialog = ({ request, onClose }: Props) => {
       setBusy(false);
     }
   };
+
+  return {
+    user,
+    open,
+    hasPassword,
+    password,
+    setPassword,
+    emailConfirm,
+    setEmailConfirm,
+    showPass,
+    setShowPass,
+    busy,
+    error,
+    cancel,
+    confirm,
+  };
+}
+
+const SensitiveActionReauthDialog = ({ request, onClose }: Props) => {
+  const {
+    user,
+    open,
+    hasPassword,
+    password,
+    setPassword,
+    emailConfirm,
+    setEmailConfirm,
+    showPass,
+    setShowPass,
+    busy,
+    error,
+    cancel,
+    confirm,
+  } = useReauthForm(request, onClose);
 
   return (
     <Dialog
