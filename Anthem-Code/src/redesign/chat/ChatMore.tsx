@@ -143,14 +143,12 @@ export function MeetCard({
   );
 }
 
-/* ───────────── pick an event: share it or invite ───────────── */
+/* ───────────── pick an event to invite the other person to ───────────── */
 
 export function EventPickSheet({
-  onShare,
   onInvite,
   onClose,
 }: {
-  onShare: (e: UpcomingEvent) => void;
   onInvite: (e: UpcomingEvent) => void;
   onClose: () => void;
 }) {
@@ -161,7 +159,7 @@ export function EventPickSheet({
       <p id="cx-ev-h" className="cs-h" lang="en">
         Events
       </p>
-      <p className="cs-sub">แชร์อีเวนต์ หรือชวนอีกฝ่ายไปด้วยกัน (เขาตอบ ไป / ไม่แน่ใจ / ไม่ไป ได้ และจะได้รับการแจ้งเตือนก่อนวันงาน)</p>
+      <p className="cs-sub">เลือกอีเวนต์เพื่อชวนอีกฝ่ายไปด้วยกัน ส่งเป็นการ์ดพร้อมภาพปก เขาตอบ ไป / ไม่แน่ใจ / ไม่ไป ได้ และจะได้รับการแจ้งเตือนก่อนวันงาน</p>
       <label htmlFor="cx-ev-q" className="sc-sr">
         ค้นหาอีเวนต์
       </label>
@@ -177,9 +175,6 @@ export function EventPickSheet({
               </span>
             </span>
             <span className="cx-evb" lang="en">
-              <button type="button" onClick={() => onShare(e)} aria-label={`แชร์ ${e.title}`}>
-                Share
-              </button>
               <button type="button" data-main="" onClick={() => onInvite(e)} aria-label={`ชวนไป ${e.title} ด้วยกัน`}>
                 Invite
               </button>
@@ -264,7 +259,7 @@ export type MoreTool = "event" | "meetup" | "quick";
 
 export function ComposerMoreMenu({ onPick }: { onPick: (t: MoreTool) => void }) {
   const items: ReadonlyArray<readonly [MoreTool, string, string, string]> = [
-    ["event", "Event", "แชร์ หรือชวนไปอีเวนต์", "M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4"],
+    ["event", "Event", "ชวนไปอีเวนต์ด้วยกัน", "M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4"],
     ["meetup", "Meetup", "ชวนนัดเจอ วัน เวลา สถานที่", "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
     ["quick", "Quick replies", "ข้อความสำเร็จรูป (พิมพ์ / ก็ได้)", "M13 3L5 13.5h6L10 21l8-10.5h-6z"],
   ];
