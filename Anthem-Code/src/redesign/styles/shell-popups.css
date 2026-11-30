@@ -72,6 +72,23 @@
   color: #8A8A87;
 }
 
+.sc-pop-center {
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* push ask: the bell in a soft circle above the title */
+.sc-pop-ic {
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #F2F2F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .sc-pop-err {
   margin: 0;
   font-size: 13px;
