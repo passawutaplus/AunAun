@@ -570,6 +570,14 @@
   opacity: .6;
 }
 
+.sc-app .cx-meet-cov {
+  display: block;
+  margin: -16px -16px 10px;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px 20px 0 0;
+  background: #F5F5F3 center / cover no-repeat;
+}
+
 .sc-app .cx-meet-k {
   font-size: 11px;
   font-weight: 600;

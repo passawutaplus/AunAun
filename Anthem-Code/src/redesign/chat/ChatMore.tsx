@@ -26,11 +26,11 @@ export function CalendarLinks({ item }: { item: CalItem }) {
         </svg>
         Google
       </a>
-      <button type="button" className="cx-calb" onClick={() => downloadIcs(item)} aria-label="ลงปฏิทินในเครื่อง (iPhone, Outlook)">
+      <button type="button" className="cx-calb" onClick={() => downloadIcs(item)} aria-label="ลงปฏิทิน Apple หรือ Outlook (ไฟล์ .ics)">
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />
         </svg>
-        iPhone / .ics
+        Apple / Outlook
       </button>
     </span>
   );
@@ -100,6 +100,7 @@ export function MeetCard({
 
   return (
     <span className="cx-meet" data-off={cancelled || past || undefined}>
+      {plan?.kind === "event" && plan.cover_url ? <span aria-hidden="true" className="cx-meet-cov" style={bg(proxiedImageUrl(plan.cover_url, 560))} /> : null}
       <span className="cx-meet-k" lang="en">
         {kind === "meetup" ? "Meetup" : "Event invite"}
       </span>

@@ -180,6 +180,8 @@ export type PlanRow = {
   cancelled_at: string | null;
   created_at: string;
   rsvps: Array<{ user_id: string; status: Rsvp }>;
+  /** The event's cover (event invites only; read from anthem.events). */
+  cover_url?: string | null;
 };
 
 export async function getPlans(roomId: string): Promise<PlanRow[]> {
@@ -189,7 +191,15 @@ export async function getPlans(roomId: string): Promise<PlanRow[]> {
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) return [];
-  return (data ?? []) as PlanRow[];
+  const plans = (data ?? []) as PlanRow[];
+  // Covers live in anthem.events (another schema, so no embed): one extra read for the event invites.
+  const ids = [...new Set(plans.map((p) => p.event_id).filter((x): x is string => !!x))];
+  if (ids.length) {
+    const ev = await table("events").select("id, cover_url").in("id", ids);
+    const covers = new Map(((ev.data ?? []) as Array<{ id: string; cover_url: string | null }>).map((e) => [e.id, e.cover_url]));
+    for (const p of plans) if (p.event_id) p.cover_url = covers.get(p.event_id) ?? null;
+  }
+  return plans;
 }
 
 export async function createPlan(p: {
