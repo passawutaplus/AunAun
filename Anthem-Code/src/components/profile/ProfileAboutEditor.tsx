@@ -34,43 +34,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useUpdateProfile } from "@/hooks/useProfile";
+import { CV_MILITARY_STATUSES, type CvMilitaryStatus, type CvVisibilityKey } from "@/lib/profileCv";
 import {
-  experienceItemSchema,
-  formatExperiencePeriod,
-  normalizeExperienceItem,
-  type ExperienceItem,
-  type SocialLinkItem,
-} from "@/lib/validators";
-import { parseSocialLinks } from "@/lib/parseSocialLinks";
-import { readAboutEditLang } from "@/lib/aboutEditCopy";
-import {
-  parseProfileCv,
-  partitionSkillsAndSoftware,
-  profileCvToJson,
-  composeFullName,
-  isSimpleEmail,
-  isSimpleThaiPhone,
-  type AwardItem,
-  type CertificationItem,
-  type CvAddressDetail,
-  type CvTemplate,
-  type CvHeadingFont,
-  type CvDocLang,
-  type CvMilitaryStatus,
-  type ReferenceItem,
-  CV_MILITARY_STATUSES,
-  defaultCvShowPhoto,
-  type CvLanguageItem,
-  type CvVisibility,
-  type CvVisibilityKey,
-  type EducationItem,
-} from "@/lib/profileCv";
-import {
-  formatProfileAddressShort,
-  parseProfileAddressOrLocation,
-  profileAddressToJson,
-  type ProfileAddress,
-} from "@/lib/profileAddress";
+  CV_SECTION_VIS_KEY,
+  cvFormFromProfile,
+  cvPreviewProfile,
+  cvSectionCount,
+  planCvSave,
+  type CvFormState,
+  type CvProfileLike,
+  type CvSectionId,
+} from "@/lib/cvEditorForm";
 import ExperienceEditor from "@/components/profile/ExperienceEditor";
 import EducationEditor from "@/components/profile/EducationEditor";
 import LanguageEditor from "@/components/profile/LanguageEditor";
@@ -91,70 +65,9 @@ import type { CvFit } from "@/components/profile/AboutDocumentPreview";
 import { AboutEditLangToggle, AboutEditLocaleProvider, useAboutEditLocale } from "@/components/profile/AboutEditLocale";
 import { cn } from "@/lib/utils";
 
-type ProfileLike = {
-  display_name?: string | null;
-  username?: string | null;
-  avatar_url?: string | null;
-  cv_photo_url?: string | null;
-  cv?: unknown;
-  bio?: string | null;
-  role?: string | null;
-  email?: string | null;
-  website?: string | null;
-  line_id?: string | null;
-  phone?: string | null;
-  skills?: unknown;
-  experience?: unknown;
-  social_links?: unknown;
-  location?: string | null;
-  profile_address?: unknown;
-};
-
-type FormState = {
-  firstName: string;
-  lastName: string;
-  nameEn: string;
-  docLang: CvDocLang;
-  nationality: string;
-  military: CvMilitaryStatus | null;
-  references: ReferenceItem[];
-  desiredRole: string;
-  birthDate: string;
-  contactEmail: string;
-  contactLine: string;
-  contactPhone: string;
-  visibility: CvVisibility;
-  addressDetail: CvAddressDetail;
-  about: string;
-  website: string;
-  socialLinks: SocialLinkItem[];
-  skills: string[];
-  experience: ExperienceItem[];
-  cvPhotoUrl: string;
-  cvTemplate: CvTemplate;
-  cvHeadingFont: CvHeadingFont;
-  cvShowPhoto: boolean;
-  education: EducationItem[];
-  cvTools: string[];
-  cvLanguages: CvLanguageItem[];
-  certifications: CertificationItem[];
-  awards: AwardItem[];
-  portfolioUrl: string;
-  profileAddress: ProfileAddress;
-};
-
-type SectionId =
-  | "layout"
-  | "identity"
-  | "contact"
-  | "details"
-  | "skills"
-  | "experience"
-  | "education"
-  | "certification"
-  | "awards"
-  | "languages"
-  | "references";
+type ProfileLike = CvProfileLike;
+type FormState = CvFormState;
+type SectionId = CvSectionId;
 
 const ABOUT_EDIT_GROUPS: {
   id: "design" | "profile" | "work" | "background";
@@ -193,74 +106,6 @@ const ABOUT_EDIT_GROUPS: {
 
 const ABOUT_EDIT_ITEMS = ABOUT_EDIT_GROUPS.flatMap((group) => group.items);
 
-const SECTION_CV_KEY: Partial<Record<SectionId, CvVisibilityKey>> = {
-  experience: "experience",
-  education: "education",
-  certification: "certification",
-  awards: "awards",
-  languages: "languages",
-  references: "references",
-};
-
-const parseSkills = (raw: unknown): string[] =>
-  Array.isArray(raw) ? raw.filter((s): s is string => typeof s === "string") : [];
-
-const parseExperience = (raw: unknown): ExperienceItem[] =>
-  Array.isArray(raw)
-    ? raw.map(normalizeExperienceItem).filter((x): x is ExperienceItem => !!x)
-    : [];
-
-function formFromProfile(profile: ProfileLike): FormState {
-  const cv = parseProfileCv(profile.cv);
-  const { craftSkills, software } = partitionSkillsAndSoftware(parseSkills(profile.skills), cv.tools);
-  return {
-    firstName: cv.firstName,
-    lastName: cv.lastName,
-    nameEn: cv.nameEn,
-    docLang: cv.docLang,
-    nationality: cv.nationality,
-    military: cv.military,
-    references: cv.references,
-    desiredRole: cv.desiredRole,
-    birthDate: cv.birthDate,
-    contactEmail: cv.contactEmail,
-    contactLine: cv.contactLine || (profile.line_id ?? "").trim(),
-    contactPhone: cv.contactPhone || (profile.phone ?? "").trim(),
-    visibility: cv.visibility,
-    addressDetail: cv.addressDetail,
-    about: cv.about.trim() || (profile.bio ?? "").trim(),
-    website: profile.website ?? "",
-    socialLinks: parseSocialLinks(profile.social_links),
-    skills: craftSkills,
-    experience: parseExperience(profile.experience),
-    cvPhotoUrl: profile.cv_photo_url ?? "",
-    cvTemplate: cv.template,
-    cvHeadingFont: cv.headingFont,
-    cvShowPhoto: defaultCvShowPhoto(profile.cv, readAboutEditLang()),
-    education: cv.education,
-    cvTools: software,
-    cvLanguages: cv.languages,
-    certifications: cv.certifications,
-    awards: cv.awards,
-    portfolioUrl: cv.portfolioUrl,
-    profileAddress: parseProfileAddressOrLocation(profile.profile_address, profile.location),
-  };
-}
-
-function sectionCount(id: SectionId, form: FormState): number | null {
-  if (id === "experience") return form.experience.length || null;
-  if (id === "education") return form.education.length || null;
-  if (id === "certification") return form.certifications.length || null;
-  if (id === "awards") return form.awards.length || null;
-  if (id === "languages") return form.cvLanguages.length || null;
-  if (id === "references") return form.references.filter((r) => r.name.trim()).length || null;
-  if (id === "skills") {
-    const n = form.skills.length + form.cvTools.length;
-    return n || null;
-  }
-  return null;
-}
-
 type Props = {
   userId: string;
   profile: ProfileLike;
@@ -276,54 +121,6 @@ type Props = {
   keepSoftwareInSkills?: boolean;
 };
 
-/** Craft skills + software as one list, keeping the order the profile already had. */
-function mergeSkillsKeepOrder(craft: string[], software: string[], before: string[]): string[] {
-  const seen = new Set<string>();
-  const merged = [...craft, ...software].filter((s) => {
-    const k = s.trim().toLowerCase();
-    if (!k || seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-  const rank = new Map(before.map((s, i) => [s.trim().toLowerCase(), i]));
-  const at = (s: string) => rank.get(s.trim().toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
-  return merged.map((s, i) => ({ s, i })).sort((x, y) => at(x.s) - at(y.s) || x.i - y.i).map((x) => x.s);
-}
-
-/** The cv object exactly as it is saved — also what the live preview renders. */
-function buildCvFromForm(form: FormState, existingWorkArrangement: ReturnType<typeof parseProfileCv>["workArrangement"]) {
-  return profileCvToJson({
-    education: form.education,
-    tools: form.cvTools,
-    workArrangement: existingWorkArrangement,
-    languages: form.cvLanguages,
-    certifications: form.certifications,
-    awards: form.awards,
-    portfolioUrl: form.portfolioUrl,
-    firstName: form.firstName,
-    lastName: form.lastName,
-    fullName: composeFullName(form.firstName, form.lastName),
-    nameEn: form.nameEn,
-    docLang: form.docLang,
-    nationality: form.nationality,
-    military: form.military,
-    references: form.references,
-    birthDate: form.birthDate,
-    desiredRole: form.desiredRole,
-    contactEmail: form.contactEmail,
-    contactLine: form.contactLine,
-    contactPhone: form.contactPhone,
-    contactPublic:
-      form.visibility.contactEmail || form.visibility.contactLine || form.visibility.contactPhone,
-    about: form.about,
-    addressDetail: form.addressDetail,
-    template: form.cvTemplate,
-    headingFont: form.cvHeadingFont,
-    showPhoto: form.cvShowPhoto,
-    visibility: form.visibility,
-  });
-}
-
 export default function ProfileAboutEditor(props: Props) {
   return (
     <AboutEditLocaleProvider>
@@ -335,14 +132,14 @@ export default function ProfileAboutEditor(props: Props) {
 function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionClassName, profileUrl, keepSoftwareInSkills }: Props) {
   const { t, lang } = useAboutEditLocale();
   const updateMut = useUpdateProfile(userId);
-  const [form, setForm] = useState<FormState>(() => formFromProfile(profile));
-  const [baseline, setBaseline] = useState(() => JSON.stringify(formFromProfile(profile)));
+  const [form, setForm] = useState<FormState>(() => cvFormFromProfile(profile));
+  const [baseline, setBaseline] = useState(() => JSON.stringify(cvFormFromProfile(profile)));
   const [section, setSection] = useState<SectionId>("identity");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [fit, setFit] = useState<CvFit>({ scale: 1, overflow: false });
 
   useEffect(() => {
-    const next = formFromProfile(profile);
+    const next = cvFormFromProfile(profile);
     setForm(next);
     setBaseline(JSON.stringify(next));
   }, [profile]);
@@ -371,112 +168,24 @@ function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionCl
   const setVis = (key: CvVisibilityKey, value: boolean) =>
     setForm((f) => ({ ...f, visibility: { ...f.visibility, [key]: value } }));
 
-  const sectionVisKey = SECTION_CV_KEY[section];
+  const sectionVisKey = CV_SECTION_VIS_KEY[section];
 
   const deferredForm = useDeferredValue(form);
-  const previewProfile = useMemo(() => {
-    const address = profileAddressToJson(deferredForm.profileAddress);
-    return {
-      display_name: profile.display_name ?? null,
-      username: profile.username ?? null,
-      avatar_url: profile.avatar_url ?? null,
-      cv_photo_url: deferredForm.cvPhotoUrl || null,
-      cv: buildCvFromForm(deferredForm, parseProfileCv(profile.cv).workArrangement),
-      role: profile.role ?? null,
-      location: formatProfileAddressShort(address),
-      profile_address: address,
-      bio: profile.bio ?? null,
-      website: deferredForm.website.trim() || null,
-      line_id: profile.line_id ?? null,
-      facebook: null,
-      instagram: null,
-    };
-  }, [deferredForm, profile]);
+  const previewProfile = useMemo(() => cvPreviewProfile(deferredForm, profile), [deferredForm, profile]);
 
   const goSection = (id: SectionId) => {
     setSection(id);
   };
 
   const handleSave = async (exitAfter: boolean) => {
-    const cleanedExperience = form.experience
-      .map((it) => {
-        const isCurrent = !!it.isCurrent;
-        const composed = formatExperiencePeriod(it);
-        return {
-          title: it.title.trim(),
-          company: (it.company ?? "").trim(),
-          periodStart: (it.periodStart ?? "").trim(),
-          periodEnd: isCurrent ? "" : (it.periodEnd ?? "").trim(),
-          isCurrent,
-          employmentType: it.employmentType ?? null,
-          period: composed || (it.period ?? "").trim(),
-          highlights: (it.highlights ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 4),
-          description:
-            (it.highlights ?? []).map((s) => s.trim()).filter(Boolean).join("\n") ||
-            (it.description ?? "").trim(),
-        };
-      })
-      .filter((it) => it.title);
-    for (const item of cleanedExperience) {
-      const parsedItem = experienceItemSchema.safeParse(item);
-      if (!parsedItem.success) {
-        goSection("experience");
-        toast.error(parsedItem.error.issues[0]?.message ?? t.experienceIncomplete);
-        return;
-      }
-    }
-    const existingCv = parseProfileCv(profile.cv);
-    const cv = buildCvFromForm(form, existingCv.workArrangement);
-    if (form.contactEmail.trim() && !isSimpleEmail(form.contactEmail)) {
-      goSection("contact");
-      toast.error(t.invalidEmail);
+    const plan = planCvSave(form, profile, t, keepSoftwareInSkills);
+    if (plan.error) {
+      goSection(plan.error.section);
+      toast.error(plan.error.message);
       return;
     }
-    if (form.contactPhone.trim() && !isSimpleThaiPhone(form.contactPhone)) {
-      goSection("contact");
-      toast.error(t.invalidPhone);
-      return;
-    }
-    const address = profileAddressToJson(form.profileAddress);
     try {
-      await updateMut.mutateAsync({
-        cvAbout: cv.about,
-        website: form.website.trim(),
-        socialLinks: form.socialLinks,
-        skills: keepSoftwareInSkills
-          ? mergeSkillsKeepOrder(form.skills, cv.tools, parseSkills(profile.skills))
-          : form.skills,
-        experience: cleanedExperience,
-        cvPhotoUrl: form.cvPhotoUrl,
-        education: cv.education,
-        cvTools: cv.tools,
-        workArrangement: cv.workArrangement,
-        cvLanguages: cv.languages,
-        cvCertifications: cv.certifications,
-        cvAwards: cv.awards,
-        portfolioUrl: cv.portfolioUrl,
-        cvFullName: cv.fullName,
-        cvFirstName: cv.firstName,
-        cvLastName: cv.lastName,
-        cvBirthDate: cv.birthDate,
-        cvNameEn: cv.nameEn,
-        cvDocLang: cv.docLang,
-        cvNationality: cv.nationality,
-        cvMilitary: cv.military,
-        cvReferences: cv.references,
-        cvDesiredRole: cv.desiredRole,
-        cvContactEmail: cv.contactEmail,
-        cvContactLine: cv.contactLine,
-        cvContactPhone: cv.contactPhone,
-        cvContactPublic: cv.contactPublic,
-        cvAddressDetail: cv.addressDetail,
-        cvTemplate: cv.template,
-        cvHeadingFont: cv.headingFont,
-        cvShowPhoto: cv.showPhoto,
-        cvVisibility: cv.visibility,
-        profileAddress: address,
-        location: formatProfileAddressShort(address),
-      });
+      await updateMut.mutateAsync(plan.patch);
       setBaseline(JSON.stringify(form));
       toast.success(exitAfter ? t.saved : t.savedStay);
       if (exitAfter) onSaved();
@@ -553,7 +262,7 @@ function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionCl
         <div className="flex gap-1.5 overflow-x-auto pb-1 px-1 [scrollbar-width:thin]">
           {ABOUT_EDIT_ITEMS.map((item) => {
             const active = section === item.id;
-            const count = sectionCount(item.id, form);
+            const count = cvSectionCount(item.id, form);
             return (
               <button
                 key={item.id}
@@ -591,7 +300,7 @@ function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionCl
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = section === item.id;
-                    const count = sectionCount(item.id, form);
+                    const count = cvSectionCount(item.id, form);
                     return (
                       <li key={item.id}>
                         <button
@@ -638,7 +347,7 @@ function ProfileAboutEditorInner({ userId, profile, onSaved, onCancel, sectionCl
               <ShowOnCvTick
                 checked={form.visibility[sectionVisKey]}
                 label={t.showOnCv}
-                note={!form.visibility[sectionVisKey] && (sectionCount(section, form) ?? 0) > 0 ? t.notOnCvYet : undefined}
+                note={!form.visibility[sectionVisKey] && (cvSectionCount(section, form) ?? 0) > 0 ? t.notOnCvYet : undefined}
                 onChange={(v) => setVis(sectionVisKey, v)}
               />
             ) : null}

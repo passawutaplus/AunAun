@@ -213,7 +213,7 @@
   gap: 8px;
 }
 
-.sc-app .hp-guides a {
+.sc-app :is(.hp-guides, .hp-ctas) a {
   height: 36px;
   padding: 0 16px;
   box-sizing: border-box;
@@ -227,11 +227,130 @@
   transition: border-color .2s ease;
 }
 
-.sc-app .hp-guides a:hover {
+.sc-app :is(.hp-guides, .hp-ctas) a:hover {
   border-color: #282929;
 }
 
-.sc-app .hp-guides a:focus-visible {
+.sc-app :is(.hp-guides, .hp-ctas, .hp-list) a:focus-visible,
+.sc-app .hp-back:focus-visible {
   outline: 2px solid #282929;
   outline-offset: 3px;
+}
+
+/* a topic and an article of those guides (HelpCategory, HelpArticle; not in the mock) */
+.sc-app .hp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sc-app .hp-head h1 {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .hp-head p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #666666;
+}
+
+.sc-app .hp-back {
+  align-self: flex-start;
+  margin-bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #8A8A87;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.sc-app .hp-back:hover {
+  color: #282929;
+}
+
+.sc-app .hp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-app .hp-list li {
+  border-top: 1px solid #ECECEA;
+}
+
+.sc-app .hp-list a {
+  min-height: 64px;
+  padding: 18px 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #282929;
+  text-decoration: none;
+}
+
+.sc-app .hp-list a > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sc-app .hp-list-t {
+  font-size: 16px;
+}
+
+.sc-app .hp-list-s {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #8A8A87;
+}
+
+.sc-app .hp-list svg {
+  flex: none;
+}
+
+.sc-app .hp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #4A4A4A;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .hp-body p {
+  margin: 0;
+}
+
+.sc-app .hp-steps {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  list-style: decimal;
+}
+
+.sc-app .hp-steps li + li {
+  margin-top: 6px;
+}
+
+.sc-app .hp-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .hp-list svg {
+    transition: translate .2s ease;
+  }
+
+  .sc-app .hp-list a:hover svg {
+    translate: 2px 0;
+  }
 }

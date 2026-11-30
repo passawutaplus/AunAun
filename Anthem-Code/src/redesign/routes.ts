@@ -52,12 +52,15 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   // Text pages (step 13), on their old URLs.
   { match: /^\/legal\/terms\/?$/, page: { page: "terms", tabbar: true, tab: "", footer: true } },
   { match: /^\/legal\/privacy\/?$/, page: { page: "privacy", tabbar: true, tab: "", footer: true } },
-  { match: /^\/help\/?$/, page: { page: "help", tabbar: true, tab: "", footer: true } },
+  // Help, and its guides (a topic, an article: old content from data/helpContent, in the Help card; not in the mock).
+  { match: /^\/help(\/[^/]+(\/[^/]+)?)?\/?$/, page: { page: "help", tabbar: true, tab: "", footer: true } },
   { match: /^\/me\/feedback\/?$/, page: { page: "feedback", tabbar: true, tab: "", footer: true } },
-  { match: /^\/error\/404\/?$/, page: NOT_FOUND_PAGE },
+  // Error pages: the mock has a 404 only, so the others share its frame and look.
+  { match: /^\/error(\/(400|403|404|405|500|502|503))?\/?$/, page: NOT_FOUND_PAGE },
   { match: /^\/learn\/?$/, page: { page: "get-in-touch", tabbar: true, tab: "", footer: true } },
   // Login, sign-up and password pages (step 7): the mock's centre box only, no header, footer or tab bar.
-  { match: /^\/(auth|auth\/forgot|reset-password)\/?$/, page: { page: "login", tabbar: false, tab: "", footer: false, header: "none" } },
+  // Also the first password of accounts the team created (creator invitations).
+  { match: /^\/(auth|auth\/forgot|reset-password|account\/set-password)\/?$/, page: { page: "login", tabbar: false, tab: "", footer: false, header: "none" } },
   // Settings (step 7): a sub-page of "ฉัน" — phones get the page's own ← instead of the tab bar (mock).
   { match: /^\/settings\/?$/, page: { page: "account-settings", tabbar: false, tab: "me", footer: true } },
   // My profile (step 8): "ฉัน" in the tab bar; the account button becomes ☰ on phones (mock).
@@ -94,9 +97,8 @@ const LEGACY_KEPT: ReadonlyArray<RegExp> = [
   ...(import.meta.env.DEV ? [/^\/dev\//] : []),
   // Chat: the new pages (step 12, PAGES above) match first; this only keeps the old route behind them.
   /^\/chat(\/[^/]+)?\/?$/,
-  // Sign-in logic, and accounts the team created must set their own password first.
+  // Sign-in logic.
   /^\/auth\/callback\/?$/,
-  /^\/account\/set-password\/?$/,
   // Creator invitation links never expire (owner decision 3).
   /^\/invite\/(creator\/[^/]+(\/form)?|review\/[^/]+)\/?$/,
   // Journal (SEO), Shop / Support / Donate (real orders), the other legal pages: old pages for now (decision 3).
@@ -105,12 +107,8 @@ const LEGACY_KEPT: ReadonlyArray<RegExp> = [
   /^\/support(\/(donate|partners))?\/?$/,
   /^\/shop(\/bag|\/order\/[^/]+|\/[^/]+)?\/?$/,
   /^\/legal(\/[^/]+)?\/?$/,
-  // Old help articles (step 13 kept them).
-  /^\/help\/[^/]+(\/[^/]+)?\/?$/,
   // A public catalog (series) or collection on its own page: no page in the new design yet.
   /^\/(series|collections)\/[^/]+\/?$/,
-  // Error pages other than 404: the mock has a 404 only.
-  /^\/error(\/(400|403|405|500|502|503))?\/?$/,
 ];
 
 /** Event types of the Event tab (`?type=`), as in main/useHomeEvents EVENT_TYPES without "highlight". */

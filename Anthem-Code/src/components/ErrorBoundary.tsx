@@ -2,12 +2,18 @@ import * as React from 'react'
 import { HttpErrorPage } from '@/components/HttpErrorPage'
 import { captureException } from '@/lib/errorMonitoring'
 import { isChunkLoadError } from '@/lib/lazyWithRetry'
+import { isRedesignEnabled } from '@/redesign/flag'
+import { isRedesignPath } from '@/redesign/routes'
+import { CrashPage } from '@/redesign/shell/CrashPage'
 
 type Props = { children: React.ReactNode }
 
 type State = { hasError: boolean; message?: string; reloading?: boolean }
 
 const CHUNK_RELOAD_KEY = 'aplus1_chunk_reload'
+
+/** Pages of the new design get its crash page. This sits above the router's pages, so it reads the address bar. */
+const newLook = () => isRedesignEnabled() && isRedesignPath(window.location.pathname)
 
 export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { hasError: false }
@@ -34,6 +40,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.reloading) {
+      if (newLook()) return <CrashPage reloading />
       return (
         <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted-foreground">
           กำลังโหลดเวอร์ชันใหม่…
@@ -41,6 +48,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
       )
     }
     if (this.state.hasError) {
+      if (newLook()) return <CrashPage message={this.state.message} />
       return (
         <HttpErrorPage
           kind="500"

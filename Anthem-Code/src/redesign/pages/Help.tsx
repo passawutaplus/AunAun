@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { HELP_CATEGORIES } from "@/data/helpContent";
 import { SC_LINKS } from "../routes";
+import { HELP_TOPICS, topicPath } from "../lib/helpGuides";
+import { HelpMore } from "../text/HelpParts";
 import { usePageSeo } from "../lib/usePageSeo";
 import "../styles/help.css";
 
@@ -19,10 +20,10 @@ const FAQ: ReadonlyArray<{ topic: Exclude<Topic, "All">; q: string; a: string }>
 ];
 
 /**
- * The old site's help articles stay on their pages (/help/<topic>/<article>, old look) and are linked from here
- * (owner 2026-11-28, Beam 24). Hiring and job topics are hidden features, so they are not linked.
+ * The old site's help articles, linked from here (owner 2026-11-28, Beam 24), on their old URLs
+ * (/help/<topic>/<article>: HelpCategory, HelpArticle). Hiring and job topics are hidden features, so they are not linked.
  */
-const GUIDES = HELP_CATEGORIES.filter((c) => c.id !== "opportunity" && c.id !== "hirers").map((c) => ({ title: c.title, to: c.hubTo ?? `/help/${c.id}` }));
+const GUIDES = HELP_TOPICS.map((c) => ({ title: c.title, to: topicPath(c) }));
 
 const topicOf = (raw: string | null): Topic => TOPICS.find((t) => t.toLowerCase() === raw) ?? "All";
 
@@ -96,13 +97,7 @@ export default function Help() {
             ))}
           </div>
         </nav>
-        <div className="hp-more">
-          <span lang="en">Still need help?</span>
-          <div>
-            <a href="mailto:support@samecor.com" className="hp-mail">support@samecor.com</a>
-            <Link to={SC_LINKS.feedback} className="hp-fb">Feedback</Link>
-          </div>
-        </div>
+        <HelpMore />
       </div>
     </main>
   );

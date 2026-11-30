@@ -71,17 +71,44 @@
   align-items: center;
 }
 
-.sc-app .nf-home:focus-visible {
+/* the other error pages (pages/HttpError; the mock has a 404 only): "กลับหน้าแรก" white on the left, "โหลดใหม่" dark */
+.sc-app .nf-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.sc-app .nf-alt {
+  height: 48px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #282929;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sc-app button.nf-home {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sc-app :is(.nf-home, .nf-alt):focus-visible {
   outline: 2px solid #282929;
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sc-app .nf-home {
+  .sc-app :is(.nf-home, .nf-alt) {
     transition: translate .2s ease;
   }
 
-  .sc-app .nf-home:hover {
+  .sc-app :is(.nf-home, .nf-alt):hover {
     translate: 0 -1px;
   }
 }

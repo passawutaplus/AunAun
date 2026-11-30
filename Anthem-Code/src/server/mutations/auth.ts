@@ -80,6 +80,15 @@ export async function setNewPassword(password: string): Promise<void> {
 }
 
 /**
+ * /account/set-password: an account the team created (creator invitation) replaces its one-time password and
+ * drops the must-change flag (CreatorInviteAccountGuards stops sending it there). Throws Supabase's error.
+ */
+export async function setFirstPassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password, data: { must_change_password: false } });
+  if (error) throw error;
+}
+
+/**
  * /reset-password: true when the visitor arrived through a valid recovery link (Supabase signs them in and fires
  * PASSWORD_RECOVERY). A plain signed-in visit, a used or an expired link gives false ("Link expired").
  */

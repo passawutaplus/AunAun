@@ -13,7 +13,7 @@ import {
   verifySignupCode,
 } from "@/server/mutations/auth";
 import { SC_LINKS } from "../routes";
-import { AuthBox, CheckIcon, ClockIcon, MailIcon, PasswordInput, SsoButtons } from "../auth/AuthBox";
+import { AuthBox, CheckIcon, ClockIcon, MailIcon, NewPasswordFields, PasswordInput, SsoButtons } from "../auth/AuthBox";
 import { useResendTimer } from "../auth/useResendTimer";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -351,34 +351,7 @@ export default function LoginPage() {
 
         {mode === "reset" ? (
           <div className="lg-col">
-            <div className="lg-field">
-              <span className="lg-lab-row">
-                <label className="lg-pfl" htmlFor="lg-npw" data-bad={tried && pw.length < 8 ? "" : undefined}>
-                  NEW PASSWORD
-                </label>
-                <span className="lg-hint" data-bad={pwLen(pw)} data-ok={pw.length >= 8 ? "" : undefined}>
-                  อย่างน้อย 8 ตัวอักษร
-                </span>
-              </span>
-              <PasswordInput id="lg-npw" value={pw} onChange={setPw} autoComplete="new-password" show={eye} onToggle={() => setEye((v) => !v)} invalid={tried && pw.length < 8} />
-            </div>
-            <div className="lg-field">
-              <label className="lg-pfl" htmlFor="lg-npw2" data-bad={tried && pw.length >= 8 && pw !== pw2 ? "" : undefined}>
-                CONFIRM PASSWORD
-              </label>
-              <input
-                id="lg-npw2"
-                className="lg-pf"
-                type={eye ? "text" : "password"}
-                autoComplete="new-password"
-                value={pw2}
-                aria-invalid={(tried && pw.length >= 8 && pw !== pw2) || undefined}
-                onChange={(e) => setPw2(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") tryReset();
-                }}
-              />
-            </div>
+            <NewPasswordFields pw={pw} pw2={pw2} onPw={setPw} onPw2={setPw2} show={eye} onToggle={() => setEye((v) => !v)} tried={tried} onEnter={tryReset} />
             {errLine(tried && pw.length < 8 ? "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" : tried && pw !== pw2 ? "รหัสผ่านไม่ตรงกัน" : err)}
             {mainBtn("ตั้งรหัสผ่านใหม่", tryReset)}
           </div>
