@@ -41,6 +41,23 @@ function preconnectSupabase(): Plugin {
   };
 }
 
+/**
+ * New design (VITE_REDESIGN): light only. Marks <html> at build time so public/theme-boot.js,
+ * which runs before the bundle, never adds `.dark`. Without the flag the page is left as it is.
+ */
+function redesignLightTheme(): Plugin {
+  let on = false;
+  return {
+    name: "redesign-light-theme",
+    configResolved(config) {
+      on = config.env.VITE_REDESIGN === "true";
+    },
+    transformIndexHtml(html) {
+      return on ? html.replace(/<html\b/i, '<html data-theme-lock="light"') : html;
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   root: projectRoot,
@@ -72,7 +89,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), preconnectSupabase()],
+  plugins: [react(), preconnectSupabase(), redesignLightTheme()],
   resolve: {
     preserveSymlinks: true,
     alias: {
@@ -91,15 +108,20 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
+          // React in its own chunk. Unassigned, Rollup folded react-dom into "radix" (radix depends on it), so
+          // every page loaded all of radix just to get react-dom.
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
           // Class helpers used by the app shell. Unassigned, Rollup folds them into "recharts" (a dependency
           // of it), and every page then preloads the whole chart library just for cn().
           if (/node_modules\/(clsx|tailwind-merge|class-variance-authority)\//.test(id)) return "ui-utils";
           if (id.includes("recharts")) return "recharts";
-          if (id.includes("@radix-ui")) return "radix";
           if (id.includes("@supabase")) return "supabase";
           if (id.includes("@tanstack")) return "tanstack";
-          if (id.includes("lucide-react")) return "lucide";
           if (id.includes("framer-motion")) return "framer-motion";
+          // No "radix" or "lucide" chunk: one chunk of every radix component / every icon of the app made the
+          // first page load all of them for the few its frame uses (tooltip, a dozen icons). Rollup now splits them
+          // by the pages that use them. (experimentalMinChunkSize to merge the small ones pulled a 700 kB journal
+          // chunk into the entry: do not.)
         },
       },
     },

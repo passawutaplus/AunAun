@@ -1,0 +1,98 @@
+/*
+ * RedesignToaster (shell/Toaster.tsx): Sonner toasts in the pages' dark pill (ms-toast / st-toast).
+ * Sonner renders at the end of <body>, outside `.sc-app`, so the values are written out here.
+ */
+[data-sonner-toaster].sc-toaster {
+  --width: min(560px, calc(100vw - 32px));
+  --gap: 8px;
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+}
+
+/* a pill as wide as its text, centred in the toaster */
+[data-sonner-toaster].sc-toaster [data-sonner-toast].sc-tst {
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 22px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+}
+
+[data-sonner-toaster].sc-toaster [data-sonner-toast].sc-tst[data-type="error"] {
+  background: #B8321F;
+}
+
+/* no icons in the pills; the spinner of a loading toast stays */
+[data-sonner-toaster].sc-toaster .sc-tst:not([data-type="loading"]) [data-icon] {
+  display: none;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst [data-icon] {
+  display: flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: #FFFFFF;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst [data-icon] .sonner-loading-bar {
+  background: #FFFFFF;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst [data-content] {
+  min-width: 0;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-title {
+  font-weight: 500;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-desc {
+  color: rgba(255, 255, 255, .72);
+  font-size: 13px;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-btn {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #282929;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-btn-ghost {
+  background: rgba(255, 255, 255, .14);
+  color: #FFFFFF;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-btn:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+[data-sonner-toaster].sc-toaster .sc-tst-close {
+  display: none;
+}
+
+/* phones: Sonner pins the toaster at left 16px with width 100%, which pushes the centre 16px right */
+@media (max-width: 600px) {
+  [data-sonner-toaster].sc-toaster {
+    width: auto;
+  }
+}

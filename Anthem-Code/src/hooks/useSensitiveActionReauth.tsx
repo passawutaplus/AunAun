@@ -4,6 +4,9 @@ import SensitiveActionReauthDialog, {
 } from "@/components/legal/SensitiveActionReauthDialog";
 import { isSensitiveActionVerified } from "@/lib/sensitiveActionAuth";
 import { useAuth } from "@/hooks/useAuth";
+import { isRedesignEnabled } from "@/redesign/flag";
+import { isRedesignPath } from "@/redesign/routes";
+import { ReauthBox } from "@/redesign/shell/ReauthBox";
 
 /**
  * ยืนยันรหัสผ่าน (หรืออีเมลสำหรับ OAuth) ก่อน consent / PDPA / รายงาน
@@ -27,9 +30,10 @@ export function useSensitiveActionReauth() {
 
   const close = useCallback(() => setRequest(null), []);
 
-  const reauthDialog: ReactNode = (
-    <SensitiveActionReauthDialog request={request} onClose={close} />
-  );
+  // Outside the router: the page is read when a request comes in. Pages of the new design get its box.
+  const Box =
+    isRedesignEnabled() && isRedesignPath(window.location.pathname) ? ReauthBox : SensitiveActionReauthDialog;
+  const reauthDialog: ReactNode = <Box request={request} onClose={close} />;
 
   return { ensureVerified, reauthDialog };
 }

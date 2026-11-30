@@ -24,6 +24,10 @@ const fullProduct =
   (process.env.VITE_APLUS1_FULL_PRODUCT || "").toLowerCase() === "true";
 const hiringBoard =
   (process.env.VITE_APLUS1_HIRING_BOARD_ENABLED || "").toLowerCase() === "true";
+// New design: leave out the URLs it cuts or moves (REDESIGN_DROPPED_PATHS). Vercel runs this before
+// every build (vercel.json buildCommand), so turning VITE_REDESIGN on for Production and redeploying
+// writes the new sitemap; locally: VITE_REDESIGN=true npm run sitemap:gen
+const redesign = (process.env.VITE_REDESIGN || "").toLowerCase() === "true";
 
 function loadDotEnv() {
   const envPath = join(root, ".env");
@@ -80,7 +84,7 @@ async function fetchLiveCatalog(supabaseUrl, anonKey) {
 
   const [projectsRes, profilesRes, seriesRes, collectionsRes, jobsRes, servicesRes, objectsRes] = await Promise.all([
     fetch(
-      `${rest}/projects?select=id,cover_url,title&status=eq.Published&order=created_at.desc&limit=120`,
+      `${rest}/projects?select=id,cover_url,title,owner_id&status=eq.Published&order=created_at.desc&limit=120`,
       { headers: anthemHeaders },
     ),
     fetch(
@@ -112,11 +116,14 @@ async function fetchLiveCatalog(supabaseUrl, anonKey) {
     ),
   ]);
   const events = await fetchEvents(rest, anthemHeaders);
+  // People who turned "ให้ค้นเจอจาก Google" off (Settings → Privacy): their profile and works stay out.
+  const hiddenRes = await fetch(`${rest}/profiles_public?select=user_id&public_visibility->>search=eq.false&limit=5000`, { headers });
+  const hiddenOwners = new Set(hiddenRes.ok ? (await hiddenRes.json()).map((p) => p.user_id) : []);
 
   if (!projectsRes.ok) {
     throw new Error(`projects fetch ${projectsRes.status}`);
   }
-  const projects = await projectsRes.json();
+  const projects = (await projectsRes.json()).filter((p) => !hiddenOwners.has(p.owner_id));
   const projectIds = projects.map((p) => p.id).filter((id) => id && !isTestId(id));
   const images = projects
     .filter((p) => p.cover_url && p.id)
@@ -137,11 +144,11 @@ async function fetchLiveCatalog(supabaseUrl, anonKey) {
         (typeof p.username === "string" ||
           (typeof p.bio === "string" && p.bio.trim().length >= 20)),
     );
-    const real = usable.filter((p) => !isTestId(p.user_id) && !isTestHandle(p.username));
-    profileUserIds = real.map((p) => p.user_id).filter(Boolean);
-    vanityHandles = real
-      .map((p) => p.username)
-      .filter((u) => typeof u === "string" && /^[a-z0-9_.]{2,}$/i.test(u));
+    const real = usable.filter((p) => !isTestId(p.user_id) && !isTestHandle(p.username) && !hiddenOwners.has(p.user_id));
+    const hasHandle = (p) => typeof p.username === "string" && /^[a-z0-9_.]{2,}$/i.test(p.username);
+    // New design: /u/<id> of someone with a handle only redirects to /@handle, so only the /@handle URL is listed.
+    profileUserIds = real.filter((p) => !(redesign && hasHandle(p))).map((p) => p.user_id).filter(Boolean);
+    vanityHandles = real.filter(hasHandle).map((p) => p.username);
   }
 
   let seriesIds = [];
@@ -227,6 +234,7 @@ const opts = {
   useSeedCatalog: !isProductionBase,
   fullProduct,
   hiringBoard,
+  redesign,
   ...(live || {}),
   images: [...(live?.images || []), ...journalImages],
 };

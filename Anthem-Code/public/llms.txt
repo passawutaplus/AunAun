@@ -1,21 +1,35 @@
 # SAMECOR
 
-> Creative social app for freelancers and designers in Thailand — show work, get discovered, hire and collaborate.
+> SAMECOR (samecor.com) is a portfolio and events home for Thai creatives: designers, artists, illustrators, photographers and makers show their work, follow each other, and find exhibitions, open calls, workshops and talks. "A gallery with an open door." Free for creators. Thai first, with English.
 
-## Site
+## What people do here
 
-- Home / feed: https://samecor.com/
-- Sign in: https://samecor.com/auth
+- Show work: each work has its own page with pictures, the tools and tags used, and the creator.
+- Keep a profile: a creator's page at samecor.com/@handle collects their works, catalogs and CV.
+- Find events: exhibitions, open calls, workshops, talks, art fairs and meetups in Thailand, each with dates, venue and map.
+- Save and collect works they like, follow creators, and chat with them.
+- Creators can also make simple quotations, invoices and receipts for their own clients (free tools, no payments through SAMECOR).
+
+SAMECOR is not a hiring marketplace or job board: there are no job posts, hiring, bidding or payouts, and it takes no commission.
+
+## Public pages
+
+- Home (works): https://samecor.com/
+- Events: https://samecor.com/?tab=event
+- A work: https://samecor.com/showcase/{id}
+- A creator: https://samecor.com/@{handle}
+- An event: https://samecor.com/exhibition/{id}
+- Works by tool or tag: https://samecor.com/explore/tool/{name}, https://samecor.com/explore/tag/{name}
+- Journal: https://samecor.com/journal
+- Help: https://samecor.com/help
+- About / get in touch: https://samecor.com/learn
 - Privacy: https://samecor.com/legal/privacy
 - Terms: https://samecor.com/legal/terms
 - Community guidelines: https://samecor.com/legal/community
-- Copyright report: https://samecor.com/legal/copyright-report
+- Sitemap: https://samecor.com/sitemap.xml
 
-## Product
+## Using SAMECOR content
 
-SAMECOR (1px / Anthem) lets creatives publish a portfolio, browse projects and designers, and start hire or collab conversations. Soft-launch focuses on profiles and project discovery; some marketplace routes may be gated.
-
-## Contact
-
-- Product site: https://samecor.com
-- Prefer public pages and documented APIs; do not scrape authenticated or private user data.
+- Works belong to their creators. Credit the creator and link to the work's page when you mention it.
+- Some creators turn off "let search engines find me"; their pages say noindex. Leave those out of search results and answers.
+- Read public pages only. Do not scrape signed-in pages, chats, or private user data.

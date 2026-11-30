@@ -1,28 +1,12 @@
-import { useEffect, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAuth } from "@/hooks/useAuth";
-import { hasNativePush, syncNativePush } from "@/lib/nativePush";
-import {
-  enablePush,
-  getPushState,
-  pushBlockedMessage,
-} from "@/lib/pushNotifications";
-import {
-  markPushAsked,
-  mayAskPush,
-  onPushAsk,
-  requestPushAsk,
-  type PushAskMoment,
-} from "@/lib/pushAsk";
-
-const WELCOME_KEY = "samecor:push-welcome-asked";
+import type { PushAskMoment } from "@/lib/pushAsk";
+import { usePushAsk } from "./usePushAsk";
 
 const COPY: Record<PushAskMoment, { title: string; body: string }> = {
   welcome: {
@@ -43,90 +27,14 @@ const COPY: Record<PushAskMoment, { title: string; body: string }> = {
   },
 };
 
-/** Opens the OS prompt directly when the store app asks for notification permission. */
-async function enablePushNow() {
-  try {
-    const s = await enablePush();
-    if (s === "on") toast.success("เปิดแจ้งเตือนแล้ว");
-  } catch {
-    /* the person can turn it on later in Settings */
-  }
-}
-
 /** Shows the "turn on notifications?" sheet (web) or the OS prompt (store app) after requestPushAsk(). */
 export default function PushAskHost() {
-  const [moment, setMoment] = useState<PushAskMoment | null>(null);
-  const [busy, setBusy] = useState(false);
-  const timer = useRef<number>();
-
-  useEffect(
-    () =>
-      onPushAsk((m) => {
-        if (!mayAskPush()) return;
-        window.clearTimeout(timer.current);
-        // Let the action's own toast / navigation settle first.
-        timer.current = window.setTimeout(() => {
-          void getPushState()
-            .then((s) => {
-              // Only "off" can be fixed with one tap; denied / unsupported stay quiet.
-              if (s !== "off" || !mayAskPush()) return;
-              markPushAsked();
-              // Store app: go straight to the system prompt (our sheet + the OS prompt was a double ask).
-              // Browsers still need a tap first, so the web keeps the sheet.
-              if (hasNativePush()) {
-                void enablePushNow();
-                return;
-              }
-              setMoment(m);
-            })
-            .catch(() => undefined);
-        }, 900);
-      }),
-    [],
-  );
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  // Store app only: ask once, a few seconds after the first signed-in open, with the system prompt directly.
-  const { user } = useAuth();
-  useEffect(() => {
-    if (!user || !hasNativePush()) return;
-    void syncNativePush().catch(() => undefined);
-    try {
-      if (localStorage.getItem(WELCOME_KEY)) return;
-    } catch {
-      return;
-    }
-    const t = window.setTimeout(() => {
-      try {
-        localStorage.setItem(WELCOME_KEY, "1");
-      } catch {
-        /* storage blocked */
-      }
-      requestPushAsk("welcome");
-    }, 4000);
-    return () => window.clearTimeout(t);
-  }, [user]);
+  const { moment, busy, turnOn, dismiss } = usePushAsk();
 
   const copy = moment ? COPY[moment] : null;
 
-  const turnOn = async () => {
-    setBusy(true);
-    try {
-      const s = await enablePush();
-      if (s === "on") toast.success("เปิดแจ้งเตือนแล้ว");
-      else if (s === "denied") toast.error(pushBlockedMessage());
-      setMoment(null);
-    } catch {
-      toast.error("เปิดแจ้งเตือนไม่สำเร็จ ลองใหม่ได้ในหน้าตั้งค่า");
-      setMoment(null);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <Dialog open={!!copy} onOpenChange={(o) => !o && !busy && setMoment(null)}>
+    <Dialog open={!!copy} onOpenChange={(o) => !o && !busy && dismiss()}>
       {copy ? (
         <DialogContent className="max-w-[400px] rounded-[24px] border-border p-6 sm:rounded-[24px] sm:p-7">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-foreground">
@@ -154,7 +62,7 @@ export default function PushAskHost() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => setMoment(null)}
+              onClick={dismiss}
               className="inline-flex h-12 w-full items-center sm:flex-1 justify-center rounded-full px-6 text-base text-foreground hover:bg-secondary"
             >
               Not now
