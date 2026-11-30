@@ -1364,10 +1364,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       {moreTool === "event" && cur ? (
         <EventPickSheet
           onClose={() => setMoreTool(null)}
-          onShare={(e) => {
-            setMoreTool(null);
-            void actions.sendText(cur.id, `https://samecor.com/exhibition/${e.id}`).catch((err: unknown) => say(err instanceof Error ? err.message : "ส่งไม่สำเร็จ"));
-          }}
           onInvite={(e) =>
             sendPlan({
               kind: "event",
