@@ -1641,6 +1641,11 @@
   color: #FFFFFF;
 }
 
+.sc-app .up-cf-pub[aria-busy="true"] {
+  opacity: .6;
+  cursor: progress;
+}
+
 .sc-app .up-btn-line[aria-busy="true"] {
   opacity: .5;
   cursor: progress;

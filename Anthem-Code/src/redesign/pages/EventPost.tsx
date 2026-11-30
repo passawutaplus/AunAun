@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
-import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSubscription } from "@/core/subscription";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +12,7 @@ import EventPostPreview from "../eventpost/EventPostPreview";
 import { checksOf, EP_LIMITS, EP_TYPES, emptyForm, fileSize, fromRow, snapshot, toSaveData, type EpForm, type EpType } from "../eventpost/model";
 import { mapsSearchUrl } from "../event/eventSummary";
 import ScLoader from "../main/ScLoader";
+import { useBackGuard } from "../lib/useBackGuard";
 import { SC_LINKS } from "../routes";
 import { ErrorRow, ImageAddIcon, mediaSrc, Progress } from "../upload/BasicEditor";
 import type { Media } from "../upload/model";
@@ -28,6 +29,8 @@ import "../styles/event-post.css";
 const liveCreated = new Set<string>();
 /** × / "กลับ My Studio" land on the Event tab (mock scStudioTab "Exhibition"). */
 const STUDIO_EVENTS = `${SC_LINKS.myStudio}?tab=event`;
+/** The leave dialog was opened by Back: "ออก" goes back where the page came from. */
+const BACK = "back";
 const ACCEPT_PIC = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif";
 const TOO_BIG = "ไฟล์เกิน 10 MB";
 const SAVE_FAILED = "บันทึกไม่สำเร็จ ลองอีกครั้ง";
@@ -102,7 +105,6 @@ function Label({ htmlFor, miss, children }: { htmlFor?: string; miss?: boolean; 
 type Status = "new" | MyEventRow["status"];
 
 function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) {
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const { tier } = useSubscription();
   const opened = useMemo(() => (row ? fromRow(row) : null), [row]);
@@ -264,7 +266,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
     if (!eventId.current) {
       eventId.current = id;
       liveCreated.add(id);
-      navigate(`/dashboard/exhibition/${id}/edit`, { replace: true });
+      if (alive.current) backGuard.replace(`/dashboard/exhibition/${id}/edit`);
     }
     setBase(snapshot(f, md));
     for (const key of [["sc-studio-events", uid], ["sc-event-post", id], ["sc-event"], ["my-exhibition-events"]]) void qc.invalidateQueries({ queryKey: key });
@@ -281,7 +283,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
       liveCreated.delete(id);
       for (const key of [["sc-studio-events"], ["sc-event"], ["sc-home-events"], ["events"], ["my-exhibition-events"]]) void qc.invalidateQueries({ queryKey: key });
       qc.removeQueries({ queryKey: ["sc-event-post", id] });
-      navigate(STUDIO_EVENTS, { replace: true });
+      backGuard.leave(STUDIO_EVENTS, { replace: true });
     } catch (e) {
       setDelOpen(false);
       const m = errText(e);
@@ -363,7 +365,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
     setTried(false);
     setMoreOpen(false);
     setPublished(null);
-    navigate(SC_LINKS.eventNew, { replace: true });
+    backGuard.replace(SC_LINKS.eventNew);
     window.scrollTo({ top: 0 });
   };
 
@@ -371,8 +373,24 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
   const tryLeave = (to: string) => (e: MouseEvent) => {
     e.preventDefault();
     if (dirty && !published) setLeaveTo(to);
-    else navigate(to);
+    else backGuard.leave(to);
   };
+  // Back (phones, the app, the browser) asks the same; leaving goes past the guard's extra history entry.
+  const backGuard = useBackGuard(
+    dirty && !published,
+    () => {
+      if (!leaveTo) setLeaveTo(BACK);
+    },
+    SC_LINKS.home,
+  );
+  // A save that lands after leaving must not move the page back to the editor.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   // ---------- render ----------
   const coverM = form.coverId ? media[form.coverId] : undefined;
@@ -803,7 +821,8 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
             const to = leaveTo;
             setLeaveTo(null);
             setBase(snapshot(form, media));
-            navigate(to);
+            if (to === BACK) backGuard.leave();
+            else backGuard.leave(to);
           }}
         />
       ) : null}

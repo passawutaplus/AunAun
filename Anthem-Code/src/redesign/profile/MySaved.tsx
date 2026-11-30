@@ -5,6 +5,7 @@ import EmptyNote from "../main/EmptyNote";
 import ScLoader from "../main/ScLoader";
 import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
+import { onEscape } from "../shell/panels";
 import { OnlyYou } from "./MyFollowing";
 import { count, toTile, type Tile } from "./tiles";
 import { ALL_SAVED, useMySaved } from "./useMyProfile";
@@ -33,6 +34,8 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
   // Deleting a collection asks first, like deleting a work (owner 2026-11-28, Beam 46).
   const [askDel, setAskDel] = useState(false);
   const [moveMenu, setMoveMenu] = useState(false);
+  // Esc: the delete question first, then the move menu (one layer at a time).
+  useEffect(() => (askDel ? onEscape(() => setAskDel(false)) : moveMenu ? onEscape(() => setMoveMenu(false)) : undefined), [askDel, moveMenu]);
 
   const groups = useMemo(
     () => [{ id: ALL_SAVED, name: ALL_NAME, isPublic: false, projectIds: s.allIds }, ...s.colls],

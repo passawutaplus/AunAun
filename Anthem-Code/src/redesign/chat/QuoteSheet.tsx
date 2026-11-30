@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useIssueQuotation } from "@/hooks/useStudioDocuments";
@@ -61,6 +61,8 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
   const [err, setErr] = useState("");
   /** The row of a send whose chat card failed: a retry posts the card again instead of a second quotation. */
   const [made, setMade] = useState<StudioDocumentRow | null>(null);
+  /** One number per sheet: when a save went through but its answer was lost, the retry finds that row by number. */
+  const numberRef = useRef<string | null>(null);
 
   const plan = useMemo(() => planFromPreset(preset), [preset]);
   const lines: ChatOfferLineItem[] = items
@@ -119,7 +121,7 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
     try {
       let doc = made;
       if (!doc) {
-        const number = await allocateDocNumber("quotation");
+        const number = (numberRef.current ??= await allocateDocNumber("quotation"));
         doc = await issue.mutateAsync({ offer: { ...payload, number }, conversationId: room.id });
         setMade(doc);
       }

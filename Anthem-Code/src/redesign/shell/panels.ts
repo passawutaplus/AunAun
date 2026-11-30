@@ -82,10 +82,13 @@ export function useGreet() {
 export const workOverlayOpen = () => document.documentElement.classList.contains("sc-wk-open");
 export const bigChatOpen = () => document.querySelector(".ch-emb") !== null;
 
-/** Esc closes every popup (design rule A7.3: veil, ×, Esc). */
+/**
+ * Esc closes every popup (design rule A7.3: veil, ×, Esc), one layer at a time: an Esc already handled by
+ * something inside (a menu that closed, marked with preventDefault) or ending a Thai/IME composition is left alone.
+ */
 export function onEscape(handler: () => void) {
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") handler();
+    if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing) handler();
   };
   document.addEventListener("keydown", onKey);
   return () => document.removeEventListener("keydown", onKey);

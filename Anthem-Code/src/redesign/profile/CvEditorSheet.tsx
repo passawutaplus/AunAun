@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import ProfileAboutEditor from "@/components/profile/ProfileAboutEditor";
 import { useProfile } from "@/hooks/useProfile";
 import { profilePublicUrl } from "@/lib/profileRoutes";
+import { onEscape } from "../shell/panels";
 import { refreshMine } from "../studio/useStudio";
 import type { CvProfileRow } from "./useAboutCv";
 import "../styles/cv-editor.css";
@@ -34,6 +35,9 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
     onClose();
   };
 
+  // Esc: the editor's own cancel when it is open (asks first if something changed); else close.
+  useEffect(() => (row ? undefined : onEscape(onClose)), [row, onClose]);
+
   return createPortal(
     <div className="sc-cved" role="dialog" aria-modal="true" aria-label="แก้ CV">
       <div className="sc-cved-in">
@@ -45,6 +49,7 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
             onSaved={close}
             onCancel={close}
             keepSoftwareInSkills
+            cancelOnEscape
             sectionClassName="sc-cved-card"
           />
         ) : q.isPending ? (
@@ -58,7 +63,7 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
               <button type="button" className="sc-cved-btn sc-cved-btn-ink" onClick={() => void q.refetch()}>
                 ลองใหม่
               </button>
-              <button type="button" className="sc-cved-btn" onClick={onClose}>
+              <button type="button" className="sc-cved-btn" autoFocus onClick={onClose}>
                 ปิด
               </button>
             </div>
