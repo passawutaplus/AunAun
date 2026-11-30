@@ -438,6 +438,10 @@ const RedesignWorkOverlay = lazy(() =>
 const RedesignTerms = lazy(() => import("./redesign/pages/Terms.tsx"));
 const RedesignPrivacy = lazy(() => import("./redesign/pages/Privacy.tsx"));
 const RedesignHelp = lazy(() => import("./redesign/pages/Help.tsx"));
+const RedesignHelpCategory = lazy(() => import("./redesign/pages/HelpCategory.tsx"));
+const RedesignHelpArticle = lazy(() => import("./redesign/pages/HelpArticle.tsx"));
+const RedesignHttpError = lazy(() => import("./redesign/pages/HttpError.tsx"));
+const RedesignSetPassword = lazy(() => import("./redesign/pages/SetPassword.tsx"));
 const RedesignFeedback = lazy(() => import("./redesign/pages/Feedback.tsx"));
 const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"));
 const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
@@ -531,14 +535,24 @@ const App = () => (
                         {/* Same paths as old pages below: on equal rank React Router takes the first route, so these win. */}
                         <Route path="/legal/terms" element={<RedesignTerms />} />
                         <Route path="/legal/privacy" element={<RedesignPrivacy />} />
-                        {/* Index route like the old /help, so it ranks the same; old article pages under /help/… stay. */}
+                        {/* Same nesting as the old /help, so the routes rank the same; topics and articles keep their old URLs. */}
                         <Route path="/help">
                           <Route index element={<RedesignHelp />} />
+                          <Route path=":categoryId" element={<RedesignHelpCategory />} />
+                          <Route path=":categoryId/:slug" element={<RedesignHelpArticle />} />
                         </Route>
                         {/* Open to everyone; sending asks to log in (the old page needed a login to open). */}
                         <Route path="/me/feedback" element={<RedesignFeedback />} />
                         {/* Unknown URLs still reach the old 404 (catch-all) until step 14; single-segment ones go to /error/404 (Profile). */}
                         <Route path="/error/404" element={<RedesignNotFound />} />
+                        {/* The other error pages in the 404's look (the mock has a 404 only); ?kind=…&code=…&msg=… as before. */}
+                        <Route path="/error" element={<RedesignHttpError />} />
+                        <Route path="/error/400" element={<RedesignHttpError defaultKind="400" />} />
+                        <Route path="/error/403" element={<RedesignHttpError defaultKind="403" />} />
+                        <Route path="/error/405" element={<RedesignHttpError defaultKind="405" />} />
+                        <Route path="/error/500" element={<RedesignHttpError defaultKind="500" />} />
+                        <Route path="/error/502" element={<RedesignHttpError defaultKind="502" />} />
+                        <Route path="/error/503" element={<RedesignHttpError defaultKind="503" />} />
                         <Route path="/learn">
                           <Route index element={<RedesignGetInTouch />} />
                         </Route>
@@ -547,6 +561,15 @@ const App = () => (
                         <Route path="/auth" element={<RedesignLogin />} />
                         <Route path="/auth/forgot" element={<RedesignLogin />} />
                         <Route path="/reset-password" element={<RedesignLogin />} />
+                        {/* Accounts the team created (creator invitations) set their own password first. */}
+                        <Route
+                          path="/account/set-password"
+                          element={
+                            <RequireAuth>
+                              <RedesignSetPassword />
+                            </RequireAuth>
+                          }
+                        />
                         <Route path="/settings" element={<RedesignSettings />} />
                         {/* My profile (step 8) on the old URLs; /portfolio/saved and /collections open Saved, /portfolio/followers Following. */}
                         <Route path="/portfolio" element={<RedesignMyProfile />} />

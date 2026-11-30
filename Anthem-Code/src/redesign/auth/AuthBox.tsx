@@ -185,6 +185,66 @@ export function PasswordInput({
   );
 }
 
+/**
+ * New password + confirm (the mock's reset step): `/reset-password` and the first password of accounts the team
+ * created (`/account/set-password`). One eye button shows both. Enter in the second field sends.
+ */
+export function NewPasswordFields({
+  pw,
+  pw2,
+  onPw,
+  onPw2,
+  show,
+  onToggle,
+  tried,
+  onEnter,
+}: {
+  pw: string;
+  pw2: string;
+  onPw: (v: string) => void;
+  onPw2: (v: string) => void;
+  show: boolean;
+  onToggle: () => void;
+  /** Send was pressed: wrong fields turn red. */
+  tried: boolean;
+  onEnter: () => void;
+}) {
+  const short = tried && pw.length < 8;
+  const differs = tried && pw.length >= 8 && pw !== pw2;
+  return (
+    <>
+      <div className="lg-field">
+        <span className="lg-lab-row">
+          <label className="lg-pfl" htmlFor="lg-npw" data-bad={short ? "" : undefined}>
+            NEW PASSWORD
+          </label>
+          <span className="lg-hint" data-bad={pw.length && pw.length < 8 ? "" : undefined} data-ok={pw.length >= 8 ? "" : undefined}>
+            อย่างน้อย 8 ตัวอักษร
+          </span>
+        </span>
+        <PasswordInput id="lg-npw" value={pw} onChange={onPw} autoComplete="new-password" show={show} onToggle={onToggle} invalid={short} />
+      </div>
+      <div className="lg-field">
+        <label className="lg-pfl" htmlFor="lg-npw2" data-bad={differs ? "" : undefined}>
+          CONFIRM PASSWORD
+        </label>
+        <input
+          id="lg-npw2"
+          className="lg-pf"
+          type={show ? "text" : "password"}
+          autoComplete="new-password"
+          value={pw2}
+          aria-invalid={differs || undefined}
+          onChange={(e) => onPw2(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onEnter();
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
 export const MailIcon = () => (
   <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />

@@ -6,7 +6,7 @@ const INK = "currentColor";
 const PAPER: Record<CvTemplate, string> = { editorial: "#f3f2ec", index: "#e9e8e2", grid: "#dcdedf" };
 
 /** Tiny wireframe of each arrangement (viewBox mirrors A4: 100 × 141). */
-function Wireframe({ template }: { template: CvTemplate }) {
+export function Wireframe({ template }: { template: CvTemplate }) {
   const bar = (x: number, y: number, w: number, h = 2.4, o = 0.55) => (
     <rect key={`${x}-${y}-${w}`} x={x} y={y} width={w} height={h} rx={0.6} fill={INK} opacity={o} />
   );

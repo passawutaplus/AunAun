@@ -1,0 +1,406 @@
+/*
+ * Fields of the CV editor sheet that need more than cv-sheet.css: skill / software chips,
+ * social link rows, the address combobox and the date-of-birth row (profile/cv/Cv*.tsx).
+ * Same look as the My Studio form: 48px inputs, 36px pills (ink when picked), white panel under a field.
+ */
+
+.sc-app :is(.cvf-chip, .cvf-add) {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  color: var(--sc-ink);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.sc-app :is(.cvf-chip, .cvf-add):focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- skills / software ---------- */
+.sc-app .cvf-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sc-app .cvf-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sc-app .cvf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sc-app .cvf-chip {
+  height: var(--sc-h-chip);
+  max-width: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sc-bg);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sc-app .cvf-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-app .cvf-chip svg {
+  flex: none;
+}
+
+.sc-app .cvf-chip:hover {
+  background: var(--sc-seg);
+}
+
+.sc-app .cvf-chip-on {
+  padding-right: 12px;
+  background: var(--sc-ink);
+  color: #FFFFFF;
+}
+
+.sc-app .cvf-chip-on:hover {
+  background: #3A3B3B;
+}
+
+.sc-app .cvf-chip-on > svg {
+  opacity: .7;
+}
+
+/* search field: magnifier on the left, round + on the right */
+.sc-app .cvf-q {
+  position: relative;
+  min-width: 0;
+}
+
+.sc-app .cvf-q > svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--sc-ink-3);
+  pointer-events: none;
+}
+
+.sc-app .cvf-q .cve-inp {
+  padding-left: 42px;
+  padding-right: 56px;
+}
+
+.sc-app .cvf-q .cve-inp:disabled {
+  background: var(--sc-soft);
+  cursor: not-allowed;
+}
+
+.sc-app .cvf-add {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sc-ink);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .cvf-add:disabled {
+  background: var(--sc-seg);
+  color: var(--sc-ink-3);
+  cursor: default;
+}
+
+/* program logo in a chip */
+.sc-app .cvf-ti {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+.sc-app .cvf-ti-app {
+  border-radius: 22%;
+}
+
+.sc-app .cvf-ti-l {
+  border-radius: 5px;
+  background: var(--sc-card);
+  color: var(--sc-ink-2);
+  font-size: 10px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* picked (ink) chip: the logo sits on a small white tile so dark marks stay visible */
+.sc-app .cvf-chip-on .cvf-ti {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 6px;
+  background: #FFFFFF;
+}
+
+/* ---------- social links ---------- */
+.sc-app .cvf-links {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sc-app .cvf-link {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sc-app .cvf-link > .cve-fld {
+  flex: 1;
+}
+
+.sc-app .cvf-ico {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--sc-bg);
+  color: var(--sc-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .cvf-l8 {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  background: currentColor;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.sc-app .cvf-other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.sc-app .cvf-other h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* ---------- address ---------- */
+.sc-app .cvf-span {
+  grid-column: 1 / -1;
+}
+
+.sc-app .cvf-ro,
+.sc-app .cvf-ro:hover {
+  background: var(--sc-soft);
+  border-color: var(--sc-line);
+  cursor: default;
+}
+
+/* combobox: the input is the field, the list opens under it */
+.sc-app .cvf-cb {
+  position: relative;
+  min-width: 0;
+}
+
+.sc-app .cvf-cb .cve-inp {
+  padding-right: 40px;
+  text-overflow: ellipsis;
+}
+
+.sc-app .cvf-cb .cve-inp:disabled {
+  background: var(--sc-soft);
+  cursor: not-allowed;
+}
+
+.sc-app .cvf-cb > svg {
+  position: absolute;
+  right: 16px;
+  top: 24px;
+  translate: 0 -50%;
+  color: var(--sc-ink);
+  pointer-events: none;
+}
+
+.sc-app .cvf-cb .cve-inp:disabled + svg {
+  opacity: .35;
+}
+
+.sc-app .cvf-pop {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  box-sizing: border-box;
+  border: 1px solid var(--sc-line);
+  border-radius: var(--sc-r-input);
+  background: #FFFFFF;
+  box-shadow: var(--sc-shadow);
+  overflow: hidden;
+}
+
+.sc-app .cvf-lb {
+  max-height: 264px;
+  margin: 0;
+  padding: 6px;
+  box-sizing: border-box;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sc-app .cvf-lb:empty {
+  display: none;
+}
+
+.sc-app .cvf-opt {
+  min-height: 44px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sc-app .cvf-opt > svg {
+  flex: none;
+  visibility: hidden;
+}
+
+.sc-app .cvf-opt[data-current] > svg {
+  visibility: visible;
+}
+
+.sc-app .cvf-opt[data-active] {
+  background: var(--sc-bg);
+}
+
+.sc-app .cvf-opt-none {
+  color: var(--sc-ink-3);
+}
+
+.sc-app .cvf-none {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--sc-ink-3);
+}
+
+/* ---------- date of birth ---------- */
+.sc-app .cvf-dob {
+  display: grid;
+  grid-template-columns: minmax(0, 92px) minmax(0, 1fr) minmax(0, 116px);
+  gap: 10px;
+  min-width: 0;
+}
+
+.sc-app .cvf-dob .cve-inp {
+  padding: 0 12px;
+}
+
+.sc-app .cvf-dob .cve-sel {
+  padding: 0 32px 0 14px;
+  background-position: right 12px center;
+}
+
+.sc-app .cvf-err {
+  margin: 0;
+  font-size: 12px;
+  color: #B8321F;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .cvf-pop {
+    animation: cvf-drop .32s var(--sc-ease);
+  }
+
+  .sc-app :is(.cvf-chip, .cvf-add):active:not(:disabled) {
+    scale: var(--sc-press);
+  }
+}
+
+@keyframes cvf-drop {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* phones (≤600px): 40px chips, a shorter list, link icons a bit smaller */
+@media (max-width: 600px) {
+  .sc-app .cvf-chip {
+    height: 40px;
+  }
+
+  .sc-app .cvf-lb {
+    max-height: 232px;
+  }
+
+  .sc-app .cvf-link {
+    gap: 10px;
+  }
+
+  .sc-app .cvf-ico {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 4px;
+  }
+
+  .sc-app .cvf-dob {
+    grid-template-columns: minmax(0, 76px) minmax(0, 1fr) minmax(0, 108px);
+    gap: 8px;
+  }
+
+  .sc-app .cvf-dob .cve-sel {
+    padding: 0 28px 0 12px;
+    background-position: right 10px center;
+  }
+}
