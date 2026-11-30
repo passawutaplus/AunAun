@@ -57,6 +57,10 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("private media URLs", () => {
+  it("does not touch the Supabase client on import (it is created lazily; no env in tests/CI)", () => {
+    expect(h.authListener).toBeNull();
+  });
+
   it("signs refs asked for in the same tick in one request, from the private bucket", async () => {
     const [a, b, again] = await Promise.all([mediaUrl(A), mediaUrl(B), mediaUrl(A)]);
     expect(signCalls).toHaveLength(1);

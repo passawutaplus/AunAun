@@ -17,9 +17,16 @@ const cache = new Map<string, Entry>();
 const waiting = new Map<string, { path: string; resolve: (url: string | null) => void }[]>();
 let flushQueued = false;
 
-supabase.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") cache.clear();
-});
+let watchingAuth = false;
+/** Signed URLs belong to the signed-in person: drop them on sign-out. Subscribed on the first signing, not at
+ * import (the client is created lazily; touching it at import breaks builds/tests without Supabase env). */
+function watchSignOut(): void {
+  if (watchingAuth) return;
+  watchingAuth = true;
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") cache.clear();
+  });
+}
 
 function fresh(key: string, now = Date.now()): Entry | null {
   const hit = cache.get(key);
@@ -28,8 +35,12 @@ function fresh(key: string, now = Date.now()): Entry | null {
   return null;
 }
 
-function legacyPublicUrl(path: string): string {
-  return supabase.storage.from(LEGACY_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+function legacyPublicUrl(path: string): string | null {
+  try {
+    return supabase.storage.from(LEGACY_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+  } catch {
+    return null; // no Supabase env (tests / broken build): show the grey box instead of crashing the chat
+  }
 }
 
 /** The URL right now without a request (`null` = a private file that still has to be signed). */
@@ -64,6 +75,7 @@ async function flush(): Promise<void> {
   const issuedAt = Date.now();
   let signed: Map<string, string | null>;
   try {
+    watchSignOut();
     const { data, error } = await supabase.storage.from(PRIVATE_MEDIA_BUCKET).createSignedUrls(paths, SIGNED_MEDIA_TTL_SEC);
     if (error) throw error;
     signed = new Map((data ?? []).map((row) => [row.path ?? "", row.error ? null : (row.signedUrl ?? null)]));
@@ -103,6 +115,7 @@ export function mediaUrls(refs: readonly (string | null | undefined)[]): Promise
 
 /** Tests only. */
 export function __resetMediaUrlCache(): void {
+  watchingAuth = false;
   cache.clear();
   waiting.clear();
   flushQueued = false;
