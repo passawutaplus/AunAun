@@ -32,21 +32,16 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
 
   return (
     <div className="relative overflow-hidden">
-      {/* soft brand-red swoosh behind the name */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-0">
-        <div className="absolute -top-40 left-[28%] h-[46rem] w-28 rotate-[28deg] rounded-full bg-gradient-to-b from-brand/0 via-brand/55 to-brand/0 blur-2xl sm:w-40" />
-        <div className="absolute -top-24 left-[34%] h-[40rem] w-10 rotate-[28deg] rounded-full bg-gradient-to-b from-brand/0 via-brand/30 to-brand/0 blur-xl" />
-      </div>
 
       <div className="relative mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pt-12">
         <div className="grid gap-10 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start md:gap-10 lg:gap-16">
           <section>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">{t.eyebrow}</p>
+            <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />{t.eyebrow}</p>
             <p className="mt-3 text-base text-foreground/80">{t.invFor}</p>
-            <h1 className="mt-1 break-words font-display text-5xl font-semibold leading-[1.02] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-1 break-words font-display text-5xl font-normal leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
               {invite.display_name}
             </h1>
-            <p className="mt-6 text-xl font-semibold text-foreground sm:text-2xl">{t.headline}</p>
+            <p className="mt-6 text-xl font-medium text-foreground sm:text-2xl">{t.headline}</p>
             <p className="mt-3 max-w-xl text-base text-foreground/75">{t.subline}</p>
 
             <div className="mt-8 flex items-center gap-4">
@@ -60,16 +55,16 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
           </section>
 
           <section className="flex flex-col gap-3" aria-label={t.cardA}>
-            <div className="rounded-2xl border border-brand/80 bg-card/80 p-5 backdrop-blur sm:p-6">
+            <div className="rounded-[24px] bg-card p-6 shadow-[0_1px_3px_rgba(40,41,41,.06),0_10px_32px_rgba(40,41,41,.08)] sm:p-7">
               <div className="flex gap-4">
-                <img src="/brand/symbol-red.svg" alt="" width={28} height={28} className="mt-0.5 h-7 w-7 shrink-0" />
+                <span aria-hidden className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-brand" />
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold text-foreground">{t.cardA}</h2>
+                  <h2 className="text-lg font-medium text-foreground">{t.cardA}</h2>
                   <p className="mt-1.5 text-sm text-muted-foreground">{t.cardAsub}</p>
                 </div>
               </div>
               <Button
-                className="mt-5 h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand/90"
+                className="mt-5 h-12 w-full rounded-full bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90"
                 onClick={() => {
                   open();
                   navigate(`/invite/creator/${token}/form`);
@@ -86,11 +81,11 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
                 rememberSelfSignup(token);
                 navigate("/auth?tab=signup");
               }}
-              className="group flex items-center gap-4 rounded-2xl border border-border bg-card/80 p-5 text-left backdrop-blur transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+              className="group flex items-center gap-4 rounded-[24px] border border-border bg-card p-6 text-left transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
             >
               <User className="h-7 w-7 shrink-0 text-foreground" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-lg font-semibold text-foreground">{t.pathB}</span>
+                <span className="block text-lg font-medium text-foreground">{t.pathB}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{t.cardBsub}</span>
               </span>
               <ArrowRight className="h-5 w-5 shrink-0 text-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -104,17 +99,17 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
 
         {/* What happens next — a row on desktop, a vertical timeline on phones */}
         <div className="mt-12 border-t border-border pt-6 md:flex md:items-center md:gap-6">
-          <h2 className="shrink-0 text-lg font-semibold text-foreground md:border-r md:border-border md:pr-6">{t.nextTitle}</h2>
+          <h2 className="shrink-0 text-lg font-medium text-foreground md:border-r md:border-border md:pr-6">{t.nextTitle}</h2>
           <ol className="relative mt-5 flex flex-col gap-5 md:mt-0 md:flex-1 md:flex-row md:items-center md:gap-3">
             {/* vertical rail behind the numbers (phones) */}
             <span aria-hidden className="absolute bottom-4 left-[17px] top-4 w-px bg-border md:hidden" />
             {steps.map(([title, sub], i) => (
               <li key={title} className="relative flex items-center gap-3 md:flex-1">
-                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-secondary font-mono text-xs font-semibold text-foreground">
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-primary text-xs font-medium text-primary-foreground">
                   0{i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-foreground">{title}</span>
+                  <span className="block text-sm font-medium text-foreground">{title}</span>
                   <span className="block text-xs text-muted-foreground">{sub}</span>
                 </span>
                 {i < steps.length - 1 ? <span aria-hidden className="ml-auto hidden h-px w-6 shrink-0 bg-border lg:block" /> : null}
@@ -124,13 +119,13 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
         </div>
 
         {/* Live preview teaser */}
-        <section className="mt-10 grid items-center gap-8 rounded-3xl border border-border bg-card/60 p-6 sm:p-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-label={t.livePreview}>
+        <section className="mt-10 grid items-center gap-8 rounded-[24px] bg-card p-6 sm:p-8 md:rounded-[38px] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-label={t.livePreview}>
           <div>
-            <span className="inline-flex rounded-full bg-brand/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand">{t.livePreview}</span>
-            <h2 className="mt-4 font-display text-2xl font-semibold leading-tight text-foreground sm:text-3xl">{t.lpTitle}</h2>
+            <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />{t.livePreview}</span>
+            <h2 className="mt-4 font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">{t.lpTitle}</h2>
             <p className="mt-3 text-sm text-muted-foreground">{t.lpSub}</p>
           </div>
-          <div aria-hidden className="pointer-events-none select-none overflow-hidden rounded-xl border border-border bg-background shadow-2xl">
+          <div aria-hidden className="pointer-events-none select-none overflow-hidden rounded-[20px] border border-border bg-background shadow-[0_10px_32px_rgba(40,41,41,.12)]">
             <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
               <BrandLogo tone="theme" size="sm" className="shrink-0" />
               <span className="ml-auto flex min-w-0 gap-1.5 overflow-hidden">
@@ -153,19 +148,19 @@ export default function InviteLanding({ token, t, invite }: { token: string; t: 
               <div className="relative flex items-end gap-3">
                 <img src={SAMPLE.avatar} alt="" loading="lazy" className="-mt-8 h-16 w-16 shrink-0 rounded-full border-4 border-background object-cover" />
                 <div className="min-w-0 flex-1 pt-2">
-                  <p className="truncate text-base font-semibold text-foreground">{SAMPLE.name}</p>
+                  <p className="truncate text-base font-medium text-foreground">{SAMPLE.name}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{SAMPLE.discipline}</p>
                 </div>
-                <span className="mb-1 rounded-md bg-brand px-3 py-1 text-[11px] font-semibold text-white">Follow</span>
+                <span className="mb-1 rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground">Follow</span>
               </div>
               <p className="mt-2 line-clamp-2 text-[11px] text-foreground/75">{t.lpBio}</p>
               <div className="mt-3 flex gap-4 border-b border-border text-[11px]">
-                <span className="border-b-2 border-brand pb-1.5 font-medium text-foreground">Works</span>
+                <span className="border-b-2 border-foreground pb-1.5 font-medium text-foreground">Works</span>
                 <span className="pb-1.5 text-muted-foreground">About</span>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {SAMPLE.works.map((src) => (
-                  <img key={src} src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />
+                  <img key={src} src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-[5px] object-cover" />
                 ))}
               </div>
             </div>

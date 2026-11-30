@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { requestPushAsk } from "@/lib/pushAsk";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { notifyAnthem } from "@/lib/notifyAnthem";
@@ -110,6 +111,7 @@ export const useFollowState = (followingId: string | undefined) => {
     onSuccess: (result) => {
       if (result.followed) {
         notifyAnthem({ event: "follow", following_id: followingId! });
+        requestPushAsk("follow");
       }
       qc.invalidateQueries({ queryKey: ["follow-counts", followingId] });
       // The viewer's own "following" count changes too (profile header, Portfolio → Designers tab).

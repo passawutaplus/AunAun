@@ -168,7 +168,7 @@ type ConfirmProps = {
   onPublish: () => void;
 };
 
-/** Every first Publish asks for the rights checkbox (mock "Publish?"). */
+/** Every first Publish asks for the rights checkbox (mock "Publish?"). While it runs, ยกเลิก / × / Esc stop it. */
 export function ConfirmDialog(p: ConfirmProps) {
   useEscape(p.onCancel);
   return (
@@ -215,7 +215,7 @@ export function ConfirmDialog(p: ConfirmProps) {
               if (p.agree && !p.busy) p.onPublish();
             }}
           >
-            Publish
+            {p.busy ? "Publishing…" : "Publish"}
           </button>
         </div>
       </div>

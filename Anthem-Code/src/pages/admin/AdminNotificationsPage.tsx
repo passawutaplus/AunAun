@@ -6,6 +6,7 @@ import StatusPill from "@/components/admin/StatusPill";
 import { SearchBar, useSearch } from "@/components/admin/SearchBar";
 import AdminRowActions from "@/components/admin/AdminRowActions";
 import AdminExportButton from "@/components/admin/AdminExportButton";
+import NotificationStatsPanel from "@/components/admin/NotificationStatsPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminDismissNotification } from "@/hooks/admin/useAdminMutations";
 import { resolveNotificationLink } from "@/lib/notificationLinks";
@@ -99,6 +100,7 @@ export default function AdminNotificationsPage() {
 
   return (
     <div>
+      <NotificationStatsPanel />
       <SectionHeader
         eyebrow="notifications"
         title="ศูนย์แจ้งเตือน"

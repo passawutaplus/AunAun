@@ -12,13 +12,17 @@
     "contentInset": "never"
   },
   "android": {
-    "appendUserAgent": "SamecorApp",
+    "appendUserAgent": "SamecorApp SamecorRichPush",
     "allowMixedContent": false,
+    "backgroundColor": "#F2F2F0",
     "includePlugins": ["@capacitor/push-notifications"]
   },
   "plugins": {
     "PushNotifications": {
       "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "SystemBars": {
+      "style": "LIGHT"
     }
   }
 }

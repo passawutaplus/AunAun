@@ -29,6 +29,7 @@ import { getWork, type WorkRow } from "@/server/queries/work";
 import logoUrl from "../assets/logo.svg";
 import { SC_CATEGORIES } from "../lib/categories";
 import { loginHref } from "../lib/loginHref";
+import { useBackGuard } from "../lib/useBackGuard";
 import { ensureTextFonts } from "../lib/textFonts";
 import ScLoader from "../main/ScLoader";
 import { useMyCatalogs, useMyProfile } from "../profile/useMyProfile";
@@ -288,25 +289,49 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   // ---------- saving ----------
 
+  // Still on the page: a save that lands after leaving must not move the page back to the editor.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  /** The back guard's `replace` (set below, read when a save lands). */
+  const replaceUrl = useRef<(to: string) => void>(() => undefined);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const persist = useCallback(
-    (next: WorkWrite["status"], attest = false) => {
+    (next: WorkWrite["status"], opts: { attest?: boolean; stopped?: () => boolean } = {}) => {
       const run = async () => {
+        // Publish cancelled while it waited its turn: nothing is written.
+        if (opts.stopped?.()) return;
         const { mode: m, d: dd, status: st, workId: id, owner: ow, cats: cc, credits: cr, tagged: tg, mine } = live.current;
         const md = up.latest();
         const f = toWorkFields(m, dd, md);
         const insert = st === "new";
-        await saveWork(id, ow, { ...f, status: next }, { insert, attest });
+        await saveWork(id, ow, { ...f, status: next }, { insert, attest: opts.attest });
         if (insert) liveCreated.add(id);
-        live.current = { ...live.current, status: next };
-        setStatus(next);
-        if (cc && !sameIds(cc, savedCats.current)) {
+        // Publish cancelled while this save was on its way: the work goes back to a draft and nothing else of it is written.
+        const undo = next !== "Draft" && !!opts.stopped?.();
+        let now = next;
+        if (undo) {
+          try {
+            await saveWork(id, ow, { ...f, status: "Draft" }, { insert: false });
+            now = "Draft";
+          } catch {
+            say("ยกเลิกไม่ทัน งานลงไปแล้ว");
+          }
+        }
+        live.current = { ...live.current, status: now };
+        setStatus(now);
+        if (!undo && cc && !sameIds(cc, savedCats.current)) {
           await setWorkCatalogs(id, cc, savedCats.current);
           savedCats.current = cc;
         }
         savedFp.current = JSON.stringify(f);
         // Tags go out once the work exists (they are told when it is Published, as in the old editor).
-        if (tg.length && mine) {
+        if (!undo && tg.length && mine) {
           try {
             await tagWorkPeople(id, ow, cr, tg);
             setCredits(await getWorkCredits(id, cr.accepted.map((u) => u.user_id)));
@@ -325,14 +350,14 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           });
         }
         setSavedAt(hhmm());
-        if (insert) navigate(`/portfolio/${id}/edit`, { replace: true });
+        if (insert && alive.current) replaceUrl.current(`/portfolio/${id}/edit`);
         for (const key of invalidateKeys(ow, id)) void qc.invalidateQueries({ queryKey: key });
       };
       const p = chain.current.then(run, run);
       chain.current = p.catch(() => undefined);
       return p;
     },
-    [up, navigate, qc, say],
+    [up, qc, say],
   );
 
   // Drafts save themselves (mock "Saved HH:MM"); a work that is already out saves only with "บันทึกการแก้ไข".
@@ -616,31 +641,65 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   const coverId = coverMediaId(mode, d, media);
   const cover = coverId ? media[coverId] : undefined;
 
-  const goAway = (to?: string) => {
-    if (to) navigate(to);
-    else if (location.key !== "default") navigate(-1);
-    else navigate(SC_LINKS.home);
-  };
+  // Back (phones, the app, the browser) asks like ×; leaving goes past the guard's extra history entry.
+  const backGuard = useBackGuard(
+    isEditPub ? dirty : hasContent(d),
+    () => {
+      if (!leaveOpen) tryLeave("back");
+    },
+    SC_LINKS.home,
+  );
+  useLayoutEffect(() => {
+    replaceUrl.current = backGuard.replace;
+  });
+  const goAway = (to?: string) => backGuard.leave(to);
 
   const readyNow = () => readiness(live.current.mode, live.current.d, up.latest()).ready;
 
+  /** The Publish under way (null when none): ยกเลิก, Esc, ×, Back or leaving the page stop it. */
+  const pubRun = useRef<{ stopped: boolean } | null>(null);
+  useEffect(
+    () => () => {
+      if (pubRun.current) pubRun.current.stopped = true;
+    },
+    [],
+  );
+
   const publish = async () => {
+    const run = { stopped: false };
+    pubRun.current = run;
     setBusy(true);
     try {
       await settleAll();
+      if (run.stopped) return;
       if (!readyNow()) {
         setConfirmOpen(false);
         setTried(true);
         return;
       }
-      await persist("Published", true);
+      await persist("Published", { attest: true, stopped: () => run.stopped });
+      if (run.stopped) return;
       setConfirmOpen(false);
       setPubKind("new");
     } catch {
-      say(SAVE_FAILED);
+      if (!run.stopped) say(SAVE_FAILED);
     } finally {
-      setBusy(false);
+      if (pubRun.current === run) {
+        pubRun.current = null;
+        setBusy(false);
+      }
     }
+  };
+
+  /** Stops the Publish under way: files still going up stop (Retry brings them back), the work stays a draft. */
+  const stopPublish = () => {
+    const run = pubRun.current;
+    if (!run) return;
+    run.stopped = true;
+    pubRun.current = null;
+    up.cancelAll();
+    setBusy(false);
+    say("ยกเลิก Publish แล้ว");
   };
 
   const saveEdits = async () => {
@@ -689,7 +748,14 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     leaveJob.current.catch(() => say(SAVE_FAILED));
     setLeaveOpen(true);
   };
-  const tryLeave = () => {
+  /** "close": × (to My Studio); "back": Back on the phone / in the app / in the browser (back where it came from). */
+  const leaveBy = useRef<"close" | "back">("close");
+  const tryLeave = (by: "close" | "back") => {
+    leaveBy.current = by;
+    if (pubRun.current) {
+      stopPublish();
+      setConfirmOpen(false);
+    }
     if (isEditPub) {
       if (dirty) setLeaveOpen(true);
       else goAway();
@@ -699,14 +765,15 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     else goAway();
   };
   const leaveGo = async () => {
+    const to = leaveBy.current === "back" ? undefined : SC_LINKS.studioWorks;
     if (isEditPub) {
-      goAway(SC_LINKS.studioWorks);
+      goAway(to);
       return;
     }
     setLeaving(true);
     try {
       await leaveJob.current;
-      goAway(SC_LINKS.studioWorks);
+      goAway(to);
     } catch {
       setLeaving(false);
       say(SAVE_FAILED);
@@ -734,7 +801,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     setTried(false);
     setSavedAt("");
     setPubKind(null);
-    navigate(SC_LINKS.upload, { replace: true });
+    backGuard.replace(SC_LINKS.upload);
     window.scrollTo(0, 0);
   };
 
@@ -785,7 +852,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 </>
               ) : null}
             </span>
-            <button type="button" className="up-close" aria-label="ปิด กลับไปหน้าก่อน" onClick={tryLeave}>
+            <button type="button" className="up-close" aria-label="ปิด กลับไปหน้าก่อน" onClick={() => tryLeave("close")}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -1071,8 +1138,12 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           agree={agree}
           setAgree={setAgree}
           busy={busy}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => {
+            stopPublish();
+            setConfirmOpen(false);
+          }}
           onDraft={() => {
+            stopPublish();
             setConfirmOpen(false);
             keepAndAsk();
           }}

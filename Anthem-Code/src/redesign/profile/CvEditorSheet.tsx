@@ -18,6 +18,7 @@ import {
 } from "@/lib/cvEditorForm";
 import { CV_HEADING_FONTS, CV_MILITARY_STATUSES, CV_TEMPLATES, type CvMilitaryStatus, type CvVisibilityKey } from "@/lib/profileCv";
 import { profilePublicUrl } from "@/lib/profileRoutes";
+import { onEscape } from "../shell/panels";
 import { refreshMine } from "../studio/useStudio";
 import { CvAddressEditor } from "./cv/CvAddress";
 import { CvBirthDate } from "./cv/CvBirthDate";
@@ -58,6 +59,9 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
     onClose();
   };
 
+  // Esc while loading / on the error note closes; the form handles its own Esc (asks first if changed).
+  useEffect(() => (row ? undefined : onEscape(onClose)), [row, onClose]);
+
   return createPortal(
     <div className="cve-host" role="dialog" aria-modal="true" aria-label="แก้ CV">
       {row ? (
@@ -77,7 +81,7 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
                 <button type="button" className="cve-btn-ink cve-btn-s" onClick={() => void q.refetch()}>
                   ลองใหม่
                 </button>
-                <button type="button" className="cve-btn-line cve-btn-s" onClick={onClose}>
+                <button type="button" className="cve-btn-line cve-btn-s" autoFocus onClick={onClose}>
                   ปิด
                 </button>
               </div>

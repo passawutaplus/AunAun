@@ -1,6 +1,6 @@
 import { storePlatforms, storePlatformsLabel } from "@/lib/appShell";
 import FreeLaunchMoneyNotice from "@/components/legal/FreeLaunchMoneyNotice";
-import { LEGAL_APP_NAME, LEGAL_COMPANY_ADDRESS, LEGAL_COMPANY_NAME, LEGAL_COMPANY_TAX_ID, LEGAL_DPO_EMAIL, LEGAL_SOLO_NAME, LEGAL_SOLO_URL, LEGAL_WEBSITE } from "@/lib/legalConfig";
+import { LEGAL_APP_NAME, LEGAL_COMPANY_ADDRESS, LEGAL_COMPANY_NAME, LEGAL_COMPANY_TAX_ID, LEGAL_DPO_EMAIL, LEGAL_WEBSITE } from "@/lib/legalConfig";
 
 /**
  * The full Privacy text, version LEGAL_PRIVACY_VERSION (the one users agreed to). The old /legal page
@@ -45,23 +45,26 @@ export default function PrivacyContent() {
         <a href={`mailto:${LEGAL_DPO_EMAIL}`}>{LEGAL_DPO_EMAIL}</a>
       </p>
 
-      <h2>2. Ecosystem — บัญชีร่วมกับ {LEGAL_SOLO_NAME}</h2>
+      <h2>2. บัญชีและการชำระเงิน</h2>
       <p>
-        {LEGAL_APP_NAME} ทำงานคู่กับ {LEGAL_SOLO_NAME} ({LEGAL_SOLO_URL}) ภายใต้ ecosystem บัญชีเดียว
-        เมื่อคุณสมัครหรืออัพเกรดแผน Pro ข้อมูลแพ็กเกจ โควต้า storage และสิทธิ์บางอย่างอาจแชร์ข้ามแอป
+        บัญชี {LEGAL_APP_NAME} หนึ่งบัญชีใช้ได้ทั้งเว็บไซต์และแอป ข้อมูลแพ็กเกจ (เช่น Pro) โควต้าพื้นที่เก็บไฟล์
+        และสิทธิ์ต่าง ๆ ผูกกับบัญชีนี้บัญชีเดียว ไม่แชร์กับแอปหรือบริการอื่น
+      </p>
+      <p>
+        ช่วงเปิดตัว {LEGAL_APP_NAME} ไม่รับชำระด้วยบัตร และไม่เก็บข้อมูลบัตรหรือบัญชีธนาคารของคุณ
+        การซื้อสินค้าใน Shop และการสนับสนุนผ่าน Donate (เฉพาะบนเว็บ) คุณโอนเงินเองด้วย PromptPay จากแอปธนาคารของคุณ
       </p>
       <ul>
         <li>
-          นโยบายการชำระเงินจ้างงาน (THB/Omise) — ดู{" "}
-          <a href="/legal/payment-refund">นโยบายการชำระเงินและการคืนเงิน SAMECOR</a>
+          คำสั่งซื้อ Shop: ชื่อ เบอร์โทร ช่องทางติดต่อ ที่อยู่จัดส่ง รายการสินค้า ยอดเงิน และเลขอ้างอิง — ใช้จัดส่งและยืนยันยอดโอน
         </li>
-        <li>
-          นโยบายการชำระเงิน subscription และการคืนเงิน — ดูที่{" "}
-          <a href={`${LEGAL_SOLO_URL}/privacy`} target="_blank" rel="noopener noreferrer">PDPA So1o</a> และ{" "}
-          <a href={`${LEGAL_SOLO_URL}/refund`} target="_blank" rel="noopener noreferrer">นโยบายคืนเงิน So1o</a>
-        </li>
-        <li>การลบบัญชีฝั่งใดฝั่งหนึ่ง อาจกระทบการเข้าใช้แอปคู่ — ติดต่อ DPO ก่อนดำเนินการ</li>
+        <li>การสนับสนุน Donate: ยอดเงิน เลขอ้างอิง และชื่อที่คุณเลือกให้แสดง (ถ้ามี)</li>
+        <li>ถ้าคุณส่งสลิปโอนเงินทาง LINE Official Account สลิปจะอยู่ในแชท LINE ของเรา ใช้ตรวจยอดเท่านั้น</li>
       </ul>
+      <p>
+        ถ้าเปิดรับชำระแบบอื่นในอนาคต (เช่น บัตร) เราจะปรับนโยบายนี้และแจ้งให้ทราบก่อนเริ่มใช้ — ดูเพิ่มที่{" "}
+        <a href="/legal/payment-refund">นโยบายการชำระเงินและการคืนเงิน SAMECOR</a>
+      </p>
 
       <h2>3. ข้อมูลส่วนบุคคลที่เราเก็บรวบรวม</h2>
       <h3>3.1 ข้อมูลที่คุณให้โดยตรง</h3>
@@ -241,11 +244,6 @@ export default function PrivacyContent() {
               <td className="p-3 text-muted-foreground align-top">ตรวจจับและแก้บั๊ก ให้บริการทำงานได้เสถียร</td>
               <td className="p-3 align-top">ประโยชน์โดยชอบด้วยกฎหมาย</td>
             </tr>
-            <tr className="border-b border-border/40">
-              <td className="p-3 align-top">Ecosystem {LEGAL_SOLO_NAME}</td>
-              <td className="p-3 text-muted-foreground align-top">ซิงค์แพ็กเกจ โควต้า และบัญชีร่วม</td>
-              <td className="p-3 align-top">สัญญา / บริการที่ร้องขอ</td>
-            </tr>
             <tr>
               <td className="p-3 align-top">ความปลอดภัย</td>
               <td className="p-3 text-muted-foreground align-top">ป้องกันทุจริต ตรวจสอบการละเมิด</td>
@@ -259,23 +257,24 @@ export default function PrivacyContent() {
       <p>เราอาจใช้ผู้ประมวลผลข้อมูลที่เชื่อถือได้ เช่น:</p>
       <ul>
         <li><strong>Supabase</strong> — ฐานข้อมูล การยืนยันตัวตน ที่เก็บไฟล์ (มี Row-Level Security และข้อตกลงประมวลผลข้อมูล DPA)</li>
-        <li>
-          <strong>Omise (Opn Payments)</strong> — ประมวลผลการชำระเงินจ้างงาน (PromptPay/บัตรเครดิต) และการโอนเงิน (payout)
-          เราไม่เก็บเลขบัตรเต็มบนเซิร์ฟเวอร์ของเรา — Omise จัดการ tokenization ตามมาตรฐาน PCI
-        </li>
         <li><strong>Google OAuth</strong> — เมื่อคุณเลือกเข้าสู่ระบบด้วย Google</li>
         <li>
           <strong>LINE, Facebook และ Sign in with Apple</strong> — เมื่อคุณเลือกเข้าสู่ระบบหรือเชื่อมบัญชีด้วยบริการนั้น
           เราได้รับรหัสบัญชีของบริการนั้น ชื่อ และอีเมล (ถ้าบริการส่งให้ Apple อาจส่งอีเมลแบบซ่อนจริงแทน)
         </li>
         <li><strong>Vercel</strong> — โฮสต์เว็บไซต์และ API (บันทึก IP และ request log ตามปกติของการให้บริการ)</li>
+        <li><strong>Resend</strong> — ส่งอีเมลถึงคุณ เช่น ยืนยันอีเมล รีเซ็ตรหัสผ่าน และอีเมลแจ้งเตือนที่คุณเปิดรับ (ใช้อีเมลและชื่อแสดง)</li>
+        <li>
+          <strong>LINE (Messaging API)</strong> — แจ้งทีมงาน {LEGAL_APP_NAME} ในกลุ่ม LINE ภายในเมื่อมีสมาชิกใหม่ ฟีดแบ็ก หรือรายงานเนื้อหา
+          (ชื่อแสดง ชื่อผู้ใช้ อีเมล และข้อความที่จำเป็นต่อการดูแลระบบ)
+        </li>
         <li>
           <strong>บริการส่ง push ของเบราว์เซอร์/ระบบปฏิบัติการ</strong> (เช่น Google Firebase Cloud Messaging,
           Apple Push Notification service, Mozilla)
           — ส่งแจ้งเตือนถึงเครื่องคุณ เนื้อหาถูกเข้ารหัสระหว่างทาง
         </li>
         <li>
-          <strong>Google Analytics 4</strong> — สถิติการใช้งานแบบรวม โหลดเฉพาะเมื่อคุณยินยอมคุกกี้วิเคราะห์
+          <strong>Google Analytics 4</strong> — สถิติการใช้งานแบบรวม (เมื่อเปิดใช้) โหลดเฉพาะเมื่อคุณยินยอมคุกกี้วิเคราะห์
         </li>
         <li><strong>Sentry</strong> — รายงานข้อผิดพลาดทางเทคนิค (เมื่อเปิดใช้)</li>
         {storePlatforms().android && <li><strong>Google Play</strong> — เมื่อคุณติดตั้งแอป Android (เป็นไปตามนโยบายของ Google)</li>}
@@ -286,7 +285,7 @@ export default function PrivacyContent() {
 
       <h2>6. การโอนข้อมูลไปต่างประเทศ</h2>
       <p>
-        ผู้ให้บริการบางราย (เช่น Supabase, Vercel, Google, Apple, Sentry, Omise) อาจประมวลผลข้อมูลบนเซิร์ฟเวอร์ต่างประเทศ
+        ผู้ให้บริการบางราย (เช่น Supabase, Vercel, Resend, Google, Apple, LINE, Sentry) อาจประมวลผลข้อมูลบนเซิร์ฟเวอร์ต่างประเทศ
         เราจะใช้มาตรการคุ้มครองที่เหมาะสมตามที่ PDPA กำหนด เช่น ข้อตกลงมาตรฐานสัญญา
         หรือการรับรองว่าปลายทางมีมาตรฐานคุ้มครองข้อมูลที่เพียงพอ
       </p>

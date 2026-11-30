@@ -23,6 +23,14 @@ export type ApnsMessage = {
   /** Same id → the new notification replaces the old one (like the web push tag). */
   collapseId?: string;
   highPriority?: boolean;
+  /** https image; the app's Notification Service Extension downloads it and shows it in the notification. */
+  image?: string;
+  /** Notification category the app registered (AppDelegate.swift): "CHAT_MESSAGE" adds the Reply field. */
+  category?: string;
+  /** Extra top-level keys for the app, e.g. the chat sender for the avatar and the reply token. */
+  extra?: Record<string, string>;
+  /** Red number on the app icon: unread notifications. */
+  badge?: number;
 };
 
 export type ApnsResult =
@@ -75,9 +83,15 @@ export async function sendApns(
     aps: {
       alert: { title: message.title, body: message.body },
       sound: "default",
+      ...(typeof message.badge === "number" ? { badge: message.badge } : {}),
       ...(message.collapseId ? { "thread-id": message.collapseId } : {}),
+      ...(message.category ? { category: message.category } : {}),
+      // Wakes the Notification Service Extension so it can attach the image or the sender's avatar.
+      ...(message.image || message.extra?.sender_name ? { "mutable-content": 1 } : {}),
     },
+    ...(message.extra ?? {}),
     url: message.url,
+    ...(message.image ? { image: message.image } : {}),
   };
 
   const res = await fetch(`https://${config.host}/3/device/${deviceToken}`, {

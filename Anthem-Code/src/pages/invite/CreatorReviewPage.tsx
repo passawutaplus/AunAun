@@ -196,7 +196,7 @@ export default function CreatorReviewPage() {
         {seo}
         <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-16 text-center sm:py-24">
           <SadBuddy className="h-24 w-24" />
-          <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-foreground">
+          <h1 className="mt-6 font-display text-3xl font-normal tracking-tight text-foreground">
             {t.declinedTitle}
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">{t.declinedBody}</p>
@@ -277,13 +277,15 @@ export default function CreatorReviewPage() {
     <InviteShell lang={l} onLang={setLang} t={t}>
       {seo}
       <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
-        <span className="inline-flex rounded-full bg-brand/15 px-3 py-1 text-xs font-semibold text-brand">
+        <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[.08em] text-foreground">
+          <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden />
           {t.reviewBadge}
           {expires ? ` · ${t.expiresIn(expires)}` : ""}
         </span>
-        <h1 className="mt-4 flex items-center gap-3 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <h1 className="mt-4 flex items-center gap-3 font-display text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
           <ScanEye
-            className="h-8 w-8 shrink-0 text-brand sm:h-9 sm:w-9"
+            className="h-8 w-8 shrink-0 text-foreground sm:h-9 sm:w-9"
+            strokeWidth={1.5}
             aria-hidden
           />
           {t.reviewTitle}
@@ -292,9 +294,9 @@ export default function CreatorReviewPage() {
         {changeRounds > 0 || status === "needs_changes" ? (
           <div
             role="status"
-            className="mt-5 flex items-start gap-3 rounded-xl border border-brand/40 bg-brand/10 p-4 text-sm"
+            className="mt-5 flex items-start gap-3 rounded-[20px] border border-border bg-secondary p-4 text-sm"
           >
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
             <span className="text-foreground">
               {t.changesSentBanner(Math.max(changeRounds, 1))}
             </span>
@@ -323,7 +325,7 @@ export default function CreatorReviewPage() {
             badge={t.reviewDraftBadge}
           />
         ))}
-        <div className="mt-8 rounded-xl border border-border bg-card p-5">
+        <div className="mt-8 rounded-[24px] border border-border bg-card p-5 sm:p-6">
           {actions}
         </div>
       </div>
@@ -339,7 +341,7 @@ export default function CreatorReviewPage() {
                 />
               ) : (
                 <PencilLine
-                  className="h-5 w-5 shrink-0 text-brand"
+                  className="h-5 w-5 shrink-0 text-foreground"
                   aria-hidden
                 />
               )}
@@ -361,8 +363,8 @@ export default function CreatorReviewPage() {
                       key={x.key}
                       className={
                         on
-                          ? "rounded-xl border border-brand/50 p-3"
-                          : "rounded-xl border border-border p-3"
+                          ? "rounded-[14px] border border-foreground/50 p-3"
+                          : "rounded-[14px] border border-border p-3"
                       }
                     >
                       <label className="flex items-center gap-2.5 text-sm font-medium">

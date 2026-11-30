@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useConversationStudioDocs, useIssueInvoice, useRecordPayment } from "@/hooks/useStudioDocuments";
+import { DocCardError, useConversationStudioDocs, useIssueInvoice, useRecordPayment } from "@/hooks/useStudioDocuments";
 import {
   addDaysYmd,
   INSTALLMENT_STATE_LABEL,
@@ -53,11 +53,13 @@ export default function InstallmentSheet({
     [fixed, docs, user?.id],
   );
   const [quoteId, setQuoteId] = useState<string | null>(fixed?.id ?? null);
+  /** The document of a try that was saved but whose chat card failed: a retry posts that one, never a second. */
+  const [made, setMade] = useState<StudioDocumentRow | null>(null);
   const quote = quotes.find((q) => q.id === quoteId) ?? quotes[0] ?? null;
   const tracks = useMemo(() => (quote ? installmentTracks(quote, docs) : []), [quote, docs]);
   const open = tracks.filter((t) => t.state !== "paid");
   const [pick, setPick] = useState<number | null>(presetNo ?? null);
-  const no = pick && tracks.some((t) => t.no === pick && t.state !== "paid") ? pick : (mode === "invoice" ? open.find((t) => t.state === "pending") : null)?.no ?? open[0]?.no ?? null;
+  const no = made?.installment_no ?? (pick && tracks.some((t) => t.no === pick && t.state !== "paid") ? pick : (mode === "invoice" ? open.find((t) => t.state === "pending") : null)?.no ?? open[0]?.no ?? null);
   const track = tracks.find((t) => t.no === no) ?? null;
 
   const [due, setDue] = useState(() => addDaysYmd(todayBangkok(), 7));
@@ -76,14 +78,18 @@ export default function InstallmentSheet({
     setErr("");
     try {
       if (mode === "invoice") {
-        await invoice.mutateAsync({ quote, installmentNo: track.no, dueDate: due || null, notes: notes.trim() || null, paidNos });
+        await invoice.mutateAsync({ quote, installmentNo: track.no, dueDate: due || null, notes: notes.trim() || null, paidNos, reuse: made });
       } else {
-        await record.mutateAsync({ quote, installmentNo: track.no, invoice: track.invoice, paidDate: paidDate || todayBangkok(), method, paidNos });
+        await record.mutateAsync({ quote, installmentNo: track.no, invoice: track.invoice, paidDate: paidDate || todayBangkok(), method, paidNos, reuse: made });
       }
       if (quote.conversation_id) actions.refreshRoom(quote.conversation_id);
       say(mode === "invoice" ? "ส่งใบแจ้งหนี้แล้ว" : "ออกใบเสร็จแล้ว");
       onClose();
     } catch (e) {
+      if (e instanceof DocCardError) {
+        setMade(e.doc);
+        if (e.doc.quote_id) setQuoteId(e.doc.quote_id);
+      }
       setErr(e instanceof Error && e.message ? e.message : "ทำไม่สำเร็จ ลองอีกครั้งนะ");
     } finally {
       setBusy(false);
@@ -115,6 +121,7 @@ export default function InstallmentSheet({
                   type="radio"
                   name="ct-quote"
                   checked={q.id === quote.id}
+                  disabled={!!made && q.id !== made.quote_id}
                   onChange={() => {
                     setQuoteId(q.id);
                     setPick(null);
@@ -147,7 +154,7 @@ export default function InstallmentSheet({
             const off = t.state === "paid";
             return (
               <label key={t.no} className="cr-opt" data-on={t.no === no || undefined} data-off={off || undefined}>
-                <input type="radio" name="ct-no" checked={t.no === no} disabled={off} onChange={() => setPick(t.no)} />
+                <input type="radio" name="ct-no" checked={t.no === no} disabled={off || (!!made && t.no !== made.installment_no)} onChange={() => setPick(t.no)} />
                 <span className="ct-opt-t">
                   <span>
                     {tracks.length > 1 ? `งวด ${t.no} · ` : ""}

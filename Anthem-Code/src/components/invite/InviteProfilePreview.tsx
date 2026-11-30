@@ -30,10 +30,10 @@ const InviteProfilePreview = forwardRef<HTMLElement, Props>(function InviteProfi
     <section
       ref={ref}
       aria-label={t.pv}
-      className={cn("scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-card", className)}
+      className={cn("scroll-mt-24 overflow-hidden rounded-[24px] border border-border bg-card", className)}
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
-        <h2 className="font-display text-sm font-semibold text-foreground">Profile preview</h2>
+        <h2 className="font-display text-sm font-medium text-foreground">Profile preview</h2>
         <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
           <Lock className="h-3 w-3" aria-hidden /> {badge}
         </span>
@@ -65,11 +65,11 @@ const InviteProfilePreview = forwardRef<HTMLElement, Props>(function InviteProfi
         </div>
         <div className="px-4 pb-5 sm:px-6">
           <div className="relative flex items-end gap-3">
-            <span className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-secondary text-xl font-semibold text-foreground sm:-mt-10 sm:h-20 sm:w-20">
+            <span className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-secondary text-xl font-medium text-foreground sm:-mt-10 sm:h-20 sm:w-20">
               {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1 pb-1">
-              <h3 className="truncate font-display text-xl font-semibold text-foreground sm:text-2xl">{name}</h3>
+              <h3 className="truncate font-display text-xl font-medium text-foreground sm:text-2xl">{name}</h3>
               {data.about.discipline || data.about.city ? (
                 <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                   {data.about.discipline ? <span className="truncate">{data.about.discipline}</span> : null}

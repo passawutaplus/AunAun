@@ -24,8 +24,10 @@ so no Mac is needed. Bundle id `com.samecor.app`, iPhone only, iOS 15+.
   Capacitor already turns off the web view's bounce so the two do not fight. Links to other hosts open in Safari.
 - **Detection:** the user agent ends in `SamecorApp SamecorIos` (`capacitor.config.json`). `isIosApp()` / `isNativeApp()`
   hide Google sign-in, KYC, shop, donate and Founding payments inside the app.
-- **Launch screen and icon:** the SAMECOR mark from `F:\So1o\Samecor\svg\samecor. logo-04.svg`, light and dark launch
-  backgrounds (`Assets.xcassets/LaunchBackground`). The icon is RGB with no alpha, as the App Store requires.
+- **Launch screen and icon:** the SAMECOR mark from `F:\So1o\Samecor\svg\samecor. logo-04.svg` on Gallery Grey #F2F2F0
+  (`Assets.xcassets/LaunchBackground`). The icon is RGB with no alpha, as the App Store requires.
+- **Always light (1.2.0):** the site's new design has no dark mode, so `Info.plist` sets `UIUserInterfaceStyle = Light`:
+  launch screen, status bar text, system sheets and the web view's `prefers-color-scheme` stay light on a dark-mode phone.
 - **Permission prompts** (English in `Info.plist`, Thai in `th.lproj/InfoPlist.strings`): camera and microphone for
   photo and video posts (iOS crashes the app without these), saving an image to Photos, and location for the event route.
   `ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS, so there is no export-compliance question per build.
@@ -145,3 +147,24 @@ creates one that includes them. Owner steps for the whole release: `../capacitor
 - `app-privacy.md`: draft answers for App Store Connect → App Privacy.
 - `app-store-listing.md`: listing text (Thai and English) and screenshot sizes.
 - `review-notes.md`: what to tell App Review, with the demo account.
+
+## Pictures in notifications (1.1.1)
+
+`capacitor-shell/ios/App/NotificationService` is a Notification Service Extension (`com.samecor.app.NotificationService`).
+When a push carries a picture, the server sends `mutable-content: 1` and a top-level `image` URL
+(`Solo-Code/supabase/functions/_shared/apns.ts`). The extension downloads it and attaches it, so iPhone shows the work's
+cover, or the 3-work collage for weekly picks. If the download fails or takes too long, the text-only notification is shown.
+Codemagic registers the extension's App ID and fetches its profile next to the app's (`codemagic.yaml`).
+
+## Chat pushes: sender photo and Reply (1.1.1)
+
+- **Sender photo (Communication Notifications):** chat pushes carry `sender_name`, `sender_avatar` and `conversation_id`.
+  The extension turns them into an `INSendMessageIntent`, so the notification shows the person's photo instead of the app
+  icon, like LINE. Needs **Communication Notifications** ticked on the App ID `com.samecor.app` (Certificates, Identifiers
+  & Profiles → Identifiers). Codemagic's CLI cannot tick it, so it is a one-time manual step; the next build deletes the
+  stale profile and makes one that carries it (`--delete-stale-profiles`). Without the tick, signing fails.
+- **Reply from the notification:** `AppDelegate.swift` registers category `CHAT_MESSAGE` with a text field
+  (ตอบ / Reply) and Open chat. `NotificationReplyRouter` posts the typed text with the push's signed `reply_token` to the
+  `push-reply` edge function (no session needed; the token is HMAC-signed with `PUSH_DISPATCH_SECRET`, valid 7 days,
+  for that user and chat only). Works while the app is closed. Taps and Open chat still go to Capacitor and the page.
+- Covers in WebP are re-encoded as JPEG in the extension (notification attachments take JPEG, PNG and GIF only).

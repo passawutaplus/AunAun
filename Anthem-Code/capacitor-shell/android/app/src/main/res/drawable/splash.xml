@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Launch background: Gallery Grey with the SAMECOR mark, same as the Android 12+ system splash. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
-    <item android:width="96dp" android:height="96dp" android:gravity="center">
-        <bitmap android:src="@mipmap/ic_launcher" />
-    </item>
+    <item android:drawable="@drawable/splash_mark" android:gravity="center"
+        android:width="288dp" android:height="288dp" />
 </layer-list>

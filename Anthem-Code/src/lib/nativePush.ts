@@ -133,6 +133,9 @@ function requestToken(push: PushNotificationsPlugin): Promise<string> {
 }
 
 async function saveToken(token: string): Promise<void> {
+  // getSession() refreshes an expired access token first; without it a resumed app can call as anon (401).
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error("NOT_SIGNED_IN");
   const { error } = await supabase.rpc(
     (isIosApp() ? "save_apns_token" : "save_fcm_token") as never,
     { _token: token, _user_agent: navigator.userAgent } as never,
@@ -170,6 +173,20 @@ export async function enableNativePush(): Promise<NativePushState> {
   await saveToken(token);
   storeToken(token);
   return "on";
+}
+
+/**
+ * Permission already granted but this device never saved its token for the signed-in person (e.g. the save failed,
+ * or they allowed before signing in): register quietly. Call after sign-in; never shows a prompt.
+ */
+export async function syncNativePush(): Promise<void> {
+  const push = plugin();
+  if (!push || storedToken()) return;
+  const { receive } = await push.checkPermissions();
+  if (receive !== "granted") return;
+  const token = await requestToken(push);
+  await saveToken(token);
+  storeToken(token);
 }
 
 export async function disableNativePush(): Promise<NativePushState> {

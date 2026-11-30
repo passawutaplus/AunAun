@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { requestPushAsk } from "@/lib/pushAsk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isOptionalQueryError } from "@/lib/supabaseErrors";
 import { supabase } from "@/integrations/supabase/client";
@@ -374,6 +375,7 @@ export const useSendMessage = () => {
       return inserted;
     },
     onSuccess: (_d, vars) => {
+      requestPushAsk("chat");
       qc.invalidateQueries({ queryKey: ["messages", user?.id, vars.conversationId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
       qc.invalidateQueries({ queryKey: ["chat-last-msgs"] });

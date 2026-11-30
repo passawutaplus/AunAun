@@ -3,7 +3,9 @@
  * big picture, so 2–3 project covers are composed side by side here (2:1, same as the
  * notification's big-picture area).
  *
- * GET /api/push-collage?ids=<uuid>,<uuid>[,<uuid>]
+ * GET /api/push-collage?ids=<uuid>,<uuid>[,<uuid>]            2:1 picture (up to 3 works, iPhone / web / older Android)
+ * GET /api/push-collage?ids=<uuid>,...&layout=strip            Pinterest-style strip: up to 5 square, rounded
+ *                                                              thumbnails side by side (Android app 1.3.0+ draws it)
  *
  * Only Published projects are read, with the publishable key (RLS applies as for any visitor).
  * The result is CDN-cached for a week: the same ids always produce the same image.
@@ -20,6 +22,11 @@ const WIDTH = 1024;
 const HEIGHT = 512;
 const GAP = 6;
 const BACKGROUND = { r: 29, g: 30, b: 33, alpha: 1 };
+// Strip layout: square tiles with rounded corners on a transparent background.
+const STRIP_TILE = 256;
+const STRIP_GAP = 10;
+const STRIP_RADIUS = 28;
+const STRIP_MAX = 5;
 const MAX_SOURCE_BYTES = 12 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,7 +67,7 @@ export default async function handler(req, res) {
     .split(",")
     .map((s) => s.trim())
     .filter((s) => UUID.test(s))
-    .slice(0, 3);
+    .slice(0, req.query?.layout === "strip" ? STRIP_MAX : 3);
   if (ids.length < 1) return res.status(400).json({ error: "ids_required" });
 
   const baseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -74,6 +81,33 @@ export default async function handler(req, res) {
     const sources = await Promise.all(urls.map((u) => loadImage(u).catch(() => null)));
     const images = sources.filter(Boolean);
     if (!images.length) return res.status(404).json({ error: "not_found" });
+
+    if (req.query?.layout === "strip") {
+      const mask = Buffer.from(
+        `<svg width="${STRIP_TILE}" height="${STRIP_TILE}"><rect width="${STRIP_TILE}" height="${STRIP_TILE}" rx="${STRIP_RADIUS}" ry="${STRIP_RADIUS}"/></svg>`,
+      );
+      const squares = await Promise.all(
+        images.map((buf) =>
+          sharp(buf, { failOn: "none" })
+            .rotate()
+            .resize(STRIP_TILE, STRIP_TILE, { fit: "cover", position: "attention" })
+            .ensureAlpha()
+            .composite([{ input: mask, blend: "dest-in" }])
+            .png()
+            .toBuffer(),
+        ),
+      );
+      const stripW = squares.length * STRIP_TILE + (squares.length - 1) * STRIP_GAP;
+      const strip = await sharp({
+        create: { width: stripW, height: STRIP_TILE, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+      })
+        .composite(squares.map((input, i) => ({ input, left: i * (STRIP_TILE + STRIP_GAP), top: 0 })))
+        .webp({ quality: 82 })
+        .toBuffer();
+      res.setHeader("Content-Type", "image/webp");
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, immutable");
+      return res.status(200).send(strip);
+    }
 
     const count = images.length;
     const tileW = Math.floor((WIDTH - GAP * (count - 1)) / count);
