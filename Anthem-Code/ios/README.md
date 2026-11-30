@@ -24,8 +24,10 @@ so no Mac is needed. Bundle id `com.samecor.app`, iPhone only, iOS 15+.
   Capacitor already turns off the web view's bounce so the two do not fight. Links to other hosts open in Safari.
 - **Detection:** the user agent ends in `SamecorApp SamecorIos` (`capacitor.config.json`). `isIosApp()` / `isNativeApp()`
   hide Google sign-in, KYC, shop, donate and Founding payments inside the app.
-- **Launch screen and icon:** the SAMECOR mark from `F:\So1o\Samecor\svg\samecor. logo-04.svg`, light and dark launch
-  backgrounds (`Assets.xcassets/LaunchBackground`). The icon is RGB with no alpha, as the App Store requires.
+- **Launch screen and icon:** the SAMECOR mark from `F:\So1o\Samecor\svg\samecor. logo-04.svg` on Gallery Grey #F2F2F0
+  (`Assets.xcassets/LaunchBackground`). The icon is RGB with no alpha, as the App Store requires.
+- **Always light (1.2.0):** the site's new design has no dark mode, so `Info.plist` sets `UIUserInterfaceStyle = Light`:
+  launch screen, status bar text, system sheets and the web view's `prefers-color-scheme` stay light on a dark-mode phone.
 - **Permission prompts** (English in `Info.plist`, Thai in `th.lproj/InfoPlist.strings`): camera and microphone for
   photo and video posts (iOS crashes the app without these), saving an image to Photos, and location for the event route.
   `ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS, so there is no export-compliance question per build.

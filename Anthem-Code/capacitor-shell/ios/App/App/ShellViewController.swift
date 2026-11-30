@@ -3,10 +3,10 @@ import WebKit
 import StoreKit
 import Capacitor
 
-/// Page background per theme, the same values as THEME_COLOR in src/lib/appShell.ts.
+/// Page background of the site (Gallery Grey, THEME_COLOR.light in src/lib/appShell.ts). The site's design is
+/// always light, and so is the app (Info.plist UIUserInterfaceStyle = Light), even when the phone is in dark mode.
 private enum ShellTheme {
-    static let light = UIColor(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF0 / 255, alpha: 1)
-    static let dark = UIColor(red: 0x20 / 255, green: 0x1F / 255, blue: 0x1E / 255, alpha: 1)
+    static let background = UIColor(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF0 / 255, alpha: 1)
 }
 
 /// Root of the app. Keeps the web view inside the safe area, the way the Android shell pads its WebView:
@@ -20,10 +20,8 @@ final class ShellViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Until the page reports its theme, follow the system appearance. A dynamic colour is right even when
-        // traitCollection is not settled yet in viewDidLoad (iOS 17+).
-        view.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? ShellTheme.dark : ShellTheme.light }
-        barStyle = .default
+        // Until the page reports its colour: the launch screen's colour, dark status bar text.
+        view.backgroundColor = ShellTheme.background
         bridgeController.onThemeChange = { [weak self] color, dark in
             self?.applyTheme(color: color, dark: dark)
         }

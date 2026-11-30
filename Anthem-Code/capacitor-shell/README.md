@@ -26,7 +26,13 @@ for Play closed testing (tester services would not accept a TWA). New Play app `
   share sheet before). Same-site web downloads go to DownloadManager.
 - **Rating (1.2.0):** `SamecorShell.requestReview()` → Google Play In-App Review.
 - Links to other hosts open in the system browser (Capacitor default).
-- Bump `versionCode` in `android/app/build.gradle` for every Play upload. Owner steps for 1.2.0: `RELEASE_1.2_OWNER_STEPS.md`.
+- **Always light (Android 1.3.0 / iOS 1.2.0):** the site's new design has no dark mode. Splash, window, WebView and both
+  system bars are Gallery Grey #F2F2F0 with dark icons on every phone (`values/styles.xml`, `drawable/splash_mark.xml`,
+  `capacitor.config.json` → `android.backgroundColor`, `plugins.SystemBars.style = LIGHT`; iOS: `UIUserInterfaceStyle`).
+  The page still sets the bar colour through `setSystemBarColor`; MainActivity puts it back after rotation or a dark-mode
+  switch, because Capacitor's SystemBars plugin repaints the bars then.
+- Bump `versionCode` in `android/app/build.gradle` for every Play upload. Owner steps: `RELEASE_1.3_OWNER_STEPS.md`
+  (1.3.0 / iOS 1.2.0), `RELEASE_1.2_OWNER_STEPS.md` (1.2.0).
 
 ## Build a signed bundle (PowerShell)
 
