@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -27,6 +28,7 @@ import android.webkit.URLUtil;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
@@ -85,6 +87,9 @@ public class MainActivity extends BridgeActivity {
     private boolean pageScriptInstalled = false;
     /** Restored after the system closed the app: the launch intent was already handled once. */
     private boolean restoring = false;
+    /** Last bar colour the page sent (ShellBridge.setSystemBarColor); null until it sends one. */
+    private Integer barColor = null;
+    private boolean barDark = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -111,6 +116,26 @@ public class MainActivity extends BridgeActivity {
     public void onDestroy() {
         fileWorker.shutdown();
         super.onDestroy();
+    }
+
+    /**
+     * Rotation, dark mode on/off and the like: Capacitor's SystemBars plugin repaints the bars with the window
+     * background and its configured style (capacitor.config.json: always dark icons). Put the page's colour back.
+     */
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applySystemBarColor();
+    }
+
+    /** The status and gesture bars sit over the decor view's padding, so its background is the bar colour. */
+    private void applySystemBarColor() {
+        if (barColor == null) return;
+        View decor = getWindow().getDecorView();
+        decor.setBackgroundColor(barColor);
+        WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), decor);
+        controller.setAppearanceLightStatusBars(!barDark);
+        controller.setAppearanceLightNavigationBars(!barDark);
     }
 
     /**
@@ -378,8 +403,7 @@ public class MainActivity extends BridgeActivity {
     // endregion
 
     /**
-     * Bridge used by the site (src/lib/appShell.ts, src/lib/nativeShell.ts, assets/samecor-shell.js). The status and
-     * gesture bars sit over the decor view's padding, so its background is the bar colour.
+     * Bridge used by the site (src/lib/appShell.ts, src/lib/nativeShell.ts, assets/samecor-shell.js).
      */
     private class ShellBridge {
 
@@ -412,11 +436,9 @@ public class MainActivity extends BridgeActivity {
                 return;
             }
             runOnUiThread(() -> {
-                View decor = getWindow().getDecorView();
-                decor.setBackgroundColor(color);
-                WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), decor);
-                controller.setAppearanceLightStatusBars(!dark);
-                controller.setAppearanceLightNavigationBars(!dark);
+                barColor = color;
+                barDark = dark;
+                applySystemBarColor();
             });
         }
 
