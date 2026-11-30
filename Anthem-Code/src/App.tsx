@@ -15,6 +15,9 @@ import { isInspireEnabled } from "@/lib/aplus1Launch";
 import { isRedesignEnabled } from "./redesign/flag";
 import { isRedesignPath } from "./redesign/routes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { RedesignToaster } from "./redesign/shell/Toaster";
+import { OfflineNote } from "./redesign/shell/OfflineNote";
+import { ReconsentBox } from "./redesign/shell/ReconsentBox";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Index from "./pages/Index.tsx";
@@ -440,6 +443,12 @@ const LegacyChrome = ({ children }: { children: ReactNode }) => {
   return isRedesignEnabled() && isRedesignPath(pathname) ? null : <>{children}</>;
 };
 
+/** App-wide toasts, bars and popups: the new design's look on its pages, the old one everywhere else. */
+const ByLook = ({ next, old }: { next: ReactNode; old: ReactNode }) => {
+  const { pathname } = useLocation();
+  return <>{isRedesignEnabled() && isRedesignPath(pathname) ? next : old}</>;
+};
+
 /** Routes render the page underneath; a work opened with router state `backgroundLocation` sits on top as an overlay. */
 const BackgroundAwareRoutes = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -485,12 +494,12 @@ const App = () => (
       <SensitiveActionReauthProvider>
         <ThemeProvider>
           <TooltipProvider>
-            <Sonner />
             {/* startTransition: keep the current page on screen while a lazy route chunk loads (no full-screen loader flash). */}
             <BrowserRouter
               future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
             >
               <ScrollToTop />
+              <ByLook next={<RedesignToaster />} old={<Sonner />} />
               <OAuthErrorGate />
               <ProductEventTracker />
               <ErrorBoundary>
@@ -1581,12 +1590,12 @@ const App = () => (
                     </Route>
                   </BackgroundAwareRoutes>
                 </Suspense>
-                <OfflineBanner />
+                <ByLook next={<OfflineNote />} old={<OfflineBanner />} />
                 <LegacyChrome>
                   <CookieConsent />
                 </LegacyChrome>
                 <GoogleAnalytics />
-                <PolicyReconsentGate />
+                <ByLook next={<ReconsentBox />} old={<PolicyReconsentGate />} />
                 <LegacyChrome>
                   <FloatingNav />
                   <AndroidAppBanner />

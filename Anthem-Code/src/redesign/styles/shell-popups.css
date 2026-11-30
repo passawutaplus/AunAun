@@ -1,0 +1,243 @@
+/*
+ * App-wide popups on pages of the new design (shell/ReconsentBox, ReauthBox, OfflineNote).
+ * They mount at the app root, outside `.sc-app`, so the design values are written out here
+ * (the My Studio box ms-box on a frosted veil, login fields lg-pf, the pages' dark pill).
+ */
+
+.sc-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(242, 242, 240, .35);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  color: #282929;
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: normal;
+  color-scheme: light;
+}
+
+/* the reauth box can open on top of the reconsent box */
+.sc-pop[data-top] {
+  z-index: 210;
+}
+
+.sc-pop-hit {
+  position: absolute;
+  inset: 0;
+}
+
+.sc-pop-box {
+  position: relative;
+  width: 400px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border-radius: 28px;
+  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sc-pop-box h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sc-pop-sub {
+  margin: -6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #666666;
+  text-align: center;
+}
+
+.sc-pop-note {
+  margin: 0;
+  font-size: 12px;
+  color: #8A8A87;
+}
+
+.sc-pop-err {
+  margin: 0;
+  font-size: 13px;
+  color: #B8321F;
+}
+
+/* field */
+.sc-pop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-pop-field > label {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.sc-pop-pw {
+  position: relative;
+}
+
+.sc-pop-in {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1px solid #E2E2DF;
+  border-radius: 14px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15px;
+  color: #282929;
+  background: #FFFFFF;
+  outline-color: #282929;
+}
+
+.sc-pop-in:hover {
+  border-color: #C8C8C5;
+}
+
+.sc-pop-in::placeholder {
+  color: #A3A3A0;
+}
+
+.sc-pop-pw .sc-pop-in {
+  padding-right: 52px;
+}
+
+.sc-pop-eye {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* tick rows (policy) */
+.sc-pop-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #E2E2DF;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.sc-pop-tick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: #282929;
+  cursor: pointer;
+}
+
+.sc-pop-tick a {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* buttons */
+.sc-pop-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sc-pop-row > button {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.sc-pop-line {
+  border: 1px solid #D4D4D1;
+  background: none;
+  color: #282929;
+}
+
+.sc-pop-ink {
+  border: 0;
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-pop-row > button:disabled,
+.sc-pop-ink[aria-busy="true"] {
+  opacity: .6;
+  cursor: default;
+}
+
+.sc-pop :is(.sc-pop-row > button, .sc-pop-eye, .sc-pop-tick a):focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+/* offline: the pages' dark pill at the top */
+.sc-offline {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: calc(100% - 32px);
+  min-height: 36px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #282929;
+  color: #FFFFFF;
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+}
+
+@media (max-width: 600px) {
+  .sc-pop {
+    padding: 16px;
+  }
+
+  .sc-pop-box {
+    padding: 24px;
+    border-radius: 24px;
+  }
+}

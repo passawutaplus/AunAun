@@ -25,7 +25,8 @@ function SuccessToastIcon() {
 }
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const { theme: picked = "system", forcedTheme } = useTheme();
+  const theme = forcedTheme ?? picked;
 
   return (
     <Sonner

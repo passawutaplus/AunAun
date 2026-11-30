@@ -41,6 +41,23 @@ function preconnectSupabase(): Plugin {
   };
 }
 
+/**
+ * New design (VITE_REDESIGN): light only. Marks <html> at build time so public/theme-boot.js,
+ * which runs before the bundle, never adds `.dark`. Without the flag the page is left as it is.
+ */
+function redesignLightTheme(): Plugin {
+  let on = false;
+  return {
+    name: "redesign-light-theme",
+    configResolved(config) {
+      on = config.env.VITE_REDESIGN === "true";
+    },
+    transformIndexHtml(html) {
+      return on ? html.replace(/<html\b/i, '<html data-theme-lock="light"') : html;
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   root: projectRoot,
@@ -72,7 +89,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), preconnectSupabase()],
+  plugins: [react(), preconnectSupabase(), redesignLightTheme()],
   resolve: {
     preserveSymlinks: true,
     alias: {

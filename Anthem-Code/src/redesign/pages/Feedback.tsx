@@ -5,6 +5,7 @@ import type { FeedbackKind } from "@/lib/feedbackTicket";
 import { feedbackErrorText, submitFeedback } from "@/server/mutations/feedback";
 import { SC_LINKS } from "../routes";
 import { usePageSeo } from "../lib/usePageSeo";
+import { FEEDBACK_DRAFT_KEY } from "../lib/feedbackDraft";
 import "../styles/feedback.css";
 
 /** The three types of the mock and the kind each one is stored as (anthem.app_feedback.kind). */
@@ -16,7 +17,7 @@ const KINDS = [
 type KindKey = (typeof KINDS)[number]["key"];
 
 /** Text kept while a signed-out visitor goes to log in, so it is still there when they come back. */
-const DRAFT_KEY = "sc-feedback-draft";
+const DRAFT_KEY = FEEDBACK_DRAFT_KEY;
 
 function readDraft(): string {
   try {
