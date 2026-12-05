@@ -122,7 +122,7 @@
 }
 
 .sc-app .mn-es-note {
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-es-res {

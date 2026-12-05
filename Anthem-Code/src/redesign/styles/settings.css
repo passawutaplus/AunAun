@@ -43,7 +43,7 @@
 .sc-app .st-side p {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .st-top {
@@ -115,7 +115,7 @@
 
 .sc-app .st-rl span {
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow-wrap: anywhere;
 }
 
@@ -147,7 +147,7 @@
   align-items: center;
   border: 0;
   background: var(--sc-soft);
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .st-at {
@@ -161,7 +161,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 14px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .st-at .st-inp {
@@ -304,7 +304,7 @@
 
 .sc-app .st-save [role="status"] {
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* the switch of Notifications / Privacy (mock .sw) */
@@ -361,7 +361,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -455,7 +455,7 @@
     font-size: 14px;
     font-weight: 400;
     letter-spacing: 0;
-    color: var(--sc-ink-3);
+    color: var(--sc-ink-3-text, #6B6B68);
   }
 
   .sc-app .st-tabs button[aria-pressed="true"] {

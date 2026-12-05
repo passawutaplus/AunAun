@@ -187,7 +187,7 @@
 
 .sc-app .ep-count {
   letter-spacing: .02em;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   font-weight: 300;
 }
 
@@ -488,7 +488,7 @@
   height: 36px;
   border-radius: 999px;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -553,7 +553,7 @@
   position: absolute;
   left: 14px;
   top: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   line-height: 0;
 }
 
@@ -598,7 +598,7 @@
   right: 16px;
   top: 12px;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ep-pdf-add {
@@ -669,7 +669,7 @@
 
 .sc-app .ep-pdf-tx > span + span {
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ep-pdf .ep-ib {
@@ -696,7 +696,7 @@
   gap: 6px;
   font-size: 12px;
   letter-spacing: .04em;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ep-chk[data-ok] {
@@ -1166,7 +1166,7 @@
   background: none;
   font: inherit;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   cursor: pointer;
   display: inline-flex;
   align-items: center;

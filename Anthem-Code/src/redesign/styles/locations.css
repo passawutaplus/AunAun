@@ -29,7 +29,7 @@
 
 .sc-app .lc-top h2 span {
   font-size: 16px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lc-top-acts {
@@ -331,7 +331,7 @@
 }
 
 .sc-app .lc-group-hd span:last-child {
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -420,7 +420,7 @@
 
 .sc-app .lc-en {
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lc-meta {

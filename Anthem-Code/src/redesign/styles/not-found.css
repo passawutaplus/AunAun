@@ -112,3 +112,27 @@
     translate: 0 -1px;
   }
 }
+
+/* Phones and short screens: the whole message and its button fit in the first screen, above the tab bar (QA C13, R5). */
+@media (max-width: 600px), (max-height: 760px) {
+  .sc-app .nf-main {
+    padding: 16px 20px 24px;
+  }
+
+  .sc-app .nf-col {
+    gap: 20px;
+    padding: 16px 0;
+  }
+
+  .sc-app .nf-frame {
+    width: min(200px, 56vw);
+  }
+
+  .sc-app .nf-frame span {
+    font-size: 56px;
+  }
+
+  .sc-app .nf-tx h1 {
+    font-size: 30px;
+  }
+}

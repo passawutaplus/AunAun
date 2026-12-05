@@ -78,7 +78,7 @@
 .sc-app .cve-ttl p {
   margin: 2px 0 0;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-bar-end {
@@ -90,7 +90,7 @@
 
 .sc-app .cve-dirty {
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -124,7 +124,7 @@
   font: inherit;
   font-size: 12px;
   letter-spacing: .04em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   cursor: pointer;
 }
 
@@ -189,7 +189,7 @@
   border: 0;
   background: none;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -262,7 +262,7 @@
   font-size: 11px;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-nav button {
@@ -304,7 +304,7 @@
 .sc-app .cve-nav em {
   font-style: normal;
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   font-variant-numeric: tabular-nums;
 }
 
@@ -340,7 +340,7 @@
 .sc-app .cve-card-note {
   margin: 0 0 8px;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-panel[hidden] {
@@ -395,7 +395,7 @@
 
 .sc-app .cve-mute {
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   font-variant-numeric: tabular-nums;
 }
 
@@ -438,14 +438,14 @@
 .sc-app .cve-lbl {
   font-size: 12px;
   letter-spacing: .02em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-hint {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-inp {
@@ -551,7 +551,7 @@
 
 .sc-app .cve-tick-tx small {
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-tick-s {
@@ -666,7 +666,7 @@
 
 .sc-app .cve-row-tx span {
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow-wrap: anywhere;
 }
 
@@ -698,7 +698,7 @@
   font-size: 11px;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .cve-host .cve-a4 {
@@ -719,7 +719,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .cve-host .cve-fit[data-over] {
@@ -844,7 +844,7 @@
 }
 
 .sc-app .cve-inp.cve-inp-off {
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   background: var(--sc-soft);
   cursor: default;
 }
@@ -899,7 +899,7 @@
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-ph-pic img {
@@ -926,7 +926,7 @@
   gap: 6px;
   max-width: 240px;
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-bar-track {
@@ -1007,7 +1007,7 @@
 .sc-app .cve-tpl > span:last-child {
   font-size: 12px;
   line-height: 1.45;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cve-font > span {
@@ -1020,7 +1020,7 @@
 
 .sc-app .cve-font small {
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 @media (prefers-reduced-motion: no-preference) {

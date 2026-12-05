@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .fb-kinds button[aria-pressed="true"] {
@@ -145,7 +145,7 @@
 .sc-app .fb-done p {
   margin: 0;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .fb-row-done {

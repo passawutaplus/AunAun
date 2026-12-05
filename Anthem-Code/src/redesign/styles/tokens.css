@@ -10,7 +10,9 @@
   --sc-divider: #ECECEA;
   --sc-ink: #282929;
   --sc-ink-2: #666666;
-  --sc-ink-3: #8A8A87;
+  --sc-ink-3: #8A8A87; /* icons, lines, placeholders only */
+  /* R17 · grey for text people read: 4.8:1 on --sc-bg, 5.3:1 on white (#8A8A87 was 3.1:1) */
+  --sc-ink-3-text: #6B6B68;
   --sc-red: #EE3D29;
   --sc-veil: rgba(242, 242, 240, .35);
   /* type */

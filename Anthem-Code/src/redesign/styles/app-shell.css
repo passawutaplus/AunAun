@@ -199,7 +199,7 @@ html[data-native-app] .sc-app .sc-main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app :is(.ap-tag-t, .ap-tag-x):focus-visible {
@@ -238,7 +238,7 @@ html[data-native-app] .sc-app .sc-main {
   justify-content: center;
   gap: 8px;
   font-size: 14px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   transition: background var(--sc-t-fast) ease, color var(--sc-t-fast) ease;
 }
 
@@ -304,7 +304,7 @@ html[data-native-app] .sc-app .sc-main {
 .sc-app .as-p {
   margin: 8px 0 0;
   font-size: 14px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .as-recent {
@@ -356,7 +356,7 @@ html[data-native-app] .sc-app .sc-main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .as-hits {
@@ -421,7 +421,7 @@ html[data-native-app] .sc-app .sc-main {
 .sc-app .as-flabel {
   margin-top: 6px;
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .as-chips {

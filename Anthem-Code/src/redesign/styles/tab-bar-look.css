@@ -1,0 +1,122 @@
+/* Phone tab bar in the old app's look (owner 2026-12-05: "รูปลักษณ์แบบของเดิม, ปุ่มแบบของใหม่"):
+   the pill of tabs and the round "+" are one piece of glass joined by a soft neck (TabBarGlass.tsx draws the
+   outline into --sc-tb-path), the current tab a filled capsule with its icon and name.
+   Owner picked the light glass (2026-12-05, over a dark-glass version): light glass, dark icons, the current tab a
+   dark capsule. `data-look` on the <nav> switches it on, so removing it brings back the 2026-11-28 pill. */
+
+.sc-app .sc-tb-bg {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sc-app[data-tab] .sc-tb[data-look] {
+    gap: 10px;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look] > .sc-tb-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .sc-app .sc-tb-bg > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .sc-app .sc-tb-shade {
+    overflow: visible;
+    translate: 0 8px;
+    filter: blur(12px);
+  }
+
+  .sc-app .sc-tb-glass {
+    width: 100%;
+    height: 100%;
+    clip-path: var(--sc-tb-path);
+  }
+
+  .sc-app .sc-tb-rim {
+    overflow: visible;
+  }
+
+  .sc-app .sc-tb-rim path {
+    fill: none;
+    stroke-width: 1;
+  }
+
+  /* the pill and "+" lose their own boxes: the glass shape behind them is the bar */
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill,
+  .sc-app[data-tab] .sc-tb[data-look] a[data-k="add"] {
+    position: relative;
+    z-index: 1;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill {
+    padding: 0 8px;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look] a[data-k="add"] svg {
+    width: 28px;
+    height: 28px;
+    stroke-width: 1.6;
+  }
+
+  /* every tab is a 48px circle; the current one grows into a filled capsule with its name (owner 2026-12-05:
+     "กดแล้วมี text เมนูขึ้น" like the 2026-11-28 bar) */
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill a {
+    width: auto;
+    min-width: 48px;
+    padding: 0;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill a[aria-current="page"] {
+    padding: 0 16px 0 14px;
+    box-shadow: none;
+  }
+
+  /* ---------- light glass ---------- */
+  .sc-app .sc-tb[data-look="light"] .sc-tb-glass {
+    background: rgba(255, 255, 255, .66);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+  }
+
+  .sc-app .sc-tb[data-look="light"] .sc-tb-shade path {
+    fill: rgba(40, 41, 41, .16);
+  }
+
+  .sc-app .sc-tb[data-look="light"] .sc-tb-rim path {
+    stroke: rgba(255, 255, 255, .85);
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look="light"] .sc-tb-pill a[aria-current="page"] {
+    background: #282929;
+    color: #FFFFFF;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look="light"] .sc-tb-pill a[aria-current="page"] svg {
+    stroke: #FFFFFF;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look="light"] .sc-tb-pill a[data-k="home"][aria-current="page"] svg {
+    fill: #FFFFFF;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look="light"] .sc-tb-pill a[aria-current="page"] .sc-tb-av {
+    box-shadow: 0 0 0 1.5px #282929, 0 0 0 3px #FFFFFF;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look="light"] a[data-k="add"] svg {
+    stroke: #282929;
+  }
+}

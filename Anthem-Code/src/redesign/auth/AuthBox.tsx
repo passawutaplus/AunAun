@@ -107,6 +107,8 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
       <div className="lg-sso-list">
         {providers.map((p) => {
           const Mark = MARK[p.key];
+          // R15 · a provider that is not set up yet looks off (faded) and says why when tapped (QA C8).
+          const off = !!signInUnavailableNote(p, nativeApple);
           return (
             // Logo only, all providers in one row (owner 2026-11-28); the name stays for screen readers and the tooltip.
             <button
@@ -117,6 +119,8 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
               aria-label={`${verb} with ${p.name}`}
               title={p.name}
               aria-busy={busy === p.id}
+              aria-disabled={off || undefined}
+              data-off={off ? "" : undefined}
               onClick={() => void start(p)}
             >
               <Mark />

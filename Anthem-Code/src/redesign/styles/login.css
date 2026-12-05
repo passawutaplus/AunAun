@@ -71,7 +71,7 @@
 .sc-app .lg-hd p {
   margin: 0;
   font-size: 14px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lg-col {
@@ -124,7 +124,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   text-align: center;
 }
 
@@ -163,7 +163,7 @@
 .sc-app .lg-pfl {
   font-size: 11px;
   letter-spacing: .08em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lg-pfl[data-bad],
@@ -173,7 +173,7 @@
 
 .sc-app .lg-hint {
   font-size: 11px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lg-hint[data-ok] {
@@ -188,7 +188,7 @@
   border-radius: var(--sc-r-input);
   padding: 0 16px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px; /* R3: 16px or iOS Safari zooms the page on focus */
   color: var(--sc-ink);
   background: #FFFFFF;
   outline-color: var(--sc-ink);
@@ -269,6 +269,7 @@
 }
 
 .sc-app .lg-ln {
+  position: relative;
   padding: 0;
   border: 0;
   border-bottom: 1px solid #C8C8C5;
@@ -276,6 +277,19 @@
   cursor: pointer;
   font: inherit;
   color: var(--sc-ink);
+}
+
+/* QA 2026-12-05 (standard R2): the text links stay small to look at, but the tap area grows past 24px
+   (WCAG 2.5.8) without moving anything — 8px around "ลืมรหัสผ่าน?" (the password field starts 8px below),
+   12px around the links under the button ("สมัคร", resend, back). */
+.sc-app .lg-ln::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.sc-app .lg-foot .lg-ln::after {
+  inset: -12px -10px;
 }
 
 .sc-app .lg-ln:hover {
@@ -298,7 +312,7 @@
   margin: 0;
   text-align: center;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lg-foot .lg-ln {
@@ -384,4 +398,9 @@
   .sc-app .lg-hd img {
     height: 26px;
   }
+}
+
+/* R15 · sign-in providers not set up yet: faded, still tappable to read why (QA C8) */
+.sc-app .lg-sso[data-off] {
+  opacity: .4;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { SC_LINKS } from "../routes";
@@ -70,6 +70,15 @@ export default function GetInTouch() {
   const works = useTouchWorks();
   const [anim, setAnim] = useState(false);
   const diveRef = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+
+  // R14 · "Get in Touch" (/learn#contact) goes straight to the contact card. Runs again once the scroll story
+  // has set its height, so the jump lands on the card and not somewhere inside the story.
+  useEffect(() => {
+    if (hash !== "#contact") return;
+    const t = window.setTimeout(() => document.getElementById("contact")?.scrollIntoView({ block: "start" }), 0);
+    return () => window.clearTimeout(t);
+  }, [hash, anim]);
 
   const n = works.length;
   const pick = (i: number): TouchWork | undefined => (n ? works[((i % n) + n) % n] : undefined);
@@ -448,7 +457,7 @@ export default function GetInTouch() {
       </section>
 
       <main className="gt-main">
-        <section className="gt-card gt-contact" aria-labelledby="gt-ct">
+        <section id="contact" className="gt-card gt-contact" aria-labelledby="gt-ct">
           <h2 id="gt-ct">Get in Touch</h2>
           <div className="gt-contact gt-links">
             <a href="mailto:info@samecor.com" className="gt-link">

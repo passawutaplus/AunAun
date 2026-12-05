@@ -45,7 +45,8 @@ const CookiePreferencesDialog = ({ open, onOpenChange, onSaved }: CookiePreferen
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl">
+      {/* grid-cols-[minmax(0,1fr)]: the cookie table can no longer stretch the dialog wider than the phone (QA C4). */}
+      <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl grid-cols-[minmax(0,1fr)] pb-0">
         <DialogHeader>
           <DialogTitle>การตั้งค่าความเป็นส่วนตัว</DialogTitle>
           <DialogDescription>
@@ -87,7 +88,10 @@ const CookiePreferencesDialog = ({ open, onOpenChange, onSaved }: CookiePreferen
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-border/60">
+          {/* The full list is folded away, so the choices and the Save button come first (like Google's / Apple's). */}
+          <details className="rounded-xl border border-border/60">
+            <summary className="cursor-pointer select-none p-3 text-sm font-medium">ดูรายการคุกกี้ทั้งหมด ({COOKIE_CATALOG.length})</summary>
+          <div className="overflow-x-auto border-t border-border/60">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border/60 bg-muted/40 text-left">
@@ -99,7 +103,7 @@ const CookiePreferencesDialog = ({ open, onOpenChange, onSaved }: CookiePreferen
               <tbody>
                 {COOKIE_CATALOG.map((row) => (
                   <tr key={row.name} className="border-b border-border/40 last:border-0">
-                    <td className="p-2 font-mono text-[10px] align-top">{row.name}</td>
+                    <td className="p-2 font-mono text-[11px] align-top break-all">{row.name}</td>
                     <td className="p-2 text-muted-foreground align-top">{row.purpose}</td>
                     <td className="p-2 text-muted-foreground align-top whitespace-nowrap">{row.duration}</td>
                   </tr>
@@ -107,9 +111,10 @@ const CookiePreferencesDialog = ({ open, onOpenChange, onSaved }: CookiePreferen
               </tbody>
             </table>
           </div>
+          </details>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
+        <DialogFooter className="sticky bottom-0 -mx-6 flex-col gap-2 border-t border-border/60 bg-card px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row">
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => persist(acceptEssentialOnly)}>
             จำเป็นเท่านั้น
           </Button>
