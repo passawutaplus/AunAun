@@ -23,6 +23,8 @@ export const SC_LINKS = {
   home: "/",
   events: "/?tab=event",
   getInTouch: "/learn",
+  /** "Get in Touch" links land on the contact card, past the long scroll story (R14). */
+  contact: "/learn#contact",
   feedback: "/me/feedback",
   chat: "/chat",
   notifications: "/notifications",

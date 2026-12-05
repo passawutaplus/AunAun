@@ -294,7 +294,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-date {
   margin: 0;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-who {
@@ -368,7 +368,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-lbl {
   font-size: 12px;
   letter-spacing: .06em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-links {
@@ -412,7 +412,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-dl dt {
   font-size: 12px;
   letter-spacing: .06em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-dl dd {
@@ -761,7 +761,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .wk-mt-s {
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ---------- toast ---------- */
@@ -1034,7 +1034,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .sh-host {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sh-sr {
@@ -1089,7 +1089,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   margin: 0;
   font-size: 14px;
   font-weight: 400;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sh-targets {
@@ -1155,7 +1155,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   align-items: center;
   justify-content: center;
   font-size: 18px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   box-shadow: 0 0 0 2px transparent;
   transition: box-shadow .15s ease;
 }
@@ -1332,7 +1332,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 }
 
 .sc-app .wk-c-acts .wk-c-act {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-mn-list {
@@ -1396,7 +1396,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .wk-mn-hint {
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ---------- yes/no and report boxes (the share panel's frame, My Studio's buttons) ---------- */
@@ -1489,7 +1489,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app :is(.wk-dlg-field, .wk-c-edit) textarea {
@@ -1599,7 +1599,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .wk-cr-tag {
   font-size: 11px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ---------- attached files / links with the safety scan (old ProjectAssetsSection) ---------- */
@@ -1814,7 +1814,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   left: 50%;
   transform: translateX(-50%);
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   pointer-events: none;
 }
 
@@ -2025,7 +2025,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   font-size: 11px;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-lb-cap ~ .wk-lb-cap {
@@ -2035,7 +2035,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-lb-hint {
   margin: 0;
   font-size: 12px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-lb-chips {
@@ -2197,7 +2197,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   width: 40px;
   font-size: 11px;
   letter-spacing: .06em;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .wk-lb-code-v {
@@ -2211,7 +2211,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .wk-lb-code svg {
   flex: none;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* at the top: never over a tool panel or the phone's sheet */
@@ -2304,7 +2304,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
     font-size: 11px;
     letter-spacing: .06em;
     text-transform: uppercase;
-    color: var(--sc-ink-3);
+    color: var(--sc-ink-3-text, #6B6B68);
   }
 
   .sc-app .wk-lb-shut {

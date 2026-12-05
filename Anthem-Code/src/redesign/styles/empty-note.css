@@ -8,7 +8,7 @@
   padding: 40px 16px 52px;
   text-align: center;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sc-empty p {

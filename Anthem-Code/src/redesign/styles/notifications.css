@@ -98,7 +98,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .nf-list {
@@ -136,7 +136,7 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -155,7 +155,7 @@
 .sc-app .nf-none {
   margin: 24px 4px;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .nf-none a {

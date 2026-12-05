@@ -229,7 +229,7 @@
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-pin-x {
@@ -239,7 +239,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -367,7 +367,7 @@
 
 .sc-app .cx-more-t > :last-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -396,7 +396,7 @@
 
 .sc-app .cx-manage > :last-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ── forms in the boxes ── */
@@ -470,7 +470,7 @@
 .sc-app .cx-hint {
   margin: 10px 4px 0;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-tabs {
@@ -523,7 +523,7 @@
 
 .sc-app .cx-st[data-past] {
   background: #ECECEA;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-cal {
@@ -583,7 +583,7 @@
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-meet-t {
@@ -608,7 +608,7 @@
 .sc-app .cx-meet-who {
   margin-top: 6px;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-meet-who b {
@@ -691,7 +691,7 @@
 
 .sc-app .cx-evt > :last-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -756,7 +756,7 @@
 
 .sc-app .cx-evli-s {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ── labels (only I see them) ── */
@@ -785,7 +785,7 @@
 
 .sc-app .cx-ltag[data-label="done"] {
   background: #ECECEA;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ── list header: settings + away ── */
@@ -968,7 +968,7 @@
 
 .sc-app .cx-an-t > :first-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cx-an-b {

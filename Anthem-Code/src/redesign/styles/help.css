@@ -44,6 +44,7 @@
 .sc-app .hp-search input {
   all: unset;
   flex: 1;
+  align-self: stretch; /* QA 2026-12-05 (R2): the whole 56px capsule height takes the tap, not only the 21px text line */
   min-width: 0;
   font-size: 16px;
   color: #282929;
@@ -112,7 +113,7 @@
   padding: 24px 0;
   border-top: 1px solid #ECECEA;
   font-size: 15px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .hp-more {
@@ -204,7 +205,7 @@
   font-size: 12px;
   letter-spacing: .08em;
   font-weight: 400;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .hp-guides > div {
@@ -263,7 +264,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   text-decoration: none;
   transition: color .2s ease;
 }
@@ -308,7 +309,7 @@
 .sc-app .hp-list-s {
   font-size: 14px;
   line-height: 1.6;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .hp-list svg {
@@ -353,4 +354,44 @@
   .sc-app .hp-list a:hover svg {
     translate: 2px 0;
   }
+}
+
+/* Search results from the full guides (QA C16) */
+.sc-app .hp-found {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 8px;
+  border-top: 1px solid #ECECEA;
+}
+
+.sc-app .hp-found > span {
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #6B6B68;
+  margin-bottom: 4px;
+}
+
+.sc-app .hp-found a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 6px 0;
+  font-size: 15px;
+  color: #282929;
+  text-decoration: none;
+}
+
+.sc-app .hp-found a small,
+.sc-app .hp-none small {
+  font-size: 13px;
+  color: #6B6B68;
+}
+
+.sc-app .hp-none {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

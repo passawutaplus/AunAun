@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Store app header (owner 2026-11-28): the shell's bell (count + notification panel; log in when signed out),
@@ -92,4 +92,58 @@ export function onEscape(handler: () => void) {
   };
   document.addEventListener("keydown", onKey);
   return () => document.removeEventListener("keydown", onKey);
+}
+
+/*
+ * R18 · Back closes the popup first (Android Back button, iOS edge swipe, the browser's Back), like the apps people
+ * know, instead of leaving the page (QA C14). While a layer is open it owns one extra history entry with the same
+ * URL; Back pops it and closes only the top layer. Closing from the UI (×, veil, Esc) takes the entry off again,
+ * unless a link already moved on to another page.
+ */
+type BackLayer = { close: () => void; popped: boolean };
+const backLayers: BackLayer[] = [];
+let ownBacks = 0;
+let backListening = false;
+
+function listenBack() {
+  if (backListening || typeof window === "undefined") return;
+  backListening = true;
+  window.addEventListener("popstate", () => {
+    if (ownBacks > 0) {
+      ownBacks -= 1;
+      return;
+    }
+    const top = backLayers.pop();
+    if (!top) return;
+    top.popped = true;
+    top.close();
+  });
+}
+
+export function useBackCloses(open: boolean, close: () => void) {
+  const closeRef = useRef(close);
+  useLayoutEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!open) return;
+    listenBack();
+    const layer: BackLayer = { close: () => closeRef.current(), popped: false };
+    let pushed = false;
+    // A tick later, so React's dev double-mount (StrictMode) does not push and pop an entry.
+    const t = window.setTimeout(() => {
+      window.history.pushState({ ...(window.history.state ?? {}), scLayer: backLayers.length + 1 }, "");
+      backLayers.push(layer);
+      pushed = true;
+    }, 0);
+    return () => {
+      window.clearTimeout(t);
+      const i = backLayers.indexOf(layer);
+      if (i >= 0) backLayers.splice(i, 1);
+      if (pushed && !layer.popped && window.history.state?.scLayer) {
+        ownBacks += 1;
+        window.history.back();
+      }
+    };
+  }, [open]);
 }

@@ -78,7 +78,7 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
 
   if (isPending) return <ScLoader label="กำลังโหลดผลงานเพิ่ม" />;
   if (isError && !data) return <LoadError onRetry={() => void refetch()} />;
-  if (!all.length) return <EmptyNote text="ไม่เจอสิ่งที่ตรงกัน" action={onClear ? { label: "ล้างตัวกรอง", onClick: onClear } : null} />;
+  if (!all.length) return <EmptyNote text={onClear ? "ไม่เจอสิ่งที่ตรงกัน" : "ยังไม่มีครีเอเตอร์ในหน้านี้"} action={onClear ? { label: "ล้างตัวกรอง", onClick: onClear } : null} />;
 
   return (
     <section aria-label="ครีเอเตอร์" className="cr">

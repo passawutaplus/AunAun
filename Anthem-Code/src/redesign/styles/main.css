@@ -159,6 +159,25 @@
   display: none;
 }
 
+/* QA 2026-12-05 (UI QA standard R7): a row cut off at a tablet / open-fold width fades at the edge that has more
+   (data-more-* from Main.tsx), like the phone row. Phones keep their fixed fade below. */
+@media (min-width: 601px) {
+  .sc-app .mn-chips[data-more-end] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  }
+
+  .sc-app .mn-chips[data-more-start] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 56px);
+    mask-image: linear-gradient(to right, transparent, #000 56px);
+  }
+
+  .sc-app .mn-chips[data-more-start][data-more-end] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+}
+
 .sc-app .mn-chip {
   all: unset;
   cursor: pointer;
@@ -343,7 +362,7 @@
   padding-bottom: 52px;
   text-align: center;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* the text filter in use (?find=), removed with its X */
@@ -385,7 +404,7 @@
 
 .sc-app .mn-find-chip > svg {
   flex: none;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sc-more {
@@ -575,8 +594,12 @@
     margin: 12px -10px 12px 4px;
   }
 
+  /* QA 2026-12-05 (standard R2): "Explore" / "Anytime" were 17px tall to tap; now as tall as the chips beside them */
   .sc-app .mn-view {
     padding: 0 4px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
   }
 
   .sc-app .mn-fld-rule {
@@ -979,7 +1002,7 @@
 
 .sc-app .mn-ev-pos {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   margin-right: 4px;
 }
 
@@ -1024,7 +1047,7 @@
 }
 
 .sc-app .mn-ev-status {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-status[data-live] {
@@ -1084,7 +1107,7 @@
 
 .sc-app .mn-ev-venues li > :first-child {
   width: 18px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-acts {
@@ -1213,7 +1236,7 @@
   font-size: 13px;
   font-weight: 300;
   letter-spacing: .04em;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -1350,7 +1373,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-title {

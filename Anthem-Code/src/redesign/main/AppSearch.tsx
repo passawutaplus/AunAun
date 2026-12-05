@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useSearchHistory, type SearchHistoryScope } from "@/hooks/useSearchHistory";
 import { useSiteSearch, type SearchKind } from "../lib/useSiteSearch";
-import { onEscape } from "../shell/panels";
+import { onEscape, useBackCloses } from "../shell/panels";
 import { AppModeSwitch, type HomeMode } from "./AppHomeBar";
 import ColorSearch from "./ColorSearch";
 
@@ -82,6 +82,8 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
       }),
     [onClose],
   );
+
+  useBackCloses(true, () => onClose());
 
   // Search filters the feed (old app): Showcase / Creators by `?find=`, Event by its own search (`?q=`).
   const submit = (q: string) => {

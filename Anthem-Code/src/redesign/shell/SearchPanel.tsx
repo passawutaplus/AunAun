@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { clearSiteSearchSeed, siteSearchSeed, useSiteSearch } from "../lib/useSiteSearch";
-import { onEscape } from "./panels";
+import { FIND_PARAM } from "../main/homeFind";
+import { onEscape, useBackCloses } from "./panels";
 
 type Props = {
   /** CSS `top` of the capsule; set by the shell from where it was opened. */
@@ -31,6 +32,23 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
   const navigate = useNavigate();
   const onEventTab = loc.pathname === "/" && new URLSearchParams(loc.search).get("tab") === "event";
   const eventHref = `/?tab=event&q=${encodeURIComponent(q.trim())}`;
+  // R13 · Enter always does something (owner's panel has no "nothing found" line): off the Event tab it opens
+  // the home grid filtered by the words (`?find=`), on Creators it stays on Creators. The "all results" row
+  // says so, like Instagram's / Pinterest's "See all results".
+  const onCreators = loc.pathname === "/" && new URLSearchParams(loc.search).get("tab") === "creators";
+  const findHref = `/?${onCreators ? "tab=creators&" : ""}${FIND_PARAM}=${encodeURIComponent(q.trim())}`;
+  const findRow = (
+    <Link key="find-all" to={findHref} className="sp-hit" onClick={() => onClose(false)}>
+      <span aria-hidden="true" className="sp-th sp-th-ic">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M20 20l-4-4" />
+        </svg>
+      </span>
+      <span className="sp-name">ดูทั้งหมดของ “{q.trim()}”</span>
+      <span className="sp-kind">{onCreators ? "CREATORS" : "ALL"}</span>
+    </Link>
+  );
   const eventRow = (
     <Link key="event-search" to={eventHref} className="sp-hit" onClick={() => onClose(false)}>
       <span aria-hidden="true" className="sp-th sp-th-ic">
@@ -52,6 +70,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
   }, []);
 
   useEffect(() => onEscape(() => onClose()), [onClose]);
+  useBackCloses(true, () => onClose());
 
   return (
     <>
@@ -82,10 +101,10 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key !== "Enter" || !typed || !onEventTab) return;
+              if (e.key !== "Enter" || !typed || e.nativeEvent.isComposing) return;
               e.preventDefault();
               onClose(false);
-              navigate(eventHref);
+              navigate(onEventTab ? eventHref : findHref);
             }}
           />
           <button type="button" aria-label="ปิดค้นหา" className="sp-esc" onClick={() => onClose()}>
@@ -97,7 +116,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
         </div>
         {typed ? (
           <div className="sp-res">
-            {onEventTab ? eventRow : null}
+            {onEventTab ? eventRow : findRow}
             {hits.map((h) => (
               <Link key={h.key} to={h.href} className="sp-hit" onClick={() => onClose(false)}>
                 <span aria-hidden="true" className="sp-th" data-round={h.kind === "CREATOR" ? "" : undefined} style={thumb(h.thumb)} />

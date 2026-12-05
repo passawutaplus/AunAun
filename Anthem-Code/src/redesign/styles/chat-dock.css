@@ -170,7 +170,7 @@
   padding: 0 20px 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-note {
@@ -234,7 +234,7 @@
 .sc-app .cd-row-t {
   margin-left: auto;
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   flex: none;
 }
 
@@ -251,7 +251,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-row-last[data-unread] {
@@ -285,7 +285,7 @@
 .sc-app .cd-empty p {
   margin: 0;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-empty a {
@@ -338,7 +338,7 @@
 
 .sc-app .cd-who-s {
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-log {
@@ -384,7 +384,7 @@
 
 .sc-app .cd-work-k {
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-work-t {
@@ -403,7 +403,7 @@
   text-align: center;
   font-size: 13px;
   line-height: 1.6;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-day {
@@ -439,7 +439,7 @@
   align-items: flex-end;
   gap: 1px;
   font-size: 10px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   flex: none;
 }
 
@@ -449,7 +449,7 @@
 
 .sc-app .cd-t {
   font-size: 10px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   flex: none;
 }
 
@@ -522,7 +522,7 @@
   padding: 0 10px;
   background: transparent;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-rq-btn:disabled {
@@ -573,7 +573,7 @@
   border-top: 1px solid #ECECEA;
   font-size: 12px;
   line-height: 1.5;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   text-align: center;
 }
 
@@ -678,7 +678,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-mact:hover,
@@ -723,7 +723,7 @@
 
 .sc-app .cd-replybar-t > :last-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .cd-stack {
@@ -932,5 +932,5 @@
 
 .sc-app .cd-replybar-t > :first-child {
   font-weight: 400;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
