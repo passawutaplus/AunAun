@@ -2,16 +2,22 @@
    Values come from the mock (site/index.html, pages/NotFound.dc.html, pages/AccountMenu.dc.html). */
 
 /* ---------- header ---------- */
+/* QA 2026-12-05 (UI QA standard R3): the bar behind the logo and buttons is 85% page colour with full blur,
+   so a page scrolling under it no longer shows through the buttons (it was 10%, and on phones the fade
+   started at the top of the bar). The soft fade stays, but only in the space under the bar (--sc-hd-fl:
+   96px wide / 28px phones). It eases out fast, so where page tops rest (≥ half way down the fade) the tint
+   and blur are about what they were. */
 .sc-app .sc-hd {
+  --sc-hd-fl: 96px;
   position: sticky;
   top: 0;
   z-index: 5;
   pointer-events: none;
-  padding: 22px 8px 96px;
-  background: rgba(242, 242, 240, .1);
+  padding: 22px 8px var(--sc-hd-fl);
+  background: linear-gradient(to bottom, rgba(242, 242, 240, .85) calc(100% - var(--sc-hd-fl)), rgba(242, 242, 240, .1) calc(100% - var(--sc-hd-fl) * .7));
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
-  --sc-hd-fade: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 1) 12%, rgba(0, 0, 0, .946) 25%, rgba(0, 0, 0, .794) 38%, rgba(0, 0, 0, .578) 52%, rgba(0, 0, 0, .345) 65%, rgba(0, 0, 0, .146) 78%, rgba(0, 0, 0, .024) 91%, rgba(0, 0, 0, 0) 100%);
+  --sc-hd-fade: linear-gradient(to bottom, #000 calc(100% - var(--sc-hd-fl)), rgba(0, 0, 0, .85) calc(100% - var(--sc-hd-fl) * .9), rgba(0, 0, 0, .62) calc(100% - var(--sc-hd-fl) * .8), rgba(0, 0, 0, .4) calc(100% - var(--sc-hd-fl) * .7), rgba(0, 0, 0, .2) calc(100% - var(--sc-hd-fl) * .55), rgba(0, 0, 0, .12) calc(100% - var(--sc-hd-fl) * .45), rgba(0, 0, 0, .04) calc(100% - var(--sc-hd-fl) * .25), transparent 100%);
   -webkit-mask-image: var(--sc-hd-fade);
   mask-image: var(--sc-hd-fade);
 }
@@ -424,8 +430,8 @@
 /* ---------- phone (≤600px): thin header + floating tab bar ---------- */
 @media (max-width: 600px) {
   .sc-app .sc-hd {
+    --sc-hd-fl: 28px;
     padding-top: 2px;
-    padding-bottom: 28px;
   }
 
   .sc-app .sc-hd-in,
@@ -628,6 +634,75 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+/* ---------- short screens (≤500px tall: phones on their side, flip cover screens, a fold half-open) ----------
+   QA 2026-12-05 (UI QA standard R7): header + tab bar may take at most ~30% of the height. The header gets the
+   thin phone sizes, and on every page it slides up while scrolling down and comes back on any scroll up
+   (useAppHeaderChrome, as in the store apps); on narrow ones the tab bar is lower and slides away with it. */
+@media (max-height: 500px) {
+  .sc-app .sc-hd {
+    --sc-hd-fl: 28px;
+    padding-top: 2px;
+  }
+
+  .sc-app .sc-hd-in,
+  .sc-app[data-header="main"] .sc-hd-in {
+    min-height: 44px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .sc-app:not([data-page="event"]) .sc-main {
+    margin-top: -28px;
+  }
+
+  .sc-app .sc-hd[data-hide]:not(:focus-within) {
+    transform: translateY(-100%);
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  .sc-app .sc-hd-logo img {
+    height: 26px;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 600px) {
+  .sc-app[data-tab="on"] {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sc-app .sc-tb {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    height: 56px;
+  }
+
+  .sc-app .sc-tb-pill {
+    height: 56px;
+    padding: 0 6px;
+  }
+
+  .sc-app .sc-tb a {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .sc-app .sc-tb a[data-k="add"] {
+    width: 56px;
+    height: 56px;
+  }
+
+  .sc-app:has(.sc-hd[data-hide]:not(:focus-within)) .sc-tb {
+    transform: translateY(calc(100% + 8px + env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (max-height: 500px) and (prefers-reduced-motion: no-preference) {
+  .sc-app .sc-hd,
+  .sc-app .sc-tb {
+    transition: transform .3s var(--sc-ease);
   }
 }
 

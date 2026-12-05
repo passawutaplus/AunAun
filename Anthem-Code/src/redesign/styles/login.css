@@ -269,6 +269,7 @@
 }
 
 .sc-app .lg-ln {
+  position: relative;
   padding: 0;
   border: 0;
   border-bottom: 1px solid #C8C8C5;
@@ -276,6 +277,19 @@
   cursor: pointer;
   font: inherit;
   color: var(--sc-ink);
+}
+
+/* QA 2026-12-05 (standard R2): the text links stay small to look at, but the tap area grows past 24px
+   (WCAG 2.5.8) without moving anything — 8px around "ลืมรหัสผ่าน?" (the password field starts 8px below),
+   12px around the links under the button ("สมัคร", resend, back). */
+.sc-app .lg-ln::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.sc-app .lg-foot .lg-ln::after {
+  inset: -12px -10px;
 }
 
 .sc-app .lg-ln:hover {

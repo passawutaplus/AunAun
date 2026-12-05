@@ -44,6 +44,7 @@
 .sc-app .hp-search input {
   all: unset;
   flex: 1;
+  align-self: stretch; /* QA 2026-12-05 (R2): the whole 56px capsule height takes the tap, not only the 21px text line */
   min-width: 0;
   font-size: 16px;
   color: #282929;

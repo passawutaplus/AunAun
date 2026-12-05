@@ -32,6 +32,7 @@ import "../styles/shell.css";
 import "../styles/panels.css";
 import "../styles/calendar.css";
 import "../styles/app-shell.css";
+import "../styles/fold-screens.css";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };

@@ -1,0 +1,38 @@
+/* Foldables (QA 2026-12-05, UI QA standard R9; owner chose "ใช้ UI เดิม": no separate foldable design).
+   Folded = the phone layout, open = the tablet layout, both by width as everywhere else. Only when the page is
+   spread over two screens with a hinge between them (Surface Duo, a fold held like a book or a laptop) do
+   boxes that need reading or typing move to one screen, so no field or button sits on the hinge. The page
+   itself still runs across both screens (the "extended canvas" pattern), like any wide window.
+   Viewport Segments API: Chrome / Edge 138+; other browsers never match these queries.
+   `:root` lifts these over the page styles that load later with their page (same specificity would lose). */
+
+/* side by side (book): centre popups, the log-in box and the cookie bar go to the right screen */
+@media (horizontal-viewport-segments: 2) {
+  :root .sc-app :is(.lg-wrap, .ck-wrap, .cal-wrap, .nw-wrap, .cs-veil, .crp-veil, .ep-veil, .mp-veil, .ms-veil, .up-veil, .sh-veil),
+  :root .sc-pop,
+  :root .cve-host .cve-pvb {
+    padding-left: calc(env(viewport-segment-left 1 0) + 24px);
+    padding-right: 24px;
+  }
+
+  :root .sc-app .ck-bar {
+    left: calc(env(viewport-segment-left 1 0) + 16px);
+    right: 16px;
+    max-width: calc(env(viewport-segment-width 1 0) - 32px);
+  }
+
+  :root .sc-app .sp-box {
+    left: calc((env(viewport-segment-left 1 0) + env(viewport-segment-right 1 0)) / 2);
+    width: min(640px, calc(env(viewport-segment-width 1 0) - 48px));
+  }
+}
+
+/* top and bottom (laptop / "flex" posture): popups go to the top screen; the cookie bar already sits at the bottom */
+@media (vertical-viewport-segments: 2) {
+  :root .sc-app :is(.lg-wrap, .ck-wrap, .cal-wrap, .nw-wrap, .cs-veil, .crp-veil, .ep-veil, .mp-veil, .ms-veil, .up-veil, .sh-veil),
+  :root .sc-pop,
+  :root .cve-host .cve-pvb {
+    padding-top: 16px;
+    padding-bottom: calc(100dvh - env(viewport-segment-bottom 0 0) + 16px);
+  }
+}
