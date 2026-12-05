@@ -20,6 +20,7 @@ import CalendarPanel from "./CalendarPanel";
 import ChatDock, { type ChatDockHandle } from "./ChatDock";
 import CookieBanner from "./CookieBanner";
 import WelcomePanel from "./WelcomePanel";
+import TabBarGlass from "./TabBarGlass";
 import NewChooser from "./NewChooser";
 import NotificationPanel from "./NotificationPanel";
 import SearchPanel from "./SearchPanel";
@@ -33,6 +34,7 @@ import "../styles/panels.css";
 import "../styles/calendar.css";
 import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
+import "../styles/tab-bar-look.css";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };
@@ -102,6 +104,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const acctRef = useRef<HTMLButtonElement>(null);
   // Store app (owner 2026-11-29): the tab bar's "ฉัน" opens this menu above the tab bar instead of going to My Profile.
   const meTabRef = useRef<HTMLAnchorElement>(null);
+
   const [menuFromTab, setMenuFromTab] = useState(false);
 
   // Search capsule and the "+" chooser: centre popups over a blurred veil, opened from the header or a page.
@@ -431,7 +434,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
 
       {/* Phones (owner 2026-11-28): a pill of tabs — the current one shows its name — and "+" alone at the right.
           The names stay as aria-labels; the visible names are decoration. */}
-      <nav className="sc-tb" aria-label="เมนูหลัก">
+      {/* owner 2026-12-05: the old app's look in light glass — pill and "+" as one glass shape (TabBarGlass, tab-bar-look.css) */}
+      <nav className="sc-tb" data-look="light" aria-label="เมนูหลัก">
+        <TabBarGlass />
         <div className="sc-tb-pill">
           <Link to={SC_LINKS.home} data-k="home" aria-label="หน้าแรก" aria-current={tab === "home" ? "page" : undefined}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinejoin="round">
