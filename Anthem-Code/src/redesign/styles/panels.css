@@ -530,3 +530,21 @@
   place-items: center;
   background: var(--sc-soft);
 }
+
+/* Touch-only tablets and unfolded phones (no keyboard): show the round × instead of an "esc" key hint (QA C18). */
+@media (hover: none) and (pointer: coarse) {
+  .sc-app .sp-esc {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .sc-app .sp-esc-t {
+    display: none;
+  }
+
+  .sc-app .sp-esc-x {
+    display: block;
+  }
+}
