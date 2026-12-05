@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_SEARCH_COLORS } from "@/lib/colorSearch";
-import { onEscape } from "../shell/panels";
+import { onEscape, useBackCloses } from "../shell/panels";
 import { usePresence } from "../lib/usePresence";
 
 /** Mock hsl2hex: the picked hue at saturation 62 %, lightness 46 %. */
@@ -49,6 +49,8 @@ export default function ColorSearch({ colors, onApply }: Props) {
       btnRef.current?.focus();
     });
   }, [panel.isOpen, close]);
+
+  useBackCloses(panel.isOpen, close);
 
   const toggle = () => {
     if (panel.isOpen) {

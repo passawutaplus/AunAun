@@ -72,7 +72,7 @@
 .sc-app .pf-meta {
   margin: 8px 0 0;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .pf-stats {
@@ -155,7 +155,7 @@
   background: none;
   font: inherit;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -455,7 +455,7 @@
 
 .sc-app .pf-coll-n {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .pf-coll-hd {
@@ -488,7 +488,7 @@
   flex: none;
   text-align: center;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .pf-ev-img {
@@ -540,7 +540,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* about */
@@ -582,7 +582,7 @@
 }
 
 .sc-app .pf-about-body dt {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .pf-about-body dd {
@@ -775,7 +775,7 @@
     font-size: 11px;
     font-weight: 400;
     letter-spacing: .06em;
-    color: #8A8A87;
+    color: var(--sc-ink-3-text, #6B6B68);
   }
 
   .sc-app .pf-contact a {
@@ -816,7 +816,7 @@
   .sc-app .pf-contact small {
     font-size: 11px;
     letter-spacing: .06em;
-    color: #8A8A87;
+    color: var(--sc-ink-3-text, #6B6B68);
   }
 
   .sc-app .pf-contact i {
@@ -872,5 +872,25 @@
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
+  }
+}
+
+/* Tablets / small laptops (601–1099px): the big 28px sort/section tabs wrapped to 2–3 lines in the narrow right card
+   (QA C17: iPad mini 138px tall). One line at 20px, scrolling sideways if it still does not fit. */
+@media (min-width: 601px) and (max-width: 1099px) {
+  .sc-app .pf-tabs {
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sc-app .pf-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-app .pf-tabs button {
+    flex: none;
+    font-size: 20px;
+    white-space: nowrap;
   }
 }

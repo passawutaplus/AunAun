@@ -362,7 +362,7 @@
   padding-bottom: 52px;
   text-align: center;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* the text filter in use (?find=), removed with its X */
@@ -404,7 +404,7 @@
 
 .sc-app .mn-find-chip > svg {
   flex: none;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sc-more {
@@ -1002,7 +1002,7 @@
 
 .sc-app .mn-ev-pos {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   margin-right: 4px;
 }
 
@@ -1047,7 +1047,7 @@
 }
 
 .sc-app .mn-ev-status {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-status[data-live] {
@@ -1107,7 +1107,7 @@
 
 .sc-app .mn-ev-venues li > :first-child {
   width: 18px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-acts {
@@ -1236,7 +1236,7 @@
   font-size: 13px;
   font-weight: 300;
   letter-spacing: .04em;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -1373,7 +1373,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .mn-ev-title {

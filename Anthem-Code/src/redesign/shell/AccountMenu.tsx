@@ -106,7 +106,7 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
               </svg>
               Contact us on LINE
             </a>
-            <Link to={SC_LINKS.getInTouch} role="menuitem" className="am-sub" onClick={onClose}>
+            <Link to={SC_LINKS.contact} role="menuitem" className="am-sub" onClick={onClose}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />
                 <path d="M4 6.5l8 6 8-6" />

@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import type { NotificationRow } from "../lib/notificationRows";
 import { SC_LINKS } from "../routes";
-import { onEscape } from "./panels";
+import { onEscape, useBackCloses } from "./panels";
 
 type Props = {
   rows: NotificationRow[];
@@ -29,6 +29,7 @@ export default function NotificationPanel({ rows, loading, top, right, leaving, 
   }, []);
 
   useEffect(() => onEscape(() => onClose()), [onClose]);
+  useBackCloses(true, () => onClose());
 
   return (
     <>

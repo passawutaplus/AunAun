@@ -51,7 +51,7 @@
 }
 
 .sc-app .acv-who span {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .acv-bio {
@@ -140,7 +140,7 @@
 .sc-app .acv-entry-h span {
   flex: none;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   font-variant-numeric: tabular-nums;
 }
 
@@ -209,7 +209,7 @@
 }
 
 .sc-app .acv-dl dt {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .acv-dl dd {

@@ -316,7 +316,7 @@
 
 .sc-app .am-me-sub {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -557,7 +557,7 @@
     justify-content: center;
     gap: 6px;
     text-decoration: none;
-    color: #8A8A87;
+    color: var(--sc-ink-3-text, #6B6B68);
     transition: background-color var(--sc-t-fast) var(--sc-ease), padding var(--sc-t-fast) var(--sc-ease);
   }
 
@@ -755,4 +755,14 @@
 .sc-app .nt-more:focus-visible {
   outline: 2px solid #282929;
   outline-offset: 2px;
+}
+
+/* R16 · keyboard focus and in-page links stop below the sticky header, not under it (WCAG 2.4.11). */
+html:has(.sc-app) {
+  scroll-padding-top: 110px;
+}
+@media (max-height: 500px) {
+  html:has(.sc-app) {
+    scroll-padding-top: 64px;
+  }
 }

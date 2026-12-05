@@ -136,7 +136,7 @@
   padding: 4px 28px 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-notice {
@@ -217,7 +217,7 @@
 .sc-app .ch-time {
   margin-left: auto;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   flex: none;
 }
 
@@ -228,7 +228,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-last[data-unread] {
@@ -255,7 +255,7 @@
 .sc-app .ch-empty p {
   margin: 0;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-empty a {
@@ -275,7 +275,7 @@
 .sc-app .ch-pick {
   margin: auto;
   font-size: 15px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-rb {
@@ -349,7 +349,7 @@
 
 .sc-app .ch-whos {
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-back,
@@ -377,7 +377,7 @@
 
 .sc-app .ch-find span {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   flex: none;
 }
 
@@ -396,7 +396,7 @@
   text-align: center;
   font-size: 14px;
   line-height: 1.6;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-m {
@@ -408,7 +408,7 @@
   align-self: center;
   margin: 16px 0 10px;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-mr {
@@ -523,7 +523,7 @@
 
 .sc-app .ch-wt > :first-child {
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-wt > :nth-child(2) {
@@ -539,7 +539,7 @@
 
 .sc-app .ch-wt .ch-cs {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* profile · event · document cards: a row (picture + words) */
@@ -665,7 +665,7 @@
   gap: 8px;
   padding: 0 4px;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-docc-st {
@@ -793,7 +793,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -838,7 +838,7 @@
 
 .sc-app .ch-replybar-t > :last-child {
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* a picture on its way up */
@@ -959,7 +959,7 @@
 .sc-app .ch-rq-rep {
   padding: 0 12px;
   background: none;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-rq-ign {
@@ -1008,7 +1008,7 @@
   border-top: 1px solid #ECECEA;
   font-size: 14px;
   line-height: 1.55;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   text-align: center;
 }
 
@@ -1048,7 +1048,7 @@
 .sc-app .ch-shm > p {
   margin: 8px 12px 6px;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-shm .ch-row {
@@ -1068,7 +1068,7 @@
 .sc-app .ch-none {
   margin: 0;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-shm .ch-none {
@@ -1105,7 +1105,7 @@
 
 .sc-app .ch-idf {
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-acts {
@@ -1309,7 +1309,7 @@
   margin-top: -32px;
   border-radius: 0 12px 12px 0;
   background: #FFFFFF;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   box-shadow: var(--sc-shadow);
   clip-path: inset(-40px -40px -40px 0);
   display: flex;
@@ -1603,7 +1603,7 @@
 .sc-app .ch-shm-hd > p {
   margin: 0;
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   white-space: nowrap;
 }
 
@@ -1624,7 +1624,7 @@
   padding: 0 12px;
   border-radius: 999px;
   font-size: 13px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1670,7 +1670,7 @@
 .sc-app .ch-replybar-t > :first-child {
   font-size: 12px;
   font-weight: 400;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ch-replybar-t > :last-child {

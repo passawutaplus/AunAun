@@ -69,11 +69,11 @@ export default function Events({ view, type, q, onQuery }: { view: EventView; ty
       {/* The highlight shows on All and Highlight only, not on one type of event (owner 2026-11-28). */}
       {featured.length && (!type || type === "highlight") ? <Highlight events={featured} venues={data!.venues} today={today} /> : null}
       {type === "highlight" ? (
-        featured.length ? null : <p className="mn-none">ไม่เจอสิ่งที่ตรงกัน</p>
+        featured.length ? null : <p className="mn-none">ยังไม่มีงานไฮไลต์ตอนนี้</p>
       ) : listed.length ? (
         <EventList events={listed} byDay={view !== "now"} today={today} days={viewDays(view, today)} />
       ) : (
-        <p className="mn-none">ไม่เจอสิ่งที่ตรงกัน</p>
+        <p className="mn-none">{type ? "ไม่เจองานประเภทนี้ในช่วงนี้" : "ยังไม่มีอีเว้นท์ในช่วงนี้"}</p>
       )}
     </>
   );

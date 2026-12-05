@@ -46,7 +46,7 @@
 .sc-app .lgp-note {
   margin: 0;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .lgp-card .lgp-note a {

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { SC_LINKS } from "../routes";
-import { onEscape } from "./panels";
+import { onEscape, useBackCloses } from "./panels";
 
 type Props = {
   leaving: boolean;
@@ -17,6 +17,7 @@ export default function NewChooser({ leaving, onClose }: Props) {
   }, []);
 
   useEffect(() => onEscape(() => onClose()), [onClose]);
+  useBackCloses(true, () => onClose());
 
   return (
     <div className="nw-wrap" data-leaving={leaving ? "" : undefined}>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { eventPath } from "@/lib/exhibitionEvents";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { EVENT_KIND, dayOf, isoDay, lastDay, shortDate, useHomeEvents } from "../main/useHomeEvents";
-import { onEscape } from "./panels";
+import { onEscape, useBackCloses } from "./panels";
 
 type Props = {
   leaving: boolean;
@@ -41,6 +41,7 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
     closeRef.current?.focus();
   }, []);
   useEffect(() => onEscape(() => onClose()), [onClose]);
+  useBackCloses(true, () => onClose());
 
   const events = useMemo(() => (data?.events ?? []).filter((e) => !!e.starts_on), [data]);
   const on = (iso: string) => events.filter((e) => e.starts_on! <= iso && (lastDay(e) ?? e.starts_on!) >= iso);

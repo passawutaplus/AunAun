@@ -115,7 +115,7 @@ export default function ExplorePage() {
           ) : tiles.length ? (
             <Masonry works={tiles} label={title} savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
           ) : (
-            <p className="mn-none">ไม่เจอสิ่งที่ตรงกัน</p>
+            <p className="mn-none">ยังไม่มีผลงานในแท็กนี้</p>
           )}
         </section>
       </div>

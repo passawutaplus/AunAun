@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { SC_LINKS } from "../routes";
-import { HELP_TOPICS, topicPath } from "../lib/helpGuides";
+import { HELP_TOPICS, articlePath, topicPath } from "../lib/helpGuides";
 import { HelpMore } from "../text/HelpParts";
 import { usePageSeo } from "../lib/usePageSeo";
 import "../styles/help.css";
@@ -51,6 +51,15 @@ export default function Help() {
     (f) => (topic === "All" || f.topic === topic) && (!needle || (f.q + f.a).toLowerCase().includes(needle)),
   );
 
+  // R13 · the search also reads the full guides (QA C16: "รหัสผ่าน" found nothing though a guide covers it).
+  const guideHits = needle
+    ? HELP_TOPICS.flatMap((c) =>
+        c.articles
+          .filter((a) => [a.title, a.summary, ...a.body, ...(a.steps ?? []), ...(a.keywords ?? [])].join(" ").toLowerCase().includes(needle))
+          .map((a) => ({ key: `${c.id}/${a.slug}`, title: a.title, topic: c.title, to: articlePath(c, a) })),
+      ).slice(0, 6)
+    : [];
+
   return (
     <main className="sc-main hp-main">
       <div className="hp-card">
@@ -85,7 +94,23 @@ export default function Help() {
               </div>
             );
           })}
-          {list.length ? null : <p className="hp-none">No results.</p>}
+          {guideHits.length ? (
+            <nav aria-label="บทความที่ตรงกับคำค้น" className="hp-found">
+              <span lang="en">From the guides</span>
+              {guideHits.map((g) => (
+                <Link key={g.key} to={g.to}>
+                  {g.title}
+                  <small>{g.topic}</small>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+          {list.length || guideHits.length ? null : (
+            <p className="hp-none">
+              <span lang="en">No results</span>
+              <small>ไม่พบคำตอบสำหรับ “{q.trim()}” · ลองคำอื่น หรือทักทีมงานด้านล่าง</small>
+            </p>
+          )}
         </div>
         <nav aria-label="คู่มือฉบับเต็ม" className="hp-guides">
           <span lang="en">Guides</span>

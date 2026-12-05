@@ -71,9 +71,9 @@
 }
 
 /* ---------- forms in the boxes ---------- */
-.sc-app .cs-box[data-wide]:has(> .ct-form),
-.sc-app .cs-box[data-wide]:has(> .ct-plan),
-.sc-app .cs-box[data-wide]:has(> .ct-empty) {
+.sc-app .cs-veil > .cs-box[data-wide]:has(> .ct-form),
+.sc-app .cs-veil > .cs-box[data-wide]:has(> .ct-plan),
+.sc-app .cs-veil > .cs-box[data-wide]:has(> .ct-empty) {
   max-width: 580px;
 }
 
@@ -285,7 +285,7 @@
 .sc-app .ct-opt-t > span:last-child,
 .sc-app .ct-quote > span:last-child {
   font-size: 12px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ct-opt-t [data-tone="success"] {
@@ -377,7 +377,7 @@
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ct-note-c {
@@ -519,7 +519,7 @@
 }
 
 .sc-app .ct-plan dt {
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ct-plan dd {
@@ -552,7 +552,7 @@
   border-radius: 999px;
   background: #F2F2F0;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .ct-acks span[data-on] {
@@ -753,7 +753,7 @@
 .sc-app .uc-box p {
   margin: 0 0 20px;
   font-size: 14px;
-  color: var(--sc-ink-3);
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .uc-row {

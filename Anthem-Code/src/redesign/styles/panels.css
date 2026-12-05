@@ -65,7 +65,7 @@
   background: #F2F2F0;
   font-size: 11px;
   letter-spacing: .04em;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -137,7 +137,7 @@
   margin: 20px 0;
   text-align: center;
   font-size: 14px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* ---------- "+" chooser (New) ---------- */
@@ -230,7 +230,7 @@
 
 .sc-app .nw-s {
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 /* Phones (owner 2026-11-29): the two cards were cut off side by side — stack them, icon left of the words. */
@@ -397,7 +397,7 @@
 .sc-app .nt-what {
   font-size: 13px;
   line-height: 1.45;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
   overflow-wrap: anywhere;
 }
 
@@ -412,7 +412,7 @@
 
 .sc-app .nt-time {
   font-size: 11px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .nt-dot {
@@ -428,7 +428,7 @@
 .sc-app .nt-none {
   margin: 12px 12px 16px;
   font-size: 13px;
-  color: #8A8A87;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app :is(.nt-all, .nt-x, .nt-row):focus-visible {

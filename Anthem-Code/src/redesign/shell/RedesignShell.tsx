@@ -308,7 +308,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               <img src={logoUrl} alt="samecor." />
             </Link>
             <nav aria-label="เมนูบัญชี" className="sc-hd-nav">
-              <Link to={SC_LINKS.getInTouch} className="sc-hd-text">Get in Touch</Link>
+              <Link to={SC_LINKS.contact} className="sc-hd-text">Get in Touch</Link>
               {/* On the home page the search button sits in the page (Main) instead. */}
               {cfg.header === "main" ? null : (
                 <button

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
@@ -7,7 +7,7 @@ import { COLOR_MATCH_MIN, parseColorList } from "@/lib/colorSearch";
 import { useCoverColorScores } from "@/hooks/useCoverColorScores";
 import { SC_CATEGORIES, isScCategory } from "../lib/categories";
 import { SC_LINKS } from "../routes";
-import { useShellPanels } from "../shell/panels";
+import { useBackCloses, useShellPanels } from "../shell/panels";
 import LoadError from "../shell/LoadError";
 import { loginHref } from "../lib/loginHref";
 import { seedSiteSearch } from "../lib/useSiteSearch";
@@ -532,6 +532,27 @@ type ViewMenuProps<V extends string> = {
 function ViewMenu<V extends string>({ label, options, labels, value, onPick }: ViewMenuProps<V>) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  useBackCloses(open, () => setOpen(false));
+
+  // R16 · keyboard: opening moves focus to the picked option; arrows / Home / End move inside; Esc and Tab close,
+  // Esc hands focus back to the button (WAI-ARIA menu pattern; QA C9).
+  useEffect(() => {
+    if (open) wrapRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [open]);
+  const onMenuKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const go = (i: number) => {
+      e.preventDefault();
+      items[(i + items.length) % items.length]?.focus();
+    };
+    if (e.key === "ArrowDown") go(at + 1);
+    else if (e.key === "ArrowUp") go(at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(items.length - 1);
+    else if (e.key === "Tab") setOpen(false);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -539,7 +560,9 @@ function ViewMenu<V extends string>({ label, options, labels, value, onPick }: V
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      btnRef.current?.focus();
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -551,11 +574,11 @@ function ViewMenu<V extends string>({ label, options, labels, value, onPick }: V
 
   return (
     <div className="mn-view-wrap" ref={wrapRef}>
-      <button type="button" className="mn-view" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button ref={btnRef} type="button" className="mn-view" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {labels[value]}
       </button>
       {open ? (
-        <div role="menu" aria-label={label} className="mn-view-menu">
+        <div role="menu" aria-label={label} className="mn-view-menu" onKeyDown={onMenuKey}>
           {options.map((v) => (
             <button
               key={v}
@@ -673,7 +696,9 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
 
   if (isPending || (colorKey && measuring && !works.length)) return <ScLoader label="กำลังโหลดผลงานเพิ่ม" />;
   if (isError && !works.length) return <LoadError onRetry={() => void refetch()} />;
-  if (!works.length) return <EmptyNote text="ไม่เจอสิ่งที่ตรงกัน" action={onClear ? { label: "ล้างตัวกรอง", onClick: onClear } : null} />;
+  // "Nothing matches" only after a filter or a search (QA C15); with none, the list is simply empty for now.
+  if (!works.length)
+    return onClear ? <EmptyNote text="ไม่เจอสิ่งที่ตรงกัน" action={{ label: "ล้างตัวกรอง", onClick: onClear }} /> : <EmptyNote text="ยังไม่มีผลงานในหน้านี้" action={{ label: "ลงผลงาน", to: SC_LINKS.upload }} />;
 
   return (
     <>
