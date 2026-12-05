@@ -766,3 +766,35 @@ html:has(.sc-app) {
     scroll-padding-top: 64px;
   }
 }
+
+/* R6 · very short screens (Galaxy Z Flip cover 330px, phones in landscape): header + tab bar ≤ 30% even before
+   scrolling (QA C11: was ~37–43%). */
+@media (max-height: 400px) {
+  .sc-app .sc-hd {
+    --sc-hd-fl: 12px;
+    padding-top: 0;
+  }
+
+  .sc-app .sc-hd-in,
+  .sc-app[data-header="main"] .sc-hd-in {
+    min-height: 44px; /* the 44px buttons set the height; no extra padding */
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .sc-app:not([data-page="event"]) .sc-main {
+    margin-top: -12px;
+  }
+
+  .sc-app .sc-hd-logo img {
+    height: 22px;
+  }
+}
+
+/* R5 · landscape iPhones: keep content clear of the notch / Dynamic Island on the left and right
+   (index.html sets viewport-fit=cover; QA C20). The page background still runs to the edges.
+   Only the shell root (it always has data-tab); the inner .sc-app scopes (lightbox, CV sheet) are left alone. */
+.sc-app[data-tab] {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}

@@ -1,8 +1,8 @@
 /* Cookie consent (shell/CookieBanner.tsx): a floating card at the bottom, and the choices popup. */
 .sc-app .ck-bar {
   position: fixed;
-  left: 24px;
-  right: 24px;
+  left: max(24px, env(safe-area-inset-left, 0px));
+  right: max(24px, env(safe-area-inset-right, 0px));
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   /* QA 2026-12-05 (standard R8): consent must be answerable on every page, so the bar and its choices
      popup sit over every dialog (the log-in box at 70 used to cover them on /auth) and the shell popups (200/210). */

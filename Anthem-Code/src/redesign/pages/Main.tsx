@@ -538,7 +538,26 @@ function ViewMenu<V extends string>({ label, options, labels, value, onPick }: V
   // R16 · keyboard: opening moves focus to the picked option; arrows / Home / End move inside; Esc and Tab close,
   // Esc hands focus back to the button (WAI-ARIA menu pattern; QA C9).
   useEffect(() => {
-    if (open) wrapRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    if (!open) return;
+    // R5/R6 · on short screens the list must not sink under the tab bar (QA C12): scroll the page up a little if
+    // there is too little room, then cap the list at what is left and let it scroll.
+    const menu = wrapRef.current?.querySelector<HTMLElement>(".mn-view-menu");
+    if (menu) {
+      const bar = document.querySelector<HTMLElement>(".sc-app .sc-tb");
+      const barTop = bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : window.innerHeight;
+      const floor = barTop - 8;
+      let room = floor - menu.getBoundingClientRect().top;
+      const want = Math.min(menu.scrollHeight, 200);
+      if (room < want) {
+        window.scrollBy({ top: want - room });
+        room = floor - menu.getBoundingClientRect().top;
+      }
+      if (menu.scrollHeight > room) {
+        menu.style.maxHeight = `${Math.max(room, 96)}px`;
+        menu.style.overflowY = "auto";
+      }
+    }
+    wrapRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
   }, [open]);
   const onMenuKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
