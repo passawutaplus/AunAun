@@ -4,7 +4,7 @@
   left: 24px;
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  /* QA 2026-12-05 (standard R10): consent must be answerable on every page, so the bar and its choices
+  /* QA 2026-12-05 (standard R8): consent must be answerable on every page, so the bar and its choices
      popup sit over every dialog (the log-in box at 70 used to cover them on /auth) and the shell popups (200/210). */
   z-index: 220;
   width: fit-content;

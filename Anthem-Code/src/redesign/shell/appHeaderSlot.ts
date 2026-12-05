@@ -23,7 +23,7 @@ const SCROLL_STEP = 6;
 /**
  * Short screens (phones on their side, flip cover screens, a fold half-open): the header and the tab bar
  * took up to half the height, so on the website too the header hides while scrolling down, on every page
- * (QA 2026-12-05, UI QA standard R7; shell.css "short screens"). Same height as the CSS media query.
+ * (QA 2026-12-05, UI QA standard R6; shell.css "short screens"). Same height as the CSS media query.
  */
 export const SHORT_SCREEN_QUERY = "(max-height: 500px)";
 

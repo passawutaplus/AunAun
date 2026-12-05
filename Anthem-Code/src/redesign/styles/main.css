@@ -159,7 +159,7 @@
   display: none;
 }
 
-/* QA 2026-12-05 (UI QA standard R8): a row cut off at a tablet / open-fold width fades at the edge that has more
+/* QA 2026-12-05 (UI QA standard R7): a row cut off at a tablet / open-fold width fades at the edge that has more
    (data-more-* from Main.tsx), like the phone row. Phones keep their fixed fade below. */
 @media (min-width: 601px) {
   .sc-app .mn-chips[data-more-end] {

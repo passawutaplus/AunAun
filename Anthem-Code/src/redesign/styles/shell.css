@@ -2,7 +2,7 @@
    Values come from the mock (site/index.html, pages/NotFound.dc.html, pages/AccountMenu.dc.html). */
 
 /* ---------- header ---------- */
-/* QA 2026-12-05 (UI QA standard R3): the bar behind the logo and buttons is 85% page colour with full blur,
+/* QA 2026-12-05 (UI QA standard R4): the bar behind the logo and buttons is 85% page colour with full blur,
    so a page scrolling under it no longer shows through the buttons (it was 10%, and on phones the fade
    started at the top of the bar). The soft fade stays, but only in the space under the bar (--sc-hd-fl:
    96px wide / 28px phones). It eases out fast, so where page tops rest (≥ half way down the fade) the tint
@@ -638,7 +638,7 @@
 }
 
 /* ---------- short screens (≤500px tall: phones on their side, flip cover screens, a fold half-open) ----------
-   QA 2026-12-05 (UI QA standard R7): header + tab bar may take at most ~30% of the height. The header gets the
+   QA 2026-12-05 (UI QA standard R6): header + tab bar may take at most ~30% of the height. The header gets the
    thin phone sizes, and on every page it slides up while scrolling down and comes back on any scroll up
    (useAppHeaderChrome, as in the store apps); on narrow ones the tab bar is lower and slides away with it. */
 @media (max-height: 500px) {

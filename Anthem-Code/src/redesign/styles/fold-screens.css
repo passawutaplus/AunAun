@@ -1,4 +1,4 @@
-/* Foldables (QA 2026-12-05, UI QA standard R9; owner chose "ใช้ UI เดิม": no separate foldable design).
+/* Foldables (QA 2026-12-05, UI QA standard R10; owner chose "ใช้ UI เดิม": no separate foldable design).
    Folded = the phone layout, open = the tablet layout, both by width as everywhere else. Only when the page is
    spread over two screens with a hinge between them (Surface Duo, a fold held like a book or a laptop) do
    boxes that need reading or typing move to one screen, so no field or button sits on the hinge. The page

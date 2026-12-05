@@ -126,7 +126,7 @@ export default function Main() {
       }
       card.toggleAttribute("data-tab-l", left);
       card.toggleAttribute("data-tab-r", right);
-      // QA 2026-12-05 (UI QA standard R8): on wider screens the row fades at an edge with more chips past it,
+      // QA 2026-12-05 (UI QA standard R7): on wider screens the row fades at an edge with more chips past it,
       // so a cut-off row reads as "scroll for more" (main.css). Phones keep their own fixed fade.
       const more = chips.scrollWidth - chips.clientWidth;
       chips.toggleAttribute("data-more-start", more > 1 && chips.scrollLeft > 1);
