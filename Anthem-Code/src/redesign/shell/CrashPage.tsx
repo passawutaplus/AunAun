@@ -1,4 +1,6 @@
 import "../styles/crash.css";
+import { tr } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 /**
  * Crash page on pages of the new design (components/ErrorBoundary): the look of the new 404. The app's tree is
@@ -10,7 +12,7 @@ export function CrashPage({ reloading, message }: { reloading?: boolean; message
     <main className="sc-crash">
       {reloading ? (
         <p role="status" className="sc-crash-wait">
-          กำลังโหลดเวอร์ชันใหม่…
+          {tr(SHELL.crashLoading)}
         </p>
       ) : (
         <div className="sc-crash-col">
@@ -18,16 +20,16 @@ export function CrashPage({ reloading, message }: { reloading?: boolean; message
             <span lang="en">500</span>
           </div>
           <div className="sc-crash-tx">
-            <h1 lang="en">Something went wrong</h1>
-            <p>มีบางอย่างผิดพลาด ลองโหลดใหม่อีกทีนะ</p>
+            <h1>{tr(SHELL.crashTitle)}</h1>
+            <p>{tr(SHELL.crashMsg)}</p>
             {message && message.length < 180 && !message.includes("\n") ? <p className="sc-crash-sr">{message}</p> : null}
           </div>
           <div className="sc-crash-acts">
             <a href="/" className="sc-crash-alt">
-              กลับหน้าแรก
+              {tr(SHELL.toHome)}
             </a>
             <button type="button" className="sc-crash-main" onClick={() => window.location.reload()}>
-              โหลดใหม่
+              {tr(SHELL.reload)}
             </button>
           </div>
         </div>

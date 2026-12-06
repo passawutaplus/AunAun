@@ -1,5 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AppBellContext } from "../shell/panels";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 export type HomeMode = "showcase" | "creators" | "event";
 
@@ -62,6 +64,7 @@ type SwitchProps = {
  * thumb slides to the chosen mode (owner 2026-11-28) instead of jumping.
  */
 export function AppModeSwitch({ value, onPick, labels = false }: SwitchProps) {
+  const t = useT(SHELL);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   useLayoutEffect(() => {
@@ -82,7 +85,7 @@ export function AppModeSwitch({ value, onPick, labels = false }: SwitchProps) {
     <div
       ref={wrapRef}
       role="group"
-      aria-label="เลือกมุมมอง"
+      aria-label={t("pickView")}
       className="ap-modes"
       data-labels={labels ? "" : undefined}
       data-thumb={thumb ? "" : undefined}
@@ -114,15 +117,16 @@ export type ActiveFilter = { key: string; label: ReactNode; name: string; onRemo
  * as small tags; a tag opens the search screen, its × drops that filter.
  */
 export function AppActiveFilters({ items, onOpen }: { items: ActiveFilter[]; onOpen: (e: MouseEvent<HTMLButtonElement>) => void }) {
+  const t = useT(SHELL);
   if (!items.length) return null;
   return (
-    <div className="ap-active" role="group" aria-label="ตัวกรองที่ใช้อยู่">
+    <div className="ap-active" role="group" aria-label={t("activeFilters")}>
       {items.map((it) => (
         <span key={it.key} className="ap-tag">
           <button type="button" className="ap-tag-t" aria-haspopup="dialog" onClick={onOpen}>
             {it.label}
           </button>
-          <button type="button" className="ap-tag-x" aria-label={`เอา ${it.name} ออก`} onClick={it.onRemove}>
+          <button type="button" className="ap-tag-x" aria-label={t("removeFilter", { name: it.name })} onClick={it.onRemove}>
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -150,6 +154,7 @@ type BarProps = {
  * On the Event page there is no mode switch — the tab bar's Event tab is the way in (owner 2026-11-28).
  */
 export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCalendar }: BarProps) {
+  const t = useT(SHELL);
   const bell = useContext(AppBellContext);
   return (
     <>
@@ -167,7 +172,7 @@ export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCale
           </svg>
         </button>
       ) : null}
-      <button type="button" aria-label="ค้นหา" title="ค้นหา" aria-haspopup="dialog" className="sc-ib" onClick={onSearch}>
+      <button type="button" aria-label={t("search")} title={t("search")} aria-haspopup="dialog" className="sc-ib" onClick={onSearch}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round">
           <circle cx="11" cy="11" r="6.5" />
           <path d="M16 16l4 4" />

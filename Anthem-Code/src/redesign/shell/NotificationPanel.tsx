@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import type { NotificationRow } from "../lib/notificationRows";
 import { SC_LINKS } from "../routes";
 import { onEscape, useBackCloses } from "./panels";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 type Props = {
   rows: NotificationRow[];
@@ -21,6 +23,7 @@ const pic = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url
 
 /** Small panel under the bell (mock: ChatDock.dc.html). No blur behind it; a click outside, × or Esc closes it. */
 export default function NotificationPanel({ rows, loading, top, right, leaving, onOpenRow, onReadAll, onClose }: Props) {
+  const t = useT(SHELL);
   const boxRef = useRef<HTMLDivElement>(null);
   const hasUnread = rows.some((r) => r.unread);
 
@@ -38,18 +41,18 @@ export default function NotificationPanel({ rows, loading, top, right, leaving, 
         ref={boxRef}
         className="nt-box pv-drop"
         role="dialog"
-        aria-label="การแจ้งเตือน"
+        aria-label={t("notifications")}
         style={{ top, right }}
         data-leaving={leaving ? "" : undefined}
       >
         <div className="nt-hd">
-          <h2 lang="en">Notifications</h2>
+          <h2>{t("notifications")}</h2>
           {hasUnread ? (
             <button type="button" className="nt-all" onClick={onReadAll}>
-              อ่านทั้งหมด
+              {t("readAll")}
             </button>
           ) : null}
-          <button type="button" className="nt-x" aria-label="ปิดการแจ้งเตือน" title="ปิด" onClick={() => onClose()}>
+          <button type="button" className="nt-x" aria-label={t("closeNotifications")} title={t("close")} onClick={() => onClose()}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -61,7 +64,7 @@ export default function NotificationPanel({ rows, loading, top, right, leaving, 
               key={r.id}
               to={r.href}
               className="nt-row"
-              aria-label={`${r.who} ${r.what}${r.unread ? " ยังไม่อ่าน" : ""}`}
+              aria-label={`${r.who} ${r.what}${r.unread ? ` ${t("unread")}` : ""}`}
               onClick={(e) => onOpenRow(r, e)}
             >
               <span aria-hidden="true" className="nt-pic" data-round={r.round ? "" : undefined} style={pic(r.picture)} />
@@ -76,10 +79,10 @@ export default function NotificationPanel({ rows, loading, top, right, leaving, 
             </Link>
           ))}
           {/* The mock has no empty state (question for Beam): one short line. */}
-          {!loading && !rows.length ? <p className="nt-none">ยังไม่มีการแจ้งเตือน</p> : null}
+          {!loading && !rows.length ? <p className="nt-none">{t("noNotifications")}</p> : null}
         </div>
         <Link to={SC_LINKS.notifications} className="nt-more" onClick={() => onClose(false)}>
-          ดูทั้งหมด
+          {t("seeAll")}
         </Link>
       </div>
     </>

@@ -2,12 +2,14 @@ import { useEffect, useRef } from "react";
 import { usePushAsk } from "@/components/push/usePushAsk";
 import type { PushAskMoment } from "@/lib/pushAsk";
 import "../styles/shell-popups.css";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
-const COPY: Record<PushAskMoment, { title: string; body: string }> = {
-  welcome: { title: "Stay in the loop", body: "แชทใหม่และเรื่องสำคัญ จะเด้งบอกบนเครื่องนี้เลย" },
-  chat: { title: "Know when they reply", body: "เปิดไว้ พอมีคนตอบแชท จะเด้งบอกทันที" },
-  follow: { title: "Never miss new work", body: "สรุปผลงานใหม่ที่น่าจะถูกใจให้ ไม่เด้งรัวแน่นอน" },
-  post: { title: "Know when people notice your work", body: "มีคอมเมนต์หรือคนติดตามใหม่ จะเด้งบอกบนเครื่องนี้" },
+const COPY: Record<PushAskMoment, { title: keyof typeof SHELL; body: keyof typeof SHELL }> = {
+  welcome: { title: "pushWelcomeTitle", body: "pushWelcomeBody" },
+  chat: { title: "pushChatTitle", body: "pushChatBody" },
+  follow: { title: "pushFollowTitle", body: "pushFollowBody" },
+  post: { title: "pushPostTitle", body: "pushPostBody" },
 };
 
 /**
@@ -16,6 +18,7 @@ const COPY: Record<PushAskMoment, { title: string; body: string }> = {
  */
 export function PushAskBox() {
   const { moment, busy, turnOn, dismiss } = usePushAsk();
+  const t = useT(SHELL);
   const okRef = useRef<HTMLButtonElement>(null);
   const copy = moment ? COPY[moment] : null;
 
@@ -49,19 +52,19 @@ export function PushAskBox() {
             <path d="M10.3 19.5a1.9 1.9 0 0 0 3.4 0" />
           </svg>
         </span>
-        <h2 id="sc-pa-h" lang="en">
-          {copy.title}
+        <h2 id="sc-pa-h">
+          {t(copy.title)}
         </h2>
         <p id="sc-pa-p" className="sc-pop-sub">
-          {copy.body}
+          {t(copy.body)}
         </p>
-        <p className="sc-pop-note sc-pop-center">22:00–08:00 เงียบไว้ ยกเว้นแชท · ปิดได้ในตั้งค่า</p>
+        <p className="sc-pop-note sc-pop-center">{t("pushQuiet")}</p>
         <div className="sc-pop-row">
           <button type="button" className="sc-pop-line" disabled={busy} onClick={dismiss}>
-            Not now
+            {t("notNow")}
           </button>
           <button ref={okRef} type="button" className="sc-pop-ink" disabled={busy} aria-busy={busy || undefined} onClick={() => void turnOn()}>
-            Turn on
+            {t("turnOn")}
           </button>
         </div>
       </div>

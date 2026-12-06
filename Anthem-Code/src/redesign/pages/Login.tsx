@@ -13,7 +13,9 @@ import {
   verifySignupCode,
 } from "@/server/mutations/auth";
 import { SC_LINKS } from "../routes";
-import { AuthBox, CheckIcon, ClockIcon, MailIcon, NewPasswordFields, PasswordInput, SsoButtons } from "../auth/AuthBox";
+import { useLang } from "@/lib/i18n";
+import { ta, type AuthKey } from "../text/auth";
+import { AgreeNote, AuthBox, CheckIcon, ClockIcon, MailIcon, NewPasswordFields, PasswordInput, Rich, SsoButtons } from "../auth/AuthBox";
 import { useResendTimer } from "../auth/useResendTimer";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -22,16 +24,16 @@ import "../styles/reset.css";
 type Mode = "login" | "signup" | "verify" | "forgot" | "sent" | "checking" | "reset" | "resetDone" | "expired";
 
 /** Heading (English) and line (Thai) of every step, from the mock; "verify" asks for the code (owner 2026-11-28). */
-const HEAD: Record<Mode, [string, string]> = {
-  login: ["Welcome back", "เข้าสู่ระบบบัญชี Samecor"],
-  signup: ["Join Samecor", "สร้างบัญชี Samecor ไม่มีค่าใช้จ่าย"],
-  verify: ["Verify your email", "กรอกรหัส 6 หลักจากอีเมล เพื่อเริ่มใช้งาน"],
-  forgot: ["Reset password", "กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"],
-  sent: ["Check your email", "เปิดลิงก์ในอีเมลเพื่อตั้งรหัสผ่านใหม่"],
-  checking: ["New password", "กำลังตรวจสอบลิงก์"],
-  reset: ["New password", "ตั้งรหัสผ่านใหม่สำหรับบัญชีของคุณ"],
-  resetDone: ["Password updated", "ตั้งรหัสผ่านใหม่แล้ว"],
-  expired: ["Link expired", "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว"],
+const HEAD: Record<Mode, [AuthKey, AuthKey]> = {
+  login: ["hLoginT", "hLogin"],
+  signup: ["hSignupT", "hSignup"],
+  verify: ["hVerifyT", "hVerify"],
+  forgot: ["hForgotT", "hForgot"],
+  sent: ["hSentT", "hSent"],
+  checking: ["hResetT", "hChecking"],
+  reset: ["hResetT", "hReset"],
+  resetDone: ["hResetDoneT", "hResetDone"],
+  expired: ["hExpiredT", "hExpired"],
 };
 
 const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,17 +41,18 @@ const CODE_LEN = 6;
 
 const errorText = (e: unknown): string => {
   const kind = e instanceof AuthFlowError ? e.kind : "other";
-  if (kind === "bad_login") return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-  if (kind === "rate_limited") return "ลองหลายครั้งเกินไป พักสักครู่แล้วลองใหม่";
-  if (kind === "email_taken") return "อีเมลนี้มีบัญชีแล้ว เข้าสู่ระบบแทนได้เลย";
-  if (kind === "bad_code") return "รหัสไม่ถูกต้องหรือหมดอายุ";
-  if (kind === "weak_password") return "รหัสผ่านนี้คาดเดาง่ายเกินไป ลองรหัสอื่น";
-  if (kind === "same_password") return "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม";
-  return "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง";
+  if (kind === "bad_login") return ta("eBadLogin");
+  if (kind === "rate_limited") return ta("eRate");
+  if (kind === "email_taken") return ta("eTaken");
+  if (kind === "bad_code") return ta("eBadCode");
+  if (kind === "weak_password") return ta("eWeak");
+  if (kind === "same_password") return ta("eSame");
+  return ta("eOther");
 };
 
 /** `/auth` (login, ?tab=signup), `/auth/forgot`, `/reset-password` (link from the e-mail). */
 export default function LoginPage() {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -100,7 +103,7 @@ export default function LoginPage() {
 
   const mailOk = MAIL_RE.test(mail.trim());
   const mailBad = tried && !mailOk;
-  const mailErr = !mail.trim() ? "กรุณากรอกอีเมล" : "รูปแบบอีเมลไม่ถูกต้อง";
+  const mailErr = !mail.trim() ? ta("mailMissing") : ta("mailFormat");
 
   const run = async (task: () => Promise<void>) => {
     if (busy) return;
@@ -158,11 +161,11 @@ export default function LoginPage() {
     });
   };
 
-  const [heading, sub] = HEAD[mode];
+  const [heading, sub] = HEAD[mode].map((k) => ta(k));
   const mailField = (id: string, onEnter: () => void) => (
     <div className="lg-field">
       <label className="lg-pfl" htmlFor={id} data-bad={mailBad ? "" : undefined}>
-        EMAIL
+        {ta("lEmail")}
       </label>
       <input
         id={id}
@@ -192,7 +195,7 @@ export default function LoginPage() {
   );
   const resendLink = (label: string, action: () => Promise<void>) => (
     <p className="lg-foot">
-      ไม่ได้รับอีเมล?{" "}
+      {ta("noMail")}{" "}
       <button
         type="button"
         className="lg-ln"
@@ -204,14 +207,14 @@ export default function LoginPage() {
           })
         }
       >
-        {resend.left > 0 ? `${label}ได้ใน ${resend.left} วินาที` : label}
+        {resend.left > 0 ? ta("verifyDisclaimer", { label, n: resend.left }) : label}
       </button>
     </p>
   );
   const backToLogin = (
     <p className="lg-foot">
       <button type="button" className="lg-ln" onClick={() => go("login")}>
-        ← กลับไปเข้าสู่ระบบ
+        {ta("backToLogin")}
       </button>
     </p>
   );
@@ -228,21 +231,21 @@ export default function LoginPage() {
               <div className="lg-field">
                 <span className="lg-lab-row">
                   <label className="lg-pfl" htmlFor="lg-pw" data-bad={tried && !pw ? "" : undefined}>
-                    PASSWORD
+                    {ta("lPassword")}
                   </label>
                   <button type="button" className="lg-ln lg-ln-quiet" onClick={() => go("forgot")}>
-                    ลืมรหัสผ่าน?
+                    {ta("forgotPw")}
                   </button>
                 </span>
                 <PasswordInput id="lg-pw" value={pw} onChange={setPw} onEnter={tryLogin} autoComplete="current-password" show={eye} onToggle={() => setEye((v) => !v)} invalid={tried && !pw} />
               </div>
-              {errLine(tried && !mailOk ? mailErr : tried && !pw ? "กรุณากรอกรหัสผ่าน" : err)}
-              {mainBtn("เข้าสู่ระบบ", tryLogin)}
+              {errLine(tried && !mailOk ? mailErr : tried && !pw ? ta("pwMissing") : err)}
+              {mainBtn(ta("logIn"), tryLogin)}
             </div>
             <p className="lg-foot">
-              ยังไม่มีบัญชี?{" "}
+              {ta("noAccount")}{" "}
               <button type="button" className="lg-ln" onClick={() => go("signup")}>
-                สมัคร
+                {ta("signUp")}
               </button>
             </p>
           </>
@@ -256,24 +259,24 @@ export default function LoginPage() {
               <div className="lg-field">
                 <span className="lg-lab-row">
                   <label className="lg-pfl" htmlFor="lg-spw" data-bad={tried && pw.length < 8 ? "" : undefined}>
-                    PASSWORD
+                    {ta("lPassword")}
                   </label>
                   <span className="lg-hint" data-bad={pwLen(pw)} data-ok={pw.length >= 8 ? "" : undefined}>
-                    อย่างน้อย 8 ตัวอักษร
+                    {ta("min8")}
                   </span>
                 </span>
                 <PasswordInput id="lg-spw" value={pw} onChange={setPw} onEnter={trySignup} autoComplete="new-password" show={eye} onToggle={() => setEye((v) => !v)} invalid={tried && pw.length < 8} />
               </div>
-              {errLine(tried && !mailOk ? mailErr : tried && pw.length < 8 ? "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" : err)}
-              {mainBtn("สร้างบัญชี", trySignup)}
+              {errLine(tried && !mailOk ? mailErr : tried && pw.length < 8 ? ta("pwMin8") : err)}
+              {mainBtn(ta("createAccount"), trySignup)}
             </div>
             <p className="lg-note">
-              การสมัครสมาชิกถือว่าท่านยอมรับ<Link to={SC_LINKS.terms}>ข้อกำหนดการใช้งาน</Link>และ<Link to={SC_LINKS.privacy}>นโยบายความเป็นส่วนตัว</Link>ของ Samecor
+              <AgreeNote />
             </p>
             <p className="lg-foot">
-              มีบัญชีแล้ว?{" "}
+              {ta("haveAccount")}{" "}
               <button type="button" className="lg-ln" onClick={() => go("login")}>
-                เข้าสู่ระบบ
+                {ta("logIn")}
               </button>
             </p>
           </>
@@ -284,13 +287,13 @@ export default function LoginPage() {
             <div role="status" className="lg-status">
               <MailIcon />
               <span>
-                ส่งรหัสยืนยันไปที่ <b>{mail.trim()}</b> แล้ว
+                <Rich text={ta("codeSent")} slots={{ mail: <b>{mail.trim()}</b> }} />
               </span>
             </div>
             <div className="lg-col">
               <div className="lg-field">
                 <label className="lg-pfl" htmlFor="lg-code">
-                  CODE
+                  {ta("lCode")}
                 </label>
                 <input
                   id="lg-code"
@@ -309,12 +312,12 @@ export default function LoginPage() {
                 />
               </div>
               {errLine(err)}
-              {mainBtn("ยืนยัน", () => tryCode(code))}
+              {mainBtn(ta("confirm"), () => tryCode(code))}
             </div>
-            {resendLink("ส่งอีกครั้ง", () => resendSignupCode(mail))}
+            {resendLink(ta("resend"), () => resendSignupCode(mail))}
             <p className="lg-foot">
               <button type="button" className="lg-ln" onClick={() => go("signup")}>
-                แก้ไขอีเมล
+                {ta("editMail")}
               </button>
             </p>
           </>
@@ -325,7 +328,7 @@ export default function LoginPage() {
             <div className="lg-col">
               {mailField("lg-fmail", sendReset)}
               {errLine(tried && !mailOk ? mailErr : err)}
-              {mainBtn("ส่งลิงก์ตั้งรหัสผ่านใหม่", sendReset)}
+              {mainBtn(ta("sendReset"), sendReset)}
             </div>
             {backToLogin}
           </>
@@ -336,14 +339,14 @@ export default function LoginPage() {
             <div role="status" className="lg-status">
               <MailIcon />
               <span>
-                หากมีบัญชีที่ใช้ <b>{mail.trim()}</b>
+                <Rich text={ta("ifAccount")} slots={{ mail: <b>{mail.trim()}</b> }} />
                 <br />
-                ระบบจะส่งลิงก์ไปให้ · ลิงก์มีอายุ 30 นาที ใช้ได้ครั้งเดียว
+                {ta("resetNote")}
               </span>
             </div>
             {errLine(err)}
-            {mainBtn("กลับไปเข้าสู่ระบบ", () => go("login"))}
-            {resendLink("ส่งอีกครั้ง", () => sendPasswordReset(mail))}
+            {mainBtn(ta("backLogin2"), () => go("login"))}
+            {resendLink(ta("resend"), () => sendPasswordReset(mail))}
           </>
         ) : null}
 
@@ -352,8 +355,8 @@ export default function LoginPage() {
         {mode === "reset" ? (
           <div className="lg-col">
             <NewPasswordFields pw={pw} pw2={pw2} onPw={setPw} onPw2={setPw2} show={eye} onToggle={() => setEye((v) => !v)} tried={tried} onEnter={tryReset} />
-            {errLine(tried && pw.length < 8 ? "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" : tried && pw !== pw2 ? "รหัสผ่านไม่ตรงกัน" : err)}
-            {mainBtn("ตั้งรหัสผ่านใหม่", tryReset)}
+            {errLine(tried && pw.length < 8 ? ta("pwMin8") : tried && pw !== pw2 ? ta("pwDiffer") : err)}
+            {mainBtn(ta("setNewPw"), tryReset)}
           </div>
         ) : null}
 
@@ -361,9 +364,9 @@ export default function LoginPage() {
           <>
             <div role="status" className="lg-status">
               <CheckIcon />
-              <span>อุปกรณ์อื่นถูกออกจากระบบแล้ว</span>
+              <span>{ta("otherOut")}</span>
             </div>
-            {mainBtn("เริ่มใช้งาน", () => navigate(SC_LINKS.home, { replace: true }))}
+            {mainBtn(ta("getStarted"), () => navigate(SC_LINKS.home, { replace: true }))}
           </>
         ) : null}
 
@@ -371,9 +374,9 @@ export default function LoginPage() {
           <>
             <div role="alert" className="lg-status">
               <ClockIcon />
-              <span>กรุณาขอลิงก์ใหม่</span>
+              <span>{ta("askNewLink")}</span>
             </div>
-            {mainBtn("ส่งลิงก์ใหม่", () => go("forgot"))}
+            {mainBtn(ta("sendNewLink"), () => go("forgot"))}
             {backToLogin}
           </>
         ) : null}

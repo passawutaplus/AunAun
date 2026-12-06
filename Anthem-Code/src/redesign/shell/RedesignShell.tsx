@@ -37,6 +37,9 @@ import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
+import LangSwitch from "./LangSwitch";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };
 
@@ -62,6 +65,7 @@ const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey
  * mounts on these routes (see LegacyChrome in App.tsx). Data comes from the existing hooks only.
  */
 export default function RedesignShell({ children }: { children?: ReactNode }) {
+  const t = useT(SHELL);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -232,7 +236,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const appBell = user ? (
     <button
       type="button"
-      aria-label={unreadCount ? `การแจ้งเตือน ${unreadCount} รายการ` : "การแจ้งเตือน"}
+      aria-label={unreadCount ? t("notificationsN", { n: unreadCount }) : t("notifications")}
       aria-haspopup="dialog"
       aria-expanded={noti.isOpen}
       className="sc-ib ap-bell"
@@ -242,7 +246,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
       {unreadCount ? <span aria-hidden="true" className="sc-hd-bd">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
     </button>
   ) : loading ? null : (
-    <Link to={loginHref()} aria-label="การแจ้งเตือน · เข้าสู่ระบบ" className="sc-ib ap-bell">
+    <Link to={loginHref()} aria-label={t("notificationsLogin")} className="sc-ib ap-bell">
       {bellIcon}
     </Link>
   );
@@ -299,23 +303,23 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         <header className="sc-hd">
           <div className="sc-hd-in">
             {cfg.back ? (
-              <Link to={SC_LINKS.home} aria-label="ย้อนกลับ" className="sc-hd-back" onClick={goBack}>
+              <Link to={SC_LINKS.home} aria-label={t("back")} className="sc-hd-back" onClick={goBack}>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M19 12H5M11 6l-6 6 6 6" />
                 </svg>
               </Link>
             ) : null}
-            <Link to={SC_LINKS.home} aria-label="samecor. หน้าแรก" className="sc-hd-logo">
+            <Link to={SC_LINKS.home} aria-label={t("homeLink")} className="sc-hd-logo">
               <img src={logoUrl} alt="samecor." />
             </Link>
-            <nav aria-label="เมนูบัญชี" className="sc-hd-nav">
-              <Link to={SC_LINKS.contact} className="sc-hd-text">Get in Touch</Link>
+            <nav aria-label={t("accountNav")} className="sc-hd-nav">
+              <Link to={SC_LINKS.contact} className="sc-hd-text">{t("getInTouch")}</Link>
               {/* On the home page the search button sits in the page (Main) instead. */}
               {cfg.header === "main" ? null : (
                 <button
                   type="button"
-                  aria-label="ค้นหา"
-                  title="ค้นหา"
+                  aria-label={t("search")}
+                  title={t("search")}
                   aria-haspopup="dialog"
                   className="sc-ib"
                   onClick={(e) => panels.openSearch(e.currentTarget, "header")}
@@ -326,20 +330,20 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                   </svg>
                 </button>
               )}
-              <Link to={SC_LINKS.feedback} aria-label="ส่งฟีดแบ็ก" className="sc-ib sc-hd-fb">
+              <Link to={SC_LINKS.feedback} aria-label={t("sendFeedback")} className="sc-ib sc-hd-fb">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="8.5" />
                   <path d="M8.5 14a4 4 0 0 0 7 0" />
                   <path d="M9.5 9.5h.01M14.5 9.5h.01" strokeWidth="2" />
                 </svg>
-                <span className="sc-lb" aria-hidden="true">Feedback</span>
+                <span className="sc-lb" aria-hidden="true">{t("feedback")}</span>
               </Link>
               {user ? (
                 <>
                   {/* Larger screens: the big chat popup (mock open-signal); the link stays for new tabs and pages without ChatDock. */}
                   <Link
                     to={SC_LINKS.chat}
-                    aria-label={chatUnread ? `แชท ${chatUnread} ข้อความใหม่` : "แชท"}
+                    aria-label={chatUnread ? t("chatNew", { n: chatUnread }) : t("chatLabel")}
                     aria-current={cfg.page === "chat" ? "page" : undefined}
                     aria-haspopup={dockOn ? "dialog" : undefined}
                     className="sc-ib sc-hd-chat"
@@ -357,7 +361,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                   </Link>
                   <button
                     type="button"
-                    aria-label={unreadCount ? `การแจ้งเตือน ${unreadCount} รายการ` : "การแจ้งเตือน"}
+                    aria-label={unreadCount ? t("notificationsN", { n: unreadCount }) : t("notifications")}
                     aria-haspopup="dialog"
                     aria-expanded={noti.isOpen}
                     className="sc-ib sc-hd-bell"
@@ -373,7 +377,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                     ref={acctRef}
                     type="button"
                     className="sc-hd-acct"
-                    aria-label="เมนูบัญชีของฉัน"
+                    aria-label={t("myAccountMenu")}
                     aria-haspopup="menu"
                     aria-expanded={menu.isOpen}
                     onClick={() => {
@@ -393,7 +397,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                 </>
               ) : loading ? null : (
                 // The mock has no signed-out header yet (question for Beam): plain text link in the existing style.
-                <Link to={loginTo()} className="sc-hd-text sc-hd-login">Log In</Link>
+                <Link to={loginTo()} className="sc-hd-text sc-hd-login">{t("logIn")}</Link>
               )}
             </nav>
             {/* Store app home: Main puts its search and mode switch here (appHeaderSlot.ts). */}
@@ -423,12 +427,15 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               </p>
             </div>
             {/* "Samecor Pro" is left out while the Pro page is hidden (owner decision 8). */}
-            <nav aria-label="ลิงก์ท้ายเว็บ" className="sc-ft-nav">
-              <Link to={SC_LINKS.getInTouch}>เกี่ยวกับเรา</Link>
-              <Link to={SC_LINKS.help}>ช่วยเหลือ</Link>
-              <Link to={SC_LINKS.terms}>ข้อกำหนด</Link>
-              <Link to={SC_LINKS.privacy}>ความเป็นส่วนตัว</Link>
+            <nav aria-label={t("footerNav")} className="sc-ft-nav">
+              <Link to={SC_LINKS.getInTouch}>{t("about")}</Link>
+              <Link to={SC_LINKS.help}>{t("help")}</Link>
+              <Link to={SC_LINKS.terms}>{t("terms")}</Link>
+              <Link to={SC_LINKS.privacy}>{t("privacy")}</Link>
             </nav>
+          </div>
+          <div className="sc-ft-lang">
+            <LangSwitch />
           </div>
         </footer>
       ) : null}
@@ -436,39 +443,39 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
       {/* Phones (owner 2026-11-28): a pill of tabs — the current one shows its name — and "+" alone at the right.
           The names stay as aria-labels; the visible names are decoration. */}
       {/* owner 2026-12-05: the old app's look in light glass — pill and "+" as one glass shape (TabBarGlass, tab-bar-look.css) */}
-      <nav className="sc-tb" data-look="light" aria-label="เมนูหลัก">
+      <nav className="sc-tb" data-look="light" aria-label={t("mainMenu")}>
         <TabBarGlass />
         <div className="sc-tb-pill">
-          <Link to={SC_LINKS.home} data-k="home" aria-label="หน้าแรก" aria-current={tab === "home" ? "page" : undefined}>
+          <Link to={SC_LINKS.home} data-k="home" aria-label={t("tabHome")} aria-current={tab === "home" ? "page" : undefined}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinejoin="round">
               <path d="M4 10.5L12 4l8 6.5V20h-5.5v-5h-5v5H4z" />
             </svg>
-            <span className="sc-tb-lb" aria-hidden="true">Home</span>
+            <span className="sc-tb-lb" aria-hidden="true">{t("tabHomeLb")}</span>
           </Link>
-          <Link to={SC_LINKS.events} data-k="event" aria-label="Event" aria-current={tab === "event" ? "page" : undefined}>
+          <Link to={SC_LINKS.events} data-k="event" aria-label={t("tabEvent")} aria-current={tab === "event" ? "page" : undefined}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
               <path d="M3.5 10h17M8 3v4M16 3v4" />
             </svg>
-            <span className="sc-tb-lb" aria-hidden="true">Event</span>
+            <span className="sc-tb-lb" aria-hidden="true">{t("tabEvent")}</span>
           </Link>
           <Link
             to={user ? SC_LINKS.chat : loginTo(SC_LINKS.chat)}
             data-k="chat"
-            aria-label={chatUnread ? `แชท ${chatUnread} ข้อความใหม่` : "แชท"}
+            aria-label={chatUnread ? t("chatNew", { n: chatUnread }) : t("chatLabel")}
             aria-current={tab === "chat" ? "page" : undefined}
           >
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinejoin="round">
               <path d="M12 3.5a8.5 8.5 0 0 1 0 17c-1.5 0-2.9-.4-4.1-1L3.5 20.5l1.1-4.2A8.5 8.5 0 0 1 12 3.5z" />
             </svg>
-            <span className="sc-tb-lb" aria-hidden="true">Chat</span>
+            <span className="sc-tb-lb" aria-hidden="true">{t("tabChat")}</span>
             {chatUnread ? <span className="sc-tb-bd" aria-hidden="true">{chatUnread}</span> : null}
           </Link>
           <Link
             ref={meTabRef}
             to={user ? SC_LINKS.myProfile : loginTo(SC_LINKS.myProfile)}
             data-k="me"
-            aria-label="ฉัน"
+            aria-label={t("tabMe")}
             aria-current={tab === "me" ? "page" : undefined}
             aria-haspopup={user && isNativeApp() ? "menu" : undefined}
             onClick={(e) => {
@@ -492,14 +499,14 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
                 <path d="M6 18.6c1.3-2.3 3.4-3.6 6-3.6s4.7 1.3 6 3.6" />
               </svg>
             )}
-            <span className="sc-tb-lb" aria-hidden="true">Me</span>
+            <span className="sc-tb-lb" aria-hidden="true">{t("tabMeLb")}</span>
           </Link>
         </div>
         {/* "+" opens the New chooser (Showcase / Event) like the home "+" (owner 2026-11-28: members can post events now). */}
         <Link
           to={user ? SC_LINKS.upload : loginTo(SC_LINKS.upload)}
           data-k="add"
-          aria-label="ลงงาน"
+          aria-label={t("tabPost")}
           aria-haspopup={user ? "dialog" : undefined}
           onClick={(e) => {
             if (!user) return;
