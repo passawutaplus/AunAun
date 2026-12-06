@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { useLang } from "@/lib/i18n";
+import { ta } from "../text/auth";
+import { SC_LINKS } from "../routes";
 import { AppleIcon, FacebookIcon } from "@/components/auth/ProviderIcons";
 import { openOAuthPopup, signInWithApple, signInWithOAuth, type OAuthProviderId } from "@/integrations/oauth";
 import { isWebViewApp } from "@/lib/appShell";
@@ -16,14 +20,38 @@ type BoxProps = {
 };
 
 /** The centre box of Login.dc.html: logo, English heading, Thai line, then the step. */
+/** Fills `{slot}` markers of a translated line with elements (links, bold text). */
+export function Rich({ text, slots }: { text: string; slots: Record<string, ReactNode> }) {
+  return (
+    <>
+      {text.split(/(\{\w+\})/).map((part, i) => {
+        const m = /^\{(\w+)\}$/.exec(part);
+        return m && m[1] in slots ? <Fragment key={i}>{slots[m[1]]}</Fragment> : part;
+      })}
+    </>
+  );
+}
+
+/** "By signing up you accept the Terms and the Privacy Policy" with both links. */
+export function AgreeNote() {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
+  return (
+    <Rich
+      text={ta("agree")}
+      slots={{ terms: <Link to={SC_LINKS.terms}>{ta("terms")}</Link>, privacy: <Link to={SC_LINKS.privacy}>{ta("privacy")}</Link> }}
+    />
+  );
+}
+
 export function AuthBox({ heading, sub, onClose, children }: BoxProps) {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   useEffect(() => (onClose ? onEscape(onClose) : undefined), [onClose]);
   return (
     <div className="lg-wrap">
       <div className="pv-veil" aria-hidden="true" onClick={onClose} />
       <div className="pv-box lg-box" role="dialog" aria-modal="true" aria-labelledby="sc-lg-h">
         {onClose ? (
-          <button type="button" aria-label="ปิด" className="lg-x" onClick={onClose}>
+          <button type="button" aria-label={ta("close")} className="lg-x" onClick={onClose}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -67,6 +95,7 @@ const MARK: Record<string, ComponentType> = { google: GoogleMark, line: LineMark
  * embedded web views).
  */
 export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "Sign up"; redirectTo: string; onError: (text: string) => void }) {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   const [busy, setBusy] = useState<OAuthProviderId | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const alive = useRef(true);
@@ -96,7 +125,7 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
     const popup = id === "apple" && nativeApple ? null : openOAuthPopup();
     try {
       const res = id === "apple" && nativeApple ? await signInWithApple({ redirectTo }) : await signInWithOAuth({ redirectTo, popup, provider: id });
-      if (res.error) onError(`เข้าสู่ระบบด้วย ${name} ไม่สำเร็จ ลองใหม่อีกครั้ง`);
+      if (res.error) onError(ta("ssoFailed", { name }));
     } finally {
       if (alive.current) setBusy(null);
     }
@@ -116,7 +145,7 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
               type="button"
               className="lg-sso"
               lang="en"
-              aria-label={`${verb} with ${p.name}`}
+              aria-label={ta("ssoVerb", { verb: ta(verb === "Continue" ? "verbContinue" : "verbSignUp"), name: p.name })}
               title={p.name}
               aria-busy={busy === p.id}
               aria-disabled={off || undefined}
@@ -135,10 +164,10 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
       ) : null}
       {providers.some((p) => p.key === "line" && p.enabled) ? (
         // LINE's e-mail permission requires saying why the address is asked for.
-        <p className="lg-note">เข้าสู่ระบบด้วย LINE เราขออีเมลของคุณ เพื่อสร้างบัญชีและแจ้งเรื่องบัญชีเท่านั้น</p>
+        <p className="lg-note">{ta("lineEmail")}</p>
       ) : null}
       <div className="lg-or" aria-hidden="true">
-        หรือใช้อีเมล
+        {ta("orEmail")}
       </div>
     </>
   );
@@ -178,7 +207,7 @@ export function PasswordInput({
           if (e.key === "Enter" && onEnter) onEnter();
         }}
       />
-      <button type="button" className="lg-eye" aria-label={show ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"} aria-pressed={show} onClick={onToggle}>
+      <button type="button" className="lg-eye" aria-label={show ? ta("hidePw") : ta("showPw")} aria-pressed={show} onClick={onToggle}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
           <circle cx="12" cy="12" r="2.5" />
@@ -220,17 +249,17 @@ export function NewPasswordFields({
       <div className="lg-field">
         <span className="lg-lab-row">
           <label className="lg-pfl" htmlFor="lg-npw" data-bad={short ? "" : undefined}>
-            NEW PASSWORD
+            {ta("lNewPassword")}
           </label>
           <span className="lg-hint" data-bad={pw.length && pw.length < 8 ? "" : undefined} data-ok={pw.length >= 8 ? "" : undefined}>
-            อย่างน้อย 8 ตัวอักษร
+            {ta("min8")}
           </span>
         </span>
         <PasswordInput id="lg-npw" value={pw} onChange={onPw} autoComplete="new-password" show={show} onToggle={onToggle} invalid={short} />
       </div>
       <div className="lg-field">
         <label className="lg-pfl" htmlFor="lg-npw2" data-bad={differs ? "" : undefined}>
-          CONFIRM PASSWORD
+          {ta("lConfirmPassword")}
         </label>
         <input
           id="lg-npw2"

@@ -4,7 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { saveWelcome } from "@/server/mutations/account";
 import { SC_CATEGORIES } from "../lib/categories";
 import { SC_LINKS } from "../routes";
-import { AuthBox } from "../auth/AuthBox";
+import { AgreeNote, AuthBox } from "../auth/AuthBox";
+import { useLang } from "@/lib/i18n";
+import { ta } from "../text/auth";
 
 type Props = {
   userId: string;
@@ -18,6 +20,7 @@ type Props = {
  * an account that has not finished its first-login setup — after the e-mail code, Google, LINE or Apple.
  */
 export default function WelcomePanel({ userId, initialName, onClose }: Props) {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   const qc = useQueryClient();
   const [name, setName] = useState(initialName);
   const [cats, setCats] = useState<string[]>([]);
@@ -37,14 +40,14 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
       void qc.invalidateQueries({ queryKey: ["profile", userId] });
       onClose();
     } catch {
-      setErr("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setErr(ta("saveFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AuthBox heading="Nice to meet you" sub="ตั้งชื่อสำหรับโปรไฟล์ของคุณ" onClose={onClose}>
+    <AuthBox heading={ta("welcomeT")} sub={ta("welcomeSub")} onClose={onClose}>
       <div className="lg-col">
         <div className="lg-field">
           <label className="lg-pfl" htmlFor="lg-name" data-bad={tried && !nameOk ? "" : undefined}>
@@ -56,7 +59,7 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
             type="text"
             autoComplete="name"
             maxLength={80}
-            placeholder="ชื่อที่แสดงบนโปรไฟล์"
+            placeholder={ta("namePh")}
             value={name}
             aria-invalid={(tried && !nameOk) || undefined}
             onChange={(e) => setName(e.target.value)}
@@ -70,7 +73,7 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
             <span id="lg-flab" className="lg-pfl" lang="en">
               CATEGORY
             </span>
-            <span className="lg-hint">ไม่บังคับ</span>
+            <span className="lg-hint">{ta("optional")}</span>
           </span>
           <div className="lg-chips">
             {SC_CATEGORIES.map((c) => {
@@ -85,7 +88,7 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
         </div>
         {tried && !nameOk ? (
           <p role="alert" className="lg-err">
-            กรุณากรอกชื่อ
+            {ta("enterName")}
           </p>
         ) : err ? (
           <p role="alert" className="lg-err">
@@ -93,11 +96,11 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
           </p>
         ) : null}
         <button type="button" className="lg-main" aria-busy={busy} onClick={() => void start()}>
-          เริ่มใช้งาน
+          {ta("getStarted")}
         </button>
       </div>
       <p className="lg-note">
-        การสมัครสมาชิกถือว่าท่านยอมรับ<Link to={SC_LINKS.terms}>ข้อกำหนดการใช้งาน</Link>และ<Link to={SC_LINKS.privacy}>นโยบายความเป็นส่วนตัว</Link>ของ Samecor
+        <AgreeNote />
       </p>
     </AuthBox>
   );

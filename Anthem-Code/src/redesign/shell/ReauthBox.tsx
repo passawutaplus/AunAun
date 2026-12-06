@@ -1,9 +1,12 @@
 import { useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { providerName, useReauthForm, type ReauthRequest } from "@/components/legal/SensitiveActionReauthDialog";
+import { useLang } from "@/lib/i18n";
+import { ta } from "../text/auth";
 import "../styles/shell-popups.css";
 
 /** "Confirm it's you" before a sensitive action, on pages of the new design (the old SensitiveActionReauthDialog's job). */
 export function ReauthBox({ request, onClose }: { request: ReauthRequest | null; onClose: () => void }) {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   const {
     user,
     open,
@@ -39,13 +42,13 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
     <div className="sc-pop" data-top="">
       <div aria-hidden="true" className="sc-pop-hit" onClick={busy ? undefined : cancel} />
       <div className="sc-pop-box" role="dialog" aria-modal="true" aria-labelledby="sc-ra-h" aria-describedby="sc-ra-p">
-        <h2 id="sc-ra-h">ยืนยันว่าเป็นคุณ</h2>
+        <h2 id="sc-ra-h">{ta("reauthTitle")}</h2>
         <p id="sc-ra-p" className="sc-pop-sub">
-          {request?.reason ?? "เพื่อความปลอดภัย ขอยืนยันว่าเป็นเจ้าของบัญชีก่อนนะ"}
+          {request?.reason ?? ta("reauthText")}
         </p>
         {hasPassword ? (
           <div className="sc-pop-field">
-            <label htmlFor="sc-ra-pass">Password</label>
+            <label htmlFor="sc-ra-pass">{ta("reauthPassword")}</label>
             <div className="sc-pop-pw">
               <input
                 id="sc-ra-pass"
@@ -60,7 +63,7 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
               <button
                 type="button"
                 className="sc-pop-eye"
-                aria-label={showPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                aria-label={showPass ? ta("hidePw") : ta("showPw")}
                 aria-pressed={showPass}
                 onClick={() => setShowPass((s) => !s)}
               >
@@ -74,10 +77,10 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
             <p className="sc-pop-note">{user?.email}</p>
           </div>
         ) : !user?.email ? (
-          <p className="sc-pop-sub">เข้าสู่ระบบด้วย {providerName(user)} อยู่แล้ว กดยืนยันได้เลย</p>
+          <p className="sc-pop-sub">{ta("reauthSocial", { provider: providerName(user) })}</p>
         ) : (
           <div className="sc-pop-field">
-            <label htmlFor="sc-ra-email">พิมพ์อีเมลของบัญชีนี้</label>
+            <label htmlFor="sc-ra-email">{ta("reauthTypeMail")}</label>
             <input
               id="sc-ra-email"
               className="sc-pop-in"
@@ -89,7 +92,7 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
               onChange={(e) => setEmailConfirm(e.target.value)}
               onKeyDown={onEnter}
             />
-            <p className="sc-pop-note">เข้าสู่ระบบด้วย {providerName(user)} เลยใช้อีเมลแทน password</p>
+            <p className="sc-pop-note">{ta("reauthSocialMail", { provider: providerName(user) })}</p>
           </div>
         )}
         {error ? (
@@ -99,7 +102,7 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
         ) : null}
         <div className="sc-pop-row">
           <button type="button" className="sc-pop-line" onClick={cancel} disabled={busy}>
-            ยกเลิก
+            {ta("cancel")}
           </button>
           <button
             type="button"
@@ -109,7 +112,7 @@ export function ReauthBox({ request, onClose }: { request: ReauthRequest | null;
             aria-busy={busy || undefined}
             autoFocus={!user?.email}
           >
-            ยืนยัน
+            {ta("confirm")}
           </button>
         </div>
       </div>

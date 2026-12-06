@@ -7,7 +7,9 @@ import { passwordChangeFormError } from "@/lib/passwordChange";
 import { userFacingError } from "@/lib/userFacingError";
 import { setFirstPassword } from "@/server/mutations/auth";
 import { SC_LINKS } from "../routes";
-import { AuthBox, NewPasswordFields } from "../auth/AuthBox";
+import { AuthBox, NewPasswordFields, Rich } from "../auth/AuthBox";
+import { useLang } from "@/lib/i18n";
+import { ta } from "../text/auth";
 import { usePageSeo } from "../lib/usePageSeo";
 
 /**
@@ -16,6 +18,7 @@ import { usePageSeo } from "../lib/usePageSeo";
  * The Login centre box with its new-password step; no ×, the account must set its own password first.
  */
 export default function SetPasswordPage() {
+  useLang(); // re-render when the language changes (ta() reads the saved language)
   usePageSeo({ title: TITLES.setPassword.th, path: "/account/set-password", noindex: true });
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -35,7 +38,7 @@ export default function SetPasswordPage() {
     setBusy(true);
     try {
       await setFirstPassword(pw);
-      toast.success("ตั้งรหัสผ่านแล้ว ยินดีต้อนรับสู่ SAMECOR");
+      toast.success(ta("pwSetWelcome"));
       navigate(SC_LINKS.myProfile, { replace: true });
     } catch (e) {
       setErr(userFacingError(e));
@@ -47,11 +50,11 @@ export default function SetPasswordPage() {
   const line = (tried && formError) || err;
   return (
     <main className="sc-main lg-page">
-      <AuthBox heading="Set your password" sub="เข้าด้วยรหัสชั่วคราวจากอีเมลอยู่ ตั้งรหัสใหม่ที่จำได้ก่อนใช้ต่อนะ">
+      <AuthBox heading={ta("setPwT")} sub={ta("setPwSub")}>
         {user?.email ? (
           <div className="lg-status">
             <span>
-              บัญชี <b>{user.email}</b>
+              <Rich text={ta("account")} slots={{ email: <b>{user.email}</b> }} />
             </span>
           </div>
         ) : null}
@@ -63,7 +66,7 @@ export default function SetPasswordPage() {
             </p>
           ) : null}
           <button type="button" className="lg-main" aria-busy={busy} onClick={() => void save()}>
-            บันทึกรหัสผ่าน
+            {ta("savePw")}
           </button>
         </div>
       </AuthBox>

@@ -6,6 +6,9 @@ import { checkUsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { isNativeApp } from "@/lib/appShell";
 import { requestOpenCookiePreferences } from "@/lib/cookieConsent";
 import { proxiedImageUrl } from "@/lib/imageProxy";
+import { formatDate, useLang } from "@/lib/i18n";
+import { t, type TextKey } from "../text/settings";
+import LangSwitch from "../shell/LangSwitch";
 import { PROFILE_PUBLIC_FIELDS, saveProfileVisibility, type ProfilePublicField } from "@/lib/profileVisibility";
 import {
   disablePush,
@@ -57,14 +60,13 @@ const TABS = ["Account", "Notifications", "Privacy"] as const;
 type Tab = (typeof TABS)[number];
 
 const HANDLE_LOCK_DAYS = 30;
-const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-/** "18 ธ.ค. 2026" (mock). */
-const thDate = (d: Date) => `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+/** "18 ธ.ค. 2569" / "18 Dec 2026" / "2026年12月18日" in the UI language. */
+const thDate = (d: Date) => formatDate(d, { day: "numeric", month: "short", year: "numeric" });
 const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Mock rule: a–z 0–9 . _ and 3–30 characters; reserved and taken names come from the old checker. */
 function handleFormatError(h: string): string {
-  return /^[a-z0-9._]{3,30}$/.test(h) ? "" : "ใช้ได้เฉพาะ a–z 0–9 . _ (3–30 ตัว)";
+  return /^[a-z0-9._]{3,30}$/.test(h) ? "" : t("handleFormat");
 }
 
 const errMessage = (e: unknown) => String((e as { message?: string } | null)?.message ?? "");
@@ -104,20 +106,16 @@ async function checkProof(kind: ProofKind, typed: string, email: string, handle:
     verifyEmailConfirmation(email, typed);
     return;
   }
-  if (!handle || typed.trim().replace(/^@/, "").toLowerCase() !== handle.toLowerCase()) throw new Error("handle ไม่ตรงกับบัญชีนี้");
+  if (!handle || typed.trim().replace(/^@/, "").toLowerCase() !== handle.toLowerCase()) throw new Error(t("handleMismatch"));
   markSensitiveActionVerified();
 }
 
-const PROOF_FALLBACK: Record<ProofKind, string> = {
-  password: "รหัสผ่านไม่ถูกต้อง",
-  email: "อีเมลไม่ตรงกับบัญชี",
-  handle: "handle ไม่ตรงกับบัญชีนี้",
-};
+const proofFallback = (k: ProofKind): string => t(k === "password" ? "wrongPassword" : k === "email" ? "emailMismatch" : "handleMismatch");
 
 function ProofField({ kind, handle, value, error, onChange }: { kind: ProofKind; handle: string; value: string; error: string; onChange: (v: string) => void }) {
   return (
     <label className="st-rl st-proof">
-      <span>{kind === "password" ? "ใส่รหัสผ่านเพื่อยืนยัน" : kind === "email" ? "พิมพ์อีเมลของบัญชีเพื่อยืนยัน" : `พิมพ์ @${handle} เพื่อยืนยัน`}</span>
+      <span>{kind === "password" ? t("proofPassword") : kind === "email" ? t("proofEmail") : t("proofHandle", { handle })}</span>
       <input
         className="st-inp"
         type={kind === "password" ? "password" : kind === "email" ? "email" : "text"}
@@ -147,6 +145,7 @@ export default function SettingsPage() {
 }
 
 function SettingsView() {
+  useLang(); // re-render the whole page (t() reads the saved language) when it changes
   const { user } = useAuth();
   const uid = user!.id;
   const navigate = useNavigate();
@@ -182,37 +181,36 @@ function SettingsView() {
   return (
     <main className="sc-main st-m">
       <div className="st-lay">
-        <aside className="st-side" aria-label="ตั้งค่า">
+        <aside className="st-side" aria-label={t("settingsLabel")}>
           <span aria-hidden="true" className="st-av" style={account.data?.avatar_url ? { backgroundImage: `url(${JSON.stringify(proxiedImageUrl(account.data.avatar_url, 224))})` } : undefined} />
-          <h1 lang="en">Settings</h1>
+          <h1>{t("settingsTitle")}</h1>
           {handle ? <p>@{handle}</p> : null}
         </aside>
 
         <div className="st-top">
-          <button type="button" className="st-back" aria-label="ย้อนกลับ" onClick={goBack}>
+          <button type="button" className="st-back" aria-label={t("back")} onClick={goBack}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
           </button>
-          <h1 lang="en">Settings</h1>
+          <h1>{t("settingsTitle")}</h1>
         </div>
 
-        <section className="st-card" aria-label="ตั้งค่า">
-          <nav className="st-tabs" aria-label="หมวดตั้งค่า">
-            {TABS.map((t) => (
+        <section className="st-card" aria-label={t("settingsLabel")}>
+          <nav className="st-tabs" aria-label={t("settingsTabs")}>
+            {TABS.map((name) => (
               <button
-                key={t}
+                key={name}
                 type="button"
-                lang="en"
-                aria-pressed={tab === t}
+                aria-pressed={tab === name}
                 onClick={() => {
                   const next = new URLSearchParams(params);
-                  if (t === "Account") next.delete("tab");
-                  else next.set("tab", t);
+                  if (name === "Account") next.delete("tab");
+                  else next.set("tab", name);
                   setParams(next, { replace: true });
                 }}
               >
-                {t}
+                {t(name === "Account" ? "tabAccount" : name === "Notifications" ? "tabNotifications" : "tabPrivacy")}
               </button>
             ))}
           </nav>
@@ -288,11 +286,11 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
     const wantHandle = !locked && hClean !== savedHandle;
     if (wantHandle && hFormat) return;
     if (mailChanged && !MAIL_RE.test(mail.trim())) {
-      setMailErr("รูปแบบอีเมลไม่ถูกต้อง");
+      setMailErr(t("mailFormat"));
       return;
     }
     if (!wantHandle && !mailChanged) {
-      setSaved("บันทึกแล้ว");
+      setSaved(t("saved"));
       return;
     }
     setSaving(true);
@@ -301,25 +299,25 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
       if (wantHandle) {
         const check = await checkUsernameAvailability(hClean, uid);
         if (!check.ok) {
-          setHErr(check.reason === "taken" ? "มีผู้ใช้ชื่อนี้แล้ว" : check.message);
+          setHErr(check.reason === "taken" ? t("handleTaken") : check.message);
           return;
         }
         try {
           await changeHandle(uid, hClean);
-          notes.push("บันทึกแล้ว");
+          notes.push(t("saved"));
           await qc.invalidateQueries({ queryKey: ["sc-account", uid] });
           void qc.invalidateQueries({ queryKey: ["profile", uid] });
         } catch (e) {
-          setHErr(errMessage(e).includes("USERNAME_COOLDOWN") ? `เปลี่ยน handle ได้ทุก ${HANDLE_LOCK_DAYS} วัน` : errMessage(e).includes("duplicate") ? "มีผู้ใช้ชื่อนี้แล้ว" : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+          setHErr(errMessage(e).includes("USERNAME_COOLDOWN") ? t("handleDays", { n: HANDLE_LOCK_DAYS }) : errMessage(e).includes("duplicate") ? t("handleTaken") : t("saveFailed"));
           return;
         }
       }
       if (mailChanged) {
         try {
           await requestEmailChange(mail);
-          notes.push("ส่งลิงก์ยืนยันไปที่อีเมลใหม่แล้ว");
+          notes.push(t("verifySent"));
         } catch (e) {
-          setMailErr(errMessage(e).toLowerCase().includes("already") ? "อีเมลนี้มีบัญชีอื่นใช้อยู่" : "เปลี่ยนอีเมลไม่สำเร็จ ลองใหม่อีกครั้ง");
+          setMailErr(errMessage(e).toLowerCase().includes("already") ? t("mailTaken") : t("mailChangeFailed"));
         }
       }
       setSaved(notes.join(" · "));
@@ -344,7 +342,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
       try {
         await checkProof(proofKind, delProof, email, savedHandle);
       } catch (e) {
-        setDelErr(errMessage(e) || PROOF_FALLBACK[proofKind]);
+        setDelErr(errMessage(e) || proofFallback(proofKind));
         return;
       }
       try {
@@ -353,7 +351,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
         setDelProof("");
         await qc.invalidateQueries({ queryKey: ["sc-delete-request", uid] });
       } catch {
-        setDelErr("ส่งคำขอไม่สำเร็จ ลองใหม่อีกครั้ง");
+        setDelErr(t("requestFailed"));
       }
     });
 
@@ -362,10 +360,14 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
   return (
     <>
       <div>
+        <Row label={t("language")} sub={t("languageSub")}>
+          <LangSwitch />
+        </Row>
+
         <Row
           label="Handle"
           htmlFor={locked ? undefined : "st-handle"}
-          sub={hShownErr || `samecor.com/@${locked ? savedHandle : hClean || savedHandle}${locked && lockEnds ? ` · เปลี่ยนได้อีกครั้ง ${thDate(lockEnds)}` : ""}`}
+          sub={hShownErr || (locked && lockEnds ? t("handleLockUntil", { base: `samecor.com/@${savedHandle}`, date: thDate(lockEnds) }) : `samecor.com/@${locked ? savedHandle : hClean || savedHandle}`)}
           subBad={!!hShownErr}
         >
           {locked ? (
@@ -391,7 +393,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
           )}
         </Row>
 
-        <Row label="อีเมล" htmlFor="st-mail" sub={mailErr || "ใช้เข้าสู่ระบบและรับแจ้งเตือน"} subBad={!!mailErr}>
+        <Row label={t("email")} htmlFor="st-mail" sub={mailErr || t("emailSub")} subBad={!!mailErr}>
           <input
             id="st-mail"
             className="st-inp"
@@ -408,7 +410,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
         </Row>
 
         {pendingEmail ? (
-          <Row label="ยืนยันอีเมลใหม่" sub={vSent ? "ส่งลิงก์ยืนยันแล้ว · ตรวจสอบอีเมล" : `รอยืนยัน ${pendingEmail}`} subBad={!vSent}>
+          <Row label={t("verifyNew")} sub={vSent ? t("verifySentCheck") : t("verifyWaiting", { email: pendingEmail })} subBad={!vSent}>
             <button
               type="button"
               className="st-ln"
@@ -417,27 +419,27 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
                 void act("verify", async () =>
                   resendEmailChange(pendingEmail)
                     .then(() => setVSent(true))
-                    .catch(() => say("ส่งลิงก์ไม่สำเร็จ ลองใหม่อีกทีนะ")),
+                    .catch(() => say(t("linkFailed"))),
                 )
               }
             >
-              ส่งลิงก์ยืนยัน
+              {t("sendVerify")}
             </button>
           </Row>
         ) : null}
 
         <Row
-          label="รหัสผ่าน"
+          label={t("password")}
           sub={
             !email
-              ? "บัญชีนี้ยังไม่มีอีเมล ใส่อีเมลก่อนจึงตั้งรหัสผ่านได้"
+              ? t("pwNoEmail")
               : pwSent
                 ? hasPassword
-                  ? "ส่งลิงก์เปลี่ยนรหัสผ่านไปที่อีเมลแล้ว"
-                  : "ส่งลิงก์ตั้งรหัสผ่านไปที่อีเมลแล้ว"
+                  ? t("pwChangeSent")
+                  : t("pwSetSent")
                 : hasPassword
-                  ? "ส่งลิงก์ไปที่อีเมล เพื่อตั้งรหัสผ่านใหม่"
-                  : "เข้าสู่ระบบด้วย Google / LINE · ยังไม่มีรหัสผ่าน"
+                  ? t("pwChangeHint")
+                  : t("pwSocial")
           }
         >
           <button
@@ -449,31 +451,31 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
               void act("pw", async () =>
                 sendPasswordLink(email)
                   .then(() => setPwSent(true))
-                  .catch(() => say("ส่งลิงก์ไม่สำเร็จ ลองใหม่อีกทีนะ")),
+                  .catch(() => say(t("linkFailed"))),
               )
             }
           >
-            {hasPassword ? "เปลี่ยนรหัสผ่าน" : "ตั้งรหัสผ่าน"}
+            {hasPassword ? t("pwChange") : t("pwSet")}
           </button>
         </Row>
 
         <Row
-          label="อุปกรณ์ที่เข้าสู่ระบบ"
-          sub={outDone ? "ออกจากอุปกรณ์อื่นแล้ว · เหลือเครื่องนี้" : sessions.data ? `${sessions.data} อุปกรณ์ · รวมเครื่องนี้` : "เครื่องนี้"}
+          label={t("devices")}
+          sub={outDone ? t("devicesOut") : sessions.data ? t("devicesN", { n: sessions.data }) : t("thisDevice")}
         >
           <button type="button" className="st-ln" aria-expanded={outOpen} onClick={() => setOutOpen((v) => !v)}>
-            ออกจากอุปกรณ์อื่น
+            {t("devicesOutBtn")}
           </button>
         </Row>
         {outOpen ? (
           <div className="st-confirm">
             <span className="st-rl">
-              <b>ออกจากอุปกรณ์อื่นทั้งหมด?</b>
-              <span>อุปกรณ์อื่นต้องเข้าสู่ระบบใหม่ · เครื่องนี้ยังใช้งานต่อได้</span>
+              <b>{t("devicesOutAsk")}</b>
+              <span>{t("devicesOutNote")}</span>
             </span>
             <div className="st-confirm-btns">
               <button type="button" className="st-ln" onClick={() => setOutOpen(false)}>
-                ยกเลิก
+                {t("cancel")}
               </button>
               <button
                 type="button"
@@ -486,13 +488,13 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
                       setOutOpen(false);
                       setOutDone(true);
                     } catch {
-                      say("ออกจากอุปกรณ์อื่นไม่สำเร็จ ลองใหม่อีกทีนะ");
+                      say(t("devicesOutFailed"));
                     }
                     void qc.invalidateQueries({ queryKey: ["sc-sessions", uid] });
                   })
                 }
               >
-                ออกจากระบบ
+                {t("signOut")}
               </button>
             </div>
           </div>
@@ -502,7 +504,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
       <div className="st-foot">
         {delReq.data ? (
           <span className="st-del-pending">
-            {purge ? `ลบบัญชีถาวร ${purge}` : "ส่งคำขอลบบัญชีแล้ว"}
+            {purge ? t("delPurge", { date: purge }) : t("delRequested")}
             <button
               type="button"
               className="st-ln"
@@ -510,23 +512,23 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
               onClick={() =>
                 void act("cancel", async () => {
                   const cancelled = await cancelAccountDeletion().catch(() => false);
-                  if (!cancelled) say("ยกเลิกคำขอไม่สำเร็จ ลองใหม่อีกทีนะ");
+                  if (!cancelled) say(t("delCancelFailed"));
                   await qc.invalidateQueries({ queryKey: ["sc-delete-request", uid] });
                 })
               }
             >
-              ยกเลิกคำขอ
+              {t("delCancel")}
             </button>
           </span>
         ) : (
           <button type="button" className="st-del" aria-expanded={delOpen} onClick={() => setDelOpen((v) => !v)}>
-            ลบบัญชี
+            {t("delBtn")}
           </button>
         )}
         <div className="st-save">
           <span role="status">{saved}</span>
           <button type="button" className="st-pri" aria-busy={saving} onClick={() => void save()}>
-            บันทึก
+            {t("save")}
           </button>
         </div>
       </div>
@@ -534,8 +536,8 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
       {delOpen && !delReq.data ? (
         <div className="st-confirm st-confirm-del">
           <span className="st-rl">
-            <b>ลบบัญชีถาวร?</b>
-            <span>ทีมงานจะซ่อนโปรไฟล์และผลงานภายใน 7 วันทำการ แล้วลบถาวรหลัง 30 วัน · ยกเลิกได้ก่อนถึงวันนั้น</span>
+            <b>{t("delAsk")}</b>
+            <span>{t("delNote")}</span>
           </span>
           <ProofField
             kind={proofKind}
@@ -549,10 +551,10 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
           />
           <div className="st-confirm-btns">
             <button type="button" className="st-ln" onClick={() => setDelOpen(false)}>
-              ยกเลิก
+              {t("cancel")}
             </button>
             <button type="button" className="st-pri st-pri-red" aria-busy={busy === "del"} disabled={!delProof.trim()} onClick={() => void deleteAccount()}>
-              ลบบัญชี
+              {t("delBtn")}
             </button>
           </div>
         </div>
@@ -575,13 +577,13 @@ type SwitchKey = "chat" | "comment" | "follow" | "event" | "moment" | "weekly";
  * Mock rows. "อีเมลสรุปรายสัปดาห์" = the weekly-digest edge function (Mondays 09:00), off by default like the
  * mock; the row shows once its SQL (20261129120000) has run.
  */
-const NOTI_ROWS: Array<[SwitchKey, string, string]> = [
-  ["chat", "ข้อความใหม่", "มีคนทักทายหรือตอบแชท"],
-  ["comment", "คอมเมนต์", "มีคนคอมเมนต์บนงานของฉัน"],
-  ["follow", "ผู้ติดตามใหม่", "มีคนกดติดตาม"],
-  ["event", "Open call ใกล้ปิดรับ", "งานที่กดสนใจไว้ เหลือ 3 วัน · สรุปงานที่ฉันจัด"],
-  ["moment", "Moments", "ถูกใจ · โมเมนต์ใหม่ในงานของฉัน · ชวนแชร์หลังงาน"],
-  ["weekly", "อีเมลสรุปรายสัปดาห์", "ส่งทุกวันจันทร์"],
+const NOTI_ROWS: Array<[SwitchKey, TextKey, TextKey]> = [
+  ["chat", "nChat", "nChatSub"],
+  ["comment", "nComment", "nCommentSub"],
+  ["follow", "nFollow", "nFollowSub"],
+  ["event", "nEvent", "nEventSub"],
+  ["moment", "nMoment", "nMomentSub"],
+  ["weekly", "nWeekly", "nWeeklySub"],
 ];
 
 /** Settings shared by the Notifications and Privacy tabs, saved one switch at a time (optimistic). */
@@ -599,7 +601,7 @@ function useMySettings() {
       await setMySetting(k, v as never);
     } catch {
       qc.setQueryData(key, before);
-      setErr("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setErr(t("saveFailed"));
     }
   };
   return { settings: q.data ?? { ...DEFAULT_SETTINGS, ready: false, weeklyReady: false }, set, err };
@@ -626,10 +628,10 @@ function usePushState(say: Say) {
     try {
       const next = on ? await enablePush() : await disablePush();
       setState(next);
-      if (on && next === "on") say("เปิดแจ้งเตือนแล้ว", false);
+      if (on && next === "on") say(t("pushOn"), false);
       if (on && next === "denied") say(pushBlockedMessage());
     } catch (e) {
-      say(userFacingError(e, "เปิดแจ้งเตือนไม่สำเร็จ ลองใหม่อีกทีนะ"));
+      say(userFacingError(e, t("pushOnFailed")));
     } finally {
       setBusy(false);
     }
@@ -649,9 +651,9 @@ function useRecommendationPushes(say: Say) {
     try {
       await setRecommendationPushes(next);
       setOn(next);
-      say(next ? "เปิดแจ้งเตือนแนะนำผลงานแล้ว" : "ปิดแจ้งเตือนแนะนำผลงานแล้ว", false);
+      say(next ? t("recsOn") : t("recsOff"), false);
     } catch (e) {
-      say(userFacingError(e, "บันทึกไม่สำเร็จ ลองใหม่อีกทีนะ"));
+      say(userFacingError(e, t("saveFailed2")));
     } finally {
       setBusy(false);
     }
@@ -688,21 +690,21 @@ function NotificationsTab({ say }: { say: Say }) {
     <div>
       {pushShown ? (
         <Row
-          label="แจ้งเตือนบนเครื่องนี้"
-          sub={push.state === "denied" ? pushBlockedMessage() : "เด้งบอกทันทีเมื่อมีคนทัก ติดตาม หรือถูกใจงาน"}
+          label={t("pushDevice")}
+          sub={push.state === "denied" ? pushBlockedMessage() : t("pushDeviceSub")}
           subBad={push.state === "denied"}
         >
-          <Switch label="แจ้งเตือนบนเครื่องนี้" on={push.state === "on"} disabled={push.busy || push.state === "denied"} onToggle={() => void push.set(push.state !== "on")} />
+          <Switch label={t("pushDevice")} on={push.state === "on"} disabled={push.busy || push.state === "denied"} onToggle={() => void push.set(push.state !== "on")} />
         </Row>
       ) : null}
       {pushShown && recs.on !== null ? (
-        <Row label="แนะนำผลงาน" sub="งานใหม่จากคนที่ติดตาม · ไม่เกินวันละครั้ง">
-          <Switch label="แนะนำผลงาน" on={recs.on} disabled={recs.busy} onToggle={() => void recs.set(!recs.on)} />
+        <Row label={t("recs")} sub={t("recsSub")}>
+          <Switch label={t("recs")} on={recs.on} disabled={recs.busy} onToggle={() => void recs.set(!recs.on)} />
         </Row>
       ) : null}
       {NOTI_ROWS.filter(([k]) => (k !== "weekly" || settings.weeklyReady) && (k !== "moment" || ("momentReady" in settings && settings.momentReady))).map(([k, label, sub]) => (
-        <Row key={k} label={label} sub={sub}>
-          <Switch label={label} on={settings[k]} onToggle={() => void set(k, !settings[k])} />
+        <Row key={k} label={t(label)} sub={t(sub)}>
+          <Switch label={t(label)} on={settings[k]} onToggle={() => void set(k, !settings[k])} />
         </Row>
       ))}
       {err ? (
@@ -715,8 +717,8 @@ function NotificationsTab({ say }: { say: Say }) {
 }
 
 const GREET_OPTIONS = [
-  ["everyone", "ทุกคน"],
-  ["following", "คนที่ฉันติดตาม"],
+  ["everyone", "everyone"],
+  ["following", "following"],
 ] as const;
 
 /** "ดาวน์โหลดข้อมูลของฉัน" (PDPA): confirmed like the old site (password / e-mail / @handle; skipped for 10 minutes after). */
@@ -738,7 +740,7 @@ function useExportMyData(handle: string, say: Say) {
         try {
           await checkProof(kind, proof, email, handle);
         } catch (e) {
-          setErr(errMessage(e) || PROOF_FALLBACK[kind]);
+          setErr(errMessage(e) || proofFallback(kind));
           return;
         }
       }
@@ -746,9 +748,9 @@ function useExportMyData(handle: string, say: Say) {
         await exportMyData(user);
         setOpen(false);
         setProof("");
-        say("ดาวน์โหลดไฟล์แล้ว", false);
+        say(t("downloaded"), false);
       } catch {
-        say("ดาวน์โหลดไม่สำเร็จ ลองใหม่อีกทีนะ");
+        say(t("downloadFailed"));
       }
     } finally {
       setBusy(false);
@@ -797,7 +799,7 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
       }
     } catch {
       qc.setQueryData(["sc-visibility", uid], before);
-      setVisErr("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setVisErr(t("saveFailed"));
     }
   };
 
@@ -813,24 +815,24 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
   const people = blocked.data ?? [];
   return (
     <div>
-      <Row label="ใครทักทายฉันได้" sub="ข้อความแรกในแชท">
-        <div className="st-seg" role="group" aria-label="ใครทักทายฉันได้">
+      <Row label={t("greetWho")} sub={t("greetSub")}>
+        <div className="st-seg" role="group" aria-label={t("greetWho")}>
           {GREET_OPTIONS.map(([v, label]) => (
             <button key={v} type="button" aria-pressed={settings.greet_from === v} onClick={() => void set("greet_from", v)}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
       </Row>
-      <Row label="โชว์โปรไฟล์ในหน้า Creators" sub="ปิดแล้วคนยังเข้าโปรไฟล์ได้จากลิงก์">
-        <Switch label="โชว์โปรไฟล์ในหน้า Creators" on={isOn("creators")} onToggle={() => void toggleVis("creators")} />
+      <Row label={t("showCreators")} sub={t("showCreatorsSub")}>
+        <Switch label={t("showCreators")} on={isOn("creators")} onToggle={() => void toggleVis("creators")} />
       </Row>
-      <Row label="ให้ค้นเจอจาก Google" sub="โปรไฟล์และผลงานที่เปิดสาธารณะ">
-        <Switch label="ให้ค้นเจอจาก Google" on={isOn("search")} onToggle={() => void toggleVis("search")} />
+      <Row label={t("googleFind")} sub={t("googleFindSub")}>
+        <Switch label={t("googleFind")} on={isOn("search")} onToggle={() => void toggleVis("search")} />
       </Row>
-      <Row label="คนที่บล็อกไว้" sub={`${people.length} คน`}>
+      <Row label={t("blocked")} sub={t(people.length === 1 ? "blockedN1" : "blockedN", { n: people.length })}>
         <button type="button" className="st-ln" aria-expanded={blockOpen} disabled={!people.length} onClick={() => setBlockOpen((v) => !v)}>
-          {blockOpen ? "ซ่อน" : "ดูรายชื่อ"}
+          {blockOpen ? t("hide") : t("showList")}
         </button>
       </Row>
       {blockOpen
@@ -841,14 +843,14 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
                 {b.name}
               </span>
               <button type="button" className="st-ln st-ln-sm" onClick={() => void unblock(b.user_id)}>
-                เลิกบล็อก
+                {t("unblock")}
               </button>
             </div>
           ))
         : null}
-      <Row label="ดาวน์โหลดข้อมูลของฉัน" sub="ไฟล์ JSON ข้อมูลบัญชีของคุณ">
+      <Row label={t("exportData")} sub={t("exportDataSub")}>
         <button type="button" className="st-ln" aria-expanded={dl.open} aria-busy={dl.busy && !dl.open} onClick={dl.start}>
-          ดาวน์โหลด
+          {t("download")}
         </button>
       </Row>
       {dl.open ? (
@@ -865,31 +867,31 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
           />
           <div className="st-confirm-btns">
             <button type="button" className="st-ln" onClick={() => dl.setOpen(false)}>
-              ยกเลิก
+              {t("cancel")}
             </button>
             <button type="button" className="st-pri" aria-busy={dl.busy} disabled={!dl.proof.trim()} onClick={dl.confirm}>
-              ดาวน์โหลด
+              {t("download")}
             </button>
           </div>
         </div>
       ) : null}
       {/* Store app: no "cookie" wording (owner 2026-11-28) — same choices, asked once on first open. */}
-      <Row label={isNativeApp() ? "สถิติการใช้งาน" : "คุกกี้"} sub={isNativeApp() ? "เลือกว่าจะให้นับสถิติการใช้งานแอปไหม" : "เลือกว่าจะให้เว็บเก็บอะไรในเครื่องนี้"}>
+      <Row label={isNativeApp() ? t("statsRow") : t("cookies")} sub={isNativeApp() ? t("statsRowSub") : t("cookiesSub")}>
         <button type="button" className="st-ln" aria-haspopup="dialog" onClick={() => requestOpenCookiePreferences()}>
-          {isNativeApp() ? "ตั้งค่า" : "ตั้งค่าคุกกี้"}
+          {isNativeApp() ? t("settingsLabel") : t("cookieSettings")}
         </button>
       </Row>
 
       {/* Old ProfileVisibilitySection: the same public_visibility keys, which the profile pages respect. */}
       <div className="st-group">
-        <h2>ใครเห็นอะไรบนโปรไฟล์</h2>
+        <h2>{t("whoSees")}</h2>
         <Link to={handle ? `/@${handle}` : `/u/${uid}`} target="_blank" rel="noopener" className="st-group-ln">
-          ดูแบบคนอื่นเห็น
+          {t("viewAsOthers")}
         </Link>
       </div>
       {PROFILE_PUBLIC_FIELDS.map((f) => (
-        <Row key={f.key} label={f.label} sub={isOn(f.key) ? "ทุกคนเห็น" : "ซ่อนอยู่"}>
-          <Switch label={`โชว์${f.label}บนโปรไฟล์`} on={isOn(f.key)} onToggle={() => void toggleVis(f.key)} />
+        <Row key={f.key} label={f.label} sub={isOn(f.key) ? t("seenByAll") : t("hidden")}>
+          <Switch label={t("showField", { label: f.label })} on={isOn(f.key)} onToggle={() => void toggleVis(f.key)} />
         </Row>
       ))}
       {err || visErr ? (
