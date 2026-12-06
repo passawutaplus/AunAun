@@ -77,3 +77,19 @@ describe("notification rows", () => {
     expect(notificationTime(new Date(2026, 10, 10, 12, 0).toISOString(), NOW)).toBe("10 พ.ย.");
   });
 });
+
+describe("Event Moments rows", () => {
+  it("shows the SQL line with the moment picture", () => {
+    const n = note({ kind: "moment.like", title: "Mint ถูกใจโมเมนต์ของคุณ", body: "แสงบ่ายสวยมาก", link: "/exhibition/e1?moment=m1", metadata: { event_id: "e1", image: "https://x/m.webp" } });
+    expect(isShownNotification(n)).toBe(true);
+    const row = toNotificationRow(n, ctx);
+    expect(row.who).toBe("Mint ถูกใจโมเมนต์ของคุณ");
+    expect(row.what).toBe("“แสงบ่ายสวยมาก”");
+    expect(row.picture).toBe("https://x/m.webp");
+    expect(row.round).toBe(false);
+  });
+  it("falls back to the event cover", () => {
+    const n = note({ kind: "event.recap", title: "สรุปงาน Riso", body: "12 โมเมนต์ · 90% อยากไปอีก", metadata: { event_id: "e1" } });
+    expect(toNotificationRow(n, ctx).picture).toBe("https://x/c.png");
+  });
+});

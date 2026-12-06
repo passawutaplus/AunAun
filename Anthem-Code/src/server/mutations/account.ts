@@ -61,7 +61,7 @@ export async function cancelAccountDeletion(): Promise<boolean> {
 }
 
 /** One switch of Settings → Notifications ("chat" / "comment" / "follow" / "event" / "weekly") or "greet_from". */
-export async function setMySetting(key: "chat" | "comment" | "follow" | "event" | "weekly" | "greet_from", value: boolean | "everyone" | "following"): Promise<void> {
+export async function setMySetting(key: "chat" | "comment" | "follow" | "event" | "moment" | "weekly" | "greet_from", value: boolean | "everyone" | "following"): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase.rpc as any)("set_my_setting", { _key: key, _value: String(value) });
   if (error) throw error;

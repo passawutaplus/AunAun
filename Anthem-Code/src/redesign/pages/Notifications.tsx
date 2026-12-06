@@ -24,7 +24,7 @@ const KINDS: ReadonlyArray<readonly [Kind, string]> = [
 function kindOf(n: Notification): Exclude<Kind, "all"> {
   if (n.kind === "chat.message") return "chat";
   if (n.kind === "social.follow" || n.kind === "explore_follow") return "follow";
-  if (n.kind === "event_reminder") return "event";
+  if (n.kind === "event_reminder" || n.kind.startsWith("event.") || n.kind.startsWith("moment.")) return "event";
   if (n.kind === "comment" || n.kind.startsWith("project.comment")) return "comment";
   return "update";
 }

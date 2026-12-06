@@ -19,6 +19,10 @@ export const URGENT_KINDS =
   /^(chat\.|hire|job|collab|kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account)/;
 /** Kinds collected into one evening summary instead of one push each. */
 export const DIGEST_KINDS = /^(social\.)?follow$/;
+/** Pushed at the 20:00 round instead of right away (the bell row keeps folding until then). */
+export const EVENING_KINDS = /^event\.moment_new$/;
+/** Event Moments kinds with their own push lines (title/body are written by the SQL). */
+export const MOMENT_KINDS = /^(moment\.|event\.moment_)/;
 
 /** Quiet hours in Bangkok time: 22:00 up to 08:00. Evening digest at 20:00. */
 const TZ_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -43,7 +47,7 @@ export function isQuietHour(now = new Date()): boolean {
 
 /** null = push now; a date = hold it in shared.push_queue until then. */
 export function holdUntil(kind: string, now = new Date(), quietNight = true): Date | null {
-  if (DIGEST_KINDS.test(kind)) return nextBangkokHour(DIGEST_HOUR, now);
+  if (DIGEST_KINDS.test(kind) || EVENING_KINDS.test(kind)) return nextBangkokHour(DIGEST_HOUR, now);
   if (URGENT_KINDS.test(kind)) return null;
   if (quietNight && isQuietHour(now)) return nextBangkokHour(QUIET_END, now);
   return null;
@@ -63,6 +67,7 @@ export type PushCategory =
   | "hire"
   | "rec"
   | "event"
+  | "moment"
   | "news";
 
 export function pushCategory(kind: string): PushCategory | null {
@@ -70,6 +75,9 @@ export function pushCategory(kind: string): PushCategory | null {
   if (ESSENTIAL_KINDS.test(k)) return null;
   if (k.startsWith("chat.")) return "chat";
   if (k.startsWith("rec.")) return "rec";
+  // Event Moments: "hidden" / "removed by the organizer" always arrive; the rest follow the Moments switch.
+  if (k === "moment.hidden" || k === "moment.removed") return null;
+  if (MOMENT_KINDS.test(k)) return "moment";
   if (k.startsWith("event")) return "event";
   if (/(^tag|collab_invite|credit|mention)/.test(k)) return "tag";
   if (/^(hire|collab|job)/.test(k)) return "hire";
@@ -560,6 +568,10 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
     };
   }
 
+  if (MOMENT_KINDS.test(row.kind) || row.kind === "event.recap") {
+    return momentPayload(admin, row, actorName, icon, title, text, url);
+  }
+
   if (row.kind.startsWith("system.")) {
     const views =
       row.kind === "system.milestone" ? title.match(/([\d,]+)\s*ครั้ง/)?.[1] : undefined;
@@ -605,5 +617,63 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
     tag: projectId ? `project:${projectId}:${row.kind}` : `n:${row.id}`,
     renotify: false,
     actions: [{ action: "open", title: projectId ? "ดูผลงาน" : "เปิดดู" }],
+  };
+}
+
+/**
+ * Event Moments. The SQL already wrote short Thai lines ("Mint ถูกใจโมเมนต์ของคุณ", "สรุปงาน X");
+ * likes on one moment fold like work likes: "Mint" · "และอีก 3 คนถูกใจโมเมนต์ “…”".
+ */
+async function momentPayload(
+  admin: Admin,
+  row: NotificationRow,
+  actorName: string | undefined,
+  icon: string,
+  title: string,
+  text: string,
+  url: string,
+): Promise<PushPayload> {
+  const meta = row.metadata ?? {};
+  const momentId = typeof meta.moment_id === "string" ? meta.moment_id : undefined;
+  const eventId = typeof meta.event_id === "string" ? meta.event_id : row.id;
+  const image = httpsOrUndefined(typeof meta.image === "string" ? meta.image : undefined);
+  const person = row.kind === "moment.like" || row.kind === "event.moment_new";
+  let pushTitle = title;
+  let body = text;
+  if (row.kind === "moment.like" && actorName) {
+    pushTitle = actorName;
+    body = text ? `ถูกใจโมเมนต์ “${text}”` : "ถูกใจโมเมนต์ของคุณ";
+    if (momentId && row.user_id) {
+      const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
+      const { data } = await admin
+        .schema("shared")
+        .from("notifications")
+        .select("metadata")
+        .eq("user_id", row.user_id)
+        .eq("kind", row.kind)
+        .eq("is_read", false)
+        .eq("metadata->>moment_id", momentId)
+        .neq("id", row.id)
+        .gte("created_at", since)
+        .limit(200);
+      const others = new Set(
+        ((data ?? []) as Array<{ metadata: Record<string, unknown> | null }>)
+          .map((r) => r.metadata?.actor_id)
+          .filter((v): v is string => typeof v === "string" && v !== meta.actor_id),
+      ).size;
+      if (others > 0) body = `และอีก ${others} คน${body}`;
+    }
+  }
+  const share = row.kind === "event.moment_prompt";
+  return {
+    title: truncate(pushTitle, 80),
+    body: truncate(body, 140),
+    icon: person ? icon : FALLBACK_ICON,
+    badge: BADGE,
+    image,
+    url,
+    tag: `moment:${momentId ?? eventId}:${row.kind}`,
+    renotify: false,
+    actions: [{ action: "open", title: share ? "แชร์โมเมนต์" : row.kind === "event.recap" ? "ดูสรุป" : "ดูโมเมนต์" }],
   };
 }

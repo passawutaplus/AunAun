@@ -569,7 +569,7 @@ function Switch({ label, on, disabled, onToggle }: { label: string; on: boolean;
   );
 }
 
-type SwitchKey = "chat" | "comment" | "follow" | "event" | "weekly";
+type SwitchKey = "chat" | "comment" | "follow" | "event" | "moment" | "weekly";
 
 /**
  * Mock rows. "อีเมลสรุปรายสัปดาห์" = the weekly-digest edge function (Mondays 09:00), off by default like the
@@ -579,7 +579,8 @@ const NOTI_ROWS: Array<[SwitchKey, string, string]> = [
   ["chat", "ข้อความใหม่", "มีคนทักทายหรือตอบแชท"],
   ["comment", "คอมเมนต์", "มีคนคอมเมนต์บนงานของฉัน"],
   ["follow", "ผู้ติดตามใหม่", "มีคนกดติดตาม"],
-  ["event", "Open call ใกล้ปิดรับ", "งานที่กดสนใจไว้ เหลือ 3 วัน"],
+  ["event", "Open call ใกล้ปิดรับ", "งานที่กดสนใจไว้ เหลือ 3 วัน · สรุปงานที่ฉันจัด"],
+  ["moment", "Moments", "ถูกใจ · โมเมนต์ใหม่ในงานของฉัน · ชวนแชร์หลังงาน"],
   ["weekly", "อีเมลสรุปรายสัปดาห์", "ส่งทุกวันจันทร์"],
 ];
 
@@ -699,7 +700,7 @@ function NotificationsTab({ say }: { say: Say }) {
           <Switch label="แนะนำผลงาน" on={recs.on} disabled={recs.busy} onToggle={() => void recs.set(!recs.on)} />
         </Row>
       ) : null}
-      {NOTI_ROWS.filter(([k]) => k !== "weekly" || settings.weeklyReady).map(([k, label, sub]) => (
+      {NOTI_ROWS.filter(([k]) => (k !== "weekly" || settings.weeklyReady) && (k !== "moment" || ("momentReady" in settings && settings.momentReady))).map(([k, label, sub]) => (
         <Row key={k} label={label} sub={sub}>
           <Switch label={label} on={settings[k]} onToggle={() => void set(k, !settings[k])} />
         </Row>
