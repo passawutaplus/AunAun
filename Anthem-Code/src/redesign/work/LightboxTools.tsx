@@ -75,6 +75,12 @@ const I = {
       <path d="M8.5 7 3.5 17h5V7ZM15.5 7l5 10h-5V7Z" />
     </Svg>
   ),
+  flip: (
+    <Svg>
+      <path d="M3 12h18" strokeDasharray="2 2.4" />
+      <path d="M7 8.5 17 3.5v5H7ZM7 15.5l10 5v-5H7Z" />
+    </Svg>
+  ),
   tools: (
     <Svg>
       <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
@@ -466,7 +472,7 @@ export function ColorsPanel(p: {
             {colorCodes(current).map(([name, value]) => (
               <button key={name} type="button" className="wk-lb-code" title={`คัดลอก ${name}`} onClick={() => p.onCopy(name, value)}>
                 <span className="wk-lb-code-k">{name}</span>
-                <span className="wk-lb-code-v">{value}</span>
+                <span className="wk-lb-code-v">{name === "Figma" ? "Token (JSON)" : value}</span>
                 {I.copy}
               </button>
             ))}
@@ -488,7 +494,7 @@ export function ColorsPanel(p: {
 
 /* ---------- the bar ---------- */
 
-type BarKey = ToolPanel | "pick" | "rotate" | "mirror";
+type BarKey = ToolPanel | "pick" | "rotate" | "mirror" | "flip";
 const PANEL_LABEL: Record<ToolPanel, string> = { colors: "Colors", view: "View", guides: "Guides", loupe: "Loupe" };
 
 /**
@@ -504,6 +510,7 @@ export function ToolBar(p: {
   onLoupe: () => void;
   onRotate: () => void;
   onMirror: () => void;
+  onFlip: () => void;
   /** Buttons by key, so Esc can hand focus back to the one that opened a panel. */
   btns: RefObject<Partial<Record<BarKey, HTMLButtonElement | null>>>;
   sheet: boolean;
@@ -571,6 +578,7 @@ export function ToolBar(p: {
           {tool("loupe", "Loupe (Z)", I.loupe, p.onLoupe)}
           {tool("rotate", "Rotate 90° (R)", I.rotate, p.onRotate)}
           {tool("mirror", "Mirror (M)", I.mirror, p.onMirror)}
+          {tool("flip", "Flip vertical", I.flip, p.onFlip)}
         </div>
       </div>
     </>

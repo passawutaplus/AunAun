@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { copyText } from "@/lib/copyText";
 import { isolateColorUrl } from "@/lib/imageColorTools";
@@ -28,6 +28,8 @@ type Props = {
   start: number;
   /** The work's title, for the pictures' alt text. */
   title: string;
+  /** Buttons over the picture (♡ / Similar / Share / Chat), made by the work page. */
+  actions?: (url: string, index: number) => ReactNode;
   onClose: () => void;
 };
 
@@ -45,7 +47,7 @@ const clampScale = (s: number) => Math.min(MAX_ZOOM, Math.max(1, s));
  * colour blindness, black & white), guides (thirds, golden ratio), loupe 2/4/8×, rotate, mirror.
  * Esc closes one layer at a time: a tool panel, the phone's tool sheet, the eyedropper, the zoom, then the picture.
  */
-export default function WorkLightbox({ pictures, start, title, onClose }: Props) {
+export default function WorkLightbox({ pictures, start, title, actions, onClose }: Props) {
   const [i, setI] = useState(() => Math.min(Math.max(0, start), pictures.length - 1));
   const [view, setView] = useState<View>(REST);
   const [live, setLive] = useState(false); // a finger / the mouse is moving the picture: no easing
@@ -413,6 +415,7 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
         </div>
       </div>
 
+      {actions ? actions(src, i) : null}
       {loupe && !pick ? <Loupe img={img} filter={filter} orientation={orient} zoom={loupeZoom} onZoom={setLoupeZoom} /> : null}
       {pick ? <div className="wk-lb-pick" onClick={(e) => pickAt(e.clientX, e.clientY)} /> : null}
 
@@ -452,11 +455,13 @@ export default function WorkLightbox({ pictures, start, title, onClose }: Props)
           loupe,
           rotate: orient.rotate !== 0,
           mirror: orient.mirror,
+          flip: !!orient.flip,
         }}
         onPick={() => void eyedropper()}
         onLoupe={toggleLoupe}
         onRotate={() => setOrient(rotateNext)}
         onMirror={() => setOrient((o) => ({ ...o, mirror: !o.mirror }))}
+        onFlip={() => setOrient((o) => ({ ...o, flip: !o.flip }))}
         btns={btns}
         sheet={sheet}
         onSheet={(open) => {

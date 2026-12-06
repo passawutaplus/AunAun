@@ -923,7 +923,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .sh-veil {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 210; /* above the picture viewer (200), which also opens it */
   background: rgba(242, 242, 240, .35);
   -webkit-backdrop-filter: blur(10px) saturate(1.1);
   backdrop-filter: blur(10px) saturate(1.1);
@@ -1805,6 +1805,25 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 
 .sc-app .wk-lb-next {
   right: 24px;
+}
+
+/* ♡ / Similar / Share / Chat over the picture, top left (clear of the counter and the ×) */
+.sc-app .wk-lb-acts {
+  position: absolute;
+  z-index: 3;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  gap: 8px;
+  max-width: calc(50vw - 56px);
+}
+
+@media (max-width: 700px) {
+  .sc-app .wk-lb-acts {
+    top: 14px;
+    left: 12px;
+    max-width: calc(50vw - 24px);
+  }
 }
 
 .sc-app .wk-lb-n {

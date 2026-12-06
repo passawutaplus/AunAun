@@ -57,11 +57,12 @@ describe("toImagePoint", () => {
 });
 
 describe("colorCodes", () => {
-  it("gives HEX, RGB and CMYK", () => {
+  it("gives HEX, RGB, CMYK and a Figma token", () => {
     expect(colorCodes("#ee3d29")).toEqual([
       ["HEX", "#EE3D29"],
       ["RGB", "rgb(238, 61, 41)"],
       ["CMYK", "C0 M74 Y83 K7"],
+      ["Figma", '{"$type":"color","$value":"#EE3D29"}'],
     ]);
     expect(colorCodes("#000000")[2][1]).toBe("C0 M0 Y0 K100");
   });

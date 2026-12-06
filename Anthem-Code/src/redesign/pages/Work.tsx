@@ -107,10 +107,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
    * Buttons on each picture (owner 2026-11-28, from the old site): ♡ like (per picture), "ภาพคล้าย"
    * (pictures like this one), share. Same white pills as the mock's like button, bottom left.
    */
-  const pictureTools = (url: string, i: number) => {
+  const pictureTools = (url: string, i: number, inViewer = false) => {
     const like = likes.likeFor(url, i);
     return (
-      <div className="wk-ptools">
+      <div className={inViewer ? "wk-lb-acts" : "wk-ptools"}>
         {like ? (
           <button
             type="button"
@@ -142,6 +142,16 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
           </svg>
         </button>
+        {inViewer && ownerId && ownerId !== user?.id ? (
+          <button type="button" className="wk-lk wk-lk-ic" aria-label="แชท" title="ทักแชทศิลปิน" onClick={(e) => {
+              greet(e.currentTarget);
+              setLightbox(null);
+            }}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
+              <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3v-3H5A1.5 1.5 0 0 1 3.5 15.5V7A1.5 1.5 0 0 1 5 5.5z" />
+            </svg>
+          </button>
+        ) : null}
       </div>
     );
   };
@@ -738,7 +748,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           }}
         />
       ) : null}
-      {lightbox !== null && pictures.length ? <WorkLightbox pictures={pictures} start={lightbox} title={title} onClose={() => setLightbox(null)} /> : null}
+      {lightbox !== null && pictures.length ? <WorkLightbox pictures={pictures} start={lightbox} title={title} actions={(url, i) => pictureTools(url, i, true)} onClose={() => setLightbox(null)} /> : null}
       {shareFor ? <SharePanel url={shareUrl} title={title} image={shareFor.image} imageRatio={shareFor.ratio} onClose={() => setShareFor(null)} say={say} chat={user && id ? { userId: user.id, work: { id, title } } : null} /> : null}
     </>
   );

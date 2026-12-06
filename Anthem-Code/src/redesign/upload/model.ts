@@ -336,6 +336,8 @@ const LEGACY_OF: Record<ScCategory, string> = {
   Product: "Product / Industrial",
   Character: "Art Toy / Model",
   "UX/UI": "UI/UX",
+  Architecture: "Architecture / Interior",
+  Industrial: "Product / Industrial",
   "Mixed Media": "Illustration / Art",
   Other: "Graphic / Branding",
 };

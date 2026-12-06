@@ -20,6 +20,7 @@ import CalendarPanel from "./CalendarPanel";
 import ChatDock, { type ChatDockHandle } from "./ChatDock";
 import CookieBanner from "./CookieBanner";
 import WelcomePanel from "./WelcomePanel";
+import WorkPeek from "../main/WorkPeek";
 import TabBarGlass from "./TabBarGlass";
 import NewChooser from "./NewChooser";
 import NotificationPanel from "./NotificationPanel";
@@ -536,6 +537,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         />
       ) : null}
       {dockOn ? <ChatDock ref={dockRef} /> : null}
+      <ShellPanelsContext.Provider value={panels}>
+        <WorkPeek />
+      </ShellPanelsContext.Provider>
       <CookieBanner />
       {user && noti.mounted ? (
         <NotificationPanel
