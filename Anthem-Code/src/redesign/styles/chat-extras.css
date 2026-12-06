@@ -1044,3 +1044,191 @@
   background: #282929;
   color: #FFFFFF;
 }
+
+/* ───────────── group extras (chat/GroupExtras.tsx, owner 2026-12-06) ───────────── */
+.sc-app .gx-pin-n {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #ECECEA;
+  font: inherit;
+  font-size: 12px;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .gx-opt {
+  position: relative;
+}
+
+.sc-app .gx-opt .gs-in {
+  padding-right: 44px;
+}
+
+.sc-app .gx-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8A8A87;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-app .gx-add {
+  margin: 0 0 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .gx-sw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 4px 0;
+  font-size: 13px;
+  color: #4A4A4A;
+  cursor: pointer;
+}
+
+.sc-app .gx-sw input {
+  width: 18px;
+  height: 18px;
+  accent-color: #282929;
+}
+
+.sc-app .gx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+
+.sc-app .gx-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #F5F5F3;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  color: #282929;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-app .gx-row:disabled {
+  cursor: default;
+}
+
+.sc-app .gx-row:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 1px;
+}
+
+.sc-app .gx-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #E8E8E5;
+  transition: width .3s ease;
+}
+
+.sc-app .gx-row[aria-pressed="true"] .gx-bar {
+  background: #DADAD6;
+}
+
+.sc-app .gx-ck,
+.sc-app .gx-o,
+.sc-app .gx-n {
+  position: relative;
+}
+
+.sc-app .gx-ck {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #A3A3A0;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.sc-app .gx-ck[data-multi] {
+  border-radius: 5px;
+}
+
+.sc-app .gx-ck[data-on] {
+  border-color: #282929;
+  background: #282929 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4 8-9'/></svg>") center / 10px no-repeat;
+}
+
+.sc-app .gx-o {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .gx-n {
+  flex: none;
+  font-size: 12px;
+  color: #666;
+}
+
+.sc-app .gx-link {
+  margin-bottom: 4px;
+}
+
+.sc-app .gx-link .gs-in {
+  margin: 0;
+  font-size: 13px;
+}
+
+.sc-app .gx-dark:not(:disabled) {
+  background: #282929;
+}
+
+.sc-app .gx-notify {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: #F5F5F3;
+}
+
+.sc-app .gx-notify-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.sc-app .gx-notify-t > :last-child {
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .gx-notify .ch-shm-sw {
+  flex: none;
+  background: #E8E8E5;
+}

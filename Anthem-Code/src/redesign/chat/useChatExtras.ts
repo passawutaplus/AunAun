@@ -181,6 +181,7 @@ export function useTyping(roomId: string | null, uid: string | undefined) {
 /** Text that goes on when a message is forwarded or copied (null: nothing to forward, e.g. a picture or a card). */
 export function forwardText(m: ChatMsg): string | null {
   if (m.kind === "gone" || m.pending) return null;
+  if (m.poll) return null;
   if (m.event) return [m.text, `https://samecor.com/exhibition/${m.event.id}`].filter(Boolean).join("\n");
   if (m.kind === "text" || (m.text && !m.doc && !m.offer && !m.collab && !m.object)) return m.text || null;
   return null;

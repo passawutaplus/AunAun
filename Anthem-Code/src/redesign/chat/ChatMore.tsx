@@ -294,12 +294,13 @@ export function MeetupSheet({ busy, onSend, onClose }: { busy: boolean; onSend: 
 
 /* ───────────── composer "+" menu ───────────── */
 
-export type MoreTool = "event" | "meetup" | "quick";
+export type MoreTool = "event" | "meetup" | "poll" | "quick";
 
-export function ComposerMoreMenu({ onPick }: { onPick: (t: MoreTool) => void }) {
+export function ComposerMoreMenu({ onPick, poll = false }: { onPick: (t: MoreTool) => void; poll?: boolean }) {
   const items: ReadonlyArray<readonly [MoreTool, string, string, string]> = [
     ["event", "Event", "ชวนไปอีเวนต์ด้วยกัน", "M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4"],
     ["meetup", "Meetup", "ชวนนัดเจอ วัน เวลา สถานที่", "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+    ...(poll ? ([["poll", "Poll", "ถามความเห็น ให้ทุกคนโหวต", "M5 20V11M12 20V4M19 20v-6"]] as const) : []),
     ["quick", "Quick replies", "ข้อความสำเร็จรูป (พิมพ์ / ก็ได้)", "M13 3L5 13.5h6L10 21l8-10.5h-6z"],
   ];
   return (
