@@ -1,6 +1,6 @@
--- Weekly picks, Pinterest style: up to 5 works per person (was 3) so the notification shows a strip of
--- 5 thumbnails. Only two things change vs 20261129120000_push_queue_and_taste_picks.sql:
---   WHERE rk.rn <= 5   and   ' และอีก ' || (cardinality(ids) - 2) in the body.
+-- Weekly picks, Pinterest style: alternate week by week between 5 picks (odd ISO weeks) and 3 picks (even weeks),
+-- so the notification shows a strip of 5 or 3 thumbnails. Only two things change vs 20261129120000_push_queue_and_taste_picks.sql:
+--   WHERE rk.rn <= CASE WHEN extract(week FROM current_date)::int % 2 = 1 THEN 5 ELSE 3 END   and   ' และอีก ' || (cardinality(ids) - 2) in the body.
 -- NOT applied yet: waits for the owner's OK (production DB change).
 CREATE OR REPLACE FUNCTION anthem.queue_weekly_picks()
 RETURNS integer
@@ -78,7 +78,7 @@ BEGIN
            max(s.seed_title) AS seed_title,
            max(s.seed_id::text) AS seed_id
     FROM ranked rk LEFT JOIN seed s ON s.user_id = rk.user_id
-    WHERE rk.rn <= 5
+    WHERE rk.rn <= CASE WHEN extract(week FROM current_date)::int % 2 = 1 THEN 5 ELSE 3 END
     GROUP BY rk.user_id
     HAVING count(*) >= 2
   ),
