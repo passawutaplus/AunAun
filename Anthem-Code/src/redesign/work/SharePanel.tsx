@@ -16,6 +16,8 @@ type Props = {
   say: (t: string) => void;
   /** Signed in + a work: the "ส่งในแชท" row. */
   chat?: { userId: string; work: { id: string; title: string } } | null;
+  /** An event: "Start a group chat" about it (owner 2026-12-06). */
+  onGroup?: (() => void) | null;
 };
 
 /**
@@ -33,7 +35,7 @@ const dots = (
   </svg>
 );
 
-export default function SharePanel({ url, title, image, imageRatio, onClose, say, chat }: Props) {
+export default function SharePanel({ url, title, image, imageRatio, onClose, say, chat, onGroup }: Props) {
   const [canNative] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
   // The store apps: the phone's own share sheet already lists every installed app.
   const [inApp] = useState(() => isNativeApp());
@@ -89,6 +91,21 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
         </div>
 
         {chat ? <ShareChat userId={chat.userId} work={chat.work} say={say} /> : null}
+
+        {onGroup ? (
+          <button type="button" className="sh-group" onClick={onGroup}>
+            <span className="sh-ic" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="9" r="3" />
+                <path d="M3.5 19a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6" />
+              </svg>
+            </span>
+            <span className="sh-gt">
+              <span lang="en">Start a group chat</span>
+              <span className="sh-gs">ชวนเพื่อนคุยเรื่องงานนี้</span>
+            </span>
+          </button>
+        ) : null}
 
         <section className="sh-sec" aria-labelledby="sh-to-h">
           <h3 id="sh-to-h">แชร์ไปยัง</h3>

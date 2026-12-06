@@ -1004,3 +1004,43 @@
     flex-direction: column;
   }
 }
+
+/* group invite: who is going (ChatMore GroupTally) */
+.sc-app .cx-tally {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sc-app .cx-tally .cx-meet-who {
+  margin-top: 0;
+}
+
+.sc-app .cx-faces {
+  display: flex;
+  flex: none;
+}
+
+.sc-app .cx-face1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: #E2E2DF center / cover;
+  font-size: 10px;
+  color: #666;
+}
+
+.sc-app .cx-face1:first-child {
+  margin-left: 0;
+}
+
+.sc-app .cx-more {
+  background: #282929;
+  color: #FFFFFF;
+}

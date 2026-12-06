@@ -12,16 +12,18 @@ const MAX_PICKS = 49;
  */
 export default function GroupSheet({
   busy,
+  initialTitle = "",
   onCreate,
   onClose,
 }: {
   busy: boolean;
+  initialTitle?: string;
   onCreate: (title: string, memberIds: string[]) => void;
   onClose: () => void;
 }) {
   const { user } = useAuth();
   const { data: following = [], isLoading } = useFollowingList(user?.id);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [q, setQ] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
   const term = q.trim().toLowerCase();

@@ -2373,3 +2373,48 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
     animation: wk-lb-sheet .38s var(--sc-ease) both;
   }
 }
+
+/* share panel on an event: "Start a group chat" (owner 2026-12-06) */
+.sc-app .sh-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid #E2E2DF;
+  border-radius: 20px;
+  background: #FFFFFF;
+  font: inherit;
+  text-align: left;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .sh-group:hover {
+  background: #F5F5F3;
+}
+
+.sc-app .sh-group:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+.sc-app .sh-group .sh-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.sc-app .sh-gt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.sc-app .sh-gs {
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}

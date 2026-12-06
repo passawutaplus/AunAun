@@ -73,6 +73,7 @@ export function MeetCard({
   kind,
   uid,
   otherName,
+  people,
   canAnswer,
   onRsvp,
   onCancel,
@@ -82,6 +83,8 @@ export function MeetCard({
   kind: "event" | "meetup";
   uid: string | undefined;
   otherName: string;
+  /** Group room: the other members (the card then counts answers and shows who is going). */
+  people?: ReadonlyArray<{ id: string; name: string; avatar: string }>;
   canAnswer: boolean;
   onRsvp: (s: Rsvp) => void;
   onCancel: () => void;
@@ -112,9 +115,13 @@ export function MeetCard({
         <span className="cx-meet-s">ยกเลิกนัดแล้ว</span>
       ) : plan ? (
         <>
-          <span className="cx-meet-who">
-            คุณ: <b>{word(mine)}</b> · {otherName}: <b>{word(theirs)}</b>
-          </span>
+          {people ? (
+            <GroupTally plan={plan} people={people} uid={uid} />
+          ) : (
+            <span className="cx-meet-who">
+              คุณ: <b>{word(mine)}</b> · {otherName}: <b>{word(theirs)}</b>
+            </span>
+          )}
           {canAnswer && !past ? (
             <span role="group" aria-label="ตอบนัด" className="cx-rsvp">
               {RSVP.map(([k, label]) => (
@@ -139,6 +146,35 @@ export function MeetCard({
       ) : (
         <span className="cx-meet-s">กำลังโหลด…</span>
       )}
+    </span>
+  );
+}
+
+/** Group invite: "ไป 3 · ไม่แน่ใจ 1" and the faces of who is going (owner 2026-12-06). */
+function GroupTally({ plan, people, uid }: { plan: PlanRow; people: ReadonlyArray<{ id: string; name: string; avatar: string }>; uid: string | undefined }) {
+  const count = (s: Rsvp) => plan.rsvps.filter((r) => r.status === s).length;
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const going = plan.rsvps.filter((r) => r.status === "going");
+  const faces = going.slice(0, 5);
+  const names = going.map((r) => (r.user_id === uid ? "คุณ" : byId.get(r.user_id)?.name ?? "สมาชิก"));
+  return (
+    <span className="cx-tally">
+      {faces.length ? (
+        <span className="cx-faces" aria-label={`คนที่ไป: ${names.join(", ")}`} title={names.join(", ")}>
+          {faces.map((r) => {
+            const p = byId.get(r.user_id);
+            return (
+              <span key={r.user_id} aria-hidden="true" className="cx-face1" style={bg(p?.avatar)}>
+                {p?.avatar ? null : (r.user_id === uid ? "คุณ" : p?.name ?? "?").slice(0, 1).toUpperCase()}
+              </span>
+            );
+          })}
+          {going.length > faces.length ? <span className="cx-face1 cx-more">+{going.length - faces.length}</span> : null}
+        </span>
+      ) : null}
+      <span className="cx-meet-who">
+        ไป <b>{count("going")}</b> · ไม่แน่ใจ <b>{count("maybe")}</b> · ไม่ไป <b>{count("no")}</b>
+      </span>
     </span>
   );
 }
