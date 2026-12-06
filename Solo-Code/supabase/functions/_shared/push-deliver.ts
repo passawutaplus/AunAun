@@ -674,6 +674,11 @@ async function momentPayload(
     url,
     tag: `moment:${momentId ?? eventId}:${row.kind}`,
     renotify: false,
-    actions: [{ action: "open", title: share ? "แชร์โมเมนต์" : row.kind === "event.recap" ? "ดูสรุป" : "ดูโมเมนต์" }],
+    actions: [
+      {
+        action: "open",
+        title: share ? "แชร์โมเมนต์" : row.kind === "event.recap" ? "ดูสรุป" : "ดูโมเมนต์",
+      },
+    ],
   };
 }
