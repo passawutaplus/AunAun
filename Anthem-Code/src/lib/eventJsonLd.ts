@@ -64,7 +64,8 @@ export function eventJsonLd(
       : place({ name: e.location_name, address: e.address, area: e.area, lat: e.lat, lng: e.lng, location_note: e.location_note }),
     ...(images.length ? { image: images } : {}),
     ...(e.organizer_name
-      ? { organizer: { "@type": "Organization", name: e.organizer_name, ...(e.website_url ? { url: e.website_url } : {}) } }
+      ? // Google wants organizer.url (Search Console warning): the organizer's own site, else this event page.
+        { organizer: { "@type": "Organization", name: e.organizer_name, url: e.website_url || url } }
       : {}),
     ...(offers ? { offers } : {}),
     ...(opts.venues?.length
