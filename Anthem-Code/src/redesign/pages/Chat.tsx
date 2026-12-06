@@ -75,6 +75,14 @@ const CREATORS = `${SC_LINKS.home}?tab=creators`;
 const REPORTED = "ส่งรายงานแล้ว ทีมงานจะตรวจสอบให้นะ";
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
+/** "@name" of a group member in bold (longest names first, so "@ton" does not cut "@tonkla"). */
+function withMentions(text: string, names: string[]) {
+  if (!names.length || !text.includes("@")) return text;
+  const esc = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(@(?:${esc.join("|")}))(?=$|[\\s.,!?])`, "g");
+  return text.split(re).map((part, i) => (i % 2 ? <b key={i} className="ch-at">{part}</b> : part));
+}
+
 function Avatar({ room, size, hidden, who }: { room: ChatRoom; size: number; hidden?: boolean; who?: ChatPerson | null }) {
   const p = who ?? room.other;
   const src = size > 60 ? p.avatarBig : p.avatar;
@@ -160,6 +168,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [busy, setBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [newGroup, setNewGroup] = useState(false);
+  /** Text after "@" while picking a member to mention (group rooms), or null. */
+  const [atQ, setAtQ] = useState<string | null>(null);
   /** A chat tool opened from outside the "+" menu (the collab bar → the plan). */
   const [tool, setTool] = useState<ChatTool | null>(null);
   /** Reply: the message the next text answers (bar above the text box). */
@@ -221,8 +231,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   /** The picture whose comments are open. */
   const [annot, setAnnot] = useState<ChatMsg | null>(null);
   // Share a work (owner 2026-11-29): my works, or switch to the other person's.
-  const [shareWho, setShareWho] = useState<"me" | "them">("me");
-  const myWorks = usePersonWorks(share ? (shareWho === "me" || cur?.group ? user?.id : cur?.other.id) : null);
+  /** "me", "them" (1:1) or a member's id (group, owner 2026-12-06). */
+  const [shareWho, setShareWho] = useState<string>("me");
+  const shareId = shareWho === "me" ? user?.id : shareWho === "them" ? (cur?.group ? user?.id : cur?.other.id) : shareWho;
+  const shareName = shareWho === "them" ? cur?.other.name : cur?.group?.members.find((m) => m.id === shareWho)?.name;
+  const myWorks = usePersonWorks(share ? shareId : null);
   const aboutWork = about && cur && about.room === cur.id && !items.some((m) => m.work?.id === about.work.id) ? about.work : null;
 
   // Open a room / send → the newest message (mock logEnd).
@@ -247,6 +260,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     setFind(false);
     setFq("");
     setShare(false);
+    setShareWho("me");
+    setAtQ(null);
     setWorksAll(false);
     setReporting(false);
     setReplyTo(null);
@@ -293,6 +308,19 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       setInfo(false);
       go(null);
     }, done);
+
+  const atList = cur?.group && atQ !== null ? cur.group.members.filter((p) => p.name.toLowerCase().includes(atQ)).slice(0, 6) : [];
+  const mention = (name: string) => {
+    const el = inRef.current;
+    const end = el?.selectionStart ?? draft.length;
+    const head = draft.slice(0, end).replace(/@([^\s@]{0,30})$/, `@${name} `);
+    setDraft(head + draft.slice(end));
+    setAtQ(null);
+    window.setTimeout(() => {
+      el?.focus();
+      el?.setSelectionRange(head.length, head.length);
+    }, 0);
+  };
 
   const send = () => {
     const text = draft.trim();
@@ -375,6 +403,16 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   };
   // Enter sends, Shift+Enter is a new line (not while a Thai / IME word is being composed).
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (atList.length && (e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      mention(atList[0].name);
+      return;
+    }
+    if (atQ !== null && e.key === "Escape") {
+      e.stopPropagation();
+      setAtQ(null);
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
@@ -417,6 +455,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     return { m, day, first, hit, gap: first && k > 0 && !day };
   });
   const pics = items.filter((m) => m.kind === "img" && m.path);
+  const mentionNames = cur?.group ? cur.group.members.map((p) => p.name) : [];
+  // Group board (owner 2026-12-06): every work shared in the room, newest first, once each.
+  const sharedWorks = cur?.group
+    ? [...new Map(items.filter((m) => m.kind === "work" && m.work).reverse().map((m) => [m.work!.id, m.work!] as const)).values()]
+    : [];
   const works = theirWorks.data ?? [];
   const showInfo = info && !!cur;
   const now = new Date();
@@ -603,6 +646,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           kind={m.meet.kind}
           uid={user?.id}
           otherName={cur.other.name}
+          people={cur.group?.members}
           canAnswer={canWrite}
           onRsvp={(st) => void plans.rsvp(m.meet!.id, st).catch((e: unknown) => say(e instanceof Error ? e.message : "ตอบไม่สำเร็จ"))}
           onCancel={() => void plans.cancel(m.meet!.id).then(() => say("ยกเลิกนัดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
@@ -670,7 +714,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               Auto-reply
             </span>
           ) : null}
-          {m.text}
+          {cur?.group ? withMentions(m.text, mentionNames) : m.text}
         </span>
       ) : null;
     if (!ev) return text;
@@ -1098,6 +1142,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               setDraft(e.target.value);
               // "/" at the start opens the quick replies (Slack / WhatsApp Business style).
               if (!editing) setQuickOpen(e.target.value.startsWith("/"));
+              // "@" in a group: pick a member (owner 2026-12-06).
+              const at = cur.group ? /(?:^|\s)@([^\s@]{0,30})$/.exec(e.target.value.slice(0, e.target.selectionStart ?? e.target.value.length)) : null;
+              setAtQ(at ? at[1].toLowerCase() : null);
               if (e.target.value.trim()) typing.ping();
               else typing.stop();
             }}
@@ -1135,19 +1182,36 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               }}
             />
           ) : null}
+          {atQ !== null && atList.length ? (
+            <div role="menu" className="ch-shm ch-atm" aria-label="กล่าวถึงสมาชิก">
+              <p lang="en">Mention</p>
+              {atList.map((p) => (
+                <button key={p.id} type="button" role="menuitem" className="ch-row" onMouseDown={(e) => e.preventDefault()} onClick={() => mention(p.name)}>
+                  <Avatar room={cur} size={28} who={p} />
+                  <span>{p.name}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           {share ? (
             <div role="menu" className="ch-shm" aria-label="เลือกผลงานที่จะแชร์">
               <div className="ch-shm-hd">
                 <p lang="en">Share work</p>
-                <div className="ch-shm-sw" role="group" aria-label="ผลงานของใคร">
+                <div className="ch-shm-sw" role="group" aria-label="ผลงานของใคร" data-many={cur.group ? "" : undefined}>
                   {/* Owner 2026-11-29: "You" and their name, cut short with "…". */}
                   <button type="button" lang="en" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
                     You
                   </button>
-                  {cur.group ? null : (
-                  <button type="button" aria-label={`ผลงานของ ${cur.other.name}`} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
-                    {cur.other.name.length > 10 ? `${cur.other.name.slice(0, 9)}…` : cur.other.name}
-                  </button>
+                  {cur.group ? (
+                    cur.group.members.map((m) => (
+                      <button key={m.id} type="button" aria-label={`ผลงานของ ${m.name}`} aria-pressed={shareWho === m.id} onClick={() => setShareWho(m.id)}>
+                        {m.name.length > 10 ? `${m.name.slice(0, 9)}…` : m.name}
+                      </button>
+                    ))
+                  ) : (
+                    <button type="button" aria-label={`ผลงานของ ${cur.other.name}`} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
+                      {cur.other.name.length > 10 ? `${cur.other.name.slice(0, 9)}…` : cur.other.name}
+                    </button>
                   )}
                 </div>
               </div>
@@ -1158,7 +1222,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </button>
               ))}
               {myWorks.data && !myWorks.data.length ? (
-                <p className="ch-none">{shareWho === "me" ? "คุณยังไม่มีผลงาน" : `${cur.other.name} ยังไม่มีผลงาน`}</p>
+                <p className="ch-none">{shareWho === "me" ? "คุณยังไม่มีผลงาน" : `${shareName ?? "เขา"} ยังไม่มีผลงาน`}</p>
               ) : null}
             </div>
           ) : null}
@@ -1281,6 +1345,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               ) : null}
             </div>
             {cur.group ? (
+              <>
               <div className="ch-sw">
                 <div className="ch-sec" lang="en">
                   <span className="ch-sect">
@@ -1297,6 +1362,28 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                   ))}
                 </div>
               </div>
+              <div className="ch-sw">
+                <button type="button" className="ch-sec" lang="en" aria-expanded={sec.works} onClick={() => setSec((s) => ({ ...s, works: !s.works }))}>
+                  <span className="ch-sect">
+                    Shared works{sharedWorks.length ? <span className="cx-cnt">{sharedWorks.length}</span> : null}
+                  </span>{" "}
+                  <Chevron open={sec.works} />
+                </button>
+                {sec.works ? (
+                  <div className="ch-sb">
+                    {sharedWorks.length ? (
+                      <div className="ch-grid">
+                        {sharedWorks.map((w) => (
+                          <Link key={w.id} to={`/showcase/${w.id}`} className="ch-th" aria-label={`ดูงาน ${w.title}`} title={w.title} style={bg(w.cover)} onClick={toProfile} />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="ch-none">ผลงานที่สมาชิกแชร์ในกลุ่มจะรวมอยู่ตรงนี้</p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+              </>
             ) : (
             <div className="ch-sw">
               <button type="button" className="ch-sec" lang="en" aria-expanded={sec.works} onClick={() => setSec((s) => ({ ...s, works: !s.works }))}>

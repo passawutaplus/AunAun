@@ -29,6 +29,8 @@ import { usePosterLabel } from "../event/usePosterLabel";
 import { EVENT_KIND, isoDay, shortDate } from "../main/useHomeEvents";
 import { useInterestedSwitch } from "../profile/useMyProfile";
 import SharePanel from "../work/SharePanel";
+import GroupSheet from "../chat/GroupSheet";
+import { useChatActions } from "../chat/useChatStore";
 import NotFound from "./NotFound";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -163,6 +165,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
   // Share: the Work page's panel (preview, link + Copy, apps), so a blocked clipboard still leaves the link to copy.
   const [shareOpen, setShareOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [groupBusy, setGroupBusy] = useState(false);
+  const chatActions = useChatActions();
 
   // ---------- About: "อ่านต่อ" only when the text is longer than the closed box ----------
   const aboutRef = useRef<HTMLDivElement>(null);
@@ -684,7 +689,44 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         />
       ) : null}
       {shareOpen ? (
-        <SharePanel url={url} title={e.title} image={pictures[0] ?? ""} imageRatio={shareRatio} onClose={() => setShareOpen(false)} say={say} />
+        <SharePanel
+          url={url}
+          title={e.title}
+          image={pictures[0] ?? ""}
+          imageRatio={shareRatio}
+          onClose={() => setShareOpen(false)}
+          say={say}
+          onGroup={
+            user
+              ? () => {
+                  setShareOpen(false);
+                  setGroupOpen(true);
+                }
+              : null
+          }
+        />
+      ) : null}
+      {groupOpen ? (
+        <GroupSheet
+          busy={groupBusy}
+          initialTitle={e.title.slice(0, 60)}
+          onClose={() => setGroupOpen(false)}
+          onCreate={(title, ids) => {
+            setGroupBusy(true);
+            void (async () => {
+              try {
+                const roomId = await chatActions.createGroup(title, ids);
+                await chatActions.sendText(roomId, url).catch(() => undefined);
+                setGroupOpen(false);
+                await panels.openChat({ roomId }).catch(() => navigate(`/chat/${roomId}`));
+              } catch (err) {
+                say(err instanceof Error && err.message ? err.message : "สร้างกลุ่มไม่สำเร็จ ลองอีกครั้ง");
+              } finally {
+                setGroupBusy(false);
+              }
+            })();
+          }}
+        />
       ) : null}
       {toast ? (
         <div role="status" className="ev-toast">
