@@ -440,7 +440,7 @@ function buildEventJsonLd(e, { base, url, images, parent, venues }) {
       : eventPlace(e),
     image: images.length ? images : undefined,
     organizer: e.organizer_name
-      ? { "@type": "Organization", name: e.organizer_name, url: e.website_url || undefined }
+      ? { "@type": "Organization", name: e.organizer_name, url: e.website_url || url }
       : undefined,
     offers: eventOffers(e, url),
     url,
