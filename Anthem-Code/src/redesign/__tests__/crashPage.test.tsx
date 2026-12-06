@@ -37,8 +37,8 @@ describe("ErrorBoundary: crash page of the new design", () => {
     const { container } = crash();
     expect(container.querySelector(".sc-crash")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "กลับหน้าแรก" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("button", { name: "โหลดใหม่" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
     expect(screen.queryByTestId("old-crash")).toBeNull();
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledWith(
@@ -74,7 +74,7 @@ describe("ErrorBoundary: crash page of the new design", () => {
       </ErrorBoundary>,
     );
     act(() => ref.current!.setState({ hasError: true, reloading: true }));
-    expect(screen.getByRole("status")).toHaveTextContent("กำลังโหลดเวอร์ชันใหม่…");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the new version…");
     expect(document.querySelector(".sc-crash")).not.toBeNull();
     expect(screen.queryByText("page")).toBeNull();
   });

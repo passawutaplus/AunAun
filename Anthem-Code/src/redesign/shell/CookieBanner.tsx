@@ -14,6 +14,8 @@ import {
 import { isNativeApp } from "@/lib/appShell";
 import { onEscape } from "./panels";
 import "../styles/cookie.css";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 const POLICY = "/legal/cookies";
 
@@ -23,6 +25,7 @@ const POLICY = "/legal/cookies";
  * the choices through `requestOpenCookiePreferences()` (the old site's event).
  */
 export default function CookieBanner() {
+  const t = useT(SHELL);
   const [pending, setPending] = useState(() => hasConsentBannerPending());
   const [prefsOpen, setPrefsOpen] = useState(false);
   const inApp = isNativeApp();
@@ -43,14 +46,14 @@ export default function CookieBanner() {
     return (
       <>
         {pending && !prefsOpen ? (
-          <section className="ck-bar ck-app" aria-label="สถิติการใช้งาน">
+          <section className="ck-bar ck-app" aria-label={t("ckStatsLabel")}>
             <div className="ck-row">
               <p className="ck-tx">
-                <b>ให้เรานับสถิติการใช้งานไหม</b>
+                <b>{t("ckStatsAsk")}</b>
                 <br />
-                ช่วยให้เราปรับแอปให้ดีขึ้นนะ{" "}
+                {t("ckStatsWhy")}{" "}
                 <Link to={POLICY} className="ck-ln">
-                  นโยบาย
+                  {t("ckPolicy")}
                 </Link>
               </p>
               <svg className="ck-ic" aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -60,10 +63,10 @@ export default function CookieBanner() {
             </div>
             <div className="ck-btns">
               <button type="button" className="ck-b" onClick={() => acceptEssentialOnly()}>
-                ไม่เป็นไร
+                {t("ckNo")}
               </button>
               <button type="button" className="ck-b ck-b-pri" onClick={() => acceptAllCookies()}>
-                ได้เลย
+                {t("ckYes")}
               </button>
             </div>
           </section>
@@ -76,22 +79,22 @@ export default function CookieBanner() {
   return (
     <>
       {pending && !prefsOpen ? (
-        <section className="ck-bar" aria-label="คุกกี้">
+        <section className="ck-bar" aria-label={t("ckBarLabel")}>
           <p className="ck-tx">
-            ใช้คุกกี้ให้เว็บทำงานและนับสถิตินะ{" "}
+            {t("ckBarText")}{" "}
             <Link to={POLICY} className="ck-ln">
-              นโยบาย
+              {t("ckPolicy")}
             </Link>
           </p>
           <div className="ck-btns">
             <button type="button" className="ck-b ck-b-ln" onClick={() => setPrefsOpen(true)}>
-              ตั้งค่า
+              {t("ckSettings")}
             </button>
             <button type="button" className="ck-b" onClick={() => acceptEssentialOnly()}>
-              เฉพาะที่จำเป็น
+              {t("ckEssential")}
             </button>
             <button type="button" className="ck-b ck-b-pri" onClick={() => acceptAllCookies()}>
-              ยอมรับทั้งหมด
+              {t("ckAcceptAll")}
             </button>
           </div>
         </section>
@@ -101,12 +104,13 @@ export default function CookieBanner() {
   );
 }
 
-const ROWS: Array<["functional" | "analytics", string, string]> = [
-  ["functional", "จำการตั้งค่า", "มุมมองและตัวเลือกที่จำไว้ในเครื่องนี้"],
-  ["analytics", "สถิติการเข้าชม", "นับการเข้าชมแบบรวม ไว้ปรับเว็บให้ดีขึ้น"],
+const ROWS: Array<["functional" | "analytics", keyof typeof SHELL, keyof typeof SHELL]> = [
+  ["functional", "ckFunctional", "ckFunctionalDesc"],
+  ["analytics", "ckAnalytics", "ckAnalyticsDesc"],
 ];
 
 function CookiePrefs({ onClose }: { onClose: () => void }) {
+  const t = useT(SHELL);
   const boxRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null));
   const saved = readCookieConsent();
@@ -134,8 +138,8 @@ function CookiePrefs({ onClose }: { onClose: () => void }) {
       <div className="pv-veil" aria-hidden="true" onClick={close} />
       <div ref={boxRef} className="ck-box" role="dialog" aria-modal="true" aria-labelledby="sc-ck-h">
         <div className="ck-hd">
-          <h2 id="sc-ck-h">ตั้งค่าคุกกี้</h2>
-          <button type="button" className="ck-x" aria-label="ปิด" onClick={close}>
+          <h2 id="sc-ck-h">{t("ckTitle")}</h2>
+          <button type="button" className="ck-x" aria-label={t("close")} onClick={close}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -144,25 +148,25 @@ function CookiePrefs({ onClose }: { onClose: () => void }) {
         <div className="ck-rows">
           <div className="ck-row">
             <span className="ck-rl">
-              <b>จำเป็น</b>
-              <span>เข้าสู่ระบบ ความปลอดภัย และจำคำตอบนี้ · ปิดไม่ได้</span>
+              <b>{t("ckNecessary")}</b>
+              <span>{t("ckNecessaryDesc")}</span>
             </span>
-            <button type="button" className="ck-sw" role="switch" aria-checked="true" aria-label="จำเป็น" disabled>
+            <button type="button" className="ck-sw" role="switch" aria-checked="true" aria-label={t("ckNecessary")} disabled>
               <i />
             </button>
           </div>
           {ROWS.map(([k, label, sub]) => (
             <div key={k} className="ck-row">
               <span className="ck-rl">
-                <b>{label}</b>
-                <span>{sub}</span>
+                <b>{t(label)}</b>
+                <span>{t(sub)}</span>
               </span>
               <button
                 type="button"
                 className="ck-sw"
                 role="switch"
                 aria-checked={on[k]}
-                aria-label={label}
+                aria-label={t(label)}
                 onClick={() => setOn((v) => ({ ...v, [k]: !v[k] }))}
               >
                 <i />
@@ -172,15 +176,15 @@ function CookiePrefs({ onClose }: { onClose: () => void }) {
         </div>
         <p className="ck-more">
           <Link to={POLICY} className="ck-ln" onClick={() => onClose()}>
-            อ่านนโยบายคุกกี้
+            {t("ckReadPolicy")}
           </Link>
         </p>
         <div className="ck-btns">
           <button type="button" className="ck-b" onClick={() => persist(acceptAllCookies)}>
-            ยอมรับทั้งหมด
+            {t("ckAcceptAll")}
           </button>
           <button type="button" className="ck-b ck-b-pri" onClick={() => persist(() => writeCookieConsent(on))}>
-            บันทึก
+            {t("save")}
           </button>
         </div>
       </div>

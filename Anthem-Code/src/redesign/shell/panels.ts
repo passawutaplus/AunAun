@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { tr } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 /**
  * Store app header (owner 2026-11-28): the shell's bell (count + notification panel; log in when signed out),
@@ -47,7 +49,7 @@ export const ShellPanelsContext = createContext<ShellPanels>({
   openSearch: () => undefined,
   openNew: () => undefined,
   openCalendar: () => undefined,
-  openChat: (opts, opener) => (chatHost ? chatHost(opts, opener) : Promise.reject(new Error("เปิดแชทไม่สำเร็จ ลองอีกครั้ง"))),
+  openChat: (opts, opener) => (chatHost ? chatHost(opts, opener) : Promise.reject(new Error(tr(SHELL.openChatFailed)))),
 });
 
 export const useShellPanels = () => useContext(ShellPanelsContext);
@@ -65,7 +67,7 @@ export function useGreet() {
     (opts: OpenChatOpts, opener?: HTMLElement | null) => {
       openChat(opts, opener).catch((e: unknown) => {
         window.clearTimeout(timer.current);
-        setError(e instanceof Error && e.message ? e.message : "เปิดแชทไม่สำเร็จ ลองอีกครั้ง");
+        setError(e instanceof Error && e.message ? e.message : tr(SHELL.openChatFailed));
         timer.current = window.setTimeout(() => setError(""), 2600);
       });
     },

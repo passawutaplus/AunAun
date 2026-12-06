@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { clearSiteSearchSeed, siteSearchSeed, useSiteSearch } from "../lib/useSiteSearch";
 import { FIND_PARAM } from "../main/homeFind";
 import { onEscape, useBackCloses } from "./panels";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 type Props = {
   /** CSS `top` of the capsule; set by the shell from where it was opened. */
@@ -21,6 +23,7 @@ const thumb = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(u
  */
 export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
   // Opened from `/?q=` or the `/search` shortcut: starts with that term (read once).
+  const t = useT(SHELL);
   const [q, setQ] = useState(siteSearchSeed);
   const inputRef = useRef<HTMLInputElement>(null);
   // No "nothing found" line any more: the event search row is always there once something is typed.
@@ -45,7 +48,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
           <path d="M20 20l-4-4" />
         </svg>
       </span>
-      <span className="sp-name">ดูทั้งหมดของ “{q.trim()}”</span>
+      <span className="sp-name">{t("seeAllOf", { q: q.trim() })}</span>
       <span className="sp-kind">{onCreators ? "CREATORS" : "ALL"}</span>
     </Link>
   );
@@ -57,7 +60,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
           <path d="M3.5 10h17M8 3v4M16 3v4" />
         </svg>
       </span>
-      <span className="sp-name">หาอีเว้นท์ “{q.trim()}”</span>
+      <span className="sp-name">{t("findEvents", { q: q.trim() })}</span>
       <span className="sp-kind">EVENT</span>
     </Link>
   );
@@ -79,7 +82,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
         className="pv-box sp-box"
         role="dialog"
         aria-modal="true"
-        aria-label="ค้นหา"
+        aria-label={t("search")}
         style={{ top }}
         data-centred={centred ? "" : undefined}
         data-typed={typed ? "" : undefined}
@@ -94,8 +97,8 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
             ref={inputRef}
             type="text"
             className="sp-in"
-            aria-label="ค้นหาผลงาน ศิลปิน อีเว้นท์"
-            placeholder={onEventTab ? "อยากไปงานไหน เช่น วาดรูปฟรี เชียงใหม่ เสาร์นี้" : "ค้นหาผลงาน ศิลปิน อีเว้นท์"}
+            aria-label={t("searchWhat")}
+            placeholder={onEventTab ? t("searchEventsHint") : t("searchWhat")}
             enterKeyHint="search"
             autoComplete="off"
             value={q}
@@ -107,7 +110,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
               navigate(onEventTab ? eventHref : findHref);
             }}
           />
-          <button type="button" aria-label="ปิดค้นหา" className="sp-esc" onClick={() => onClose()}>
+          <button type="button" aria-label={t("closeSearch")} className="sp-esc" onClick={() => onClose()}>
             <span aria-hidden="true" className="sp-esc-t">esc</span>
             <svg aria-hidden="true" className="sp-esc-x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />

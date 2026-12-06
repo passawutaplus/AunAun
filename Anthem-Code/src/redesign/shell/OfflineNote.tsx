@@ -1,9 +1,12 @@
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import "../styles/shell-popups.css";
+import { useT } from "@/lib/i18n";
+import { SHELL } from "../text/shell";
 
 /** Offline notice on pages of the new design (the old OfflineBanner's job): the pages' dark pill at the top. */
 export function OfflineNote() {
   const online = useOnlineStatus();
+  const t = useT(SHELL);
   if (online) return null;
   return (
     <div className="sc-offline" role="status" aria-live="polite">
@@ -12,7 +15,7 @@ export function OfflineNote() {
         <path d="M3 3l18 18" />
         <circle cx="12" cy="19" r=".6" fill="currentColor" />
       </svg>
-      <span>เน็ตหลุดอยู่ บางอย่างอาจโหลดไม่ขึ้นนะ</span>
+      <span>{t("offline")}</span>
     </div>
   );
 }
