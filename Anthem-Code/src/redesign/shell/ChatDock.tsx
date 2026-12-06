@@ -150,7 +150,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
   const cur = win.mounted && active ? winRoom : null;
   const curId = cur?.id ?? null;
   const lock = useRoomLock(cur);
-  const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(curId);
+  const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(curId, !!cur?.group);
 
   const say = (text: string) => {
     window.clearTimeout(noticeTimer.current);
@@ -475,10 +475,17 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
         >
           <div className="cd-win-hd">
             <Face room={cur} size={36} />
-            <Link to={cur.other.href} className="cd-who" onClick={() => closeWin()}>
-              <span className="cd-who-n">{cur.other.name}</span>
-              <span className="cd-who-s">{cur.other.field ? `${cur.other.field} · ดูโปรไฟล์` : "ดูโปรไฟล์"}</span>
-            </Link>
+            {cur.group ? (
+              <span className="cd-who">
+                <span className="cd-who-n">{cur.other.name}</span>
+                <span className="cd-who-s">{cur.other.field}</span>
+              </span>
+            ) : (
+              <Link to={cur.other.href} className="cd-who" onClick={() => closeWin()}>
+                <span className="cd-who-n">{cur.other.name}</span>
+                <span className="cd-who-s">{cur.other.field ? `${cur.other.field} · ดูโปรไฟล์` : "ดูโปรไฟล์"}</span>
+              </Link>
+            )}
             <Link to={`${SC_LINKS.chat}/${cur.id}`} className="cd-ib cd-big" aria-label="เปิดแชทหน้าต่างใหญ่" title="เปิดแชทหน้าต่างใหญ่" onClick={bigLink(cur.id)}>
               <BigIcon size={15} />
             </Link>

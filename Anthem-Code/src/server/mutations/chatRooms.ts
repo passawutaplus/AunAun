@@ -93,3 +93,24 @@ export async function uploadChatImage(roomId: string, file: File): Promise<strin
   const ext = ready.type === "image/png" ? "png" : ready.type === "image/webp" ? "webp" : "jpg";
   return uploadPrivateMedia(chatMediaPath(roomId, ext), ready, ready.type || "image/jpeg");
 }
+
+/** New group (you + up to 49 others): `create_group_conversation` adds the members and checks the limit. */
+export async function createGroup(title: string, memberIds: string[]): Promise<string> {
+  const { data, error } = await rpc("create_group_conversation", { p_title: title.trim(), p_member_ids: [...new Set(memberIds)], p_group_tag: null });
+  if (error) throw new Error(String(error.message || "สร้างกลุ่มไม่สำเร็จ"));
+  return data as string;
+}
+
+/**
+ * Leave a group: `leave_group_conversation` removes my membership. Before that function exists on the server the
+ * group is only hidden from my list (I stay a member), which is what the caller reports back.
+ */
+export async function leaveGroup(me: string, roomId: string): Promise<"left" | "hidden"> {
+  const { error } = await rpc("leave_group_conversation", { p_conversation_id: roomId });
+  if (!error) {
+    await hideRoom(me, roomId).catch(() => undefined);
+    return "left";
+  }
+  await hideRoom(me, roomId);
+  return "hidden";
+}

@@ -1,6 +1,6 @@
 /**
  * Chat of the new design (step 12): pure async reads. Hooks live in src/redesign/chat.
- * Only 1:1 chats show (connect + the old hire / collab rooms as plain chats); group rooms stay out (6 rooms, unused).
+ * 1:1 chats (connect + the old hire / collab rooms as plain chats) and plain groups (no hire / collab tag) show.
  * `conversation_prefs`, `chat_room_meta` and `chat_unread_rooms` come with the step-12 SQL: until the owner runs it,
  * every read here falls back to what the old tables can tell (no mute, no accepted requests).
  */
@@ -23,7 +23,15 @@ export type RoomRow = {
   created_by: string | null;
   last_message_at: string | null;
   created_at: string;
+  /** Group rooms only. */
+  title?: string | null;
+  conversation_type?: string | null;
+  group_tag?: string | null;
 };
+
+export const isGroupRow = (r: Pick<RoomRow, "conversation_type" | "kind">) => r.conversation_type === "group" || r.kind === "group";
+
+const ROOM_COLS = "id, kind, request_id, client_id, freelancer_id, created_by, last_message_at, created_at, conversation_type, title, group_tag";
 
 export type RoomMeta = {
   muted: boolean;
@@ -77,22 +85,43 @@ export type ChatPersonRow = {
 export const otherOf = (room: Pick<RoomRow, "client_id" | "freelancer_id">, me: string) =>
   room.client_id === me ? room.freelancer_id : room.client_id;
 
-/** My 1:1 rooms, newest first, without the ones I hid (Ignore / Report / Block hide a room). */
+/** My rooms (1:1 and plain groups), newest first, without the ones I hid (Ignore / Report / Block / Leave hide a room). */
 export async function getMyRooms(me: string): Promise<RoomRow[]> {
-  const [rooms, hides] = await Promise.all([
+  const [rooms, hides, mem] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, kind, request_id, client_id, freelancer_id, created_by, last_message_at, created_at, conversation_type")
+      .select(ROOM_COLS)
       .or(`client_id.eq.${me},freelancer_id.eq.${me}`)
       .order("last_message_at", { ascending: false, nullsFirst: false })
       .limit(ROOM_LIMIT),
     supabase.from("conversation_hides").select("conversation_id").eq("user_id", me),
+    supabase.from("conversation_members").select("conversation_id").eq("user_id", me).limit(ROOM_LIMIT),
   ]);
   if (rooms.error) throw rooms.error;
   const hidden = new Set(((hides.data ?? []) as Array<{ conversation_id: string }>).map((h) => h.conversation_id));
-  return ((rooms.data ?? []) as Array<RoomRow & { conversation_type: string | null }>)
-    .filter((r) => (r.conversation_type ?? "direct") === "direct" && r.kind !== "group" && r.kind !== "studio")
-    .filter((r) => !hidden.has(r.id) && !!otherOf(r, me));
+  const have = new Set(((rooms.data ?? []) as Array<{ id: string }>).map((r) => r.id));
+  const groupIds = ((mem.data ?? []) as Array<{ conversation_id: string }>).map((m) => m.conversation_id).filter((id) => !have.has(id));
+  let more: RoomRow[] = [];
+  if (groupIds.length) {
+    const g = await supabase.from("conversations").select(ROOM_COLS).in("id", groupIds);
+    if (!g.error) more = (g.data ?? []) as unknown as RoomRow[];
+  }
+  const all = [...((rooms.data ?? []) as unknown as RoomRow[]), ...more].sort((a, b) =>
+    (b.last_message_at ?? b.created_at).localeCompare(a.last_message_at ?? a.created_at),
+  );
+  return all
+    .filter((r) => (isGroupRow(r) ? !r.group_tag : r.kind !== "studio"))
+    .filter((r) => !hidden.has(r.id) && (isGroupRow(r) || !!otherOf(r, me)));
+}
+
+/** Members of group rooms (RLS lets members read each other). */
+export async function getGroupMembers(ids: string[]): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {};
+  if (!ids.length) return out;
+  const { data, error } = await supabase.from("conversation_members").select("conversation_id, user_id").in("conversation_id", ids);
+  if (error) throw error;
+  for (const r of (data ?? []) as Array<{ conversation_id: string; user_id: string }>) (out[r.conversation_id] ??= []).push(r.user_id);
+  return out;
 }
 
 /** An old hire room whose request was declined with "lock the chat" refuses new messages (HIRE_CHAT_LOCKED). */
@@ -183,18 +212,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * One room by id (`/chat/:id` from a notification, older than the newest 100). `null` when it is not there,
- * not mine, or a group room (group rooms are not shown in the new design).
+ * not mine, or a hire / collab / studio group (those stay in the old chat).
  */
 export async function getRoom(id: string, me: string): Promise<RoomRow | null> {
   if (!UUID.test(id)) return null;
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("id, kind, request_id, client_id, freelancer_id, created_by, last_message_at, created_at, conversation_type")
-    .eq("id", id)
-    .maybeSingle();
+  const { data, error } = await supabase.from("conversations").select(ROOM_COLS).eq("id", id).maybeSingle();
   if (error) throw error;
-  const r = data as (RoomRow & { conversation_type: string | null }) | null;
-  if (!r || (r.conversation_type ?? "direct") !== "direct" || r.kind === "group" || r.kind === "studio") return null;
+  const r = data as unknown as RoomRow | null;
+  if (!r || r.kind === "studio") return null;
+  if (isGroupRow(r)) {
+    if (r.group_tag) return null;
+    const m = await supabase.from("conversation_members").select("user_id").eq("conversation_id", id).eq("user_id", me).maybeSingle();
+    return m.data ? r : null;
+  }
   if (r.client_id !== me && r.freelancer_id !== me) return null;
   return otherOf(r, me) ? r : null;
 }

@@ -15,6 +15,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import {
   getChatEvents,
   getChatPeople,
+  getGroupMembers,
   getHireRoomLocked,
   getLastMessages,
   getMessagesByIds,
@@ -24,6 +25,7 @@ import {
   getRoomMessages,
   getRoomMeta,
   getUnreadRooms,
+  isGroupRow,
   isHireRoomLocked,
   otherOf,
   subscribeRoom,
@@ -37,7 +39,9 @@ import {
 import { getProfileWorks, getWorksByIds, type ProfileWorkRow } from "@/server/queries/profilePage";
 import {
   blockPerson,
+  createGroup,
   hideRoom,
+  leaveGroup,
   markRoomRead,
   reportPerson,
   setRoomPref,
@@ -85,6 +89,8 @@ export type ChatRoom = {
   /** Room kind (connect, or an old hire / collab room shown as a plain chat) and its hire request. */
   kind: string | null;
   requestId: string | null;
+  /** A group room: `other` then stands for the group (title, first member's picture); 1:1-only actions stay off. */
+  group: { title: string; members: ChatPerson[] } | null;
 };
 
 export type ChatWork = { id: string; title: string; cover: string };
@@ -115,6 +121,8 @@ export type ChatMsg = {
   localUrl: string | null;
   /** The message this one answers: shown as a quote on top of the bubble (tap → that message). */
   replyTo: { id: string; mine: boolean; text: string } | null;
+  /** Who sent it, in a group room (null for mine and in 1:1 rooms). */
+  from: ChatPerson | null;
   /** Mine, stored and younger than 24 hours (old chat rule). */
   canUnsend: boolean;
   /** Mine, a plain text, younger than 15 minutes (owner 2026-11-29). */
@@ -168,20 +176,32 @@ type RoomsData = {
   meta: Record<string, RoomMeta>;
   last: Record<string, LastMessageRow>;
   people: Record<string, ChatPersonRow>;
+  /** Group rooms: member ids. */
+  members: Record<string, string[]>;
 };
 
 async function loadRooms(uid: string, rows: RoomRow[]): Promise<RoomsData> {
   const ids = rows.map((r) => r.id);
-  const others = [...new Set(rows.map((r) => otherOf(r, uid)).filter((x): x is string => !!x))];
+  const groups = rows.filter(isGroupRow);
+  const members = await getGroupMembers(groups.map((g) => g.id)).catch(() => ({}) as Record<string, string[]>);
+  const others = [
+    ...new Set([
+      ...rows.filter((r) => !isGroupRow(r)).map((r) => otherOf(r, uid)),
+      ...Object.values(members).flat().filter((id) => id !== uid),
+    ].filter((x): x is string => !!x)),
+  ];
   const [meta, last, people] = await Promise.all([getRoomMeta(uid, ids), getLastMessages(ids), getChatPeople(others)]);
-  return { rows, meta, last, people };
+  return { rows, meta, last, people, members };
 }
 
 function toRooms(d: RoomsData, uid: string, follows: ReadonlySet<string> | undefined): ChatRoom[] {
   const local = readLocal(uid);
   const now = new Date();
   return d.rows.map((r) => {
-    const otherId = otherOf(r, uid)!;
+    const isGroup = isGroupRow(r);
+    const otherId = isGroup ? `group:${r.id}` : otherOf(r, uid)!;
+    const memberIds = (d.members[r.id] ?? []).filter((id) => id !== uid);
+    const members = memberIds.map((id) => person(id, d.people[id]));
     const m: RoomMeta = { ...(d.meta[r.id] ?? { muted: false, acceptedAt: null, seenAt: null, iSent: false, unread: 0 }) };
     const lp = local[r.id];
     if (lp?.muted !== undefined) m.muted = lp.muted;
@@ -189,11 +209,21 @@ function toRooms(d: RoomsData, uid: string, follows: ReadonlySet<string> | undef
     if (lp?.seen_at && (!m.seenAt || lp.seen_at > m.seenAt)) m.seenAt = lp.seen_at;
     const last = d.last[r.id];
     const lastAt = last?.created_at ?? r.last_message_at;
-    const request = r.kind === "connect" && r.created_by !== uid && !follows?.has(otherId) && !m.iSent && !m.acceptedAt;
+    const request = !isGroup && r.kind === "connect" && r.created_by !== uid && !follows?.has(otherId) && !m.iSent && !m.acceptedAt;
     const seenAll = !!m.seenAt && !!lastAt && m.seenAt >= lastAt;
     return {
       id: r.id,
-      other: person(otherId, d.people[otherId]),
+      other: isGroup
+        ? {
+            id: otherId,
+            name: r.title?.trim() || "กลุ่ม",
+            avatar: members[0]?.avatar ?? "",
+            avatarBig: members[0]?.avatarBig ?? "",
+            field: `${members.length + 1} members`,
+            href: "",
+          }
+        : person(otherId, d.people[otherId]),
+      group: isGroup ? { title: r.title?.trim() || "กลุ่ม", members } : null,
       lastAt,
       last: last ? msgLabel(last, now) : "",
       lastMine: !!last && last.sender_id === uid,
@@ -330,7 +360,7 @@ type PendingRow = MessageRow & { pending?: boolean; local_url?: string | null };
 const eventWhen = (e: { starts_on: string | null; ends_on: string | null; location_name: string | null } | undefined) =>
   e?.starts_on ? `${formatEventDates(e.starts_on, e.ends_on)}${e.location_name ? ` · ${e.location_name}` : ""}` : "";
 
-export function useRoomMessages(roomId: string | null) {
+export function useRoomMessages(roomId: string | null, group = false) {
   const { user } = useAuth();
   const uid = user?.id;
   const qc = useQueryClient();
@@ -392,6 +422,18 @@ export function useRoomMessages(roomId: string | null) {
     queryFn: () => getMessagesByIds(quoteIds),
   });
 
+  // Group rooms: who wrote each message (one read for the whole room).
+  const senderIds = useMemo(
+    () => (group ? [...new Set((query.data ?? []).map((m) => m.sender_id).filter((id) => id && id !== uid))].sort() : []),
+    [group, query.data, uid],
+  );
+  const { data: senders } = useQuery({
+    queryKey: ["sc-chat-senders", senderIds],
+    enabled: senderIds.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: () => getChatPeople(senderIds),
+  });
+
   const items = useMemo((): ChatMsg[] => {
     const now = new Date();
     const byId = new Map((works ?? []).map((w) => [w.id, w]));
@@ -444,13 +486,14 @@ export function useRoomMessages(roomId: string | null) {
           (m.message_type || "text") === "text" &&
           now.getTime() - new Date(m.created_at).getTime() < EDIT_MINUTES * 60_000,
         editedAt: m.edited_at ?? null,
+        from: group && m.sender_id !== uid ? person(m.sender_id, senders?.[m.sender_id]) : null,
         auto: !!m.auto_reply,
         meet: kind === "meet" ? meetOf(m.content) : null,
         pending: !!m.pending,
       });
     }
     return out;
-  }, [query.data, works, profiles, events, olderQuoted, uid]);
+  }, [query.data, works, profiles, events, olderQuoted, uid, group, senders]);
 
   return { items, loading: query.isLoading, error: query.error, refetch: query.refetch };
 }
@@ -632,6 +675,18 @@ export function useChatActions() {
       await reportPerson(room.other.id, room.id, reason);
       await hideRoom(uid!, room.id);
       refresh();
+    },
+    /** New group: returns its id (the caller opens it). */
+    createGroup: async (title: string, memberIds: string[]) => {
+      const id = await createGroup(title, memberIds);
+      await qc.invalidateQueries({ queryKey: chatKeys.rooms(uid) });
+      return id;
+    },
+    /** Leave a group; "hidden" = the server could not remove me yet, the room is only hidden. */
+    leaveGroup: async (roomId: string) => {
+      const how = await leaveGroup(uid!, roomId);
+      refresh();
+      return how;
     },
     block: async (room: Pick<ChatRoom, "id" | "other">) => {
       await blockPerson(uid!, room.other.id);
