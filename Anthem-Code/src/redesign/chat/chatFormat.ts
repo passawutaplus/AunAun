@@ -29,7 +29,25 @@ export type MsgInput = {
 
 /** `gone` = unsent (old chat: "ข้อความถูกยกเลิก"). */
 /** `collab` = a collab invite, `plan` = the collab plan card (both plain-text markers of the old chat). */
-export type MsgKind = "text" | "img" | "exp" | "work" | "file" | "profile" | "doc" | "offer" | "collab" | "plan" | "object" | "meet" | "gone";
+export type MsgKind = "text" | "img" | "exp" | "work" | "file" | "profile" | "doc" | "offer" | "collab" | "plan" | "object" | "meet" | "poll" | "gone";
+
+/**
+ * Group poll card (shared.chat_polls): `__APLUS1_POLL__:{"id","q"}`. The `__APLUS1_` start keeps it out of edits and
+ * gives it the plain "ข้อความในแชท" push preview without a server change.
+ */
+export const POLL_PREFIX = "__APLUS1_POLL__:";
+export type PollRef = { id: string; q: string };
+export function pollOf(content: string | null | undefined): PollRef | null {
+  const c = (content ?? "").trim();
+  if (!c.startsWith(POLL_PREFIX)) return null;
+  try {
+    const j = JSON.parse(c.slice(POLL_PREFIX.length)) as Partial<PollRef>;
+    if (typeof j.id !== "string" || !/^[0-9a-f-]{36}$/i.test(j.id)) return null;
+    return { id: j.id, q: String(j.q ?? "").slice(0, 140) };
+  } catch {
+    return null;
+  }
+}
 
 /** Event invite / meetup card (shared.chat_plans): `__SC_PLAN__:{"id","kind","title"}`. */
 export const MEET_PREFIX = "__SC_PLAN__:";
@@ -58,6 +76,7 @@ function baseKind(m: MsgInput, now: Date): MsgKind | null {
   if (type === "system" || type === "service") return null;
   // A quotation (old offer blob) is a card when it parses; a broken one stays hidden like the hiring blobs.
   if (type === "text" && content.includes(CHAT_OFFER_PREFIX)) return parseChatOffer(content) ? "offer" : null;
+  if (type === "text" && content.startsWith(POLL_PREFIX)) return pollOf(content) ? "poll" : null;
   if (content.startsWith("__APLUS1_") || content.startsWith(CONTEXT_PREFIX)) return null;
   if (type === "text" && content.startsWith(MEET_PREFIX)) return meetOf(content) ? "meet" : null;
   if (type === "image") return now.getTime() - new Date(m.created_at).getTime() > IMAGE_DAYS * DAY ? "exp" : "img";
@@ -177,6 +196,7 @@ export function msgLabel(m: MsgInput, now: Date): string {
   }
   if (kind === "collab") return "ชวนคอลแลป";
   if (kind === "plan") return "แผนคอลแลป";
+  if (kind === "poll") return `โหวต ${pollOf(m.content)?.q ?? ""}`.trim();
   if (kind === "meet") return meetOf(m.content)?.kind === "meetup" ? "ชวนนัดเจอ" : "ชวนไปอีเวนต์ด้วยกัน";
   if (kind === "offer") return `ใบเสนอราคา ${offerOf(m.content)?.title ?? ""}`.trim();
   if (kind === "object") {

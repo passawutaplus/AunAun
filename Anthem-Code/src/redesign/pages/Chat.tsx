@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignedStorageUrl } from "@/hooks/useSignedStorageUrl";
 import { SC_LINKS } from "../routes";
@@ -10,6 +11,8 @@ import ChatTools, { type ChatTool } from "../chat/ChatTools";
 import { CollabBar, CollabInviteCard, PlanCard } from "../chat/CollabCards";
 import DocCardView, { OfferCardView } from "../chat/DocCard";
 import GroupSheet from "../chat/GroupSheet";
+import { InviteSheet, JoinSheet, NotifySwitch, PinBar, PollCard, PollSheet, useGroupPins, useNotifyMode, usePolls } from "../chat/GroupExtras";
+import { POLL_PREFIX } from "../chat/chatFormat";
 import ReportPicker from "../chat/ReportPicker";
 import {
   chatMsgQuote,
@@ -131,6 +134,7 @@ const Chevron = ({ open }: { open: boolean }) => (
 export function ChatView({ embedded = false, onClose, initialRoomId = null, greetWork = null }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
+  const qc = useQueryClient();
   const params = useParams<{ id?: string }>();
   const { rooms, loading, error: listError, refetch: refetchList } = useChatRooms(true);
   const actions = useChatActions();
@@ -212,6 +216,15 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const { user } = useAuth();
   const react = useReactions(cur?.id ?? null, items.map((m) => m.id), user?.id);
   const pin = usePinned(cur?.id ?? null);
+  const groupId = cur?.group ? cur.id : null;
+  const polls = usePolls(groupId, user?.id);
+  const gpins = useGroupPins(groupId, user?.id);
+  const notify = useNotifyMode(groupId, user?.id);
+  // Several pins in a group once its SQL ran; the single pin otherwise.
+  const multiPin = !!cur?.group && gpins.ready;
+  const hasPin = multiPin ? gpins.list.length > 0 : !!pin.pinned;
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const joinCode = !embedded ? new URLSearchParams(location.search).get("join") : null;
   const typing = useTyping(cur && !cur.request && !cur.group ? cur.id : null, user?.id);
   /** The message whose "…" box is open, and the one being forwarded. */
   const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
@@ -638,6 +651,21 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (m.kind === "offer" && m.offer) return <OfferCardView offer={m.offer} />;
     if (m.kind === "collab" && m.collab && cur) return <CollabInviteCard card={m.collab} room={cur} mine={m.me} say={say} onClose={toProfile} />;
     if (m.kind === "plan" && cur) return <PlanCard room={cur} say={say} />;
+    if (m.kind === "poll" && m.poll)
+      return (
+        <PollCard
+          poll={polls.byId.get(m.poll.id)}
+          votes={polls.votesOf(m.poll.id)}
+          uid={user?.id}
+          fallback={m.poll.q}
+          canVote={canWrite}
+          onVote={(i) => {
+            const p = polls.byId.get(m.poll!.id);
+            if (p) void polls.vote(p, i).catch((e: unknown) => say(e instanceof Error ? e.message : "โหวตไม่สำเร็จ"));
+          }}
+          onClose={() => void polls.close(m.poll!.id).then(() => say("ปิดโหวตแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+        />
+      );
     if (m.kind === "meet" && m.meet && cur)
       return (
         <MeetCard
@@ -795,7 +823,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             () => say("คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทนนะ"),
           ),
       });
-    if (canWrite && quote) {
+    if (canWrite && quote && multiPin) {
+      const pinned = gpins.isPinned(m.id);
+      if (pinned || !gpins.full)
+        out.push({
+          key: "pin",
+          label: pinned ? "เลิกปักหมุด" : "ปักหมุด",
+          icon: ic("M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"),
+          run: () =>
+            void (pinned ? gpins.unpin(m.id) : gpins.pin(m.id, quote)).then(
+              () => say(pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว ทุกคนในกลุ่มเห็นด้านบน"),
+              (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"),
+            ),
+        });
+    } else if (canWrite && quote) {
       const pinned = pin.pinned?.messageId === m.id;
       out.push({
         key: "pin",
@@ -905,7 +946,15 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </div>
       ) : null}
       {cur.kind === "collab" && !find ? <CollabBar room={cur} onPlan={() => setTool("plan")} /> : null}
-      {pin.pinned && !find ? (
+      {multiPin && !find ? (
+        <PinBar
+          list={gpins.list}
+          stack={cur.kind === "collab"}
+          onJump={jump}
+          onUnpin={(id) => void gpins.unpin(id).then(() => say("เลิกปักหมุดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+        />
+      ) : null}
+      {!multiPin && pin.pinned && !find ? (
         <div className="cx-pin" data-stack={cur.kind === "collab" || undefined}>
           <button
             type="button"
@@ -940,7 +989,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         className="ch-log"
         ref={logRef}
         data-collab={cur.kind === "collab" && !find ? "" : undefined}
-        data-pin={pin.pinned && !find ? "" : undefined}
+        data-pin={hasPin && !find ? "" : undefined}
       >
         {aboutWork ? (
           <Link to={`/showcase/${aboutWork.id}`} className="ch-about" onClick={toProfile}>
@@ -1160,6 +1209,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </button>
           {more ? (
             <ComposerMoreMenu
+              poll={!!cur.group && polls.ready}
               onPick={(t) => {
                 setMore(false);
                 if (t === "quick") setQuickOpen(true);
@@ -1299,7 +1349,23 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </span>
               <span lang="en">Search</span>
             </button>
+            {cur.group && polls.ready ? (
+              <button type="button" className="ch-act" aria-haspopup="dialog" onClick={() => setInviteOpen(true)}>
+                <span className="ic">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+                  </svg>
+                </span>
+                <span lang="en">Invite</span>
+              </button>
+            ) : null}
           </div>
+          {cur.group && notify.ready ? (
+            <NotifySwitch
+              mode={notify.mode}
+              onChange={(m) => void notify.set(m).catch((e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+            />
+          ) : null}
           {!cur.request && !cur.group ? (
             <LabelChips
               value={myLabel}
@@ -1530,6 +1596,32 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           onReact={canWrite ? (e) => void react.toggle(menuFor.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
           actions={menuActions(menuFor)}
           onClose={() => setMenuFor(null)}
+        />
+      ) : null}
+      {moreTool === "poll" && cur ? (
+        <PollSheet
+          busy={busy}
+          onClose={() => setMoreTool(null)}
+          onSend={(q, options, multi) => {
+            const roomId = cur.id;
+            void run(async () => {
+              const id = await polls.create(q, options, multi);
+              await actions.sendCard(roomId, POLL_PREFIX + JSON.stringify({ id, q: q.trim().slice(0, 140) }));
+              setMoreTool(null);
+            }, "ส่งโหวตแล้ว");
+          }}
+        />
+      ) : null}
+      {inviteOpen && cur?.group && user ? <InviteSheet roomId={cur.id} uid={user.id} say={say} onClose={() => setInviteOpen(false)} /> : null}
+      {joinCode && user ? (
+        <JoinSheet
+          code={joinCode}
+          onClose={() => navigate(SC_LINKS.chat, { replace: true })}
+          onJoined={(id) => {
+            void qc.invalidateQueries({ queryKey: ["sc-chat-rooms", user.id] });
+            navigate(`/chat/${id}`, { replace: true });
+            say("เข้ากลุ่มแล้ว");
+          }}
         />
       ) : null}
       {moreTool === "event" && cur ? (

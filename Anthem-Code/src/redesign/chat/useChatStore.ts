@@ -54,7 +54,7 @@ import {
 } from "@/server/mutations/chatRooms";
 import { EDIT_MINUTES, editMessage } from "@/server/queries/chatExtras";
 import { profileHref } from "../main/useCreators";
-import { collabOf, docOf, eventOf, meetOf, msgKind, msgLabel, objectOf, offerOf, quoteText, textOf, type CollabCard, type DocCard, type MeetRef, type MsgKind, type ObjectCard, type OfferCard } from "./chatFormat";
+import { collabOf, docOf, eventOf, meetOf, msgKind, pollOf, msgLabel, objectOf, offerOf, quoteText, textOf, type CollabCard, type DocCard, type MeetRef, type MsgKind, type PollRef, type ObjectCard, type OfferCard } from "./chatFormat";
 
 export const chatKeys = {
   rooms: (uid?: string) => ["sc-chat-rooms", uid] as const,
@@ -130,6 +130,8 @@ export type ChatMsg = {
   editedAt: string | null;
   /** Sent by the away auto-reply. */
   auto: boolean;
+  /** Group poll card (kind "poll"). */
+  poll: PollRef | null;
   /** Event invite / meetup card (kind "meet"). */
   meet: MeetRef | null;
   pending: boolean;
@@ -489,6 +491,7 @@ export function useRoomMessages(roomId: string | null, group = false) {
         from: group && m.sender_id !== uid ? person(m.sender_id, senders?.[m.sender_id]) : null,
         auto: !!m.auto_reply,
         meet: kind === "meet" ? meetOf(m.content) : null,
+        poll: kind === "poll" ? pollOf(m.content) : null,
         pending: !!m.pending,
       });
     }
@@ -508,6 +511,7 @@ export function chatMsgQuote(m: ChatMsg): string {
   if (m.kind === "offer") return `ใบเสนอราคา ${m.offer?.title ?? ""}`.trim();
   if (m.kind === "collab") return "คำชวนคอลแลป";
   if (m.kind === "plan") return "แผนคอลแลป";
+  if (m.kind === "poll") return `โหวต ${m.poll?.q ?? ""}`.trim();
   return m.text || (m.event ? `อีเวนต์ ${m.event.title}` : "ข้อความ");
 }
 
