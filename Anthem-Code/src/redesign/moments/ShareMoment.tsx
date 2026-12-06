@@ -58,7 +58,7 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
     setErr("");
     try {
       setBusy("กำลังเตรียมไฟล์…");
-      const media = await uploadPicked(items, userId, eventId, tier, (d, t) => setBusy(`กำลังอัปโหลด ${Math.min(d + 1, t)} / ${t}`));
+      const media = await uploadPicked(items, userId, eventId, tier, (d, t, pct) => setBusy(`กำลังอัปโหลด ${Math.min(d + 1, t)} / ${t}${pct != null ? ` · ${pct}%` : ""}`));
       setBusy("กำลังโพสต์…");
       await createEventMoment(eventId, line.trim(), media, again);
       say("โพสต์โมเมนต์แล้ว");

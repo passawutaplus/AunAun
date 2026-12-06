@@ -29,6 +29,8 @@ const day = (iso: string) =>
 export default function MomentViewer({ items, index, people, total, userId, canRemoveAny, onIndex, onClose, onAppreciate, onReport, onRemove }: Props) {
   const m = items[index];
   const [shot, setShot] = useState(0);
+  const shotRef = useRef(0);
+  shotRef.current = shot;
   const start = useRef<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -38,8 +40,16 @@ export default function MomentViewer({ items, index, people, total, userId, canR
     box.current?.focus();
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft" && index > 0) onIndex(index - 1);
-      if (e.key === "ArrowRight" && index < items.length - 1) onIndex(index + 1);
+      const n = items[index]?.media.length ?? 1;
+      const shot = shotRef.current;
+      if (e.key === "ArrowLeft") {
+        if (shot > 0) setShot(shot - 1);
+        else if (index > 0) onIndex(index - 1);
+      }
+      if (e.key === "ArrowRight") {
+        if (shot < n - 1) setShot(shot + 1);
+        else if (index < items.length - 1) onIndex(index + 1);
+      }
     };
     document.addEventListener("keydown", k);
     const keep = document.body.style.overflow;
@@ -49,7 +59,7 @@ export default function MomentViewer({ items, index, people, total, userId, canR
       document.body.style.overflow = keep;
       prevFocus?.focus?.();
     };
-  }, [index, items.length, onClose, onIndex]);
+  }, [index, items, onClose, onIndex]);
 
   if (!m) return null;
   const name = personName(people[m.user_id]);

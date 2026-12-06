@@ -99,7 +99,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
         </div>
       ) : null}
 
-      {best.length ? (
+      {best.length && (stats?.moments ?? 0) > 3 ? (
         <div className="mo-best">
           <h3 lang="en">Most appreciated</h3>
           <div>
