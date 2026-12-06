@@ -20,6 +20,7 @@ import { closingDay, feeLabel, mainAction, mapsSearchUrl, paragraphs, placeNames
 import { useCountEventView, useEventPage, useEventVenues, useParentEvent } from "../event/useEventPage";
 import EventPictures from "../event/EventPictures";
 import EventWorks from "../event/EventWorks";
+import EventMoments from "../moments/EventMoments";
 import EventLikeThis from "../event/EventLikeThis";
 import Locations from "../event/Locations";
 import SponsorOffer from "../event/SponsorOffer";
@@ -669,6 +670,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
             <Locations event={e} venues={venues} onToast={say} />
           </div>
         ) : null}
+        {published && !venue && !multi && e.starts_on && e.starts_on <= isoDay(new Date()) ? <EventMoments eventId={e.id} isOwner={isOwner} say={say} /> : null}
         <EventWorks projectIds={e.project_ids} />
         <EventLikeThis event={e} />
       </main>
