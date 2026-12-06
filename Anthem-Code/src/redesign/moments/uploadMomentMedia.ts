@@ -46,14 +46,14 @@ export function readPicked(file: File): Promise<PickedMedia> {
 }
 
 /** Compresses (images ≤1 MB / 1920 px, videos ≤50 MB) and uploads to the shared media bucket. */
-export async function uploadPicked(items: PickedMedia[], userId: string, eventId: string, tier: Tier, onStep: (done: number, total: number) => void): Promise<MomentMedia[]> {
+export async function uploadPicked(items: PickedMedia[], userId: string, eventId: string, tier: Tier, onStep: (done: number, total: number, pct?: number) => void): Promise<MomentMedia[]> {
   const folder = `event-moments/${eventId}`;
   const out: MomentMedia[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     onStep(i, items.length);
     if (it.kind === "video") {
-      const { url, posterUrl } = await uploadProjectVideoWithPoster(it.file, userId, folder, tier);
+      const { url, posterUrl } = await uploadProjectVideoWithPoster(it.file, userId, folder, tier, { onPercent: (pct) => onStep(i, items.length, pct) });
       out.push({ kind: "video", url, poster: posterUrl, w: it.w, h: it.h });
     } else {
       const url = await uploadProjectImage(it.file, userId, folder, tier, { fastQuotaCheck: true });

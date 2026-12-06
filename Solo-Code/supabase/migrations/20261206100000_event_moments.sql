@@ -86,6 +86,7 @@ BEGIN
   IF _videos > 1 THEN
     RAISE EXCEPTION 'too_many_videos' USING ERRCODE = '22023';
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(_event_id::text || _uid::text, 0));
   IF (SELECT count(*) FROM anthem.event_moments x WHERE x.event_id = _event_id AND x.user_id = _uid) >= 3 THEN
     RAISE EXCEPTION 'moment_limit' USING ERRCODE = 'P0001';
   END IF;
@@ -120,6 +121,7 @@ AS $$
   FROM anthem.event_moments m
   WHERE m.event_id = _event_id
     AND m.status = 'published'
+    AND EXISTS (SELECT 1 FROM anthem.events e WHERE e.id = _event_id AND e.status = 'published')
     AND (_sort <> 'videos' OR m.media @> '[{"kind":"video"}]'::jsonb)
   ORDER BY
     CASE WHEN _sort = 'appreciated' THEN m.appreciate_count END DESC NULLS LAST,
@@ -139,6 +141,7 @@ AS $$
   WITH pub AS (
     SELECT m.user_id, m.would_go_again, m.created_at
     FROM anthem.event_moments m WHERE m.event_id = _event_id AND m.status = 'published'
+      AND EXISTS (SELECT 1 FROM anthem.events e WHERE e.id = _event_id AND e.status = 'published')
   ), ans AS (
     SELECT DISTINCT ON (user_id) user_id, would_go_again
     FROM pub WHERE would_go_again IS NOT NULL ORDER BY user_id, created_at DESC
@@ -163,7 +166,8 @@ BEGIN
   IF _uid IS NULL THEN
     RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '42501';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM anthem.event_moments m WHERE m.id = _moment_id AND m.status = 'published') THEN
+  PERFORM 1 FROM anthem.event_moments m WHERE m.id = _moment_id AND m.status = 'published' FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'moment_not_found' USING ERRCODE = 'P0002';
   END IF;
   DELETE FROM anthem.event_moment_appreciations a WHERE a.moment_id = _moment_id AND a.user_id = _uid;
@@ -191,6 +195,10 @@ DECLARE
 BEGIN
   IF _uid IS NULL THEN
     RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM anthem.event_moments m WHERE m.id = _moment_id AND m.status = 'published' FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'moment_not_found' USING ERRCODE = 'P0002';
   END IF;
   INSERT INTO anthem.event_moment_reports (moment_id, user_id, reason)
   VALUES (_moment_id, _uid, left(_reason, 200))
@@ -220,6 +228,9 @@ BEGIN
   DELETE FROM anthem.event_moments m
   WHERE m.id = _moment_id
     AND (m.user_id = _uid OR EXISTS (SELECT 1 FROM anthem.events e WHERE e.id = m.event_id AND e.owner_id = _uid));
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not_allowed' USING ERRCODE = '42501';
+  END IF;
 END;
 $$;
 

@@ -34,5 +34,7 @@ export function momentErrorText(err: unknown): string {
   if (m.includes("event_not_started")) return "งานยังไม่เริ่ม";
   if (m.includes("not_authenticated")) return "ต้องเข้าสู่ระบบก่อน";
   if (m.includes("too_many_videos")) return "ใส่วิดีโอได้ 1 คลิป";
+  if (m.includes("moment_not_found")) return "โมเมนต์นี้ถูกลบหรือซ่อนแล้ว";
+  if (m.includes("not_allowed")) return "ไม่มีสิทธิ์ลบโมเมนต์นี้";
   return m && !/^[a-z_]+$/.test(m) ? m : "ทำไม่สำเร็จ ลองอีกครั้ง";
 }
