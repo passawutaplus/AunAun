@@ -38,6 +38,11 @@ export function SocialButtons({
 
   const start = async (p: SignInProvider) => {
     const { id: provider, name } = p;
+    // Old store-app builds cannot hand sign-in to the phone's browser: show the buttons anyway, explain on tap.
+    if (isWebViewApp() && !hasShellFeature("auth")) {
+      toast.info("แอปเวอร์ชันนี้ยังเข้าสู่ระบบด้วย Google / Apple / LINE / Facebook ไม่ได้ กรุณาอัปเดตแอปเป็นเวอร์ชันล่าสุด หรือเข้าที่ samecor.com ในเบราว์เซอร์");
+      return;
+    }
     const unavailable = signInUnavailableNote(p, nativeApple);
     if (unavailable) {
       toast.info(unavailable);
@@ -55,9 +60,7 @@ export function SocialButtons({
   };
 
   // Google rejects OAuth inside embedded WebViews (disallowed_useragent). App builds that open sign-in in the
-  // phone's browser report the "auth" feature; older builds keep email sign-in only.
-  if (isWebViewApp() && !hasShellFeature("auth")) return null;
-
+  // phone's browser report the "auth" feature; older builds still show the buttons but ask for an app update (owner 2026-12-06).
   return (
     <div className={cn(className)}>
       {extras.length ? (
@@ -108,7 +111,6 @@ export function SocialButtons({
 }
 
 export function AuthEmailSeparator({ label = "หรือเข้าด้วยอีเมล" }: { label?: string } = {}) {
-  if (isWebViewApp() && !hasShellFeature("auth")) return null;
   return (
     <div className="relative my-1">
       <div className="absolute inset-0 flex items-center">
