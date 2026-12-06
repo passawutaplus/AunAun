@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { loginHref } from "../lib/loginHref";
 import { againPercent } from "./momentLimits";
@@ -39,6 +39,29 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
   const pct = stats ? againPercent(stats.againYes, stats.againTotal) : null;
   const index = (m: EventMoment) => rows.findIndex((r) => r.id === m.id);
 
+  // Links from notifications: ?moment=share opens the share sheet, ?moment=<id> opens that moment.
+  const [params, setParams] = useSearchParams();
+  const want = params.get("moment");
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!want || wall.isLoading) return;
+    const done = () => {
+      const next = new URLSearchParams(params);
+      next.delete("moment");
+      setParams(next, { replace: true });
+    };
+    box.current?.scrollIntoView({ block: "start" });
+    if (want === "share") {
+      if (user) setShare(true);
+      done();
+      return;
+    }
+    const i = rows.findIndex((r) => r.id === want);
+    if (i >= 0) setOpen(i);
+    else if (want) say("โมเมนต์นี้ถูกลบหรือซ่อนแล้ว");
+    done();
+  }, [want, wall.isLoading, rows, user, params, setParams, say]);
+
   const needLogin = () => say("เข้าสู่ระบบก่อน");
   const doAppreciate = (m: EventMoment) => {
     if (!user) return needLogin();
@@ -63,7 +86,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
   if (wall.isError) return null;
 
   return (
-    <section className="mo" aria-labelledby="mo-h">
+    <section ref={box} id="moments" className="mo" aria-labelledby="mo-h">
       <div className="mo-hd">
         <div>
           <h2 id="mo-h" lang="en">

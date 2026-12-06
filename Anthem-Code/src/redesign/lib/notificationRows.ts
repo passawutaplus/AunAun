@@ -8,7 +8,7 @@ import { dayOf, isoDay } from "../main/useHomeEvents";
  * closing. The inbox also holds kinds of the old site (hiring, collab, KYC, payouts …) that the new design
  * removed: only the kinds below are shown, everything else stays on the old /notifications page.
  */
-type Shape = "person" | "event" | "plain";
+type Shape = "person" | "event" | "moment" | "plain";
 
 const SHOWN: Record<string, Shape> = {
   "chat.message": "person",
@@ -18,6 +18,13 @@ const SHOWN: Record<string, Shape> = {
   "project.comment_reply": "person",
   comment: "person",
   event_reminder: "event",
+  // Event Moments (2026-12-06): the SQL writes the whole line, e.g. "Mint ถูกใจโมเมนต์ของคุณ" / "สรุปงาน X".
+  "moment.like": "moment",
+  "moment.hidden": "moment",
+  "moment.removed": "moment",
+  "event.moment_new": "moment",
+  "event.moment_prompt": "moment",
+  "event.recap": "moment",
   feedback_status: "plain",
   admin_feedback: "plain",
   "system.announcement": "plain",
@@ -108,6 +115,12 @@ export function toNotificationRow(n: Notification, ctx: Ctx): NotificationRow {
       what = joinDot("อีเว้นท์ที่คุณสนใจ", when, venue);
     }
     return { ...base, who, what, round: false, picture: e?.cover_url ?? "" };
+  }
+
+  if (shape === "moment") {
+    const e = ctx.event(str(n.metadata.event_id));
+    const what = n.kind === "moment.like" ? quoted(n.body) : n.body;
+    return { ...base, who: n.title || "Samecor", what, round: false, picture: str(n.metadata.image) ?? e?.cover_url ?? "" };
   }
 
   return { ...base, who: n.title || "Samecor", what: n.body, round: true, picture: "" };
