@@ -1,0 +1,121 @@
+/*
+ * Crash page on pages of the new design (shell/CrashPage, from components/ErrorBoundary): the 404's look
+ * (not-found.css). It renders outside `.sc-app`, so the design values are written out here.
+ */
+
+.sc-crash {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow-y: auto;
+  display: flex;
+  padding: 40px 24px;
+  box-sizing: border-box;
+  background: #F2F2F0;
+  color: #282929;
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: normal;
+  text-align: center;
+  color-scheme: light;
+}
+
+.sc-crash-col {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.sc-crash-frame {
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1.5px dashed #C8C8C5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-crash-frame span {
+  font-size: 72px;
+  font-weight: 300;
+  letter-spacing: -.04em;
+  line-height: 1;
+  color: #C8C8C5;
+}
+
+.sc-crash-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sc-crash h1 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 400;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+
+.sc-crash-tx p,
+.sc-crash-wait {
+  margin: 0;
+  font-size: 15px;
+  color: #666666;
+}
+
+.sc-crash-wait {
+  margin: auto;
+}
+
+.sc-crash-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sc-crash-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.sc-crash-acts :is(a, button) {
+  height: 48px;
+  padding: 0 32px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.sc-crash-alt {
+  background: #FFFFFF;
+  color: #282929;
+}
+
+.sc-crash-main {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-crash-acts :is(a, button):focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 3px;
+}
