@@ -5,7 +5,7 @@
 export const SC_CATEGORIES = [
   "Illustration", "Graphic", "Branding", "Typography", "Painting", "Drawing", "Printmaking", "Risograph",
   "Collage", "Zine", "Photography", "Motion", "3D", "Sculpture", "Ceramics", "Textile", "Fashion", "Product",
-  "Character", "UX/UI", "Mixed Media", "Other",
+  "Character", "UX/UI", "Architecture", "Industrial", "Mixed Media", "Other",
 ] as const;
 
 export type ScCategory = (typeof SC_CATEGORIES)[number];

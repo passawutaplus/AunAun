@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { setWorkLiked } from "@/server/mutations/work";
+import { loginHref } from "../lib/loginHref";
+import { DOUBLE_TAP_MS, PEEK_HOLD_MS, usePeek } from "./peekStore";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 
 export type TileWork = {
@@ -11,6 +15,8 @@ export type TileWork = {
   cover: string;
   /** width / height of the cover, or null when the size was never recorded. */
   ratio: number | null;
+  /** The creator, so the quick view can open a chat with them. */
+  ownerId?: string | null;
 };
 
 type Props = {
@@ -23,13 +29,15 @@ type Props = {
   isNew?: boolean;
   delay?: number;
   eager?: boolean;
+  /** The grid this card sits in: press and hold opens the quick view, and a swipe there goes to its neighbours. */
+  peekList?: readonly TileWork[];
 };
 
 /**
  * A work on the home grid. The frame always has the picture's own ratio (never cropped);
  * a cover without a recorded size is shown whole inside a square frame instead.
  */
-export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, delay, eager }: Props) {
+export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, delay, eager, peekList }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
@@ -50,6 +58,71 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
     return () => io.disconnect();
   }, [isNew]);
 
+  // Phones (touch only): press and hold = quick view; two quick taps = like (heart burst), like Instagram.
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const lastTap = useRef(0);
+  const [burst, setBurst] = useState(0);
+  useEffect(() => () => window.clearTimeout(hold.current?.timer), []);
+  const cancelHold = () => {
+    window.clearTimeout(hold.current?.timer);
+    hold.current = null;
+  };
+  const touchProps = peekList
+    ? {
+        onPointerDown: (e: ReactPointerEvent) => {
+          if (e.pointerType !== "touch") return;
+          held.current = false;
+          const timer = window.setTimeout(() => {
+            hold.current = null;
+            held.current = true;
+            lastTap.current = 0;
+            navigator.vibrate?.(8);
+            usePeek.getState().open(peekList, work.id);
+          }, PEEK_HOLD_MS);
+          hold.current = { timer, x: e.clientX, y: e.clientY };
+        },
+        onPointerMove: (e: ReactPointerEvent) => {
+          const h = hold.current;
+          if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) cancelHold();
+        },
+        onPointerUp: cancelHold,
+        onPointerCancel: cancelHold,
+        onContextMenu: (e: ReactMouseEvent) => {
+          if (held.current || hold.current) e.preventDefault(); // no phone image menu over the quick view
+        },
+      }
+    : {};
+  const onOpen = (e: ReactMouseEvent) => {
+    if (held.current) {
+      held.current = false;
+      e.preventDefault();
+      return;
+    }
+    if (!peekList || (e.nativeEvent as PointerEvent).pointerType !== "touch") return;
+    const now = Date.now();
+    e.preventDefault();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      if (!user) {
+        navigate(loginHref());
+        return;
+      }
+      setBurst((n) => n + 1);
+      void setWorkLiked(user.id, work.id, true).catch(() => undefined);
+      return;
+    }
+    lastTap.current = now;
+    window.setTimeout(() => {
+      if (lastTap.current === now) {
+        lastTap.current = 0;
+        navigate(`/showcase/${work.id}`, { state: linkState });
+      }
+    }, DOUBLE_TAP_MS);
+  };
+
   const label = work.artist ? `${work.title} โดย ${work.artist}` : work.title;
 
   return (
@@ -59,6 +132,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
       data-new={isNew ? "" : undefined}
       data-in={isNew && inView ? "" : undefined}
       style={{ aspectRatio: String(work.ratio ?? 1), transitionDelay: isNew && delay ? `${delay.toFixed(2)}s` : undefined }}
+      {...touchProps}
     >
       <img
         data-sc-work=""
@@ -71,7 +145,12 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         style={work.ratio ? undefined : { objectFit: "contain" }}
       />
       <span className="mn-shade" aria-hidden="true" />
-      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={`เปิดผลงาน ${label}`} className="mn-open" />
+      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={`เปิดผลงาน ${label}`} className="mn-open" onClick={onOpen} />
+      {burst ? (
+        <span key={burst} className="mn-heart" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+        </span>
+      ) : null}
       <span className="mn-name">
         <span className="mn-name-t">{work.title}</span>
         <span className="mn-name-s">{work.sub}</span>

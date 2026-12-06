@@ -36,16 +36,16 @@ export function viewFilter(mode: ViewMode, blurPx: number, grayscale: boolean): 
   return parts.length ? parts.join(" ") : undefined;
 }
 
-/** Mirror and quarter turns (mirror + a half turn = upside down, so no separate vertical flip). */
-export type Orientation = { mirror: boolean; rotate: 0 | 90 | 180 | 270 };
-export const UPRIGHT: Orientation = { mirror: false, rotate: 0 };
-export const isUpright = (o: Orientation) => !o.mirror && !o.rotate;
+/** Mirror (left-right), flip (top-bottom) and quarter turns. */
+export type Orientation = { mirror: boolean; flip?: boolean; rotate: 0 | 90 | 180 | 270 };
+export const UPRIGHT: Orientation = { mirror: false, flip: false, rotate: 0 };
+export const isUpright = (o: Orientation) => !o.mirror && !o.flip && !o.rotate;
 export const turned = (o: Orientation) => o.rotate % 180 !== 0;
 export const rotateNext = (o: Orientation): Orientation => ({ ...o, rotate: ((o.rotate + 90) % 360) as Orientation["rotate"] });
 
 export function orientationTransform(o: Orientation): string | undefined {
   if (isUpright(o)) return undefined;
-  return `rotate(${o.rotate}deg) scale(${o.mirror ? -1 : 1}, 1)`;
+  return `rotate(${o.rotate}deg) scale(${o.mirror ? -1 : 1}, ${o.flip ? -1 : 1})`;
 }
 
 /**
@@ -66,8 +66,9 @@ export function toImagePoint(
   const dy = (clientY - (rect.top + rect.height / 2)) / scale;
   const t = (o.rotate * Math.PI) / 180;
   let lx = dx * Math.cos(t) + dy * Math.sin(t);
-  const ly = -dx * Math.sin(t) + dy * Math.cos(t);
+  let ly = -dx * Math.sin(t) + dy * Math.cos(t);
   if (o.mirror) lx = -lx;
+  if (o.flip) ly = -ly;
   const x = w / 2 + lx;
   const y = h / 2 + ly;
   if (x < 0 || y < 0 || x > w || y > h) return null;
@@ -133,13 +134,15 @@ export async function sampleImageColor(src: string, rx: number, ry: number): Pro
 }
 
 /** A colour's codes, each copied on its own. CMYK is a naive conversion (no ICC profile): a start for print, not a proof. */
-export function colorCodes(hex: string): [name: "HEX" | "RGB" | "CMYK", value: string][] {
+export function colorCodes(hex: string): [name: "HEX" | "RGB" | "CMYK" | "Figma", value: string][] {
   const h = toHexColor(hex).toUpperCase();
   const [c, m, y, k] = cmykText(h).split(",").map((v) => v.trim());
   return [
     ["HEX", h],
     ["RGB", rgbText(h)],
     ["CMYK", `C${c} M${m} Y${y} K${k}`],
+    // Figma variable (design token JSON), pasted into Figma's Variables panel.
+    ["Figma", JSON.stringify({ $type: "color", $value: h })],
   ];
 }
 

@@ -656,6 +656,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
           artist,
           sub: [r.sc_category, artist].filter(Boolean).join(" · "),
           cover,
+          ownerId: r.owner_id,
           ratio: r.cover_width && r.cover_height ? r.cover_width / r.cover_height : null,
         }];
       }),
@@ -739,6 +740,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
                       isNew={cell.isNew}
                       delay={col.delay}
                       eager={b === 0}
+                      peekList={visible}
                     />
                   ))}
                 </div>
