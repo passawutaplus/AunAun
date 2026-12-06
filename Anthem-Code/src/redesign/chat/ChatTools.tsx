@@ -37,7 +37,14 @@ const Icon = ({ k }: { k: ChatTool }) => (
  * back (owner 2026-11-28). Each opens its box over the chat; the documents and invites post their own cards.
  * No hiring here: no Hire button, no job queue, no platform payment.
  */
-export default function ChatTools({
+type ToolsProps = Parameters<typeof ChatToolsInner>[0];
+
+/** Quotation / collab tools are 1:1 only: a group room has none. */
+export default function ChatTools(props: ToolsProps) {
+  return props.room.group ? null : <ChatToolsInner {...props} />;
+}
+
+function ChatToolsInner({
   room,
   say,
   onOpenRoom,
@@ -46,7 +53,7 @@ export default function ChatTools({
   onOpenChange,
   top = false,
 }: {
-  room: Pick<ChatRoom, "id" | "other" | "kind">;
+  room: Pick<ChatRoom, "id" | "other" | "kind" | "group">;
   say: (t: string) => void;
   /** A collab invite opens its own room: the chat goes there. */
   onOpenRoom: (roomId: string) => void;

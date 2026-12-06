@@ -9,6 +9,7 @@ import { baht, clock, dayWord, listTime, newDay } from "../chat/chatFormat";
 import ChatTools, { type ChatTool } from "../chat/ChatTools";
 import { CollabBar, CollabInviteCard, PlanCard } from "../chat/CollabCards";
 import DocCardView, { OfferCardView } from "../chat/DocCard";
+import GroupSheet from "../chat/GroupSheet";
 import ReportPicker from "../chat/ReportPicker";
 import {
   chatMsgQuote,
@@ -19,6 +20,7 @@ import {
   useRoomLock,
   useRoomMessages,
   type ChatMsg,
+  type ChatPerson,
   type ChatRoom,
   type ChatWork,
 } from "../chat/useChatStore";
@@ -73,15 +75,16 @@ const CREATORS = `${SC_LINKS.home}?tab=creators`;
 const REPORTED = "ส่งรายงานแล้ว ทีมงานจะตรวจสอบให้นะ";
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
-function Avatar({ room, size, hidden }: { room: ChatRoom; size: number; hidden?: boolean }) {
-  const src = size > 60 ? room.other.avatarBig : room.other.avatar;
+function Avatar({ room, size, hidden, who }: { room: ChatRoom; size: number; hidden?: boolean; who?: ChatPerson | null }) {
+  const p = who ?? room.other;
+  const src = size > 60 ? p.avatarBig : p.avatar;
   return (
     <span
       aria-hidden="true"
       className="ch-av"
       style={{ width: size, height: size, visibility: hidden ? "hidden" : undefined, ...bg(src) }}
     >
-      {src ? null : room.other.name.slice(0, 1).toUpperCase()}
+      {src ? null : p.name.slice(0, 1).toUpperCase()}
     </span>
   );
 }
@@ -156,6 +159,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [newGroup, setNewGroup] = useState(false);
   /** A chat tool opened from outside the "+" menu (the collab bar → the plan). */
   const [tool, setTool] = useState<ChatTool | null>(null);
   /** Reply: the message the next text answers (bar above the text box). */
@@ -193,12 +197,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (cur?.unread) void actions.openRoom(cur);
   }, [readKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(cur?.id ?? null);
-  const theirWorks = usePersonWorks(info && cur ? cur.other.id : null);
+  const { items, loading: msgsLoading, error: msgsError, refetch: refetchMsgs } = useRoomMessages(cur?.id ?? null, !!cur?.group);
+  const theirWorks = usePersonWorks(info && cur && !cur.group ? cur.other.id : null);
   const { user } = useAuth();
   const react = useReactions(cur?.id ?? null, items.map((m) => m.id), user?.id);
   const pin = usePinned(cur?.id ?? null);
-  const typing = useTyping(cur && !cur.request ? cur.id : null, user?.id);
+  const typing = useTyping(cur && !cur.request && !cur.group ? cur.id : null, user?.id);
   /** The message whose "…" box is open, and the one being forwarded. */
   const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
   const [fwd, setFwd] = useState<ChatMsg | null>(null);
@@ -218,7 +222,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [annot, setAnnot] = useState<ChatMsg | null>(null);
   // Share a work (owner 2026-11-29): my works, or switch to the other person's.
   const [shareWho, setShareWho] = useState<"me" | "them">("me");
-  const myWorks = usePersonWorks(share ? (shareWho === "me" ? user?.id : cur?.other.id) : null);
+  const myWorks = usePersonWorks(share ? (shareWho === "me" || cur?.group ? user?.id : cur?.other.id) : null);
   const aboutWork = about && cur && about.room === cur.id && !items.some((m) => m.work?.id === about.work.id) ? about.work : null;
 
   // Open a room / send → the newest message (mock logEnd).
@@ -407,7 +411,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const msgs = items.map((m, k) => {
     const prev = items[k - 1];
     const day = newDay(prev?.at, m.at);
-    const first = !prev || prev.me !== m.me || day;
+    const first = !prev || prev.me !== m.me || prev.from?.id !== m.from?.id || day;
     const hit = !fqn || m.text.toLowerCase().includes(fqn);
     if (fqn && hit) hits++;
     return { m, day, first, hit, gap: first && k > 0 && !day };
@@ -423,6 +427,19 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     <aside className="ch-list" aria-label="รายการแชท">
       <div className="ch-lh">
         <h1 lang="en">Chat</h1>
+        <button
+          type="button"
+          className="ch-rb cx-gear"
+          aria-label="สร้างกลุ่มใหม่"
+          title="New group"
+          aria-haspopup="dialog"
+          onClick={() => setNewGroup(true)}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="9" r="3" />
+            <path d="M3.5 19a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6" />
+          </svg>
+        </button>
         <button
           type="button"
           className="ch-rb cx-gear"
@@ -790,15 +807,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const myLabel: RoomLabel | null = cur ? labels.labels[cur.id] ?? null : null;
   const roomPlans = plans.list.filter((p) => !p.cancelled_at);
 
-  const room = cur ? (
+  const whoInner = cur ? (
     <>
-      <div className="ch-rh">
-        <button type="button" className="ch-rb ch-back" aria-label="กลับไปรายการแชท" onClick={() => go(null)}>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
-        </button>
-        <Link to={cur.other.href} className="ch-who" onClick={toProfile}>
           <Avatar room={cur} size={48} />
           <span className="ch-whot">
             <span className="ch-whon">{cur.other.name}</span>
@@ -812,10 +822,27 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </span>
               </span>
             ) : (
-              <span className="ch-whos">{(cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
+              <span className="ch-whos">{cur.group ? cur.other.field : (cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
             )}
           </span>
-        </Link>
+    </>
+  ) : null;
+
+  const room = cur ? (
+    <>
+      <div className="ch-rh">
+        <button type="button" className="ch-rb ch-back" aria-label="กลับไปรายการแชท" onClick={() => go(null)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+        </button>
+        {cur.group ? (
+          <div className="ch-who">{whoInner}</div>
+        ) : (
+          <Link to={cur.other.href} className="ch-who" onClick={toProfile}>
+            {whoInner}
+          </Link>
+        )}
         {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
         <ChatTools top room={cur} say={say} onOpenRoom={(id) => go(id)} open={tool} onOpenChange={setTool} />
         <button type="button" className="ch-rb ch-more" aria-label="ข้อมูลแชท" aria-expanded={info} data-on={info || undefined} onClick={() => setInfo((v) => !v)}>
@@ -885,6 +912,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         {msgs.map(({ m, day, first, hit, gap }) => (
           <div key={m.id} className="ch-m" data-mid={m.id}>
             {day ? <span className="ch-day">{dayWord(m.at, now)}</span> : null}
+            {cur.group && !m.me && first ? <span className="ch-sn">{m.from?.name ?? "…"}</span> : null}
             <div
               className="ch-mr"
               data-me={m.me || undefined}
@@ -899,7 +927,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 void react.toggle(m.id, "❤️").catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ"));
               }}
             >
-              {m.me ? null : <Avatar room={cur} size={32} hidden={!first} />}
+              {m.me ? null : <Avatar room={cur} size={32} hidden={!first} who={m.from} />}
               {m.me ? (
                 <span className="ch-t">
                   {m.pending ? (
@@ -1116,9 +1144,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                   <button type="button" lang="en" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
                     You
                   </button>
+                  {cur.group ? null : (
                   <button type="button" aria-label={`ผลงานของ ${cur.other.name}`} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
                     {cur.other.name.length > 10 ? `${cur.other.name.slice(0, 9)}…` : cur.other.name}
                   </button>
+                  )}
                 </div>
               </div>
               {(myWorks.data ?? []).map((w) => (
@@ -1176,6 +1206,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <span className="ch-idf">{cur.other.field}</span>
           </div>
           <div className="ch-acts">
+            {cur.group ? null : (
             <Link to={cur.other.href} className="ch-act" onClick={toProfile}>
               <span className="ic">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
@@ -1185,6 +1216,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </span>
               <span lang="en">Profile</span>
             </Link>
+            )}
             <button type="button" className="ch-act" aria-pressed={cur.muted} onClick={() => void run(() => actions.setMuted(cur.id, !cur.muted))}>
               <span className="ic" data-on={cur.muted || undefined}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1204,7 +1236,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <span lang="en">Search</span>
             </button>
           </div>
-          {!cur.request ? (
+          {!cur.request && !cur.group ? (
             <LabelChips
               value={myLabel}
               onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
@@ -1248,6 +1280,24 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </div>
               ) : null}
             </div>
+            {cur.group ? (
+              <div className="ch-sw">
+                <div className="ch-sec" lang="en">
+                  <span className="ch-sect">
+                    Members<span className="cx-cnt">{cur.group.members.length + 1}</span>
+                  </span>
+                </div>
+                <div className="ch-sb">
+                  <span className="ch-mem">คุณ</span>
+                  {cur.group.members.map((m) => (
+                    <Link key={m.id} to={m.href} className="ch-mem" onClick={toProfile}>
+                      <Avatar room={cur} size={32} who={m} />
+                      <span>{m.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
             <div className="ch-sw">
               <button type="button" className="ch-sec" lang="en" aria-expanded={sec.works} onClick={() => setSec((s) => ({ ...s, works: !s.works }))}>
                 Works <Chevron open={sec.works} />
@@ -1273,6 +1323,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </div>
               ) : null}
             </div>
+            )}
             <div className="ch-sw">
               <button type="button" className="ch-sec" lang="en" aria-expanded={sec.media} onClick={() => setSec((s) => ({ ...s, media: !s.media }))}>
                 <span className="ch-sect">
@@ -1307,12 +1358,32 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </button>
               {sec.priv ? (
                 <div lang="en" className="ch-priv">
-                  <button type="button" className="ch-mi" disabled={busy} onClick={() => removeCur(() => actions.block(cur), `บล็อก ${cur.other.name} แล้ว เขาจะทักคุณไม่ได้อีก`)}>
-                    Block
-                  </button>
-                  <button type="button" className="ch-mi ch-mi-red" disabled={busy} aria-haspopup="dialog" onClick={() => setReporting(true)}>
-                    Report
-                  </button>
+                  {cur.group ? (
+                    <button
+                      type="button"
+                      className="ch-mi ch-mi-red"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const how = await actions.leaveGroup(cur.id);
+                          setInfo(false);
+                          go(null);
+                          say(how === "left" ? "ออกจากกลุ่มแล้ว" : "ซ่อนกลุ่มนี้จากรายการแล้ว");
+                        })
+                      }
+                    >
+                      Leave group
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="ch-mi" disabled={busy} onClick={() => removeCur(() => actions.block(cur), `บล็อก ${cur.other.name} แล้ว เขาจะทักคุณไม่ได้อีก`)}>
+                        Block
+                      </button>
+                      <button type="button" className="ch-mi ch-mi-red" disabled={busy} aria-haspopup="dialog" onClick={() => setReporting(true)}>
+                        Report
+                      </button>
+                    </>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -1350,6 +1421,19 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <path d="M9.5 6l6 6-6 6" />
           </svg>
         </button>
+      ) : null}
+      {newGroup ? (
+        <GroupSheet
+          busy={busy}
+          onClose={() => setNewGroup(false)}
+          onCreate={(title, ids) =>
+            void run(async () => {
+              const id = await actions.createGroup(title, ids);
+              setNewGroup(false);
+              go(id);
+            })
+          }
+        />
       ) : null}
       {reporting && cur ? <ReportPicker name={cur.other.name} busy={busy} onSend={sendReport} onClose={() => setReporting(false)} /> : null}
       {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
