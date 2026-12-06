@@ -21,27 +21,38 @@ function authPersistenceStorage(): Pick<
   Storage,
   "getItem" | "setItem" | "removeItem"
 > {
+  // Storage can be null/throw (Safari private mode, blocked cookies, embedded
+  // webviews). Every access is guarded and falls back to in-memory storage.
+  const memory = new Map<string, string>();
+  const safe = <T>(fn: () => T, fallback: T): T => {
+    try {
+      return fn();
+    } catch {
+      return fallback;
+    }
+  };
+  const local = (): Storage | null => safe(() => window.localStorage ?? null, null);
+  const session = (): Storage | null => safe(() => window.sessionStorage ?? null, null);
+
   const sessionOnly = () =>
-    typeof sessionStorage !== "undefined" &&
-    sessionStorage.getItem(BRAND_STORAGE_NO_PERSIST) === "1";
+    safe(() => session()?.getItem(BRAND_STORAGE_NO_PERSIST) === "1", false);
 
   return {
     getItem(key: string) {
-      const store = sessionOnly() ? sessionStorage : localStorage;
-      return store.getItem(key);
+      const store = sessionOnly() ? session() : local();
+      const v = safe(() => store?.getItem(key) ?? null, null);
+      return v ?? memory.get(key) ?? null;
     },
     setItem(key: string, value: string) {
-      if (sessionOnly()) {
-        localStorage.removeItem(key);
-        sessionStorage.setItem(key, value);
-      } else {
-        sessionStorage.removeItem(key);
-        localStorage.setItem(key, value);
-      }
+      memory.set(key, value);
+      const [keep, drop] = sessionOnly() ? [session(), local()] : [local(), session()];
+      safe(() => drop?.removeItem(key), undefined);
+      safe(() => keep?.setItem(key, value), undefined);
     },
     removeItem(key: string) {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
+      memory.delete(key);
+      safe(() => local()?.removeItem(key), undefined);
+      safe(() => session()?.removeItem(key), undefined);
     },
   };
 }
