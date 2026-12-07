@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_SEARCH_COLORS } from "@/lib/colorSearch";
 import { onEscape, useBackCloses } from "../shell/panels";
 import { usePresence } from "../lib/usePresence";
+import { u } from "../text/ui";
 
 /** Mock hsl2hex: the picked hue at saturation 62 %, lightness 46 %. */
 function hueHex(h: number): string {
@@ -23,7 +24,7 @@ type Props = {
 };
 
 /**
- * Colour search on the Showcase tab (mock: Main.dc.html "ค้นหาด้วยสี"): a hue slider, up to three colours,
+ * Colour search on the Showcase tab (mock: Main.dc.html): a hue slider, up to three colours,
  * and a search button. Applying with no colour turns it off. The saturation box is a picture of the hue
  * only, as in the mock.
  */
@@ -74,7 +75,7 @@ export default function ColorSearch({ colors, onApply }: Props) {
         ref={btnRef}
         type="button"
         className="mn-tool"
-        aria-label="ค้นหาด้วยสี"
+        aria-label={u("csTitle")}
         aria-expanded={panel.isOpen}
         data-open={panel.isOpen ? "" : undefined}
         onClick={toggle}
@@ -89,12 +90,12 @@ export default function ColorSearch({ colors, onApply }: Props) {
       {panel.mounted ? (
         <>
           <div className="cs-catch" aria-hidden="true" onClick={closeToButton} />
-          <div ref={boxRef} className="cs-box pv-drop" role="dialog" aria-label="ค้นหาด้วยสี" data-leaving={panel.leaving ? "" : undefined}>
+          <div ref={boxRef} className="cs-box pv-drop" role="dialog" aria-label={u("csTitle")} data-leaving={panel.leaving ? "" : undefined}>
             <div aria-hidden="true" className="cs-sat" style={{ ["--cs-hue" as string]: String(hue) }}>
               <span className="cs-mark" />
             </div>
             <label className="sc-sr" htmlFor="sc-cs-hue">
-              เฉดสี
+              {u("csShade")}
             </label>
             <input id="sc-cs-hue" className="cs-hue" type="range" min={0} max={360} value={hue} onChange={(e) => setHue(Number(e.target.value))} />
             <div className="cs-row">
@@ -107,7 +108,7 @@ export default function ColorSearch({ colors, onApply }: Props) {
                         key={i}
                         type="button"
                         className="cs-slot"
-                        aria-label={`เอาสี ${c} ออก`}
+                        aria-label={u("csRemove", { c })}
                         style={{ background: c }}
                         onClick={() => setPicked(picked.filter((_, j) => j !== i))}
                       />
@@ -119,7 +120,7 @@ export default function ColorSearch({ colors, onApply }: Props) {
                       key={i}
                       type="button"
                       className="cs-slot cs-add"
-                      aria-label={next ? `เพิ่มสี ${hex}` : "ช่องสีว่าง"}
+                      aria-label={next ? u("csAdd", { hex }) : u("csEmpty")}
                       disabled={!next}
                       onClick={() => {
                         if (!picked.includes(hex)) setPicked([...picked, hex]);
@@ -130,7 +131,7 @@ export default function ColorSearch({ colors, onApply }: Props) {
                   );
                 })}
               </div>
-              <button type="button" className="cs-go" aria-label="ค้นหาผลงานด้วยสีที่เลือก" onClick={apply}>
+              <button type="button" className="cs-go" aria-label={u("csGo")} onClick={apply}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.33">
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-3.5-3.5" />

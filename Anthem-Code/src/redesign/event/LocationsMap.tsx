@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { VenueRoute } from "@/hooks/useEventVenues";
+import { u } from "../text/ui";
 
 export type MapPin = { id: string; n: number; title: string; lat: number | null; lng: number | null; on: boolean };
 
@@ -154,7 +155,7 @@ export default function LocationsMap({ pins, route, onToggle }: Props) {
       const it = markers.current.get(p.id);
       if (!it) continue;
       it.btn.setAttribute("aria-pressed", p.on ? "true" : "false");
-      it.btn.setAttribute("aria-label", `${p.on ? "เอาออกจากเส้นทาง" : "เพิ่มเข้าเส้นทาง"} ${p.title}`);
+      it.btn.setAttribute("aria-label", u(p.on ? "lmRemoveRoute" : "lmAddRoute", { title: p.title }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pins, placedKey]);
@@ -172,14 +173,14 @@ export default function LocationsMap({ pins, route, onToggle }: Props) {
 
   return (
     <>
-      <div ref={box} className="lc-map-canvas" role="region" aria-label="แผนที่สถานที่จัด" />
+      <div ref={box} className="lc-map-canvas" role="region" aria-label={u("lmMap")} />
       <div className="lc-zoombox">
-        <button type="button" className="lc-zoom" aria-label="ซูมเข้า" aria-disabled={zoom >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1)}>
+        <button type="button" className="lc-zoom" aria-label={u("lmZoomIn")} aria-disabled={zoom >= MAX_ZOOM - 0.01} onClick={() => zoomBy(1)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
-        <button type="button" className="lc-zoom" aria-label="ซูมออก" aria-disabled={zoom <= MIN_ZOOM + 0.01} onClick={() => zoomBy(-1)}>
+        <button type="button" className="lc-zoom" aria-label={u("lmZoomOut")} aria-disabled={zoom <= MIN_ZOOM + 0.01} onClick={() => zoomBy(-1)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12h14" />
           </svg>

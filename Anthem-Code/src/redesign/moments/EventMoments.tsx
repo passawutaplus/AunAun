@@ -10,6 +10,7 @@ import ShareMoment from "./ShareMoment";
 import { momentErrorText } from "@/server/mutations/eventMoments";
 import type { EventMoment, MomentSort } from "@/server/queries/eventMoments";
 import "../styles/moments.css";
+import { u } from "../text/ui";
 
 const FILTERS: { key: MomentSort; label: string }[] = [
   { key: "latest", label: "All" },
@@ -58,24 +59,24 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
     }
     const i = rows.findIndex((r) => r.id === want);
     if (i >= 0) setOpen(i);
-    else if (want) say("โมเมนต์นี้ถูกลบหรือซ่อนแล้ว");
+    else if (want) say(u("moGone"));
     done();
   }, [want, wall.isLoading, rows, user, params, setParams, say]);
 
-  const needLogin = () => say("เข้าสู่ระบบก่อน");
+  const needLogin = () => say(u("moLogin"));
   const doAppreciate = (m: EventMoment) => {
     if (!user) return needLogin();
     appreciate.mutate(m, { onError: (e) => say(momentErrorText(e)) });
   };
   const doReport = (m: EventMoment) => {
     if (!user) return needLogin();
-    report.mutate(m.id, { onSuccess: () => say("แจ้งแล้ว ขอบคุณ"), onError: (e) => say(momentErrorText(e)) });
+    report.mutate(m.id, { onSuccess: () => say(u("moReported")), onError: (e) => say(momentErrorText(e)) });
   };
   const doRemove = (m: EventMoment) => {
     remove.mutate(m.id, {
       onSuccess: () => {
         setOpen(null);
-        say("ลบแล้ว");
+        say(u("moDeleted"));
       },
       onError: (e) => say(momentErrorText(e)),
     });
@@ -92,7 +93,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
           <h2 id="mo-h" lang="en">
             Moments
           </h2>
-          <p>ช่วงเวลาจากคนที่ไปงานจริง</p>
+          <p>{u("moLead")}</p>
         </div>
         {user ? (
           <button type="button" className="mo-share" lang="en" onClick={() => setShare(true)}>
@@ -159,7 +160,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
       ) : null}
 
       {empty ? (
-        <p className="mo-empty">{sort === "latest" ? "ยังไม่มีโมเมนต์ มาเป็นคนแรก" : "ไม่มีรายการ"}</p>
+        <p className="mo-empty">{sort === "latest" ? u("moFirst") : u("moNone")}</p>
       ) : (
         <div className="mo-wall">
           {rows.map((m) => (

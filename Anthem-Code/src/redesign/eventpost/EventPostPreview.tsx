@@ -7,6 +7,7 @@ import { EVENT_KIND, shortDate } from "../main/useHomeEvents";
 import { mediaSrc } from "../upload/BasicEditor";
 import type { Media } from "../upload/model";
 import { normalizeLink, toSaveData, type EpForm } from "./model";
+import { u } from "../text/ui";
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -65,12 +66,12 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
   const pictures = srcs.filter((s, i) => srcs.indexOf(s) === i);
 
   return (
-    <div className="ep-pv pv-veil" role="dialog" aria-modal="true" aria-label="ตัวอย่างที่คนอื่นเห็น">
+    <div className="ep-pv pv-veil" role="dialog" aria-modal="true" aria-label={u("ppAria")}>
       <div className="ep-pvbar-w">
         <div className="ep-pvbar">
-          <span className="ep-pvtx">ตัวอย่าง · คนอื่นจะเห็นงานนี้แบบนี้</span>
+          <span className="ep-pvtx">{u("ppText")}</span>
           <button type="button" className="ep-pvback" onClick={onBack}>
-            กลับไปแก้
+            {u("ppEdit")}
           </button>
           <button type="button" className="ep-pvpub" aria-disabled={!ready} onClick={onPublish}>
             {pubLabel}
@@ -131,7 +132,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
             ) : null}
           </article>
 
-          <aside aria-label="ข้อมูลงาน" className="ev-aside">
+          <aside aria-label={u("ppInfo")} className="ev-aside">
             <div className="ev-head">
               <p className="ev-kind" lang="en">
                 <span data-open-call={openCall ? "" : undefined}>{f.type ? EVENT_KIND[category] : "TYPE"}</span>
@@ -148,7 +149,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 3h12v18l-6-4.5L6 21z" />
                   </svg>
-                  <span>สนใจ</span>
+                  <span>{u("ppInterest")}</span>
                 </span>
                 <span className="ev-cc ev-share">
                   <Icon>
@@ -171,7 +172,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
                 </span>
                 <div>
                   <span>{dateRange(start, end)}</span>
-                  <span className="ev-sub">{f.time.trim() || "ไม่ระบุเวลา"}</span>
+                  <span className="ev-sub">{f.time.trim() || u("ppNoTime")}</span>
                 </div>
               </div>
               <div>
@@ -215,7 +216,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
               <div className="ev-act" aria-hidden="true">
                 {link ? (
                   <span className="ev-cta">
-                    {openCall ? "ไปสมัครที่เว็บผู้จัด" : "ไปเว็บไซต์งาน"}
+                    {u(openCall ? "ppApply" : "ppSite")}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                     </svg>

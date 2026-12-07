@@ -11,6 +11,7 @@ import { useShellPanels } from "../shell/panels";
 import { PEEK_SWIPE_PX, usePeek } from "./peekStore";
 import { useSaveFlow } from "./useSaveFlow";
 import "../styles/peek.css";
+import { u } from "../text/ui";
 
 const HINT_KEY = "samecor:peek-swipe-hint";
 
@@ -111,7 +112,7 @@ export default function WorkPeek() {
   };
 
   return createPortal(
-    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={work.title || "ผลงาน"} onClick={close}>
+    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={work.title || u("pkWork")} onClick={close}>
       <div className="pk-card" onClick={(e) => e.stopPropagation()}>
         <div
           className="pk-pic"
@@ -139,18 +140,18 @@ export default function WorkPeek() {
           <span className="pk-s">{work.sub}</span>
         </div>
         <div className="pk-bar">
-          <button type="button" className="pk-btn" aria-pressed={liked} aria-label="ถูกใจ" onClick={toggleLike}>
+          <button type="button" className="pk-btn" aria-pressed={liked} aria-label={u("pkLike")} onClick={toggleLike}>
             <Svg fill={liked ? "currentColor" : "none"}>
               <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
             </Svg>
           </button>
-          <button type="button" className="pk-btn" aria-pressed={saves.ids.has(work.id)} aria-label="เก็บเข้าคอลเลคชั่น" onClick={(e) => saves.toggle({ id: work.id, title: work.title }, e.currentTarget)}>
+          <button type="button" className="pk-btn" aria-pressed={saves.ids.has(work.id)} aria-label={u("pkSave")} onClick={(e) => saves.toggle({ id: work.id, title: work.title }, e.currentTarget)}>
             <Svg fill={saves.ids.has(work.id) ? "currentColor" : "none"}>
               <path d="M6 3h12v18l-6-4.5L6 21z" />
             </Svg>
           </button>
           {work.ownerId && work.ownerId !== user?.id ? (
-            <button type="button" className="pk-btn" aria-label="ทักแชท" onClick={(e) => chat(e.currentTarget)}>
+            <button type="button" className="pk-btn" aria-label={u("pkChat")} onClick={(e) => chat(e.currentTarget)}>
               <Svg>
                 <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3v-3H5A1.5 1.5 0 0 1 3.5 15.5V7A1.5 1.5 0 0 1 5 5.5z" />
               </Svg>

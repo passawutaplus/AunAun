@@ -12,6 +12,7 @@ import { SC_LINKS } from "../routes";
 import { locationsMapsUrl, routeNote } from "./locationsRoute";
 import { thaiHours, venueStatus } from "./venueText";
 import "../styles/locations.css";
+import { u } from "../text/ui";
 
 const LocationsMap = lazy(() => import("./LocationsMap"));
 
@@ -82,7 +83,7 @@ export default function Locations({ event, venues, onToast }: Props) {
     mutationFn: toggleEventInterest,
     onError: (_e, id) => {
       setOver((o) => ({ ...o, [id]: !o[id] }));
-      onToast("บันทึกไม่สำเร็จ");
+      onToast(u("loSaveFailed"));
     },
     onSettled: settle,
   });
@@ -90,7 +91,7 @@ export default function Locations({ event, venues, onToast }: Props) {
     mutationFn: (on: boolean) => setVenuesInterest(event.id, on),
     onError: () => {
       setOver({});
-      onToast("บันทึกไม่สำเร็จ");
+      onToast(u("loSaveFailed"));
     },
     onSettled: settle,
   });
@@ -98,14 +99,14 @@ export default function Locations({ event, venues, onToast }: Props) {
     if (!user) return navigate(SC_LINKS.login);
     const on = !saved(id);
     setOver((o) => ({ ...o, [id]: on }));
-    onToast(on ? "เก็บไว้ใน Interested · เห็นแค่คุณ" : "เอาออกจาก Interested แล้ว");
+    onToast(on ? u("loSavedOne") : u("loRemoved"));
     one.mutate(id);
   };
   const saveAll = () => {
     if (!user) return navigate(SC_LINKS.login);
     const on = !allSaved;
     setOver(Object.fromEntries(all.map((v) => [v.id, on])));
-    onToast(on ? `เก็บ ${all.length} สถานที่ไว้ใน Interested` : "เอาออกจาก Interested แล้ว");
+    onToast(on ? u("loSavedN", { n: all.length }) : u("loRemoved"));
     every.mutate(on);
   };
 
@@ -121,13 +122,13 @@ export default function Locations({ event, venues, onToast }: Props) {
         <div className="lc-top-acts">
           <button type="button" className="lc-pill" aria-pressed={allSaved} onClick={saveAll}>
             <Bookmark fill={allSaved ? "currentColor" : "none"} />
-            สนใจทุกสถานที่
+            {u("loAll")}
           </button>
           <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="lc-pill" data-dark={hasRoute ? "" : undefined}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
             </svg>
-            {hasRoute ? "นำทางใน Google Maps" : "เปิดใน Google Maps"}
+            {hasRoute ? u("loNavigate") : u("loOpenMaps")}
           </a>
         </div>
       </div>
@@ -142,25 +143,25 @@ export default function Locations({ event, venues, onToast }: Props) {
         <div className="lc-side">
           <div className="lc-start">
             <div className="lc-start-row" ref={startRef}>
-              เริ่มจาก
+              {u("loStartFrom")}
               <button type="button" className="lc-start-btn" aria-haspopup="listbox" aria-expanded={startOpen} onClick={() => setStartOpen((o) => !o)}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EE3D29" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
                   <circle cx="12" cy="10" r="2.3" />
                 </svg>
-                <span>{startV ? startV.title : "ตำแหน่งปัจจุบัน"}</span>
+                <span>{startV ? startV.title : u("loMyLocation")}</span>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666666" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 9.5l6 6 6-6" />
                 </svg>
               </button>
               {hasRoute ? (
                 <button type="button" className="lc-clear" onClick={() => setSel([])}>
-                  ล้าง
+                  {u("loClear")}
                 </button>
               ) : null}
               {startOpen ? (
-                <div role="listbox" aria-label="จุดเริ่มต้น" className="lc-list">
-                  {[{ id: "me", title: "ตำแหน่งปัจจุบัน", pin: 0 }, ...all].map((o) => (
+                <div role="listbox" aria-label={u("loStartPoint")} className="lc-list">
+                  {[{ id: "me", title: u("loMyLocation"), pin: 0 }, ...all].map((o) => (
                     <button
                       key={o.id}
                       type="button"
@@ -190,8 +191,8 @@ export default function Locations({ event, venues, onToast }: Props) {
               return (
                 <div key={g.area ?? `g${gi}`} className="lc-group">
                   <p className="lc-group-hd">
-                    <span>{g.area ?? "อื่นๆ"}</span>
-                    <span>{`${g.venues.length} สถานที่`}</span>
+                    <span>{g.area ?? u("loOther")}</span>
+                    <span>{u("loVenuesN", { n: g.venues.length })}</span>
                   </p>
                   {open ? (
                     <ol>
@@ -202,7 +203,7 @@ export default function Locations({ event, venues, onToast }: Props) {
                         const hours = thaiHours(v.opening_hours) || v.hours_note?.trim() || "";
                         return (
                           <li key={v.id} className="lc-row">
-                            <button type="button" role="checkbox" aria-checked={on} aria-label={`เลือก ${v.name_en || v.title} เข้าเส้นทาง`} className="lc-pick" onClick={() => toggleSel(v.id)}>
+                            <button type="button" role="checkbox" aria-checked={on} aria-label={u("loPick", { name: v.name_en || v.title })} className="lc-pick" onClick={() => toggleSel(v.id)}>
                               <span aria-hidden="true" className="lc-box">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                   <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -225,7 +226,7 @@ export default function Locations({ event, venues, onToast }: Props) {
                                 ) : null}
                               </span>
                             </button>
-                            <button type="button" className="lc-save" aria-label={`${sv ? "เลิกสนใจ" : "สนใจ"} ${v.name_en || v.title}`} aria-pressed={sv} onClick={() => saveOne(v.id)}>
+                            <button type="button" className="lc-save" aria-label={u(sv ? "loUnsave" : "loSave", { name: v.name_en || v.title })} aria-pressed={sv} onClick={() => saveOne(v.id)}>
                               <Bookmark fill={sv ? "#282929" : "none"} />
                             </button>
                           </li>
@@ -234,7 +235,7 @@ export default function Locations({ event, venues, onToast }: Props) {
                     </ol>
                   ) : (
                     <button type="button" className="lc-pill lc-more" onClick={() => setMoreOpen(true)}>
-                      {`ดูอีก ${g.venues.length} สถานที่`}
+                      {u("loMore", { n: g.venues.length })}
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 9.5l6 6 6-6" />
                       </svg>

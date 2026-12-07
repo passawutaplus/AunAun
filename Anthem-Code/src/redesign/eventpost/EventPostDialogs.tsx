@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { u } from "../text/ui";
 
 const useEscape = (on: () => void) =>
   useEffect(() => {
@@ -10,21 +11,21 @@ const useEscape = (on: () => void) =>
     return () => document.removeEventListener("keydown", k);
   }, [on]);
 
-/** × with something typed or changed (mock "ออกจากหน้านี้?"). EventPost keeps no draft by itself. */
+/** × with something typed or changed (leave-confirm dialog). EventPost keeps no draft by itself. */
 export function EpLeaveDialog({ isEditPub, onGo, onStay }: { isEditPub: boolean; onGo: () => void; onStay: () => void }) {
   useEscape(onStay);
   return (
     <div className="ep-veil pv-veil">
       <div aria-hidden="true" className="ep-veil-hit" onClick={onStay} />
       <div className="ep-box ep-box-lv pv-box" role="alertdialog" aria-modal="true" aria-labelledby="ep-lv-h">
-        <h2 id="ep-lv-h">ออกจากหน้านี้?</h2>
-        <p>{isEditPub ? "การแก้ไขที่ยังไม่บันทึกจะหายไป" : "ข้อมูลที่กรอกไว้จะหายไป"}</p>
+        <h2 id="ep-lv-h">{u("pdLeave")}</h2>
+        <p>{u(isEditPub ? "pdLeaveEdit" : "pdLeaveNew")}</p>
         <div className="ep-box-row">
           <button type="button" className="ep-btn-line" onClick={onGo}>
-            {isEditPub ? "ออกโดยไม่บันทึก" : "ออก"}
+            {u(isEditPub ? "pdLeaveBtnEdit" : "pdLeaveBtn")}
           </button>
           <button type="button" className="ep-btn-ink" autoFocus onClick={onStay}>
-            อยู่ต่อ
+            {u("pdStay")}
           </button>
         </div>
       </div>
@@ -39,14 +40,14 @@ export function EpDeleteDialog({ live, busy, onDelete, onCancel }: { live: boole
     <div className="ep-veil pv-veil">
       <div aria-hidden="true" className="ep-veil-hit" onClick={onCancel} />
       <div className="ep-box ep-box-lv pv-box" role="alertdialog" aria-modal="true" aria-labelledby="ep-del-h">
-        <h2 id="ep-del-h">ลบอีเว้นท์นี้?</h2>
-        <p>{live ? "จะหายจากหน้า Event ด้วย ลบแล้วกู้คืนไม่ได้นะ" : "ลบแล้วกู้คืนไม่ได้นะ"}</p>
+        <h2 id="ep-del-h">{u("pdDelete")}</h2>
+        <p>{u(live ? "pdDelLive" : "pdDelDraft")}</p>
         <div className="ep-box-row">
           <button type="button" className="ep-btn-line" autoFocus onClick={onCancel}>
-            ยกเลิก
+            {u("pdCancel")}
           </button>
           <button type="button" className="ep-btn-ink ep-btn-del" aria-busy={busy || undefined} onClick={onDelete}>
-            ลบ
+            {u("pdDel")}
           </button>
         </div>
       </div>
@@ -66,14 +67,14 @@ export function EpPublishedDialog(p: PublishedProps) {
       <div className="ep-box ep-box-pub pv-box" role="dialog" aria-modal="true" aria-labelledby="ep-pub-h">
         <span aria-hidden="true" className="ep-pub-img" style={p.cover ? { backgroundImage: `url("${p.cover}")` } : undefined} />
         <h2 id="ep-pub-h">{p.title.trim() || "Untitled"}</h2>
-        <p>{p.isEditPub ? "บันทึกการแก้ไขแล้ว · รอทีมตรวจอีกครั้ง" : "ส่งให้ทีมตรวจแล้ว · ขึ้นใน Event เมื่อผ่านการตรวจ"}</p>
+        <p>{u(p.isEditPub ? "pdPubEdit" : "pdPubNew")}</p>
         <div className="ep-pub-row" data-one={p.isEditPub ? "" : undefined}>
           <Link to={p.studioHref} className="ep-btn-ink">
-            กลับ My Studio
+            {u("pdBack")}
           </Link>
           {p.isEditPub ? null : (
             <button type="button" className="ep-btn-line" onClick={p.onAgain}>
-              ลงอีกงาน
+              {u("pdAnother")}
             </button>
           )}
         </div>

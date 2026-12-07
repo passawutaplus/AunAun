@@ -6,6 +6,7 @@ import { useSiteSearch, type SearchKind } from "../lib/useSiteSearch";
 import { onEscape, useBackCloses } from "../shell/panels";
 import { AppModeSwitch, type HomeMode } from "./AppHomeBar";
 import ColorSearch from "./ColorSearch";
+import { u } from "../text/ui";
 
 const RECENT_LIMIT = 8;
 const HIT_LIMIT = 6;
@@ -18,12 +19,12 @@ export type AppFilterRow = {
   options: readonly (readonly [string, string])[];
 };
 
-const SCOPE: Record<HomeMode, { label: string; placeholder: string; hint: string; kind: SearchKind; history?: SearchHistoryScope }> = {
-  showcase: { label: "Showcase", placeholder: "ค้นหาผลงาน", hint: "พิมพ์ชื่อผลงาน สไตล์ หรือเครื่องมือที่ใช้", kind: "WORK" },
-  creators: { label: "Creators", placeholder: "ค้นหาครีเอเตอร์", hint: "พิมพ์ชื่อครีเอเตอร์ ทักษะ หรือเครื่องมือ", kind: "CREATOR", history: "creators" },
+const scopeOf = (): Record<HomeMode, { label: string; placeholder: string; hint: string; kind: SearchKind; history?: SearchHistoryScope }> => ({
+  showcase: { label: "Showcase", placeholder: u("asWorkPh"), hint: u("asWorkHint"), kind: "WORK" },
+  creators: { label: "Creators", placeholder: u("asCreatorPh"), hint: u("asCreatorHint"), kind: "CREATOR", history: "creators" },
   // Same recent list as the old app's Exhibition search.
-  event: { label: "Event", placeholder: "อยากไปงานไหน", hint: "เช่น วาดรูปฟรี เชียงใหม่ เสาร์นี้", kind: "EVENT", history: "exhibition" },
-};
+  event: { label: "Event", placeholder: u("asEventPh"), hint: u("asEventHint"), kind: "EVENT", history: "exhibition" },
+});
 
 const thumb = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
@@ -55,7 +56,7 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-  const meta = SCOPE[mode];
+  const meta = scopeOf()[mode];
   const { queries, record, remove } = useSearchHistory(user?.id, meta.history);
   const typed = !!value.trim();
   const { hits, ready } = useSiteSearch(typed ? value : "");
@@ -115,7 +116,7 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
               </Link>
             ))}
             {ready && !shown.length ? (
-              <p className="as-p">กดค้นหาเพื่อดูทั้งหมดได้เลย</p>
+              <p className="as-p">{u("asPressSearch")}</p>
             ) : null}
           </div>
         ) : (
@@ -131,7 +132,7 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
                       </svg>
                       <span>{q}</span>
                     </button>
-                    <button type="button" className="as-rm" aria-label={`ลบ "${q}" ออกจากประวัติ`} onClick={() => remove(q)}>
+                    <button type="button" className="as-rm" aria-label={u("asRemove", { q })} onClick={() => remove(q)}>
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                         <path d="M6 6l12 12M18 6L6 18" />
                       </svg>
@@ -189,7 +190,7 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
             />
           </label>
           {mode === "showcase" ? <ColorSearch colors={colors} onApply={onColors} /> : null}
-          <button type="button" className="as-x" aria-label="ปิดการค้นหา" onClick={() => onClose()}>
+          <button type="button" className="as-x" aria-label={u("asClose")} onClick={() => onClose()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>

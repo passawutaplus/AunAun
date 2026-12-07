@@ -5,6 +5,7 @@ import { setWorkLiked } from "@/server/mutations/work";
 import { loginHref } from "../lib/loginHref";
 import { DOUBLE_TAP_MS, PEEK_HOLD_MS, usePeek } from "./peekStore";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { u } from "../text/ui";
 
 export type TileWork = {
   id: string;
@@ -123,7 +124,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
     }, DOUBLE_TAP_MS);
   };
 
-  const label = work.artist ? `${work.title} โดย ${work.artist}` : work.title;
+  const label = work.artist ? u("wtBy", { title: work.title, artist: work.artist }) : work.title;
 
   return (
     <div
@@ -145,7 +146,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         style={work.ratio ? undefined : { objectFit: "contain" }}
       />
       <span className="mn-shade" aria-hidden="true" />
-      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={`เปิดผลงาน ${label}`} className="mn-open" onClick={onOpen} />
+      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={u("wtOpen", { label })} className="mn-open" onClick={onOpen} />
       {burst ? (
         <span key={burst} className="mn-heart" aria-hidden="true">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
@@ -158,7 +159,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
       <button
         type="button"
         className="mn-save"
-        aria-label={`เก็บ ${work.title} เข้าคอลเลคชั่น`}
+        aria-label={u("wtSave", { title: work.title })}
         aria-pressed={saved}
         onClick={(e) => onToggleSave(work, e.currentTarget)}
       >

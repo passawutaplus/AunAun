@@ -3,6 +3,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
 import type { EventMoment } from "@/server/queries/eventMoments";
 import { Check, personName } from "./MomentCard";
+import { u } from "../text/ui";
 
 type Props = {
   items: EventMoment[];
@@ -101,7 +102,7 @@ export default function MomentViewer({ items, index, people, total, userId, canR
           ) : null}
         </div>
         {m.media.length > 1 ? (
-          <div className="mo-dots" role="tablist" aria-label="ไฟล์ในโมเมนต์นี้">
+          <div className="mo-dots" role="tablist" aria-label={u("mvFiles")}>
             {m.media.map((x, i) => (
               <button key={x.url} type="button" role="tab" aria-selected={i === shot} aria-label={`${i + 1} / ${m.media.length}`} data-on={i === shot ? "" : undefined} onClick={() => setShot(i)} />
             ))}
