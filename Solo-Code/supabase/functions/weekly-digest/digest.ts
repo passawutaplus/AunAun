@@ -326,7 +326,9 @@ export function renderDigest(
     );
   }
   if (plan.calls.length) {
-    parts.push(sectionLabel(plan.picks.length || plan.hasStats ? "Open call for you" : "Open call"));
+    parts.push(
+      sectionLabel(plan.picks.length || plan.hasStats ? "Open call for you" : "Open call"),
+    );
     parts.push(
       listTable(
         plan.calls
@@ -401,7 +403,10 @@ export function renderDigest(
   if (plan.picks.length) {
     lines.push("", "Picked for you");
     for (const w of plan.picks)
-      lines.push(`- ${w.title?.trim() || "ผลงาน"}${w.creator ? ` — โดย ${w.creator}` : ""}`, `  ${site}/showcase/${w.id}`);
+      lines.push(
+        `- ${w.title?.trim() || "ผลงาน"}${w.creator ? ` — โดย ${w.creator}` : ""}`,
+        `  ${site}/showcase/${w.id}`,
+      );
   }
   if (plan.calls.length) {
     lines.push("", "Open call for you");

@@ -147,7 +147,10 @@ async function run(
       });
       if (pickErr) console.warn(`picks: ${pickErr.message}`);
       const byUser = new Map<string, DigestMember["picks"]>();
-      for (const row of (pickData ?? []) as Array<{ user_id: string; picks: DigestMember["picks"] }>)
+      for (const row of (pickData ?? []) as Array<{
+        user_id: string;
+        picks: DigestMember["picks"];
+      }>)
         byUser.set(row.user_id, row.picks);
       for (const r of rows) r.picks = byUser.get(r.user_id) ?? [];
     }
