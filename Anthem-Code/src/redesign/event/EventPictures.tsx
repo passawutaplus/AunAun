@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { u } from "../text/ui";
 
 type Props = {
   /** Cover first, then the extra pictures. */
@@ -60,7 +61,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
       className="ev-cover"
       role={count > 1 ? "region" : undefined}
       aria-roledescription={count > 1 ? "carousel" : undefined}
-      aria-label={count > 1 ? "รูปของงาน" : undefined}
+      aria-label={count > 1 ? u("epPics") : undefined}
       onKeyDown={(e) => {
         if (count < 2) return;
         if (e.key === "ArrowLeft") go(index - 1);
@@ -76,13 +77,13 @@ export default function EventPictures({ pictures, title, size }: Props) {
               className="ev-slide"
               role={count > 1 ? "group" : undefined}
               aria-roledescription={count > 1 ? "slide" : undefined}
-              aria-label={count > 1 ? `${i + 1} จาก ${count}` : undefined}
+              aria-label={count > 1 ? u("epOf", { i: i + 1, count }) : undefined}
             >
               <img
                 src={proxiedImageUrl(src, 1600)}
                 srcSet={proxiedImageSrcSet(src, [640, 1080, 1600, 2048]) || undefined}
                 sizes="(max-width: 600px) 100vw, (max-width: 1440px) calc(100vw - 536px), 904px"
-                alt={i === 0 ? title : `ภาพรายละเอียด ${i}`}
+                alt={i === 0 ? title : u("epDetailAlt", { i })}
                 width={s?.[0]}
                 height={s?.[1]}
                 loading={i === 0 ? undefined : "lazy"}
@@ -94,10 +95,10 @@ export default function EventPictures({ pictures, title, size }: Props) {
       </div>
       {count > 1 ? (
         <>
-          <button type="button" className="ev-sl-btn ev-sl-prev" aria-label="รูปก่อนหน้า" onClick={() => go(index - 1)}>
+          <button type="button" className="ev-sl-btn ev-sl-prev" aria-label={u("epPrev")} onClick={() => go(index - 1)}>
             <Arrow d="M14.5 6l-6 6 6 6" />
           </button>
-          <button type="button" className="ev-sl-btn ev-sl-next" aria-label="รูปถัดไป" onClick={() => go(index + 1)}>
+          <button type="button" className="ev-sl-btn ev-sl-next" aria-label={u("epNext")} onClick={() => go(index + 1)}>
             <Arrow d="M9.5 6l6 6-6 6" />
           </button>
           <span className="ev-sl-pos" lang="en" aria-live="polite">{`${index + 1} / ${count}`}</span>

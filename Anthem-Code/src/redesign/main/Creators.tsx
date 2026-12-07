@@ -9,6 +9,7 @@ import EmptyNote from "./EmptyNote";
 import ScLoader from "./ScLoader";
 import { useCreators, type Creator, type CreatorView } from "./useCreators";
 import { useFollows } from "./useFollows";
+import { u } from "../text/ui";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -32,7 +33,7 @@ type Props = {
 /**
  * Creators tab of the home page (mock: Main.dc.html, isCreators): "NEW THIS WEEK" strip and the
  * "ALL CREATORS" grid. No follower counts and nothing about hiring, by design.
- * "ทักทาย" (say hi) next to a followed creator opens the small chat window (ChatDock), or the chat page on phones.
+ * u("crGreet") (say hi) next to a followed creator opens the small chat window (ChatDock), or the chat page on phones.
  */
 export default function Creators({ view, category, find = "", onClear }: Props) {
   const navigate = useNavigate();
@@ -76,23 +77,23 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
     el.scrollBy({ left: dir * (el.clientWidth / 2 + 12), behavior: calm ? "auto" : "smooth" });
   };
 
-  if (isPending) return <ScLoader label="กำลังโหลดผลงานเพิ่ม" />;
+  if (isPending) return <ScLoader label={u("crLoading")} />;
   if (isError && !data) return <LoadError onRetry={() => void refetch()} />;
-  if (!all.length) return <EmptyNote text={onClear ? "ไม่เจอสิ่งที่ตรงกัน" : "ยังไม่มีครีเอเตอร์ในหน้านี้"} action={onClear ? { label: "ล้างตัวกรอง", onClick: onClear } : null} />;
+  if (!all.length) return <EmptyNote text={onClear ? u("crNoMatch") : u("crNone")} action={onClear ? { label: u("crClear"), onClick: onClear } : null} />;
 
   return (
-    <section aria-label="ครีเอเตอร์" className="cr">
+    <section aria-label={u("crCreators")} className="cr">
       {fresh.length ? (
         <div className="cr-sec">
           <div className="cr-head">
             <h2 lang="en">NEW THIS WEEK</h2>
             <div className="cr-arrows">
-              <button type="button" className="cr-arrow" aria-label="เลื่อนไปทางซ้าย" onClick={() => scroll(-1)}>
+              <button type="button" className="cr-arrow" aria-label={u("crLeft")} onClick={() => scroll(-1)}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M14.5 6l-6 6 6 6" />
                 </svg>
               </button>
-              <button type="button" className="cr-arrow" aria-label="เลื่อนไปทางขวา" onClick={() => scroll(1)}>
+              <button type="button" className="cr-arrow" aria-label={u("crRight")} onClick={() => scroll(1)}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9.5 6l6 6-6 6" />
                 </svg>
@@ -130,11 +131,11 @@ function NewCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
   return (
     <div className="cr-new">
       <span className="cr-new-av">
-        <Link to={c.href} aria-label={`ไปที่โปรไฟล์ ${c.name}`} className="cr-av-link">
+        <Link to={c.href} aria-label={u("crProfile", { name: c.name })} className="cr-av-link">
           <Avatar src={c.avatar} size={72} />
         </Link>
         {self ? null : (
-          <button type="button" className="cr-badge" aria-label={`${followed ? "เลิกติดตาม" : "ติดตาม"} ${c.name}`} aria-pressed={followed} onClick={() => onToggle(c.id)}>
+          <button type="button" className="cr-badge" aria-label={u(followed ? "crUnfollowName" : "crFollowName", { name: c.name })} aria-pressed={followed} onClick={() => onToggle(c.id)}>
             {followed ? "✓" : "+"}
           </button>
         )}
@@ -146,11 +147,11 @@ function NewCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
       <div className="cr-hi">
         {followed && !self ? (
           <button type="button" className="cd-hi" onClick={(e) => onGreet(c.id, e.currentTarget)}>
-            ทักทาย
+            {u("crGreet")}
           </button>
         ) : null}
       </div>
-      <Link to={c.href} className="cr-th cr-th4" aria-label={`ผลงานของ ${c.name}`}>
+      <Link to={c.href} className="cr-th cr-th4" aria-label={u("crWorksOf", { name: c.name })}>
         {c.covers.slice(0, 4).map((src) => (
           <img key={src} alt="" src={proxiedImageUrl(src, 256)} loading="lazy" decoding="async" />
         ))}
@@ -163,13 +164,13 @@ function AllCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
   return (
     <div className="cr-card">
       {/* One or two works fill the row instead of leaving empty space (owner 2026-11-28). */}
-      <Link to={c.href} className="cr-th cr-th3" data-n={Math.min(3, Math.max(1, c.covers.length))} aria-label={`ผลงานของ ${c.name}`}>
+      <Link to={c.href} className="cr-th cr-th3" data-n={Math.min(3, Math.max(1, c.covers.length))} aria-label={u("crWorksOf", { name: c.name })}>
         {c.covers.slice(0, 3).map((src) => (
           <img key={src} alt="" src={proxiedImageUrl(src, 384)} loading="lazy" decoding="async" />
         ))}
       </Link>
       <div className="cr-row">
-        <Link to={c.href} aria-label={`ไปที่โปรไฟล์ ${c.name}`} className="cr-av-link">
+        <Link to={c.href} aria-label={u("crProfile", { name: c.name })} className="cr-av-link">
           <Avatar src={c.avatar} size={44} />
         </Link>
         <Link to={c.href} className="cr-row-who">
@@ -178,12 +179,12 @@ function AllCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
         </Link>
         {followed && !self ? (
           <button type="button" className="cd-hi" onClick={(e) => onGreet(c.id, e.currentTarget)}>
-            ทักทาย
+            {u("crGreet")}
           </button>
         ) : null}
         {self ? null : (
-          <button type="button" className="cr-follow" aria-label={`${followed ? "เลิกติดตาม" : "ติดตาม"} ${c.name}`} aria-pressed={followed} onClick={() => onToggle(c.id)}>
-            {followed ? "✓" : "ติดตาม"}
+          <button type="button" className="cr-follow" aria-label={u(followed ? "crUnfollowName" : "crFollowName", { name: c.name })} aria-pressed={followed} onClick={() => onToggle(c.id)}>
+            {followed ? "✓" : u("crFollow")}
           </button>
         )}
       </div>

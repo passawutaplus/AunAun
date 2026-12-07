@@ -3,6 +3,7 @@ import { useSubscription } from "@/core/subscription/useSubscription";
 import { createEventMoment, momentErrorText } from "@/server/mutations/eventMoments";
 import { clampLine, lineLength, MOMENT_LINE_MAX, MOMENT_MAX_ITEMS, MOMENT_MAX_VIDEO_SEC, whyCannotAdd } from "./momentLimits";
 import { readPicked, uploadPicked, pickKind, type PickedMedia } from "./uploadMomentMedia";
+import { u } from "../text/ui";
 
 type Props = { eventId: string; userId: string; onClose: () => void; onPosted: () => void; say: (t: string) => void };
 
@@ -38,7 +39,7 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
       try {
         next = [...next, await readPicked(f)];
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "เปิดไฟล์ไม่ได้");
+        setErr(e instanceof Error ? e.message : u("mmOpenFail"));
       }
     }
     setItems(next);
@@ -57,11 +58,11 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
     if (!ready) return;
     setErr("");
     try {
-      setBusy("กำลังเตรียมไฟล์…");
-      const media = await uploadPicked(items, userId, eventId, tier, (d, t, pct) => setBusy(`กำลังอัปโหลด ${Math.min(d + 1, t)} / ${t}${pct != null ? ` · ${pct}%` : ""}`));
-      setBusy("กำลังโพสต์…");
+      setBusy(u("mmPreparing"));
+      const media = await uploadPicked(items, userId, eventId, tier, (d, t, pct) => setBusy(`${u("mmUploading", { a: Math.min(d + 1, t), b: t })}${pct != null ? ` · ${pct}%` : ""}`));
+      setBusy(u("mmPosting"));
       await createEventMoment(eventId, line.trim(), media, again);
-      say("โพสต์โมเมนต์แล้ว");
+      say(u("mmPosted"));
       onPosted();
       onClose();
     } catch (e) {
@@ -81,7 +82,7 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
             <div key={i.id} className="mo-pk">
               {i.kind === "video" ? <video src={i.preview} muted playsInline preload="metadata" /> : <img src={i.preview} alt="" />}
               {i.kind === "video" ? <span className="mo-dur">{i.sec ? `0:${String(Math.round(i.sec)).padStart(2, "0")}` : "▶"}</span> : null}
-              <button type="button" aria-label="เอาออก" disabled={!!busy} onClick={() => remove(i.id)}>
+              <button type="button" aria-label={u("mmRemove")} disabled={!!busy} onClick={() => remove(i.id)}>
                 ✕
               </button>
             </div>
@@ -105,7 +106,7 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
           maxLength={MOMENT_LINE_MAX * 2}
           disabled={!!busy}
           onChange={(e) => setLine(clampLine(e.target.value))}
-          placeholder="ตรงมุมนี้สวยสุดในงาน"
+          placeholder={u("mmCaptionPh")}
         />
         <p className="mo-hint mo-r">
           {lineLength(line)} / {MOMENT_LINE_MAX}

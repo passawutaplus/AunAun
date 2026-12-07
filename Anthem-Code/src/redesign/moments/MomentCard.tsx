@@ -1,8 +1,9 @@
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { EventMoment } from "@/server/queries/eventMoments";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
+import { u } from "../text/ui";
 
-export const personName = (p: ChatPersonRow | undefined) => p?.username || p?.display_name?.trim() || "ผู้ใช้ Samecor";
+export const personName = (p: ChatPersonRow | undefined) => p?.username || p?.display_name?.trim() || u("mcUser");
 
 /** Card ratio from the first picture, kept between 3:4 and 4:3 so one very tall photo does not take over the wall. */
 export function cardRatio(m: EventMoment): number {

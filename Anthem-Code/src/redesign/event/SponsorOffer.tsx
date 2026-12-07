@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { SPONSOR_OFFER_HEADER } from "@/lib/chat/eventLink";
 import { openConnectChat } from "@/lib/chat/openConnectChat";
 import { trackProductEvent } from "@/lib/productEvents";
+import { u } from "../text/ui";
 
 /** Same choices and chat wording as the old page (components/exhibition/SponsorOfferDialog). */
 const SUPPORT = ["เงินทุน", "สถานที่", "สินค้า / อุปกรณ์", "สื่อ / ประชาสัมพันธ์", "อาหาร / เครื่องดื่ม", "อื่น ๆ"] as const;
+/** The chips show in the reader's language; the message to the organiser keeps the Thai value. */
+const SUPPORT_KEY = { "เงินทุน": "spFund", "สถานที่": "spPlace", "สินค้า / อุปกรณ์": "spGoods", "สื่อ / ประชาสัมพันธ์": "spMedia", "อาหาร / เครื่องดื่ม": "spFood", "อื่น ๆ": "spOtherSup" } as const;
 
 type Props = {
   userId: string;
@@ -16,7 +19,7 @@ type Props = {
 };
 
 /**
- * "เสนอเป็นสปอนเซอร์": who you are + what you can support, sent to the organiser as a chat message with the
+ * u("spTitle"): who you are + what you can support, sent to the organiser as a chat message with the
  * event link at the end (the chat shows it as the event's card). Uses the share panel's box (work.css .sh-*).
  */
 export default function SponsorOffer({ userId, event, onClose, onSent, say }: Props) {
@@ -48,11 +51,11 @@ export default function SponsorOffer({ userId, event, onClose, onSent, say }: Pr
         .join("\n");
       const roomId = await openConnectChat(userId, event.owner_id, `${intro}\n\n${window.location.origin}/exhibition/${event.id}`);
       void trackProductEvent("connect_message", { recipient_id: event.owner_id, source: "event_sponsor" }, { debounceMs: 0 });
-      say("ส่งข้อเสนอแล้ว");
+      say(u("spSent"));
       onSent(roomId);
       onClose();
     } catch (e) {
-      say(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ");
+      say(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : u("spFailed"));
       setBusy(false);
     }
   };
@@ -61,43 +64,43 @@ export default function SponsorOffer({ userId, event, onClose, onSent, say }: Pr
     <div className="sh-veil">
       <div aria-hidden="true" className="sh-hit" onClick={busy ? undefined : onClose} />
       <div className="sh-box ev-so" role="dialog" aria-modal="true" aria-labelledby="ev-so-h">
-        <button type="button" className="sh-x" aria-label="ปิด" onClick={onClose} disabled={busy}>
+        <button type="button" className="sh-x" aria-label={u("spClose")} onClick={onClose} disabled={busy}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 id="ev-so-h">เสนอเป็นสปอนเซอร์</h2>
-        <p className="ev-so-lead">บอก {event.organizer_name?.trim() || "ผู้จัด"} สั้นๆ ว่าคุณคือใคร ช่วยอะไรได้บ้าง ข้อความจะไปที่แชทพร้อมการ์ดงานนี้นะ</p>
+        <h2 id="ev-so-h">{u("spTitle")}</h2>
+        <p className="ev-so-lead">{u("spLead", { name: event.organizer_name?.trim() || u("spOrganizer") })}</p>
         <label className="ev-so-f">
-          <span>คุณคือใคร</span>
-          <input autoFocus maxLength={80} value={who} onChange={(e) => setWho(e.target.value)} placeholder="ชื่อแบรนด์ / บริษัท / ตัวคุณ" disabled={busy} />
+          <span>{u("spWho")}</span>
+          <input autoFocus maxLength={80} value={who} onChange={(e) => setWho(e.target.value)} placeholder={u("spWhoPh")} disabled={busy} />
         </label>
         <fieldset className="ev-so-f">
-          <legend>สนับสนุนเรื่องอะไร</legend>
+          <legend>{u("spWhat")}</legend>
           <div className="ev-so-chips">
             {SUPPORT.map((k) => {
               const on = types.includes(k);
               return (
                 <button key={k} type="button" aria-pressed={on} disabled={busy} onClick={() => setTypes((cur) => (on ? cur.filter((x) => x !== k) : [...cur, k]))}>
-                  {k}
+                  {u(SUPPORT_KEY[k])}
                 </button>
               );
             })}
           </div>
         </fieldset>
         <label className="ev-so-f">
-          <span>รายละเอียดคร่าวๆ</span>
+          <span>{u("spDetail")}</span>
           <textarea
             rows={3}
             maxLength={600}
             value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder="เช่น ให้ใช้พื้นที่ร้านจัดเวิร์กช็อปฟรี 1 วัน"
+            placeholder={u("spDetailPh")}
             disabled={busy}
           />
         </label>
         <button type="button" className="ev-so-send" aria-disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void send()}>
-          ส่งข้อเสนอ
+          {u("spSend")}
         </button>
       </div>
     </div>

@@ -37,7 +37,7 @@ import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
 
@@ -66,6 +66,7 @@ const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey
  */
 export default function RedesignShell({ children }: { children?: ReactNode }) {
   const t = useT(SHELL);
+  const lang = useLang();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -410,7 +411,8 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
       <span id="main-content" tabIndex={-1} className="sc-sr" />
       <ShellPanelsContext.Provider value={panels}>
         <AppBellContext.Provider value={appBell}>
-          <Suspense fallback={<div className="sc-main-wait" />}>
+          {/* A new language remounts the page, so every text of it is read again in that language. */}
+          <Suspense key={lang} fallback={<div className="sc-main-wait" />}>
             {children ?? <Outlet />}
           </Suspense>
         </AppBellContext.Provider>

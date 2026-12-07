@@ -3,11 +3,12 @@ import { hasIntent, intentSummary, parseEventIntent, toggleIntentWord } from "./
 import type { EventSearch as Search } from "./useEventSearch";
 import { isoDay } from "./useHomeEvents";
 import "../styles/event-search.css";
+import { u } from "../text/ui";
 
 const QUICK = [
-  ["free", "ฟรี"],
-  ["weekend", "สุดสัปดาห์นี้"],
-  ["near", "ใกล้ฉัน"],
+  ["free", u("esFree")],
+  ["weekend", u("esWeekend")],
+  ["near", u("esNear")],
 ] as const;
 
 type Props = {
@@ -58,9 +59,9 @@ export default function EventSearch({ q, onQuery, search }: Props) {
   const summary = search && !search.intent.empty ? intentSummary(search.intent, nearLabel) : "";
   const note =
     search?.intent.nearMe && near?.status === "failed"
-      ? "เปิดตำแหน่งไม่ได้ ลองพิมพ์ชื่อจังหวัดแทนนะ"
+      ? u("esNoLocation")
       : search?.intent.nearMe && near?.status === "asking"
-        ? "กำลังหาตำแหน่ง…"
+        ? u("esLocating")
         : "";
 
   return (
@@ -73,8 +74,8 @@ export default function EventSearch({ q, onQuery, search }: Props) {
         <input
           type="search"
           className="mn-es-in"
-          aria-label="ค้นหาอีเว้นท์"
-          placeholder="อยากไปงานไหน เช่น วาดรูปฟรี เชียงใหม่ เสาร์นี้"
+          aria-label={u("esAria")}
+          placeholder={u("esPlaceholder")}
           enterKeyHint="search"
           autoComplete="off"
           value={text}
@@ -92,7 +93,7 @@ export default function EventSearch({ q, onQuery, search }: Props) {
           <button
             type="button"
             className="mn-es-x"
-            aria-label="ล้างคำค้น"
+            aria-label={u("esClear")}
             onClick={() => {
               setText("");
               push("");
@@ -105,7 +106,7 @@ export default function EventSearch({ q, onQuery, search }: Props) {
         ) : null}
       </div>
       <div className="mn-es-row">
-        <div className="mn-es-quick" role="group" aria-label="ค้นหาด่วน">
+        <div className="mn-es-quick" role="group" aria-label={u("esQuick")}>
           {QUICK.map(([kind, label]) => (
             <button key={kind} type="button" className="mn-es-chip" aria-pressed={hasIntent(local, kind)} onClick={() => toggle(kind)}>
               {label}
@@ -134,16 +135,16 @@ export function EventQueryBar({ q, onQuery, search }: Props) {
   const summary = search && !search.intent.empty ? intentSummary(search.intent, nearLabel) : "";
   const note =
     search?.intent.nearMe && near?.status === "failed"
-      ? "เปิดตำแหน่งไม่ได้ ลองพิมพ์ชื่อจังหวัดแทนนะ"
+      ? u("esNoLocation")
       : search?.intent.nearMe && near?.status === "asking"
-        ? "กำลังหาตำแหน่ง…"
+        ? u("esLocating")
         : "";
   if (!q.trim()) return null;
   return (
     <div className="mn-es-on" role="status">
       <span className="mn-es-tag">
         <span className="mn-es-tag-t">“{q.trim()}”</span>
-        <button type="button" className="mn-es-x" aria-label="ล้างคำค้น" onClick={() => onQuery("")}>
+        <button type="button" className="mn-es-x" aria-label={u("esClear")} onClick={() => onQuery("")}>
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>

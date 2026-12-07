@@ -16,6 +16,7 @@ import { EventQueryBar } from "./EventSearch";
 import ScLoader from "./ScLoader";
 import { EVENT_KIND, dayOf, inView, isoDay, lastDay, monthCaps, shortDate, useHomeEvents, viewDays, weekdayDay, type EventType, type EventView } from "./useHomeEvents";
 import { useEventSearch, type EventSearch as Search } from "./useEventSearch";
+import { u } from "../text/ui";
 
 const DAY = 24 * 60 * 60 * 1000;
 const fullDate = (iso: string) => shortDate(iso, true);
@@ -28,7 +29,7 @@ const Chevron = ({ d }: { d: string }) => (
 
 /**
  * Event tab of the home page (mock: Main.dc.html, isEvents): HIGHLIGHT, then the list.
- * "ดูเส้นทาง" opens the Locations page of a multi-venue highlight (step 6).
+ * u("evRoute") opens the Locations page of a multi-venue highlight (step 6).
  * The search field on top (owner 2026-11-28) replaces both with its results while it has text.
  */
 export default function Events({ view, type, q, onQuery }: { view: EventView; type: EventType | null; q: string; onQuery: (q: string) => void }) {
@@ -48,7 +49,7 @@ export default function Events({ view, type, q, onQuery }: { view: EventView; ty
     return rows;
   }, [data, view, type, today]);
 
-  if (isPending) return <ScLoader label="กำลังโหลดอีเว้นท์" />;
+  if (isPending) return <ScLoader label={u("evLoading")} />;
   if (isError && !data) return <LoadError onRetry={() => void refetch()} />;
 
   // Owner 2026-11-28: no search field on the tab — the sentence is typed in the search button (SearchPanel).
@@ -69,11 +70,11 @@ export default function Events({ view, type, q, onQuery }: { view: EventView; ty
       {/* The highlight shows on All and Highlight only, not on one type of event (owner 2026-11-28). */}
       {featured.length && (!type || type === "highlight") ? <Highlight events={featured} venues={data!.venues} today={today} /> : null}
       {type === "highlight" ? (
-        featured.length ? null : <p className="mn-none">ยังไม่มีงานไฮไลต์ตอนนี้</p>
+        featured.length ? null : <p className="mn-none">{u("evNoFeatured")}</p>
       ) : listed.length ? (
         <EventList events={listed} byDay={view !== "now"} today={today} days={viewDays(view, today)} />
       ) : (
-        <p className="mn-none">{type ? "ไม่เจองานประเภทนี้ในช่วงนี้" : "ยังไม่มีอีเว้นท์ในช่วงนี้"}</p>
+        <p className="mn-none">{type ? u("evNoType") : u("evNone")}</p>
       )}
     </>
   );
@@ -133,10 +134,10 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
         {events.length > 1 ? (
           <div className="mn-ev-nav">
             <span className="mn-ev-pos">{`${(index % events.length) + 1} / ${events.length}`}</span>
-            <button type="button" className="cr-arrow" aria-label="ไฮไลต์ก่อนหน้า" onClick={() => go(-1)}>
+            <button type="button" className="cr-arrow" aria-label={u("evPrev")} onClick={() => go(-1)}>
               <Chevron d="M14.5 6l-6 6 6 6" />
             </button>
-            <button type="button" className="cr-arrow" aria-label="ไฮไลต์ถัดไป" onClick={() => go(1)}>
+            <button type="button" className="cr-arrow" aria-label={u("evNext")} onClick={() => go(1)}>
               <Chevron d="M9.5 6l6 6-6 6" />
             </button>
           </div>
@@ -145,7 +146,7 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
       <div className="mn-ev-wrap" key={e.id} data-dir={dir || undefined}>
         <Link
           to={eventPath(e)}
-          aria-label={`เปิด ${e.title}`}
+          aria-label={u("evOpenAria", { title: e.title })}
           className="mn-ev-pic"
           style={e.cover_url ? { backgroundImage: `url(${JSON.stringify(proxiedImageUrl(e.cover_url, 1200))})` } : undefined}
         />
@@ -154,7 +155,7 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
             <span>{EVENT_KIND[e.category] ?? EVENT_KIND.other}</span>
             <i aria-hidden="true" />
             <span className="mn-ev-status" data-live={live ? "" : undefined}>
-              {live ? (daysLeft !== null ? `ON NOW · จบใน ${daysLeft} วัน` : "ON NOW") : "COMING SOON"}
+              {live ? (daysLeft !== null ? u("evEndsIn", { n: daysLeft }) : u("evOnNow")) : u("evComing")}
             </span>
           </p>
           <h3>{e.title}</h3>
@@ -168,7 +169,7 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
                   <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
                   <circle cx="12" cy="10" r="2.3" />
                 </svg>
-                {places.length > 1 ? `${places[0].title} + อีก ${places.length - 1} แห่ง` : places[0].title}
+                {places.length > 1 ? u("evPlaces", { title: places[0].title, n: places.length - 1 }) : places[0].title}
               </button>
             </div>
           ) : null}
@@ -190,7 +191,7 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
                   <circle cx="18" cy="6" r="2.5" />
                   <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
                 </svg>
-                ดูเส้นทาง
+                {u("evRoute")}
               </Link>
             ) : null}
             <button
@@ -202,9 +203,9 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="#282929" strokeWidth="1.5" strokeLinejoin="round">
                 <path d="M6 3h12v18l-6-4.5L6 21z" />
               </svg>
-              {interested ? "สนใจแล้ว" : "สนใจ"}
+              {interested ? u("evInterested") : u("evInterest")}
             </button>
-            <button type="button" className="mn-ev-share" aria-label="แชร์ (คัดลอกลิงก์)" onClick={() => void share()}>
+            <button type="button" className="mn-ev-share" aria-label={u("evShareAria")} onClick={() => void share()}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="18" cy="5.5" r="2.5" />
                 <circle cx="6" cy="12" r="2.5" />
@@ -213,7 +214,7 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
               </svg>
             </button>
             <span role="status" aria-hidden={!copied} className="mn-ev-copied" data-on={copied ? "" : undefined}>
-              คัดลอกลิงก์แล้ว
+              {u("evCopied")}
             </span>
           </div>
         </div>
@@ -258,7 +259,7 @@ function EventList({ events, byDay, today, days }: { events: HomeEventRow[]; byD
   return (
     <div className="mn-ev-months">
       {months.map((mo, i) => (
-        <section key={mo.key} aria-label={`อีเว้นท์ ${monthCaps(mo.groups[0].day)}`} className="mn-ev-list">
+        <section key={mo.key} aria-label={u("evMonthAria", { month: monthCaps(mo.groups[0].day) })} className="mn-ev-list">
           <div className="mn-ev-month">
             <span className="mn-ev-mo">
               <span lang="en">{monthCaps(mo.groups[0].day)}</span>
@@ -310,12 +311,12 @@ function EventList({ events, byDay, today, days }: { events: HomeEventRow[]; byD
 
 function SearchResults({ search }: { search: Search }) {
   const { events, exact, loading } = search;
-  if (loading && !events.length) return <ScLoader label="กำลังหางาน" />;
-  if (!events.length) return <p className="mn-none">ไม่เจอสิ่งที่ตรงกัน</p>;
+  if (loading && !events.length) return <ScLoader label={u("evSearching")} />;
+  if (!events.length) return <p className="mn-none">{u("evNoMatch")}</p>;
   return (
-    <section aria-label="ผลการค้นหา" className="mn-es-res" data-loading={loading ? "" : undefined}>
+    <section aria-label={u("evResults")} className="mn-es-res" data-loading={loading ? "" : undefined}>
       <p className="mn-es-count" aria-live="polite">
-        {exact ? `เจอ ${events.length} งาน` : "ยังไม่เจองานตรงเป๊ะ ลองดูงานใกล้เคียงนะ"}
+        {exact ? u("evFound", { n: events.length }) : u("evNearby")}
       </p>
       <div className="mn-ev-grid">
         {events.map((e) => (
@@ -340,10 +341,10 @@ function EventItem({ event: e, untilEnd }: { event: HomeEventRow; untilEnd: bool
   const openCall = e.category === "open_call";
   const end = lastDay(e);
   const when = openCall
-    ? end ? `ปิดรับ ${shortDate(end)}` : ""
+    ? end ? u("evClosesOn", { date: shortDate(end) }) : ""
     : untilEnd
-      ? end ? `ถึง ${shortDate(end)}` : (e.time_note ?? "")
-      : e.time_note?.trim() || (end && end !== e.starts_on ? `ถึง ${shortDate(end)}` : "");
+      ? end ? u("evUntil", { date: shortDate(end) }) : (e.time_note ?? "")
+      : e.time_note?.trim() || (end && end !== e.starts_on ? u("evUntil", { date: shortDate(end) }) : "");
 
   return (
     <Link to={eventPath(e)} className="mn-ev-item">

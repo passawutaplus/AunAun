@@ -1,3 +1,4 @@
+import { u } from "../text/ui";
 /** Limits of an event moment (kept in step with the SQL in migration 20261206100000_event_moments.sql). */
 export const MOMENT_MAX_ITEMS = 6;
 export const MOMENT_MAX_VIDEOS = 1;
@@ -8,8 +9,8 @@ export type PickKind = "image" | "video";
 
 /** Why a new file cannot be added to the ones already picked, or null when it can. */
 export function whyCannotAdd(current: PickKind[], next: PickKind): string | null {
-  if (current.length >= MOMENT_MAX_ITEMS) return `ใส่ได้สูงสุด ${MOMENT_MAX_ITEMS} ไฟล์`;
-  if (next === "video" && current.filter((k) => k === "video").length >= MOMENT_MAX_VIDEOS) return "ใส่วิดีโอได้ 1 คลิป";
+  if (current.length >= MOMENT_MAX_ITEMS) return u("mlMax", { n: MOMENT_MAX_ITEMS });
+  if (next === "video" && current.filter((k) => k === "video").length >= MOMENT_MAX_VIDEOS) return u("mlVideo1");
   return null;
 }
 
