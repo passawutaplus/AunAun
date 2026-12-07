@@ -24,7 +24,7 @@ type Props = {
 };
 
 /**
- * Colour search on the Showcase tab (mock: Main.dc.html u("csTitle")): a hue slider, up to three colours,
+ * Colour search on the Showcase tab (mock: Main.dc.html): a hue slider, up to three colours,
  * and a search button. Applying with no colour turns it off. The saturation box is a picture of the hue
  * only, as in the mock.
  */

@@ -5,11 +5,13 @@ import { isoDay } from "./useHomeEvents";
 import "../styles/event-search.css";
 import { u } from "../text/ui";
 
-const QUICK = [
+const quickOf = () =>
+  [
   ["free", u("esFree")],
   ["weekend", u("esWeekend")],
   ["near", u("esNear")],
 ] as const;
+type QuickKind = ReturnType<typeof quickOf>[number][0];
 
 type Props = {
   /** The search in the URL (?q=). */
@@ -48,7 +50,7 @@ export default function EventSearch({ q, onQuery, search }: Props) {
 
   const local = useMemo(() => parseEventIntent(text, isoDay(new Date())), [text]);
 
-  const toggle = (kind: (typeof QUICK)[number][0]) => {
+  const toggle = (kind: QuickKind) => {
     const next = toggleIntentWord(text, local, kind);
     setText(next);
     push(next);
@@ -107,7 +109,7 @@ export default function EventSearch({ q, onQuery, search }: Props) {
       </div>
       <div className="mn-es-row">
         <div className="mn-es-quick" role="group" aria-label={u("esQuick")}>
-          {QUICK.map(([kind, label]) => (
+          {quickOf().map(([kind, label]) => (
             <button key={kind} type="button" className="mn-es-chip" aria-pressed={hasIntent(local, kind)} onClick={() => toggle(kind)}>
               {label}
             </button>

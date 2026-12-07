@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * u("spTitle"): who you are + what you can support, sent to the organiser as a chat message with the
+ * Offer sheet: who you are + what you can support, sent to the organiser as a chat message with the
  * event link at the end (the chat shows it as the event's card). Uses the share panel's box (work.css .sh-*).
  */
 export default function SponsorOffer({ userId, event, onClose, onSent, say }: Props) {
@@ -55,7 +55,7 @@ export default function SponsorOffer({ userId, event, onClose, onSent, say }: Pr
       onSent(roomId);
       onClose();
     } catch (e) {
-      say(e instanceof Error && /[฀-๿]/.test(e.message) ? e.message : u("spFailed"));
+      say(u("spFailed"));
       setBusy(false);
     }
   };

@@ -19,12 +19,12 @@ export type AppFilterRow = {
   options: readonly (readonly [string, string])[];
 };
 
-const SCOPE: Record<HomeMode, { label: string; placeholder: string; hint: string; kind: SearchKind; history?: SearchHistoryScope }> = {
+const scopeOf = (): Record<HomeMode, { label: string; placeholder: string; hint: string; kind: SearchKind; history?: SearchHistoryScope }> => ({
   showcase: { label: "Showcase", placeholder: u("asWorkPh"), hint: u("asWorkHint"), kind: "WORK" },
   creators: { label: "Creators", placeholder: u("asCreatorPh"), hint: u("asCreatorHint"), kind: "CREATOR", history: "creators" },
   // Same recent list as the old app's Exhibition search.
   event: { label: "Event", placeholder: u("asEventPh"), hint: u("asEventHint"), kind: "EVENT", history: "exhibition" },
-};
+});
 
 const thumb = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
@@ -56,7 +56,7 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-  const meta = SCOPE[mode];
+  const meta = scopeOf()[mode];
   const { queries, record, remove } = useSearchHistory(user?.id, meta.history);
   const typed = !!value.trim();
   const { hits, ready } = useSiteSearch(typed ? value : "");

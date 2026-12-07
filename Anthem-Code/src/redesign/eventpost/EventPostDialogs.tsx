@@ -11,7 +11,7 @@ const useEscape = (on: () => void) =>
     return () => document.removeEventListener("keydown", k);
   }, [on]);
 
-/** × with something typed or changed (mock u("pdLeave")). EventPost keeps no draft by itself. */
+/** × with something typed or changed (leave-confirm dialog). EventPost keeps no draft by itself. */
 export function EpLeaveDialog({ isEditPub, onGo, onStay }: { isEditPub: boolean; onGo: () => void; onStay: () => void }) {
   useEscape(onStay);
   return (

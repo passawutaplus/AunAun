@@ -1,4 +1,3 @@
-import { u } from "../text/ui";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -6,6 +5,7 @@ import { setWorkLiked } from "@/server/mutations/work";
 import { loginHref } from "../lib/loginHref";
 import { DOUBLE_TAP_MS, PEEK_HOLD_MS, usePeek } from "./peekStore";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { u } from "../text/ui";
 
 export type TileWork = {
   id: string;

@@ -33,7 +33,7 @@ type Props = {
 /**
  * Creators tab of the home page (mock: Main.dc.html, isCreators): "NEW THIS WEEK" strip and the
  * "ALL CREATORS" grid. No follower counts and nothing about hiring, by design.
- * u("crGreet") (say hi) next to a followed creator opens the small chat window (ChatDock), or the chat page on phones.
+ * "Say hi" next to a followed creator opens the small chat window (ChatDock), or the chat page on phones.
  */
 export default function Creators({ view, category, find = "", onClear }: Props) {
   const navigate = useNavigate();

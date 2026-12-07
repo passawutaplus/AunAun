@@ -16,7 +16,13 @@ export default function LangSwitch({ menu = false }: { menu?: boolean }) {
   const pick = async (next: AppLocale) => {
     if (next === getLang()) return;
     setLang(next);
-    if (user?.id) await Promise.race([pushCloudPrefs(user.id, loadLocalePrefs()), new Promise((r) => setTimeout(r, 1500))]);
+    if (user?.id) {
+      try {
+        await Promise.race([pushCloudPrefs(user.id, loadLocalePrefs()), new Promise((r) => setTimeout(r, 1500))]);
+      } catch {
+        /* offline: the choice stays on this device, the page still reloads */
+      }
+    }
     window.location.reload();
   };
   return (

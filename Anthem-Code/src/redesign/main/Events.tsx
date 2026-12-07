@@ -29,7 +29,7 @@ const Chevron = ({ d }: { d: string }) => (
 
 /**
  * Event tab of the home page (mock: Main.dc.html, isEvents): HIGHLIGHT, then the list.
- * u("evRoute") opens the Locations page of a multi-venue highlight (step 6).
+ * "Route" opens the Locations page of a multi-venue highlight (step 6).
  * The search field on top (owner 2026-11-28) replaces both with its results while it has text.
  */
 export default function Events({ view, type, q, onQuery }: { view: EventView; type: EventType | null; q: string; onQuery: (q: string) => void }) {

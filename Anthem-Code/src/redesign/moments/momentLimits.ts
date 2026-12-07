@@ -1,4 +1,5 @@
 import { u } from "../text/ui";
+
 /** Limits of an event moment (kept in step with the SQL in migration 20261206100000_event_moments.sql). */
 export const MOMENT_MAX_ITEMS = 6;
 export const MOMENT_MAX_VIDEOS = 1;
