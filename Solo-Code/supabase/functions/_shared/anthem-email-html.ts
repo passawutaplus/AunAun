@@ -6,7 +6,7 @@ import { samecorLink, samecorSiteUrl } from "./samecor-site.ts";
 import { blocks, layoutV2, V2 } from "./samecor-email-v2.ts";
 
 // Brand Book v1.0 — Gallery Black ink on Studio White, one red accent (never small red text: 3.7:1)
-const brand = {
+export const brand = {
   red: "#EE3D29",
   redSoft: "#FDECE9",
   /** Emphasis inside body copy — ink, not red (contrast) */
@@ -22,7 +22,9 @@ const brand = {
   success: "#18794E",
 } as const;
 
-const FONT = "'IBM Plex Sans Thai','Helvetica Neue',Arial,sans-serif";
+export const FONT = "'IBM Plex Sans Thai','Helvetica Neue',Arial,sans-serif";
+/** Elms Sans for Latin headings (weekly digest numbers and labels); mail apps fall back to system fonts. */
+export const FONT_HEADING = "'Elms Sans','IBM Plex Sans Thai','Helvetica Neue',Arial,sans-serif";
 
 /** Site origin for email links and images — old-brand hosts in the secrets are ignored (see samecor-site.ts). */
 export function anthemSiteUrl(): string {
@@ -95,11 +97,18 @@ export function layout(opts: {
   afterCtaHtml?: string;
   /** Pre-built href (e.g. a Supabase Go-template expression) used verbatim instead of escaping ctaUrl */
   ctaHrefRaw?: string;
+  /** Where "notification settings" points (default: the old site's /settings#notifications) */
+  settingsUrl?: string;
+  /** One-click turn-off link for this kind of email, shown in the footer (weekly summary) */
+  unsubscribeUrl?: string;
 }): { html: string; text: string } {
   // Layout v2 (owner 2026-11-29): every SAMECOR e-mail uses the "SAMECOR Email Wireframes" design —
   // logo header, overline · title · copy, and the shared Gallery Label footer from samecor-email-v2.ts.
   const siteUrl = anthemSiteUrl();
-  const settingsUrl = `${siteUrl}/settings#notifications`;
+  const settingsUrl = opts.settingsUrl
+    ? samecorLink(opts.settingsUrl, siteUrl)
+    : `${siteUrl}/settings#notifications`;
+  const unsubscribeUrl = opts.unsubscribeUrl ? samecorLink(opts.unsubscribeUrl, siteUrl) : "";
   const en = opts.lang === "en";
   const t = en
     ? {
@@ -108,6 +117,7 @@ export function layout(opts: {
         fallback: "Button not working? Copy this link into your browser",
         security:
           "SAMECOR will never ask for your password, OTP or card details by email, phone or LINE.",
+        unsubscribe: "Unsubscribe from this email",
       }
     : {
         reason: "คุณได้รับอีเมลนี้เพราะมีความเคลื่อนไหวในบัญชี SAMECOR ของคุณ",
@@ -115,6 +125,7 @@ export function layout(opts: {
         fallback: "ปุ่มกดไม่ได้? คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์",
         security:
           "SAMECOR จะไม่ขอรหัสผ่าน รหัส OTP หรือข้อมูลบัตรของคุณทางอีเมล โทรศัพท์ หรือ LINE",
+        unsubscribe: "เลิกรับอีเมลนี้",
       };
   const reason = opts.reason ?? t.reason;
   const optOut = opts.optOut !== false;
@@ -144,7 +155,12 @@ export function layout(opts: {
     lang: opts.lang,
     preview: opts.preview,
     bodyRows,
-    footerLinks: optOut ? [{ label: t.settings, href: settingsUrl }] : [],
+    footerLinks: optOut
+      ? [
+          { label: t.settings, href: settingsUrl },
+          ...(unsubscribeUrl ? [{ label: t.unsubscribe, href: unsubscribeUrl }] : []),
+        ]
+      : [],
     text: `${opts.title}\n\n${opts.preview}\n\n${opts.ctaLabel}: ${ctaUrl}\n\n${reason}`,
   });
 }
