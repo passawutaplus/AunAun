@@ -27,6 +27,17 @@ export type DigestMember = {
   likes: number;
   top_work: TopWork | null;
   works: WorkSignal[];
+  /** Works picked for this person by taste (public.weekly_digest_picks); missing = none found. */
+  picks?: PickedWork[];
+};
+
+export type PickedWork = {
+  id: string;
+  title: string | null;
+  cover_url: string | null;
+  cover_width: number | null;
+  cover_height: number | null;
+  creator: string | null;
 };
 
 /** Cover picture of an open call or event (sizes may be missing on old rows). */
@@ -134,14 +145,19 @@ export type DigestPlan =
   | {
       send: true;
       hasStats: boolean;
+      picks: PickedWork[];
       calls: Array<{ call: BoardCall; score: number }>;
       events: BoardEvent[];
       eventsTotal: number;
     };
 
+export const MAX_PICKS = 4;
+
 /**
- * Something to report = views, new followers or likes last week, or an open call that fits the person's kind
- * of work (FOR YOU score > 0). Events of the week alone never trigger an e-mail (same list for everyone).
+ * Everyone gets the weekly e-mail (owner 2026-12-07: people who only browse still want it). What it holds
+ * adapts: their own numbers when they had any, works picked for their taste, open calls that fit their kind of
+ * work (or the soonest closing ones when none fit), and the events of the week. Only a person with nothing at
+ * all to show (no stats, no picks, no calls, no events) is skipped.
  */
 export function planDigest(m: DigestMember, board: Board): DigestPlan {
   const hasStats = m.views + m.followers + m.likes > 0;
@@ -150,12 +166,16 @@ export function planDigest(m: DigestMember, board: Board): DigestPlan {
     board.open_calls.map((c) => ({ ...c, ends_on: c.closes_on })),
     interestWords(m.works, m.sc_categories),
   );
-  if (!hasStats && !scored.some((s) => s.score > 0))
+  const fitting = scored.filter((s) => s.score > 0);
+  const calls = (fitting.length ? fitting : scored).slice(0, MAX_CALLS);
+  const picks = (m.picks ?? []).filter((p) => p.cover_url).slice(0, MAX_PICKS);
+  if (!hasStats && !picks.length && !calls.length && !board.events.length)
     return { send: false, reason: "nothing_to_report" };
   return {
     send: true,
     hasStats,
-    calls: scored.slice(0, MAX_CALLS),
+    picks,
+    calls,
     events: board.events.slice(0, MAX_EVENTS),
     eventsTotal: board.events.length,
   };
@@ -278,15 +298,37 @@ export function renderDigest(
   const range = rangeLabel(week);
   const lead = plan.hasStats
     ? `สวัสดี ${escapeHtml(name)} — สรุปผลงานของคุณบน SAMECOR ช่วง ${range}`
-    : `สวัสดี ${escapeHtml(name)} — มี Open call ที่ตรงกับงานของคุณ ปิดรับภายใน 14 วันนี้`;
+    : plan.picks.length
+      ? `สวัสดี ${escapeHtml(name)} — ผลงานและความเคลื่อนไหวบน SAMECOR ที่คัดมาให้คุณ ช่วง ${range}`
+      : `สวัสดี ${escapeHtml(name)} — ความเคลื่อนไหวบน SAMECOR ที่น่าสนใจ ช่วง ${range}`;
 
   const parts = [
     `<p style="font-size:15px;color:${brand.body};line-height:1.6;margin:0 0 20px">${lead}</p>`,
   ];
   if (plan.hasStats) parts.push(statsBlock(m));
   if (m.top_work) parts.push(topWorkBlock(m.top_work, site));
+  if (plan.picks.length) {
+    parts.push(sectionLabel("Picked for you"));
+    parts.push(
+      listTable(
+        plan.picks
+          .map((w, i) =>
+            listRow(
+              `${site}/showcase/${w.id}`,
+              w.title?.trim() || "ผลงาน",
+              w.creator?.trim() ? `โดย ${w.creator.trim()}` : "ผลงานแนะนำ",
+              i === plan.picks.length - 1,
+              { cover: w, site },
+            ),
+          )
+          .join(""),
+      ),
+    );
+  }
   if (plan.calls.length) {
-    parts.push(sectionLabel("Open call for you"));
+    parts.push(
+      sectionLabel(plan.picks.length || plan.hasStats ? "Open call for you" : "Open call"),
+    );
     parts.push(
       listTable(
         plan.calls
@@ -328,7 +370,9 @@ export function renderDigest(
 
   const preview = plan.hasStats
     ? `Views ${num(m.views)} · New followers ${num(m.followers)} · Likes ${num(m.likes)}`
-    : `Open call ที่ตรงกับงานของคุณ ${plan.calls.filter((c) => c.score > 0).length} รายการ`;
+    : plan.picks.length
+      ? `ผลงานที่คัดมาให้คุณ ${plan.picks.length} ชิ้น · Open call ${plan.calls.length} รายการ`
+      : `Open call ${plan.calls.length} รายการ · Event สัปดาห์นี้ ${plan.eventsTotal} งาน`;
   const { html, text: footerText } = layout({
     preview,
     badge: `Weekly · ${range}`,
@@ -336,8 +380,12 @@ export function renderDigest(
     icon: "star",
     title: "สรุปประจำสัปดาห์",
     bodyHtml: parts.join("\n"),
-    ctaLabel: plan.hasStats ? "ดู Insights" : "ดู Open call",
-    ctaUrl: plan.hasStats ? `${site}/dashboard?tab=insights` : `${site}/?tab=event`,
+    ctaLabel: plan.hasStats ? "ดู Insights" : plan.picks.length ? "ดูผลงานทั้งหมด" : "ดู Open call",
+    ctaUrl: plan.hasStats
+      ? `${site}/dashboard?tab=insights`
+      : plan.picks.length
+        ? `${site}/`
+        : `${site}/?tab=event`,
     reason: "คุณได้รับอีเมลนี้เพราะเปิดรับอีเมลสรุปรายสัปดาห์ไว้ (ส่งทุกวันจันทร์)",
     settingsUrl: `${site}/settings?tab=Notifications`,
     unsubscribeUrl: links.unsubscribeUrl,
@@ -352,6 +400,14 @@ export function renderDigest(
       `Top work: ${m.top_work.title?.trim() || "ผลงานของคุณ"} (Views ${num(m.top_work.views)} · Likes ${num(m.top_work.likes)})`,
       `${site}/showcase/${m.top_work.id}`,
     );
+  if (plan.picks.length) {
+    lines.push("", "Picked for you");
+    for (const w of plan.picks)
+      lines.push(
+        `- ${w.title?.trim() || "ผลงาน"}${w.creator ? ` — โดย ${w.creator}` : ""}`,
+        `  ${site}/showcase/${w.id}`,
+      );
+  }
   if (plan.calls.length) {
     lines.push("", "Open call for you");
     for (const s of plan.calls)

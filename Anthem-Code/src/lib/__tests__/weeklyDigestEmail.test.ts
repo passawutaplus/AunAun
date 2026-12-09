@@ -93,9 +93,12 @@ describe("weeks (Bangkok, Mon–Sun)", () => {
 });
 
 describe("who gets an e-mail", () => {
-  it("skips people with nothing to report", () => {
+  it("still sends to people with nothing to report (weekly summary for everyone, #286)", () => {
     const nobody = member({ works: [], sc_categories: [] });
-    expect(planDigest(nobody, board)).toEqual({ send: false, reason: "nothing_to_report" });
+    const plan = planDigest(nobody, board);
+    expect(plan.send).toBe(true);
+    if (!plan.send) return;
+    expect(plan.hasStats).toBe(false);
   });
 
   it("sends when an open call fits their work, even without numbers", () => {
@@ -152,8 +155,9 @@ describe("the e-mail", () => {
   });
 
   it("shows a thumbnail tile on every row, the cover fitted inside (owner 2026-11-28)", () => {
-    // 3 + 4 rows, each with an 80×60 tile; only the Mascot call has a cover (wide → 80×45, resized to 256).
-    expect(mail.html.match(/height="60" align="center"/g)?.length).toBe(6);
+    // Every listed row has an 80×60 tile (5 rows with the #286 layout); only the Mascot call has a cover
+    // (wide → 80×45, resized to 256).
+    expect(mail.html.match(/height="60" align="center"/g)?.length).toBe(5);
     expect(mail.html).toContain('width="80" height="45"');
     expect(mail.html).toContain(encodeURIComponent("project-media/e/mascot.png") + "&amp;w=256");
   });

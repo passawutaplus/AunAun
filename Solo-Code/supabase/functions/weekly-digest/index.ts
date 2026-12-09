@@ -1,7 +1,7 @@
 // Weekly summary e-mail (Mondays 09:00 Bangkok; cron in supabase/manual/setup-weekly-digest-cron.sql).
-// Members who turned on Settings → Notifications → "อีเมลสรุปรายสัปดาห์" get last week's views, new followers,
-// picture likes and top work, up to 3 open calls that fit their kind of work and the events starting this week.
-// Nothing is sent to people with nothing to report (see planDigest).
+// Everyone with an account gets last week's e-mail unless they turned it off (Settings or the link in the mail): their own views, new followers,
+// picture likes and top work when they have any, works picked for their taste, open calls that fit their kind of work and the events starting this week.
+// Only a person with nothing at all to show is skipped (see planDigest).
 //
 // POST + header x-internal-secret (WEEKLY_DIGEST_SECRET or PUSH_DISPATCH_SECRET):
 //   {}                                   send to everyone due (cron); answers at once, works in the background
@@ -139,6 +139,22 @@ async function run(
     if (error) throw new Error(`members: ${error.message}`);
     const rows = (data ?? []) as DigestMember[];
 
+    // Works picked for each person's taste. If this fails the e-mails still go out without that section.
+    if (rows.length) {
+      const { data: pickData, error: pickErr } = await admin.rpc("weekly_digest_picks", {
+        _users: rows.map((r) => r.user_id),
+        _per: 4,
+      });
+      if (pickErr) console.warn(`picks: ${pickErr.message}`);
+      const byUser = new Map<string, DigestMember["picks"]>();
+      for (const row of (pickData ?? []) as Array<{
+        user_id: string;
+        picks: DigestMember["picks"];
+      }>)
+        byUser.set(row.user_id, row.picks);
+      for (const r of rows) r.picks = byUser.get(r.user_id) ?? [];
+    }
+
     for (const m of rows) {
       if (!opts.dryRun && Date.now() - started > TIME_BUDGET_MS) {
         result.continued_after = after ?? undefined;
@@ -206,6 +222,7 @@ async function run(
           views: m.views,
           followers: m.followers,
           likes: m.likes,
+          picks: plan.picks.length,
           open_calls: plan.calls.length,
           events: plan.events.length,
         },
