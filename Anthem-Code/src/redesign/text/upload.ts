@@ -38,6 +38,8 @@ export const UP = {
   upCategory: { th: "CATEGORY", en: "CATEGORY", zh: "分类" },
   upCategoryPh: { th: "เลือกหมวด", en: "Choose a category", zh: "选择分类" },
   upTags: { th: "TAGS", en: "TAGS", zh: "标签" },
+  tgMore: { th: "เพิ่มแท็ก", en: "Add a tag", zh: "添加标签" },
+  tgAdd: { th: "เพิ่มแท็ก {name}", en: "Add tag {name}", zh: "添加标签 {name}" },
   upMore: { th: "More", en: "More", zh: "更多" },
   upAsk: { th: "ASK VIEWERS", en: "ASK VIEWERS", zh: "问问观众" },
   upAskPh: { th: "ตรงไหนดึงสายตาที่สุด?", en: "What catches your eye most?", zh: "哪里最吸引你的目光？" },

@@ -70,6 +70,7 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/work-body.css";
 import "../styles/upload.css";
+import { TagsField } from "../upload/TagsField";
 
 type Status = "new" | "Draft" | "Published" | "Private";
 
@@ -1012,7 +1013,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               <label htmlFor="up-tags" className="up-lab">
                 {tu("upTags")}
               </label>
-              <input id="up-tags" className="up-fld" type="text" value={d.tags} onChange={(e) => setField("tags", e.target.value)} placeholder="riso, poster" />
+              <TagsField value={d.tags} onChange={(v) => setField("tags", v)} />
             </div>
 
             <button type="button" className="up-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>

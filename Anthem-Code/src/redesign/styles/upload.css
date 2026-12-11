@@ -2326,3 +2326,43 @@
   color: #EE3D29;
   line-height: 1;
 }
+
+/* TAGS: "+" at the end of the box while typing (TagsField.tsx) */
+.sc-app .up-tag-in {
+  position: relative;
+}
+
+.sc-app .up-tools + .up-tag-in {
+  margin-top: 8px;
+}
+
+.sc-app .up-tag-in .up-fld {
+  padding-right: 52px;
+}
+
+.sc-app .up-tag-add {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  margin-top: -18px;
+  border: 0;
+  border-radius: 50%;
+  background: #282929;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  animation: up-tag-pop .16s ease-out both;
+}
+
+.sc-app .up-tag-add:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+@keyframes up-tag-pop {
+  from { transform: scale(.6); opacity: 0; }
+}
