@@ -4,6 +4,7 @@ import { REPORT } from "@/lib/i18n/report";
 import { tr } from "@/lib/i18n";
 import type { WorkReportReason } from "@/server/mutations/work";
 import { reportErrorText, useBlockPerson, useSendReport } from "./useWork";
+import { tw, type WorkKey } from "../text/work";
 
 /**
  * The ⋯ menus of the Work page (old ProjectViewerMenu / CommentOwnerMenu / CommentViewerMenu, new look):
@@ -143,7 +144,7 @@ export function ConfirmBox({
       <p className="wk-dlg-p">{body}</p>
       <div className="wk-dlg-row">
         <button type="button" className="wk-dlg-line" autoFocus disabled={busy} onClick={onClose}>
-          ยกเลิก
+          {tw("wmCancel")}
         </button>
         <button
           type="button"
@@ -168,14 +169,14 @@ export function ConfirmBox({
 }
 
 /** Reasons the review team sorts by (the old dialog's list; the RPC takes these codes). */
-const REASONS: { key: WorkReportReason; label: string }[] = [
-  { key: "spam", label: "สแปม / โฆษณา" },
-  { key: "harassment", label: "คุกคาม / Hate speech" },
-  { key: "nsfw", label: "18+ / ไม่เหมาะสม" },
-  { key: "copyright", label: "ละเมิดลิขสิทธิ์" },
-  { key: "scam", label: "หลอกลวง / Scam" },
-  { key: "impersonation", label: "ปลอมเป็นคนอื่น" },
-  { key: "other", label: "อื่นๆ" },
+const REASONS: { key: WorkReportReason; label: WorkKey }[] = [
+  { key: "spam", label: "wmSpam" },
+  { key: "harassment", label: "wmHarassment" },
+  { key: "nsfw", label: "wmNsfw" },
+  { key: "copyright", label: "wmCopyright" },
+  { key: "scam", label: "wmScam" },
+  { key: "impersonation", label: "wmImpersonation" },
+  { key: "other", label: "wmOther" },
 ];
 
 /** Report a work or a comment; can block its owner in the same go. Old ReportDialog without evidence files. */
@@ -226,27 +227,27 @@ export function ReportBox({
         () => false,
       );
     }
-    onDone(blocked ? `ส่งรายงานและบล็อก ${ownerName || "แล้ว"}` : "ส่งรายงานแล้ว ขอบคุณนะ", blocked);
+    onDone(blocked ? (ownerName ? tw("wmReportBlockedName", { name: ownerName }) : tw("wmReportBlocked")) : tw("wmReported"), blocked);
   };
 
   return (
-    <Box titleId={id} title={target.type === "project" ? "รายงานผลงานนี้" : "รายงานคอมเมนต์นี้"} onClose={() => !busy && onClose()}>
-      <p className="wk-dlg-p">ทีมงานจะดูให้นะ คนที่โดนรายงานจะไม่รู้ว่าใครส่ง</p>
-      <div className="wk-dlg-reasons" role="radiogroup" aria-label="เหตุผล">
+    <Box titleId={id} title={tw(target.type === "project" ? "wmReportWork" : "wmReportComment")} onClose={() => !busy && onClose()}>
+      <p className="wk-dlg-p">{tw("wmReportNote")}</p>
+      <div className="wk-dlg-reasons" role="radiogroup" aria-label={tw("wmReason")}>
         {REASONS.map((r) => (
           <button key={r.key} type="button" role="radio" aria-checked={reason === r.key} className="wk-dlg-reason" onClick={() => setReason(r.key)}>
-            {r.label}
+            {tw(r.label)}
           </button>
         ))}
       </div>
       <label className="wk-dlg-field">
-        <span>เล่าเพิ่มอีกนิด (ไม่ใส่ก็ได้)</span>
+        <span>{tw("wmDetails")}</span>
         <textarea rows={3} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
       </label>
       {canBlock ? (
         <label className="wk-dlg-check">
           <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} />
-          <span>บล็อก {ownerName || "คนนี้"} ด้วย</span>
+          <span>{tw("wmAlsoBlock", { name: ownerName || tw("wmThisPerson") })}</span>
         </label>
       ) : null}
       {error ? (
@@ -256,10 +257,10 @@ export function ReportBox({
       ) : null}
       <div className="wk-dlg-row">
         <button type="button" className="wk-dlg-line" disabled={busy} onClick={onClose}>
-          ยกเลิก
+          {tw("wmCancel")}
         </button>
         <button type="button" className="wk-dlg-ink" aria-busy={busy || undefined} disabled={!reason || busy} onClick={() => void send()}>
-          {alsoBlock && canBlock ? "ส่งและบล็อก" : "ส่งรายงาน"}
+          {tw(alsoBlock && canBlock ? "wmSendBlock" : "wmSend")}
         </button>
       </div>
     </Box>

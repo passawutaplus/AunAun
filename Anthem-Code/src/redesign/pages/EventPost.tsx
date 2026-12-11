@@ -18,6 +18,7 @@ import { ErrorRow, ImageAddIcon, mediaSrc, Progress } from "../upload/BasicEdito
 import type { Media } from "../upload/model";
 import { ConfirmDialog } from "../upload/UploadOverlays";
 import { useWorkUploads } from "../upload/useWorkUploads";
+import { enLang, u } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -32,12 +33,19 @@ const STUDIO_EVENTS = `${SC_LINKS.myStudio}?tab=event`;
 /** The leave dialog was opened by Back: "ออก" goes back where the page came from. */
 const BACK = "back";
 const ACCEPT_PIC = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif";
-const TOO_BIG = "ไฟล์เกิน 10 MB";
-const SAVE_FAILED = "บันทึกไม่สำเร็จ ลองอีกครั้ง";
 /** Messages of event_save / event_submit are written for people (Thai); anything else gets the plain line. */
 const errText = (e: unknown) => {
   const m = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
-  return /[฀-๿]/.test(m) ? m : SAVE_FAILED;
+  return /[฀-๿]/.test(m) ? m : u("efSaveFailed"); // i18n-ok: detects the server's Thai messages
+};
+/** Labels of the type pills (the form keeps the English type names as values). */
+const TYPE_LABEL: Record<EpType, () => string> = {
+  Exhibition: () => u("tyExhibition"),
+  "Open Call": () => "Open Call",
+  Workshop: () => u("tyWorkshop"),
+  Talk: () => u("tyTalk"),
+  "Art Fair": () => u("tyArtFair"),
+  Meetup: () => u("tyMeetup"),
 };
 const isPicture = (f: File) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name);
 
@@ -65,7 +73,7 @@ function EventPostLoader({ uid, editId }: { uid: string; editId: string | null }
   if (q.isPending) {
     return (
       <div className="ep-wait">
-        <ScLoader label="กำลังโหลดอีเว้นท์" />
+        <ScLoader label={u("evLoading")} />
       </div>
     );
   }
@@ -109,7 +117,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
   const { tier } = useSubscription();
   const opened = useMemo(() => (row ? fromRow(row) : null), [row]);
   const [form, setForm] = useState<EpForm>(() => opened?.form ?? emptyForm());
-  const up = useWorkUploads(uid, EVENT_FOLDER, opened?.media ?? {}, { maxBytes: EVENT_FILE_MAX_BYTES, tooBig: TOO_BIG, upload: uploadEventPicture });
+  const up = useWorkUploads(uid, EVENT_FOLDER, opened?.media ?? {}, { maxBytes: EVENT_FILE_MAX_BYTES, tooBig: u("efTooBig"), upload: uploadEventPicture });
   const media = up.media;
   const [status, setStatus] = useState<Status>(row?.status ?? "new");
   const eventId = useRef<string | null>(row?.id ?? null);
@@ -152,7 +160,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
   const checks = checksOf(form);
   const miss = (k: keyof typeof checks.ok) => tried && !checks.ok[k];
   const dirty = snapshot(form, media) !== base;
-  const pubLabel = isEditPub ? "บันทึกการแก้ไข" : "Publish";
+  const pubLabel = isEditPub ? u("efSaveEdit") : u("efPublish");
 
   // Closing the tab with something unsaved or a running upload asks first.
   const guard = (dirty && !published) || up.uploading;
@@ -238,8 +246,8 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
   const [pdfBusy, setPdfBusy] = useState(false);
   const onPdf = (file: File | undefined) => {
     if (!file) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return say("เลือกไฟล์ PDF");
-    if (file.size > EVENT_FILE_MAX_BYTES) return say(TOO_BIG);
+    if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return say(u("efPickPdf"));
+    if (file.size > EVENT_FILE_MAX_BYTES) return say(u("efTooBig"));
     const size = fileSize(file.size);
     set({ pdf: { name: file.name, url: "", size } });
     setPdfBusy(true);
@@ -247,7 +255,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
       .then((url) => setForm((f) => (f.pdf && f.pdf.name === file.name && !f.pdf.url ? { ...f, pdf: { name: file.name, url, size } } : f)))
       .catch(() => {
         setForm((f) => (f.pdf && !f.pdf.url ? { ...f, pdf: null } : f));
-        say("อัปโหลด PDF ไม่สำเร็จ");
+        say(u("efPdfFailed"));
       })
       .finally(() => {
         setPdfBusy(false);
@@ -287,7 +295,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
     } catch (e) {
       setDelOpen(false);
       const m = errText(e);
-      say(m === SAVE_FAILED ? "ลบไม่สำเร็จ ลองใหม่อีกทีนะ" : m);
+      say(m === u("efSaveFailed") ? u("efDelFailed") : m);
       setBusy(false);
     }
   };
@@ -298,7 +306,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
     try {
       await saveNow();
       setConfirmOpen(false);
-      say("เก็บเป็นร่างแล้ว");
+      say(u("efDrafted"));
     } catch (e) {
       say(errText(e));
     } finally {
@@ -418,13 +426,13 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
       <header className="ep-hdw">
         <div className="ep-hd">
           <div className="ep-hd-l">
-            <a href={SC_LINKS.home} className="ep-logo" aria-label="samecor. หน้าแรก" onClick={tryLeave(SC_LINKS.home)}>
+            <a href={SC_LINKS.home} className="ep-logo" aria-label={u("efHome")} onClick={tryLeave(SC_LINKS.home)}>
               <img src={logoUrl} alt="samecor." />
             </a>
             <span className="ep-div" aria-hidden="true" />
-            <h1 className="ep-h1">{isEditPub ? "Edit Event" : "New Event"}</h1>
+            <h1 className="ep-h1">{isEditPub ? u("efEditH") : u("efNewH")}</h1>
           </div>
-          <a href={STUDIO_EVENTS} className="ep-x" aria-label="ปิด กลับ My Studio" onClick={tryLeave(STUDIO_EVENTS)}>
+          <a href={STUDIO_EVENTS} className="ep-x" aria-label={u("efClose")} onClick={tryLeave(STUDIO_EVENTS)}>
             <X s={18} w={1.4} />
           </a>
         </div>
@@ -441,10 +449,10 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
 
       <main className="ep-main">
         <div className="ep-lay">
-          <section className="ep-card" aria-label="รายละเอียดงาน">
-            <div role="group" aria-label="ประเภทงาน" className="ep-f ep-f12">
+          <section className="ep-card" aria-label={u("efDetails")}>
+            <div role="group" aria-label={u("efTypeAria")} className="ep-f ep-f12">
               <Label miss={miss("type")}>
-                TYPE
+                {u("efLType")}
                 <Dot />
               </Label>
               <div className="ep-types">
@@ -452,7 +460,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                   const on = form.type === t;
                   return (
                     <button key={t} type="button" className="ep-pill" aria-pressed={on} onClick={() => set({ type: on ? null : (t as EpType) })}>
-                      {t}
+                      {TYPE_LABEL[t]()}
                     </button>
                   );
                 })}
@@ -461,25 +469,25 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
 
             <div className="ep-f">
               <Label htmlFor="ev-title" miss={miss("title")}>
-                TITLE
+                {u("efLTitle")}
                 <Dot />
               </Label>
-              <input id="ev-title" className="ep-fld ep-big" type="text" value={form.title} maxLength={EP_LIMITS.title} placeholder="ชื่องาน" aria-invalid={miss("title") || undefined} onChange={(e) => set({ title: e.target.value })} />
+              <input id="ev-title" className="ep-fld ep-big" type="text" value={form.title} maxLength={EP_LIMITS.title} placeholder={u("efTitlePh")} aria-invalid={miss("title") || undefined} onChange={(e) => set({ title: e.target.value })} />
             </div>
 
             <div className="ep-f ep-f12">
-              <Label>COVER</Label>
+              <Label>{u("efLCover")}</Label>
               {coverM ? (
                 <div className="ep-mod">
-                  {picture(coverM, "ภาพปก", () => form.coverId && up.retry(form.coverId), () => set({ coverId: null }), true)}
+                  {picture(coverM, u("efCover"), () => form.coverId && up.retry(form.coverId), () => set({ coverId: null }), true)}
                   {coverM.error ? null : (
                     <div className="ep-mtools">
-                      <button type="button" className="ep-tb" aria-label="เปลี่ยนภาพปก" onClick={() => coverInput.current?.click()}>
+                      <button type="button" className="ep-tb" aria-label={u("efChangeCover")} onClick={() => coverInput.current?.click()}>
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4" />
                         </svg>
                       </button>
-                      <button type="button" className="ep-tb" aria-label="เอาภาพปกออก" onClick={() => set({ coverId: null })}>
+                      <button type="button" className="ep-tb" aria-label={u("efRemoveCover")} onClick={() => set({ coverId: null })}>
                         <X />
                       </button>
                     </div>
@@ -488,8 +496,8 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
               ) : (
                 <button type="button" className="ep-drop ep-drop-cover" data-over={dragging === "cover" ? "" : undefined} onClick={() => coverInput.current?.click()} {...dragOn("cover")}>
                   <ImageAddIcon size={40} />
-                  <span className="ep-drop-t">ภาพปก</span>
-                  <span className="ep-drop-btn">เลือกไฟล์</span>
+                  <span className="ep-drop-t">{u("efCover")}</span>
+                  <span className="ep-drop-btn">{u("efChoose")}</span>
                   <span className="ep-hint">JPG · PNG · ≤ 10 MB</span>
                 </button>
               )}
@@ -497,7 +505,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
 
             <div className="ep-f ep-f12">
               <Label>
-                DETAILS<span className="ep-count">{form.details.length ? String(form.details.length) : ""}</span>
+                {u("efLDetails")}<span className="ep-count">{form.details.length ? String(form.details.length) : ""}</span>
               </Label>
               <div className="ep-dets">
                 {form.details.map((id, i) => {
@@ -505,16 +513,16 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                   return (
                     <div key={id} className="ep-det">
                       <div className="ep-mod">
-                        {picture(m, `ภาพรายละเอียด ${i + 1}`, () => up.retry(id), () => removeDetail(id))}
+                        {picture(m, u("epDetailAlt", { i: i + 1 }), () => up.retry(id), () => removeDetail(id))}
                         {m?.error ? null : (
                           <div className="ep-mtools">
-                            <button type="button" className="ep-tb" aria-label="ย้ายขึ้น" onClick={() => moveDetail(i, -1)}>
+                            <button type="button" className="ep-tb" aria-label={u("efUp")} onClick={() => moveDetail(i, -1)}>
                               <Chevron up />
                             </button>
-                            <button type="button" className="ep-tb" aria-label="ย้ายลง" onClick={() => moveDetail(i, 1)}>
+                            <button type="button" className="ep-tb" aria-label={u("efDown")} onClick={() => moveDetail(i, 1)}>
                               <Chevron />
                             </button>
-                            <button type="button" className="ep-tb" aria-label="เอาภาพนี้ออก" onClick={() => removeDetail(id)}>
+                            <button type="button" className="ep-tb" aria-label={u("efRemovePic")} onClick={() => removeDetail(id)}>
                               <X />
                             </button>
                           </div>
@@ -522,24 +530,24 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                       </div>
                       <div className="ep-addrow">
                         <span className="ep-addline" aria-hidden="true" />
-                        <button type="button" className="ep-addbtn" aria-label="เพิ่มรูปตรงนี้" title="เพิ่มตรงนี้" onClick={() => pickDetails(i + 1)}>
+                        <button type="button" className="ep-addbtn" aria-label={u("efAddHere")} title={u("efAddHereShort")} onClick={() => pickDetails(i + 1)}>
                           <Plus />
                         </button>
                       </div>
                     </div>
                   );
                 })}
-                <button type="button" className="ep-drop ep-drop-det" aria-label="เพิ่มภาพรายละเอียด" data-over={dragging === "details" ? "" : undefined} onClick={() => pickDetails(null)} {...dragOn("details")}>
+                <button type="button" className="ep-drop ep-drop-det" aria-label={u("efAddDetails")} data-over={dragging === "details" ? "" : undefined} onClick={() => pickDetails(null)} {...dragOn("details")}>
                   <ImageAddIcon size={28} />
-                  <span className="ep-drop-t2">ลากรูปมาวาง</span>
+                  <span className="ep-drop-t2">{u("efDrag")}</span>
                   <span className="ep-hint">JPG · PNG · GIF · ≤ 10 MB</span>
                 </button>
               </div>
             </div>
 
             <div className="ep-f">
-              <Label htmlFor="ev-about">ABOUT</Label>
-              <textarea id="ev-about" className="ep-ta" rows={5} value={form.about} maxLength={EP_LIMITS.about} placeholder="งานนี้เกี่ยวกับอะไร" onChange={(e) => set({ about: e.target.value })} />
+              <Label htmlFor="ev-about">{u("efLAbout")}</Label>
+              <textarea id="ev-about" className="ep-ta" rows={5} value={form.about} maxLength={EP_LIMITS.about} placeholder={u("efAboutPh")} onChange={(e) => set({ about: e.target.value })} />
             </div>
 
             {isOC ? (
@@ -550,51 +558,51 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 <div className="ep-2">
                   <div className="ep-f">
                     <Label htmlFor="ev-dl" miss={miss("dl")}>
-                      DEADLINE
+                      {u("efLDeadline")}
                       <Dot />
                     </Label>
                     <input id="ev-dl" className="ep-fld" type="date" value={form.deadline} aria-invalid={miss("dl") || undefined} onChange={(e) => set({ deadline: e.target.value })} />
                   </div>
                   <div className="ep-f">
-                    <Label htmlFor="ev-who">WHO CAN APPLY</Label>
-                    <input id="ev-who" className="ep-fld" type="text" value={form.who} maxLength={EP_LIMITS.line} placeholder="เช่น นักศึกษา, ทุกคน" onChange={(e) => set({ who: e.target.value })} />
+                    <Label htmlFor="ev-who">{u("efLWho")}</Label>
+                    <input id="ev-who" className="ep-fld" type="text" value={form.who} maxLength={EP_LIMITS.line} placeholder={u("efWhoPh")} onChange={(e) => set({ who: e.target.value })} />
                   </div>
                 </div>
                 <div className="ep-f">
-                  <Label htmlFor="ev-how">HOW TO APPLY</Label>
-                  <textarea id="ev-how" className="ep-ta" rows={3} value={form.how} placeholder="ทีละขั้น บรรทัดละ 1 ขั้น" onChange={(e) => set({ how: e.target.value })} />
+                  <Label htmlFor="ev-how">{u("efLHow")}</Label>
+                  <textarea id="ev-how" className="ep-ta" rows={3} value={form.how} placeholder={u("efHowPh")} onChange={(e) => set({ how: e.target.value })} />
                 </div>
                 <div className="ep-f">
-                  <Label htmlFor="ev-prize">PRIZES</Label>
-                  <input id="ev-prize" className="ep-fld" type="text" value={form.prize} maxLength={EP_LIMITS.line} placeholder="ถ้ามี" onChange={(e) => set({ prize: e.target.value })} />
+                  <Label htmlFor="ev-prize">{u("efLPrizes")}</Label>
+                  <input id="ev-prize" className="ep-fld" type="text" value={form.prize} maxLength={EP_LIMITS.line} placeholder={u("efIfAny")} onChange={(e) => set({ prize: e.target.value })} />
                 </div>
               </div>
             ) : null}
           </section>
 
-          <aside className="ep-side" aria-label="ข้อมูลงาน">
+          <aside className="ep-side" aria-label={u("ppInfo")}>
             {row?.review_note && (status === "needs_revision" || status === "rejected") ? (
               <div className="ep-note" role="note">
-                <span lang="en">{status === "rejected" ? "Rejected" : "Needs edit"}</span>
+                <span lang={enLang()}>{u(status === "rejected" ? "etRejected" : "etNeedsEdit")}</span>
                 <p>{row.review_note}</p>
               </div>
             ) : null}
 
             <div className="ep-f">
               <Label miss={miss("dates")}>
-                DATES
+                {u("efLDates")}
                 <Dot />
               </Label>
               <div className="ep-dates">
                 <label className="up-sr" htmlFor="ev-start">
-                  วันเริ่ม
+                  {u("efStart")}
                 </label>
                 <input id="ev-start" className="ep-fld" type="date" value={form.start} aria-invalid={miss("dates") || undefined} onChange={(e) => set({ start: e.target.value })} />
                 <span aria-hidden="true" className="ep-dash">
                   –
                 </span>
                 <label className="up-sr" htmlFor="ev-end">
-                  วันจบ
+                  {u("efEnd")}
                 </label>
                 <input id="ev-end" className="ep-fld" type="date" value={form.end} min={form.start || undefined} aria-invalid={(miss("dates") && !!form.end) || undefined} onChange={(e) => set({ end: e.target.value })} />
               </div>
@@ -602,18 +610,18 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
 
             <div className="ep-f">
               <Label miss={miss("place")}>
-                PLACE
+                {u("efLPlace")}
                 <Dot />
               </Label>
-              <div role="group" aria-label="รูปแบบสถานที่" className="ep-seg">
+              <div role="group" aria-label={u("efPlaceKind")} className="ep-seg">
                 {(
                   [
-                    ["Venue", "สถานที่"],
-                    ["Online", "ออนไลน์"],
+                    ["Venue", "efVenue"],
+                    ["Online", "etOnline"],
                   ] as const
                 ).map(([k, label]) => (
                   <button key={k} type="button" aria-pressed={form.place === k} onClick={() => set({ place: k })}>
-                    {label}
+                    {u(label)}
                   </button>
                 ))}
               </div>
@@ -623,13 +631,13 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                     <div key={v.id} className="ep-venue">
                       <span className="ep-vn">{i + 1}</span>
                       <label className="up-sr" htmlFor={venueId(v.id)}>
-                        สถานที่ {i + 1}
+                        {u("efVenueN", { n: i + 1 })}
                       </label>
                       <input
                         id={venueId(v.id)}
                         className="ep-fld"
                         type="text"
-                        placeholder="ชื่อสถานที่ใน Google Maps"
+                        placeholder={u("efVenuePh")}
                         value={v.val}
                         maxLength={EP_LIMITS.place}
                         aria-invalid={(i === 0 && miss("place")) || undefined}
@@ -637,7 +645,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                       />
                       {/* Looks the place up on Google Maps in a new tab (owner 2026-11-28: no search inside the site). */}
                       {v.val.trim() ? (
-                        <a className="ep-ib" href={mapsSearchUrl(v.val)} target="_blank" rel="noopener noreferrer" aria-label={`ค้นหา ${v.val.trim()} ใน Google Maps`} title="ค้นใน Google Maps">
+                        <a className="ep-ib" href={mapsSearchUrl(v.val)} target="_blank" rel="noopener noreferrer" aria-label={u("efFindMaps", { place: v.val.trim() })} title={u("efFindMapsShort")}>
                           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
                             <circle cx="12" cy="10" r="2.3" />
@@ -645,7 +653,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                         </a>
                       ) : null}
                       {form.venues.length > 1 ? (
-                        <button type="button" className="ep-ib" aria-label="เอาสถานที่นี้ออก" onClick={() => setForm((f) => ({ ...f, venues: f.venues.filter((x) => x.id !== v.id) }))}>
+                        <button type="button" className="ep-ib" aria-label={u("efRemoveVenue")} onClick={() => setForm((f) => ({ ...f, venues: f.venues.filter((x) => x.id !== v.id) }))}>
                           <X />
                         </button>
                       ) : null}
@@ -653,7 +661,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                   ))}
                   <button type="button" className="ep-addv" onClick={() => setForm((f) => ({ ...f, venues: [...f.venues, { id: nid(), val: "" }] }))}>
                     <Plus />
-                    เพิ่มสถานที่
+                    {u("efAddVenue")}
                   </button>
                 </>
               ) : null}
@@ -661,7 +669,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
 
             <div className="ep-f">
               <Label htmlFor="ev-link" miss={miss("link")}>
-                LINK
+                {u("efLLink")}
                 {isOC ? <Dot /> : null}
               </Label>
               <div className="ep-link">
@@ -670,12 +678,12 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                     <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
                   </svg>
                 </span>
-                <input id="ev-link" className="ep-fld" type="url" inputMode="url" placeholder="เว็บผู้จัด / ฟอร์มสมัคร" value={form.link} aria-invalid={miss("link") || undefined} onChange={(e) => set({ link: e.target.value })} />
+                <input id="ev-link" className="ep-fld" type="url" inputMode="url" placeholder={u("efLinkPh")} value={form.link} aria-invalid={miss("link") || undefined} onChange={(e) => set({ link: e.target.value })} />
               </div>
             </div>
 
             <button type="button" className="ep-more" aria-expanded={moreOpen} aria-controls="ep-more" onClick={() => setMoreOpen((v) => !v)}>
-              More
+              {u("efMore")}
               <span className="ep-more-ar" data-open={moreOpen ? "" : undefined}>
                 <Chevron />
               </span>
@@ -684,20 +692,20 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
               <div id="ep-more" className="ep-more-b">
                 <div className="ep-2 ep-2-8">
                   <div className="ep-f">
-                    <Label htmlFor="ev-time">TIME</Label>
+                    <Label htmlFor="ev-time">{u("efLTime")}</Label>
                     <input id="ev-time" className="ep-fld" type="text" value={form.time} maxLength={EP_LIMITS.time} placeholder="10:00–19:00" onChange={(e) => set({ time: e.target.value })} />
                   </div>
                   <div className="ep-f">
-                    <Label>ADMISSION</Label>
-                    <div role="group" aria-label="ค่าเข้า" className="ep-seg">
+                    <Label>{u("efLAdmission")}</Label>
+                    <div role="group" aria-label={u("efFeeAria")} className="ep-seg">
                       {(
                         [
-                          ["Free", "ฟรี"],
-                          ["Paid", "มีค่าเข้า"],
+                          ["Free", "esFree"],
+                          ["Paid", "efPaid"],
                         ] as const
                       ).map(([k, label]) => (
                         <button key={k} type="button" aria-pressed={form.fee === k} onClick={() => set({ fee: k })}>
-                          {label}
+                          {u(label)}
                         </button>
                       ))}
                     </div>
@@ -706,18 +714,18 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 {isPaid ? (
                   <div className="ep-f">
                     <Label htmlFor="ev-price" miss={miss("price")}>
-                      PRICE
+                      {u("efLPrice")}
                       <Dot />
                     </Label>
                     <div className="ep-price">
                       <input id="ev-price" className="ep-fld" type="text" inputMode="numeric" value={form.price} maxLength={EP_LIMITS.price} placeholder="200" aria-invalid={miss("price") || undefined} onChange={(e) => set({ price: e.target.value })} />
-                      <span aria-hidden="true">บาท</span>
+                      <span aria-hidden="true">{u("efBaht")}</span>
                     </div>
                   </div>
                 ) : null}
                 <div className="ep-f">
-                  <Label htmlFor="ev-org">ORGANIZER</Label>
-                  <input id="ev-org" className="ep-fld" type="text" value={form.org} maxLength={EP_LIMITS.org} placeholder="ชื่อผู้จัด" onChange={(e) => set({ org: e.target.value })} />
+                  <Label htmlFor="ev-org">{u("etOrganizer")}</Label>
+                  <input id="ev-org" className="ep-fld" type="text" value={form.org} maxLength={EP_LIMITS.org} placeholder={u("efOrgPh")} onChange={(e) => set({ org: e.target.value })} />
                 </div>
                 {form.pdf ? (
                   <div className="ep-pdf" aria-busy={pdfBusy && !form.pdf.url}>
@@ -726,9 +734,9 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                     </span>
                     <span className="ep-pdf-tx">
                       <span>{form.pdf.name}</span>
-                      <span>{pdfBusy && !form.pdf.url ? "กำลังอัปโหลด…" : form.pdf.size ?? ""}</span>
+                      <span>{pdfBusy && !form.pdf.url ? u("efUploading") : form.pdf.size ?? ""}</span>
                     </span>
-                    <button type="button" className="ep-ib" aria-label="เอาไฟล์ออก" onClick={() => set({ pdf: null })}>
+                    <button type="button" className="ep-ib" aria-label={u("efRemoveFile")} onClick={() => set({ pdf: null })}>
                       <X />
                     </button>
                   </div>
@@ -741,7 +749,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7" />
                     </svg>
-                    แนบประกาศ (PDF)
+                    {u("efAttachPdf")}
                   </label>
                 )}
               </div>
@@ -760,7 +768,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                       <span aria-hidden="true" className="ep-chk-dot" />
                     )}
                     {c.label}
-                    <span className="up-sr">{ok ? " ครบแล้ว" : " ยังไม่มี"}</span>
+                    <span className="up-sr">{ok ? u("efDone") : u("efMissing")}</span>
                   </span>
                 );
               })}
@@ -770,16 +778,16 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 {pubLabel}
               </button>
               <div className="ep-sub" data-one={isEditPub ? "" : undefined}>
-                <button type="button" className="ep-pv-btn" aria-label="Preview" onClick={() => setPvOpen(true)}>
+                <button type="button" className="ep-pv-btn" aria-label={u("efPreview")} onClick={() => setPvOpen(true)}>
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
                     <circle cx="12" cy="12" r="2.5" />
                   </svg>
-                  <span className="ep-pvt">Preview</span>
+                  <span className="ep-pvt">{u("efPreview")}</span>
                 </button>
                 {isEditPub ? null : (
                   <button type="button" className="ep-draft" aria-busy={busy || undefined} onClick={() => void saveDraft()}>
-                    Save draft
+                    {u("efSaveDraft")}
                   </button>
                 )}
               </div>
@@ -789,7 +797,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
                 </svg>
-                ลบอีเว้นท์นี้
+                {u("efDelete")}
               </button>
             ) : null}
           </aside>

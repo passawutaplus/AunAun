@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import SeoHead from "@/components/SeoHead";
 import { useAuth } from "@/hooks/useAuth";
+import { formatCount } from "@/lib/i18n";
 import { useEventStats, useMyEventInterests } from "@/hooks/useExhibitionEvents";
 import { eventJsonLd } from "@/lib/eventJsonLd";
 import { deadlineLabel, eventPath, isEventUuid, parseEventInsights } from "@/lib/exhibitionEvents";
@@ -32,6 +33,7 @@ import SharePanel from "../work/SharePanel";
 import GroupSheet from "../chat/GroupSheet";
 import { useChatActions } from "../chat/useChatStore";
 import NotFound from "./NotFound";
+import { enLang, u, type UIKey } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -39,16 +41,16 @@ import "../styles/work.css";
 import "../styles/event.css";
 
 /** Unpublished events (only the owner and the team can open them): same words as My Studio › Event. */
-const STATUS_LABEL: Record<string, string> = { draft: "Draft", pending: "In review", needs_revision: "Needs edit", rejected: "Rejected" };
+const STATUS_LABEL: Record<string, UIKey> = { draft: "etDraft", pending: "etInReview", needs_revision: "etNeedsEdit", rejected: "etRejected" };
 
-const COMPACT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
-
+/** Report reasons: the reader sees them in their language; the team gets the Thai value. */
 const REPORT_WHYS = [
-  ["wrong", "ข้อมูลผิด"],
-  ["link", "ลิงก์เสีย"],
-  ["closed", "ปิดรับแล้ว"],
-  ["other", "อื่นๆ"],
+  ["wrong", "ข้อมูลผิด", "etWhyWrong"], // i18n-ok: value sent to the team
+  ["link", "ลิงก์เสีย", "etWhyLink"], // i18n-ok: value sent to the team
+  ["closed", "ปิดรับแล้ว", "etWhyClosed"], // i18n-ok: value sent to the team
+  ["other", "อื่นๆ", "etWhyOther"], // i18n-ok: value sent to the team
 ] as const;
+const isOnline = (loc: string) => /^(ออนไลน์|online)$/i.test(loc); // i18n-ok: matches the stored value
 
 /** "26 Oct – 30 Nov 2026" / "29 Oct 2026 – 28 Feb 2027" (mock). */
 function dateRange(start: string | null, end: string | null): string {
@@ -145,11 +147,11 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     onSuccess: (on) => {
       setPicked(on);
       // Follows the person's Interested switch (MyProfile → Events, default "เห็นแค่คุณ").
-      say(on ? `เก็บไว้ใน Interested · ${shown.on ? "ทุกคนเห็น" : "เห็นแค่คุณ"}` : "เอาออกจาก Interested แล้ว");
+      say(on ? u(shown.on ? "etSavedPublic" : "loSavedOne") : u("loRemoved"));
     },
     onError: () => {
       setPicked(null);
-      say("บันทึกไม่สำเร็จ");
+      say(u("loSaveFailed"));
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ["events", "my-interests"] });
@@ -187,9 +189,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     onSuccess: () => {
       setRepOpen(false);
       setRepSent(true);
-      say("ส่งรายงานแล้ว ทีมงานจะตรวจสอบ");
+      say(u("etReportSent"));
     },
-    onError: (err) => say(err instanceof Error && err.message ? err.message : "ส่งไม่สำเร็จ"),
+    onError: (err) => say(err instanceof Error && err.message ? err.message : u("etSendFailed")),
   });
   const openReport = () => {
     if (repSent) return;
@@ -207,7 +209,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   };
 
   // ---------- organiser: profile / site, ทักทาย, sponsors (old page) ----------
-  const orgName = e.organizer_name?.trim() || (community ? "ผู้จัดงาน" : "");
+  const orgName = e.organizer_name?.trim() || (community ? u("etOrgFallback") : "");
   const orgSite = [e.website_url].find((u): u is string => !!u && /^https?:\/\//i.test(u)) ?? null;
   const canChat = community && published && !isOwner;
   const openForSponsors = !!e.open_for_sponsors && !over;
@@ -215,7 +217,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const greet = (el: HTMLElement) => {
     if (!user) return navigate(loginHref());
-    void panels.openChat({ otherId: e.owner_id }, el).catch((err: unknown) => say(err instanceof Error && err.message ? err.message : "เปิดแชทไม่สำเร็จ ลองอีกครั้ง"));
+    void panels.openChat({ otherId: e.owner_id }, el).catch((err: unknown) => say(err instanceof Error && err.message ? err.message : u("etChatFailed")));
   };
   const offerSponsor = () => {
     if (!user) return navigate(loginHref());
@@ -232,12 +234,15 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   };
 
   // ---------- facts ----------
-  const time = e.time_note?.trim() || (multi ? "เวลาเปิดแต่ละสถานที่ไม่เท่ากัน" : thaiHours(e.opening_hours as never) || e.hours_note?.trim() || "ไม่ระบุเวลา");
+  const time = e.time_note?.trim() || (multi ? u("etHoursVary") : thaiHours(e.opening_hours as never) || e.hours_note?.trim() || u("ppNoTime"));
+  const ownPlace = e.location_name?.trim() || e.address?.trim() || "";
   const place = multi
     ? venues.length > 1
-      ? `${venues[0].name_en?.trim() || venues[0].title} + อีก ${venues.length - 1} แห่ง`
+      ? u("evPlaces", { title: venues[0].name_en?.trim() || venues[0].title, n: venues.length - 1 })
       : venues[0].title
-    : e.location_name?.trim() || e.address?.trim() || "";
+    : isOnline(ownPlace)
+      ? u("etOnline")
+      : ownPlace;
   const placeNote = multi ? "" : e.location_note?.trim() || (e.location_name?.trim() ? e.address?.trim() : "") || "";
   // Each place opens its Google Maps page in a new tab (owner 2026-11-28); one place also sends its address.
   const placeLinks = multi ? [] : placeNames(e.location_name);
@@ -269,7 +274,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   });
   const files = multi ? [] : (insights?.links ?? []).filter((l) => l.kind === "download" || l.kind === "rules").slice(0, 2);
   const closes = openCall ? closingDay(insights, e.ends_on, e.starts_on) : null;
-  const closesLabel = closes ? deadlineLabel(closes, new Date(), "th") : null;
+  const closesLabel = closes ? deadlineLabel(closes, new Date()) : null;
 
   // ---------- pictures: the cover and the extra pictures, one slider (owner 2026-11-28) ----------
   const own = [e.cover_url, ...(e.gallery_urls ?? [])].filter((u, i, all): u is string => !!u && all.indexOf(u) === i);
@@ -302,13 +307,13 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         jsonLd={jsonLd}
       />
       <main className="sc-main ev-m">
-        <nav aria-label="เส้นทาง" className="ev-crumb">
-          <Link to={backTo} aria-label="ย้อนกลับ" className="ev-cc ev-back" onClick={goBack}>
+        <nav aria-label={u("etCrumbs")} className="ev-crumb">
+          <Link to={backTo} aria-label={u("etBack")} className="ev-cc ev-back" onClick={goBack}>
             <Icon d="M19 12H5M11 6l-6 6 6 6" />
           </Link>
-          <Link to={SC_LINKS.home} className="ev-cr">Home</Link>
+          <Link to={SC_LINKS.home} className="ev-cr">{u("etHome")}</Link>
           <Crumb />
-          <Link to={SC_LINKS.events} className="ev-cr">Event</Link>
+          <Link to={SC_LINKS.events} className="ev-cr">{u("mnEvent")}</Link>
           <Crumb />
           {parent ? (
             <>
@@ -317,24 +322,24 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
             </>
           ) : null}
           <span aria-current="page">{e.title}</span>
-          <button type="button" className="sc-cal-pill ev-pl" lang="en" aria-haspopup="dialog" onClick={(ev) => panels.openCalendar(ev.currentTarget)}>
+          <button type="button" className="sc-cal-pill ev-pl" lang={enLang()} aria-haspopup="dialog" onClick={(ev) => panels.openCalendar(ev.currentTarget)}>
             <CalIcon />
-            Calendar
+            {u("etCalendar")}
           </button>
         </nav>
 
         {published ? null : (
           <div className="ev-draft" role="status">
-            <span className="ev-draft-st" lang="en">
-              {STATUS_LABEL[e.status] ?? "Draft"}
+            <span className="ev-draft-st" lang={enLang()}>
+              {u(STATUS_LABEL[e.status] ?? "etDraft")}
             </span>
-            <span>หน้านี้มีแค่คุณกับทีมงานที่เห็น จนกว่าจะขึ้นเว็บนะ</span>
+            <span>{u("etPrivate")}</span>
             {isOwner ? (
               <Link to={`/dashboard/exhibition/${e.id}/edit`} className="ev-draft-edit">
-                แก้ไข
+                {u("etEdit")}
               </Link>
             ) : null}
-            {(e.status === "needs_revision" || e.status === "rejected") && e.review_note?.trim() ? <span className="ev-draft-note">ทีมงาน: {e.review_note.trim()}</span> : null}
+            {(e.status === "needs_revision" || e.status === "rejected") && e.review_note?.trim() ? <span className="ev-draft-note">{u("etTeamNote", { note: e.review_note.trim() })}</span> : null}
           </div>
         )}
 
@@ -344,7 +349,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
             {about.length ? (
               <section aria-labelledby="ev-ab" className="ev-sec ev-about">
-                <h2 id="ev-ab">About</h2>
+                <h2 id="ev-ab">{u("etAbout")}</h2>
                 <div className="ev-sec-body">
                   <div id="ev-ab-body" ref={aboutRef} className="ev-ab-text" data-closed={aboutLong && !aboutOpen ? "" : undefined}>
                     {about.map((p, i) => (
@@ -353,7 +358,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                   </div>
                   {aboutLong ? (
                     <button type="button" className="ev-more" aria-expanded={aboutOpen} aria-controls="ev-ab-body" onClick={() => setAboutOpen((v) => !v)}>
-                      {aboutOpen ? "ย่อลง" : "อ่านต่อ"}
+                      {aboutOpen ? u("etLess") : u("etMore")}
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 9.5l6 6 6-6" />
                       </svg>
@@ -367,9 +372,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
               <section aria-labelledby="ev-sm" className="ev-sec ev-sum">
                 <div className="ev-sum-hd">
                   <h2 id="ev-sm">
-                    Summary
+                    {u("etSummary")}
                     <br />
-                    <span>by SAMECOR</span>
+                    <span>{u("etBySamecor")}</span>
                   </h2>
                   {closes && closesLabel ? (
                     <span className="ev-close">
@@ -381,7 +386,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 <div className="ev-rows">
                   {rows.map((r) => (
                     <div key={r.key}>
-                      <h3 lang="en">{r.title}</h3>
+                      <h3 lang={enLang()}>{r.title}</h3>
                       <ul data-numbered={r.numbered ? "" : undefined}>
                         {r.items.map((it, i) => (
                           <li key={i}>
@@ -397,9 +402,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
             ) : null}
           </article>
 
-          <aside aria-label="ข้อมูลงาน" className="ev-aside">
+          <aside aria-label={u("ppInfo")} className="ev-aside">
             <div className="ev-head">
-              <p className="ev-kind" lang="en">
+              <p className="ev-kind" lang={enLang()}>
                 <span data-open-call={openCall ? "" : undefined}>{EVENT_KIND[e.category] ?? EVENT_KIND.other}</span>
                 {poster ? (
                   <>
@@ -421,16 +426,16 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                   type="button"
                   className="ev-save"
                   aria-pressed={interested}
-                  aria-label={`${interested ? "สนใจแล้ว" : "สนใจ"}${interestCount ? ` · ${interestCount} คนสนใจ` : ""}`}
+                  aria-label={`${interested ? u("evInterested") : u("evInterest")}${interestCount ? ` · ${u("etInterestN", { n: interestCount })}` : ""}`}
                   onClick={onSave}
                 >
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 3h12v18l-6-4.5L6 21z" />
                   </svg>
-                  <span>{interested ? "สนใจแล้ว" : "สนใจ"}</span>
-                  {interestCount ? <span className="ev-save-n">{COMPACT.format(interestCount)}</span> : null}
+                  <span>{interested ? u("evInterested") : u("evInterest")}</span>
+                  {interestCount ? <span className="ev-save-n">{formatCount(interestCount)}</span> : null}
                 </button>
-                <button type="button" className="ev-cc ev-share" aria-label="แชร์" title="แชร์" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+                <button type="button" className="ev-cc ev-share" aria-label={u("etShare")} title={u("etShare")} aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
                   <Icon>
                     <circle cx="18" cy="5.5" r="2.5" />
                     <circle cx="6" cy="12" r="2.5" />
@@ -459,7 +464,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                     ) : null}
                     {gcal ? (
                       <a href={gcal} target="_blank" rel="noopener noreferrer" className="ev-gcal">
-                        เพิ่มลง Google Calendar ↗
+                        {u("etGcal")}
                       </a>
                     ) : null}
                   </div>
@@ -478,7 +483,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                       <span>
                         {placeLinks.map((n, i) => (
                           <span key={`${n}-${i}`}>
-                            <a href={mapsSearchUrl(mapsQuery(n))} target="_blank" rel="noopener noreferrer" className="ev-maplink" aria-label={`${n} — เปิดใน Google Maps`}>
+                            <a href={mapsSearchUrl(mapsQuery(n))} target="_blank" rel="noopener noreferrer" className="ev-maplink" aria-label={u("etMapsAria", { place: n })}>
                               {n} ↗
                             </a>
                             {i < placeLinks.length - 1 ? " · " : null}
@@ -487,7 +492,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                       </span>
                     ) : venueMap ? (
                       <span>
-                        <a href={venueMap} target="_blank" rel="noopener noreferrer" className="ev-maplink" aria-label={`${place} — เปิดใน Google Maps`}>
+                        <a href={venueMap} target="_blank" rel="noopener noreferrer" className="ev-maplink" aria-label={u("etMapsAria", { place })}>
                           {place} ↗
                         </a>
                       </span>
@@ -507,7 +512,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                     </Icon>
                   </span>
                   <div>
-                    <span className="ev-sub">วิธีเดินทาง</span>
+                    <span className="ev-sub">{u("etTransit")}</span>
                     <span>{transit}</span>
                   </div>
                 </div>
@@ -569,7 +574,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
             {orgName ? (
               <div className="ev-org">
-                <span lang="en">ORGANIZER</span>
+                <span lang={enLang()}>{u("etOrganizer")}</span>
                 <span>
                   {community ? (
                     <Link to={`/u/${e.owner_id}`} className="ev-maplink">
@@ -585,7 +590,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 </span>
                 {canChat ? (
                   <button type="button" className="ev-greet" onClick={(ev) => greet(ev.currentTarget)}>
-                    ทักทาย
+                    {u("crGreet")}
                   </button>
                 ) : null}
               </div>
@@ -593,15 +598,15 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
             {e.sponsors?.length || openForSponsors ? (
               <section className="ev-spon" aria-labelledby="ev-sp-h">
-                <h2 id="ev-sp-h" lang="en">
-                  SPONSORED BY
+                <h2 id="ev-sp-h" lang={enLang()}>
+                  {u("etSponsoredBy")}
                 </h2>
                 {e.sponsors?.length ? (
                   <ul>
                     {e.sponsors.map((sp, i) => (
                       <li key={`${sp.name}-${i}`}>
                         {sp.logo_url ? (
-                          <img src={proxiedImageUrl(sp.logo_url, 120)} alt={`โลโก้ ${sp.name}`} className="ev-spon-logo" loading="lazy" />
+                          <img src={proxiedImageUrl(sp.logo_url, 120)} alt={u("etLogo", { name: sp.name })} className="ev-spon-logo" loading="lazy" />
                         ) : (
                           <span aria-hidden="true" className="ev-spon-logo">
                             {sp.name.slice(0, 1).toUpperCase()}
@@ -618,12 +623,12 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 {openForSponsors ? (
                   <div className="ev-spon-open">
                     <p>
-                      <span lang="en">Open for Sponsorship</span>
-                      <span>{e.sponsors?.length ? "ยังรับสปอนเซอร์เพิ่มนะ" : "งานนี้กำลังหาสปอนเซอร์อยู่"} คุยกับผู้จัดได้เลย</span>
+                      <span lang={enLang()}>{u("etOpenSpon")}</span>
+                      <span>{u(e.sponsors?.length ? "etSponMore" : "etSponWanted")}</span>
                     </p>
                     {canSponsor ? (
                       <button type="button" className="ev-greet" aria-haspopup="dialog" onClick={offerSponsor}>
-                        เสนอเป็นสปอนเซอร์
+                        {u("spTitle")}
                       </button>
                     ) : null}
                   </div>
@@ -633,18 +638,18 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
             {/* Report: other people's published events only (old page). */}
             {!published || isOwner ? null : repOpen ? (
-              <div role="group" aria-label="แจ้งปัญหางานนี้" className="ev-rep">
-                <span>แจ้งปัญหางานนี้</span>
+              <div role="group" aria-label={u("etReport")} className="ev-rep">
+                <span>{u("etReport")}</span>
                 <div className="ev-rep-whys">
-                  {REPORT_WHYS.map(([k, label]) => (
+                  {REPORT_WHYS.map(([k, , label]) => (
                     <button key={k} type="button" aria-pressed={repWhy === k} onClick={() => setRepWhy(k)}>
-                      {label}
+                      {u(label)}
                     </button>
                   ))}
                 </div>
                 <div className="ev-rep-ft">
                   <button type="button" className="ev-rep-cancel" onClick={() => setRepOpen(false)}>
-                    ยกเลิก
+                    {u("pdCancel")}
                   </button>
                   <button
                     type="button"
@@ -655,7 +660,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                       if (label && !report.isPending) report.mutate(label);
                     }}
                   >
-                    ส่ง
+                    {u("etSend")}
                   </button>
                 </div>
               </div>
@@ -664,7 +669,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 21V4M5 4h12l-2 4 2 4H5" />
                 </svg>
-                {repSent ? "แจ้งแล้ว · ทีมงานกำลังตรวจ" : "แจ้งปัญหางานนี้"}
+                {repSent ? u("etReported") : u("etReport")}
               </button>
             )}
           </aside>
@@ -720,7 +725,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 setGroupOpen(false);
                 await panels.openChat({ roomId }).catch(() => navigate(`/chat/${roomId}`));
               } catch (err) {
-                say(err instanceof Error && err.message ? err.message : "สร้างกลุ่มไม่สำเร็จ ลองอีกครั้ง");
+                say(err instanceof Error && err.message ? err.message : u("etGroupFailed"));
               } finally {
                 setGroupBusy(false);
               }

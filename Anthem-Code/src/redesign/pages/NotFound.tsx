@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { tr } from "@/lib/i18n";
 import { useNoIndex } from "../lib/visibility";
 import { SC_LINKS } from "../routes";
+import { SHELL } from "../text/shell";
+import { tg } from "../text/pages";
 import "../styles/not-found.css";
 
 /**
@@ -13,7 +16,7 @@ export default function NotFound() {
   useNoIndex(true);
   useEffect(() => {
     const before = document.title;
-    document.title = "Page not found | samecor.";
+    document.title = `${tg("nfTitle")} | samecor.`;
     return () => {
       document.title = before;
     };
@@ -26,10 +29,10 @@ export default function NotFound() {
           <span lang="en">404</span>
         </div>
         <div className="nf-tx">
-          <h1 lang="en">Page not found</h1>
-          <p>ไม่พบหน้าที่คุณต้องการ</p>
+          <h1>{tg("nfTitle")}</h1>
+          <p>{tg("nfLine")}</p>
         </div>
-        <Link to={SC_LINKS.home} className="nf-home">กลับหน้าแรก</Link>
+        <Link to={SC_LINKS.home} className="nf-home">{tr(SHELL.toHome)}</Link>
       </div>
     </main>
   );

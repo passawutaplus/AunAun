@@ -70,7 +70,7 @@ export function rankLocally(rows: HomeEventRow[], a: EventSearchArgs, today = is
         a.places.some((p) => p && hay.includes(p.toLowerCase())) ||
         (e.category === "open_call" &&
           (!a.categories.length || a.categories.includes("open_call")) &&
-          /(ทั่วประเทศ|ออนไลน์|online)/.test(hay));
+          /(ทั่วประเทศ|ออนไลน์|online)/.test(hay)); // i18n-ok: matches Thai event text
       const dateOk = (!a.from || lastDay(e)! >= a.from) && (!a.to || e.starts_on! <= a.to);
       const freeOk = !a.free || e.fee_type === "free";
       let hits = 0;

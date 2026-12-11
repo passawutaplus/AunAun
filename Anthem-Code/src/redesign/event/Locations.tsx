@@ -117,7 +117,7 @@ export default function Locations({ event, venues, onToast }: Props) {
     <section className="lc-m" aria-labelledby="lc-h">
       <div className="lc-top">
         <h2 id="lc-h">
-          Locations <span>{all.length}</span>
+          {u("loTitle")} <span>{all.length}</span>
         </h2>
         <div className="lc-top-acts">
           <button type="button" className="lc-pill" aria-pressed={allSaved} onClick={saveAll}>

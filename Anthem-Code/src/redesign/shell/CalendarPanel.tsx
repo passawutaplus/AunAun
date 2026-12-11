@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { eventPath } from "@/lib/exhibitionEvents";
+import { formatDate, getLang } from "@/lib/i18n";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { EVENT_KIND, dayOf, isoDay, lastDay, shortDate, useHomeEvents } from "../main/useHomeEvents";
 import { onEscape, useBackCloses } from "./panels";
+import { tg } from "../text/pages";
 
 type Props = {
   leaving: boolean;
@@ -11,10 +13,11 @@ type Props = {
 };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MONTHS_TH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const MS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WD = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+/** Chinese column heads (Monday first, like WD). */
+const WD_ZH = ["一", "二", "三", "四", "五", "六", "日"];
 
 /** Google Calendar subscribes to the feed served by api/events-ics.js. */
 const SUBSCRIBE = "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fwww.samecor.com%2Fevents.ics";
@@ -59,6 +62,14 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
   const selIso = isoDay(new Date(y, m, sel.d));
   const list = on(selIso).sort((a, b) => (a.starts_on ?? "").localeCompare(b.starts_on ?? ""));
   const isToday = y === today.y && m === today.m && sel.d === today.d;
+  // The mock's English month and day names stay in Thai and English; Chinese gets its own (zh-CN dates).
+  const zh = getLang() === "zh";
+  const enLang = zh ? undefined : "en";
+  const monthTitle = zh ? formatDate(new Date(y, m, 1), { year: "numeric", month: "long" }) : `${MONTHS[m]} ${y}`;
+  const selDate = new Date(y, m, sel.d);
+  const dayTitle = zh
+    ? formatDate(selDate, { year: "numeric", month: "long", day: "numeric", weekday: "short" })
+    : `${DW[selDate.getDay()]}, ${sel.d} ${MS[m]} ${y}`;
   const goMonth = (dm: number) => {
     const n = new Date(y, m + dm, 1);
     setSel({ y: n.getFullYear(), m: n.getMonth(), d: 1 });
@@ -70,9 +81,9 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
       <div className="pv-box cal-box" role="dialog" aria-modal="true" aria-labelledby="sc-cal-h" data-leaving={leaving ? "" : undefined}>
         <div className="cal-hd">
           <div>
-            <h2 id="sc-cal-h" lang="en">Event Calendar</h2>
+            <h2 id="sc-cal-h" lang={enLang}>{tg("caTitle")}</h2>
           </div>
-          <button ref={closeRef} type="button" aria-label="ปิดปฏิทิน" className="cal-x" onClick={() => onClose()}>
+          <button ref={closeRef} type="button" aria-label={tg("caClose")} className="cal-x" onClick={() => onClose()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -82,21 +93,21 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
         <div className="cal-grid">
           <div className="cal-left">
             <div className="cal-mnav">
-              <button type="button" className="cal-nv" aria-label="เดือนก่อน" onClick={() => goMonth(-1)}>
+              <button type="button" className="cal-nv" aria-label={tg("caPrev")} onClick={() => goMonth(-1)}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M14.5 6l-6 6 6 6" />
                 </svg>
               </button>
-              <span aria-live="polite" lang="en">{`${MONTHS[m]} ${y}`}</span>
-              <button type="button" className="cal-nv" aria-label="เดือนถัดไป" onClick={() => goMonth(1)}>
+              <span aria-live="polite" lang={enLang}>{monthTitle}</span>
+              <button type="button" className="cal-nv" aria-label={tg("caNext")} onClick={() => goMonth(1)}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9.5 6l6 6-6 6" />
                 </svg>
               </button>
             </div>
             <div className="cal-days">
-              {WD.map((w) => (
-                <span key={w} className="cal-wd" lang="en">
+              {(zh ? WD_ZH : WD).map((w) => (
+                <span key={w} className="cal-wd" lang={enLang}>
                   {w}
                 </span>
               ))}
@@ -117,7 +128,7 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
                     type="button"
                     className="cal-cd"
                     aria-pressed={picked}
-                    aria-label={`${c.n} ${MONTHS_TH[m]}${td ? " วันนี้" : ""}${has ? " มีอีเว้นท์" : ""}`}
+                    aria-label={`${formatDate(new Date(y, m, c.n), { day: "numeric", month: "long" })}${td ? ` ${tg("caToday")}` : ""}${has ? ` ${tg("caHas")}` : ""}`}
                     data-today={td ? "" : undefined}
                     data-has={has ? "" : undefined}
                     onClick={() => setSel({ y, m, d: c.n })}
@@ -133,11 +144,11 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
           <div className="cal-right">
             {/* The count sits on the date's line, at the right (owner 2026-11-28). */}
             <div className="cal-dayhd">
-              <p lang="en">{`${DW[new Date(y, m, sel.d).getDay()]}, ${sel.d} ${MS[m]} ${y}`}</p>
-              <span className="cal-cnt">{`${list.length} อีเว้นท์`}</span>
+              <p lang={enLang}>{dayTitle}</p>
+              <span className="cal-cnt">{tg("caCount", { n: list.length })}</span>
               {isToday ? null : (
-                <button type="button" className="cal-today" onClick={() => setSel(today)} lang="en">
-                  Today
+                <button type="button" className="cal-today" onClick={() => setSel(today)} lang={enLang}>
+                  {tg("caTodayBtn")}
                 </button>
               )}
             </div>
@@ -184,15 +195,15 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
                   </Link>
                 );
               })}
-              {list.length ? null : <p className="cal-empty">ไม่มีอีเว้นท์วันนี้ · ลองเลือกวันที่มีจุดแดง</p>}
+              {list.length ? null : <p className="cal-empty">{tg("caEmpty")}</p>}
             </div>
           </div>
         </div>
 
         <div className="cal-ft">
           {/* Owner 2026-11-28: the footer button subscribes in Google Calendar (was "View All Events"). */}
-          <a href={SUBSCRIBE} target="_blank" rel="noopener noreferrer" className="cal-all" lang="en">
-            Follow in Google Calendar
+          <a href={SUBSCRIBE} target="_blank" rel="noopener noreferrer" className="cal-all" lang={enLang}>
+            {tg("caFollow")}
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M7 17L17 7M9 7h8v8" />
             </svg>
@@ -200,7 +211,7 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
           <button
             type="button"
             className="cal-info-btn"
-            aria-label="Follow in Google Calendar คืออะไร"
+            aria-label={tg("caInfoAria")}
             aria-expanded={info}
             aria-controls="sc-cal-info"
             onClick={() => setInfo((v) => !v)}
@@ -213,15 +224,15 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
           </button>
           {info ? (
             <div id="sc-cal-info" className="cal-info" role="note">
-              <p className="cal-info-h">ติดตามปฏิทินนี้ใน Google Calendar</p>
+              <p className="cal-info-h">{tg("caInfoH")}</p>
               <ul>
-                <li>กดแล้ว Google Calendar จะเปิดขึ้นมา กด “เพิ่ม” ได้เลย</li>
-                <li>อีเว้นท์ของ SAMECOR จะขึ้นในปฏิทินคุณ แยกเป็นอีกปฏิทิน</li>
-                <li>มีงานใหม่ก็อัปเดตเอง (Google ดึงใหม่ทุกไม่กี่ชั่วโมง)</li>
-                <li>ไม่อยากเห็นแล้ว ลบปฏิทินนี้ออกใน Google Calendar ได้ทุกเมื่อ</li>
+                <li>{tg("caInfo1")}</li>
+                <li>{tg("caInfo2")}</li>
+                <li>{tg("caInfo3")}</li>
+                <li>{tg("caInfo4")}</li>
               </ul>
               <button type="button" className="cal-info-ok" onClick={() => setInfo(false)}>
-                เข้าใจแล้ว
+                {tg("caGotIt")}
               </button>
             </div>
           ) : null}

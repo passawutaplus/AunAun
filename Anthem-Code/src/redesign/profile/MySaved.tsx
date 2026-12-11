@@ -9,8 +9,7 @@ import { onEscape } from "../shell/panels";
 import { OnlyYou } from "./MyFollowing";
 import { count, toTile, type Tile } from "./tiles";
 import { ALL_SAVED, useMySaved } from "./useMyProfile";
-
-const ALL_NAME = "ทั้งหมดที่บันทึก";
+import { tp } from "../text/profile";
 
 const Globe = ({ size = 16, stroke = "currentColor" }: { size?: number; stroke?: string }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={size < 16 ? 1.5 : 1.4} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></svg>
@@ -38,7 +37,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
   useEffect(() => (askDel ? onEscape(() => setAskDel(false)) : moveMenu ? onEscape(() => setMoveMenu(false)) : undefined), [askDel, moveMenu]);
 
   const groups = useMemo(
-    () => [{ id: ALL_SAVED, name: ALL_NAME, isPublic: false, projectIds: s.allIds }, ...s.colls],
+    () => [{ id: ALL_SAVED, name: tp("msAll"), isPublic: false, projectIds: s.allIds }, ...s.colls],
     [s.allIds, s.colls],
   );
   const shown = (ids: readonly string[]) => ids.filter((id) => s.works.has(id));
@@ -92,17 +91,17 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
                   {g.name}
                   {g.isPublic ? <Globe size={13} stroke="#8A8A87" /> : null}
                 </span>
-                <span className="pf-coll-n">{count(ids.length)} งาน</span>
+                <span className="pf-coll-n">{tp("pfWorksN", { n: count(ids.length) })}</span>
               </button>
             );
           })}
         </div>
         {s.pending ? (
-          <ScLoader label="กำลังโหลด" />
+          <ScLoader label={tp("pfLoading")} />
         ) : s.failed ? (
           <LoadError onRetry={s.retry} />
         ) : !s.allIds.length && !s.colls.length ? (
-          <EmptyNote text="งานที่บันทึกไว้จะมาอยู่ตรงนี้นะ" action={{ label: "ดูผลงาน", to: SC_LINKS.home }} />
+          <EmptyNote text={tp("msEmpty")} action={{ label: tp("msBrowse"), to: SC_LINKS.home }} />
         ) : null}
       </>
     );
@@ -121,7 +120,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
     } catch {
       /* clipboard blocked: the toast still confirms like the mock */
     }
-    say("คัดลอกลิงก์คอลเลคชั่นแล้ว");
+    say(tp("msCopied"));
   };
   const changeCover = () => {
     setMenu(false);
@@ -132,7 +131,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
     setAskDel(false);
     s.remove.mutate(cur.id);
     setOpen(null);
-    say(`ลบ ${cur.name} แล้ว`);
+    say(tp("msDeleted", { name: cur.name }));
   };
   const askRemove = () => {
     setMenu(false);
@@ -145,7 +144,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
         onSuccess: (created) => {
           if (created) {
             openGroup(created);
-            say("สร้างคอลเลคชั่นใหม่แล้ว · ตั้งชื่อได้เลย");
+            say(tp("msCreated"));
           }
         },
       },
@@ -169,14 +168,14 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
   return (
     <>
       <div className="mp-coll-hd">
-        <button type="button" className="mp-cbtn" aria-label="กลับไปคอลเลคชั่นทั้งหมด" onClick={() => openGroup(null)}>
+        <button type="button" className="mp-cbtn" aria-label={tp("msBack")} onClick={() => openGroup(null)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         {isAll ? (
           <span className="mp-cname">{cur.name}</span>
         ) : (
           <>
-            <label className="sc-sr" htmlFor="mp-coll-name">ชื่อคอลเลคชั่น</label>
+            <label className="sc-sr" htmlFor="mp-coll-name">{tp("msName")}</label>
             <input
               id="mp-coll-name"
               className="mp-cname"
@@ -191,7 +190,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
             />
           </>
         )}
-        <span className="mp-n">{count(tiles.length)} งาน</span>
+        <span className="mp-n">{tp("pfWorksN", { n: count(tiles.length) })}</span>
         <span className="mp-grow" />
         {isAll ? null : (
           <>
@@ -199,36 +198,36 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
               type="button"
               className="mp-pill"
               aria-pressed={cur.isPublic}
-              title={cur.isPublic ? "คนอื่นเห็นในโปรไฟล์คุณ" : "เห็นแค่คุณ"}
+              title={cur.isPublic ? tp("msSeenOnProfile") : tp("pfOnlyYou")}
               onClick={() => s.setPublic.mutate({ id: cur.id, isPublic: !cur.isPublic })}
             >
               {cur.isPublic ? <Globe /> : <Lock />}
-              {cur.isPublic ? "สาธารณะ" : "ส่วนตัว"}
+              {cur.isPublic ? tp("msPublic") : tp("msPrivate")}
             </button>
             <button
               type="button"
               className="mp-cbtn"
-              aria-label="แชร์คอลเลคชั่น"
+              aria-label={tp("msShareColl")}
               aria-disabled={!cur.isPublic}
-              title={cur.isPublic ? "แชร์" : "เปิดเป็นสาธารณะก่อนแชร์"}
+              title={cur.isPublic ? tp("msShare") : tp("msPublicFirst")}
               data-off={cur.isPublic ? undefined : ""}
               onClick={() => void share()}
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" /></svg>
             </button>
             <div className="mp-rel">
-              <button type="button" className="mp-cbtn" aria-label="ตัวเลือกเพิ่มเติม" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+              <button type="button" className="mp-cbtn" aria-label={tp("msMore")} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12h.01M12 12h.01M18 12h.01" /></svg>
               </button>
               {menu ? (
                 <div role="menu" className="mp-menu">
                   <button type="button" role="menuitem" className="mp-mi" onClick={changeCover}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="9.5" r="1.6" /><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" /></svg>
-                    เปลี่ยนปก
+                    {tp("msCover")}
                   </button>
                   <button type="button" role="menuitem" className="mp-mi mp-mi-red" onClick={askRemove}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" /></svg>
-                    ลบคอลเลคชั่น
+                    {tp("msDelColl")}
                   </button>
                 </div>
               ) : null}
@@ -239,7 +238,7 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
       {tiles.length ? (
         <div className="mp-selrow">
           <button type="button" className="mp-sel" aria-pressed={selecting} onClick={() => (selecting ? reset() : setSelecting(true))}>
-            {selecting ? "เสร็จ" : "เลือก"}
+            {selecting ? tp("msDone") : tp("msSelect")}
           </button>
         </div>
       ) : null}
@@ -247,21 +246,21 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
       {tiles.length || s.pending ? null : s.failed ? (
         <LoadError onRetry={s.retry} />
       ) : (
-        <EmptyNote text={isAll ? "ยังไม่ได้บันทึกงานไหนเลย" : "ยังไม่มีงานในคอลเลคชั่นนี้นะ"} />
+        <EmptyNote text={isAll ? tp("msNoneSaved") : tp("msCollEmpty")} />
       )}
       {selecting && picked.size ? (
-        <div role="toolbar" aria-label="จัดการงานที่เลือก" className="mp-bar">
-          <span className="mp-bar-n">เลือก {picked.size}</span>
+        <div role="toolbar" aria-label={tp("msBar")} className="mp-bar">
+          <span className="mp-bar-n">{tp("msPickedN", { n: picked.size })}</span>
           <div className="mp-rel">
             <button type="button" className="mp-bb" aria-haspopup="menu" aria-expanded={moveMenu} onClick={() => setMoveMenu((m) => !m)}>
-              ย้ายไป
+              {tp("msMoveTo")}
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 15l6-6 6 6" /></svg>
             </button>
             {moveMenu ? (
               <div role="menu" className="mp-menu mp-menu-up">
                 <button type="button" role="menuitem" className="mp-mi mp-mi-new" onClick={() => moveTo(null)}>
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-                  คอลเลคชั่นใหม่
+                  {tp("msNewColl")}
                 </button>
                 {s.colls
                   .filter((c) => c.id !== cur.id)
@@ -274,9 +273,9 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
             ) : null}
           </div>
           <button type="button" className="mp-bb" onClick={takeOut}>
-            เอาออก
+            {tp("msRemove")}
           </button>
-          <button type="button" className="mp-bb mp-bb-x" aria-label="ยกเลิกการเลือก" onClick={reset}>
+          <button type="button" className="mp-bb mp-bb-x" aria-label={tp("msUnselect")} onClick={reset}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
@@ -285,14 +284,14 @@ export default function MySaved({ uid, say }: { uid: string; say: (t: string) =>
         <div className="mp-veil pv-veil">
           <div aria-hidden="true" className="mp-veil-hit" onClick={() => setAskDel(false)} />
           <div className="mp-box pv-box" role="dialog" aria-modal="true" aria-labelledby="mp-del-h">
-            <h2 id="mp-del-h">ลบ {cur.name}?</h2>
-            <p>งานที่บันทึกไว้ยังอยู่ใน ทั้งหมดที่บันทึก</p>
+            <h2 id="mp-del-h">{tp("msAskDel", { name: cur.name })}</h2>
+            <p>{tp("msAskDelNote")}</p>
             <div className="mp-box-row">
               <button type="button" className="mp-btn-line" autoFocus onClick={() => setAskDel(false)}>
-                ยกเลิก
+                {tp("msCancel")}
               </button>
               <button type="button" className="mp-btn-del" onClick={remove}>
-                ลบ
+                {tp("msDelete")}
               </button>
             </div>
           </div>
@@ -324,13 +323,13 @@ function SavedPin({ tiles, selecting, picked, onPick }: { tiles: SavedTile[]; se
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
-            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={`เปิด ${t.title}`} className="pf-open" />
+            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
             <span className="pf-tt">
               <b>{t.title}</b>
               {t.artist ? <span>{t.artist}</span> : null}
             </span>
             {selecting ? (
-              <button type="button" className="mp-ck" aria-pressed={on} aria-label={`เลือก ${t.title}`} onClick={() => onPick(t.id)}>
+              <button type="button" className="mp-ck" aria-pressed={on} aria-label={tp("msPick", { title: t.title })} onClick={() => onPick(t.id)}>
                 <span>
                   <Check />
                 </span>

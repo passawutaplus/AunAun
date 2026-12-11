@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSubscription } from "@/core/subscription";
+import { formatDate } from "@/lib/i18n";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { parseSocialLinks } from "@/lib/parseSocialLinks";
 import { displayProfileAddress } from "@/lib/profileAddress";
@@ -8,6 +9,7 @@ import { saveStudioProfile, uploadAvatar, type StudioProfilePatch } from "@/serv
 import type { StudioProfile as Row } from "@/server/queries/studio";
 import { SC_CATEGORIES } from "../lib/categories";
 import { FACEBOOK_OK } from "../profile/socials";
+import { ts } from "../text/studio";
 import { cleanLinkUrl, LINKS_MAX, type LinkRow } from "./links";
 import StudioCover from "./StudioCover";
 import StudioLinks from "./StudioLinks";
@@ -20,8 +22,8 @@ const CvEditorSheet = lazy(() => import("../profile/CvEditorSheet"));
 const BIO_MAX = 160;
 const NAME_MAX = 60;
 const NAME_LOCK_DAYS = 30;
-const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-const thDate = (d: Date) => `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+/** "15 พ.ย. 2569" / "15 Nov 2026" / "2026年11月15日". */
+const dayText = (d: Date) => formatDate(d, { day: "numeric", month: "short", year: "numeric" });
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const errText = (e: unknown) => (e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : "");
 
@@ -85,9 +87,9 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
       await saveStudioProfile(uid, { avatar_url: url });
       setAvatar(url);
       refreshMine(qc, uid);
-      say("อัปโหลดรูปแล้ว");
+      say(ts("pfPhotoUploaded"));
     } catch (e) {
-      say(errText(e) || "อัปโหลดไม่สำเร็จ");
+      say(errText(e) || ts("pfUploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -99,7 +101,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
     const name = f.name.trim().slice(0, NAME_MAX);
     if (name !== start.name.trim() && !nameLocked) {
       if (!name) {
-        say("ใส่ชื่อก่อนบันทึก");
+        say(ts("pfNameFirst"));
         return;
       }
       patch.display_name = name;
@@ -115,7 +117,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
     if (f.mail.trim() !== start.mail.trim()) {
       const m = f.mail.trim();
       if (m && !EMAIL.test(m)) {
-        say("อีเมลไม่ถูกต้อง");
+        say(ts("pfBadEmail"));
         return;
       }
       patch.contact_email = m || null;
@@ -124,7 +126,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
     if (f.fb.trim() !== start.fb.trim()) {
       const fb = f.fb.trim();
       if (!FACEBOOK_OK(fb)) {
-        say("Facebook ใส่เป็นลิงก์ https:// หรือชื่อเพจนะ");
+        say(ts("pfBadFb"));
         return;
       }
       patch.facebook = fb || null;
@@ -137,7 +139,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
         if (!title && !r.url.trim()) continue;
         const url = cleanLinkUrl(r.url);
         if (!title || !url) {
-          say(!title ? "ใส่ชื่อลิงก์ด้วยนะ" : `ลิงก์ ${title} ไม่ถูกต้อง`);
+          say(!title ? ts("pfLinkName") : ts("pfBadLink", { title }));
           return;
         }
         links.push({ id: r.id, title, url });
@@ -148,9 +150,9 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
     try {
       await saveStudioProfile(uid, patch);
       refreshMine(qc, uid);
-      say("บันทึกโปรไฟล์แล้ว");
+      say(ts("pfSaved"));
     } catch (e) {
-      say(errText(e).includes("DISPLAY_NAME_COOLDOWN") ? `เปลี่ยนชื่อได้ทุก ${NAME_LOCK_DAYS} วัน` : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      say(errText(e).includes("DISPLAY_NAME_COOLDOWN") ? ts("pfNameEvery", { n: NAME_LOCK_DAYS }) : ts("pfSaveFailed"));
     } finally {
       setSaving(false);
     }
@@ -162,7 +164,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
       <div className="ms-pf-l">
         <span aria-hidden="true" className={av ? "ms-pf-av" : "ms-pf-av ms-pf-av-none"} style={av ? { backgroundImage: `url("${av}")` } : undefined} />
         <button type="button" className="ms-cpill" aria-busy={uploading} disabled={uploading} onClick={() => fileIn.current?.click()}>
-          {avatar ? "เปลี่ยนรูป" : "ใส่รูป"}
+          {ts(avatar ? "pfChangePhoto" : "pfAddPhoto")}
         </button>
         <input
           ref={fileIn}
@@ -181,28 +183,28 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
         <StudioCover uid={uid} cover={profile?.cover_url} original={profile?.cover_original_url} say={say} />
         <div className="ms-pfr">
           <label className="ms-pfl" htmlFor="pf-name">
-            NAME
+            {ts("pfName")}
           </label>
           <input id="pf-name" className="ms-pfi" type="text" value={f.name} maxLength={NAME_MAX} readOnly={nameLocked} aria-describedby={nameLocked ? "pf-name-lock" : undefined} onChange={(e) => set({ name: e.target.value })} />
           {nameLocked && lockEnds ? (
             <span id="pf-name-lock" className="ms-pfl ms-pf-note">
-              เปลี่ยนชื่อได้อีกครั้ง {thDate(lockEnds)}
+              {ts("pfNameAgain", { date: dayText(lockEnds) })}
             </span>
           ) : null}
         </div>
         <div className="ms-pfr">
           <span className="ms-pf-row">
             <label className="ms-pfl" htmlFor="pf-bio">
-              BIO
+              {ts("pfBio")}
             </label>
             <span className="ms-pfl">
               {f.bio.length}/{BIO_MAX}
             </span>
           </span>
-          <textarea id="pf-bio" className="ms-pfi ms-pfta" rows={3} maxLength={BIO_MAX} value={f.bio} onChange={(e) => set({ bio: e.target.value })} placeholder="แนะนำตัวสั้นๆ" />
+          <textarea id="pf-bio" className="ms-pfi ms-pfta" rows={3} maxLength={BIO_MAX} value={f.bio} onChange={(e) => set({ bio: e.target.value })} placeholder={ts("pfBioPh")} />
         </div>
         <div className="ms-pfr">
-          <span className="ms-pfl">CATEGORY</span>
+          <span className="ms-pfl">{ts("pfCategory")}</span>
           <div className="ms-chips">
             {SC_CATEGORIES.map((c) => {
               const on = f.cats.includes(c);
@@ -217,44 +219,44 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
         <div className="ms-pf-two">
           <div className="ms-pfr">
             <label className="ms-pfl" htmlFor="pf-tools">
-              TOOLS
+              {ts("pfTools")}
             </label>
             <input id="pf-tools" className="ms-pfi" type="text" value={f.tools} onChange={(e) => set({ tools: e.target.value })} />
           </div>
           <div className="ms-pfr">
             <label className="ms-pfl" htmlFor="pf-city">
-              CITY
+              {ts("pfCity")}
             </label>
             <input id="pf-city" className="ms-pfi" type="text" value={f.city} maxLength={200} onChange={(e) => set({ city: e.target.value })} />
           </div>
         </div>
         <div className="ms-pfr">
-          <span className="ms-pfl">CONTACT</span>
+          <span className="ms-pfl">{ts("pfContact")}</span>
           <div className="ms-pf-three">
             <input aria-label="Instagram" className="ms-pfi" type="text" value={f.ig} onChange={(e) => set({ ig: e.target.value })} placeholder="Instagram" />
-            <input aria-label="อีเมล" className="ms-pfi" type="email" value={f.mail} maxLength={254} onChange={(e) => set({ mail: e.target.value })} placeholder="อีเมล" />
-            <input aria-label="เว็บไซต์" className="ms-pfi" type="url" value={f.web} maxLength={255} onChange={(e) => set({ web: e.target.value })} placeholder="เว็บไซต์" />
+            <input aria-label={ts("pfEmail")} className="ms-pfi" type="email" value={f.mail} maxLength={254} onChange={(e) => set({ mail: e.target.value })} placeholder={ts("pfEmail")} />
+            <input aria-label={ts("pfWebsite")} className="ms-pfi" type="url" value={f.web} maxLength={255} onChange={(e) => set({ web: e.target.value })} placeholder={ts("pfWebsite")} />
           </div>
           <div className="ms-pf-two sc-pf-two">
-            <input aria-label="Facebook" className="ms-pfi" type="text" value={f.fb} maxLength={200} onChange={(e) => set({ fb: e.target.value })} placeholder="Facebook (ลิงก์หรือชื่อเพจ)" />
+            <input aria-label="Facebook" className="ms-pfi" type="text" value={f.fb} maxLength={200} onChange={(e) => set({ fb: e.target.value })} placeholder={ts("pfFbPh")} />
             <input aria-label="LINE ID" className="ms-pfi" type="text" value={f.line} maxLength={50} onChange={(e) => set({ line: e.target.value })} placeholder="LINE ID" />
           </div>
         </div>
         <div className="ms-pfr">
-          <span className="ms-pfl">LINKS</span>
+          <span className="ms-pfl">{ts("pfLinks")}</span>
           <StudioLinks value={f.links} onChange={(links) => set({ links })} />
         </div>
         <div className="ms-pf-save">
           <button type="button" className="ms-btn-ink" aria-busy={saving} onClick={() => void save()}>
-            บันทึก
+            {ts("pfSave")}
           </button>
         </div>
         <div className="ms-pfr acv-studio">
           <span className="ms-pfl">CV</span>
           <div className="acv-studio-box">
-            <p>ประสบการณ์ การศึกษา รางวัล ภาษา — ใส่ไว้แล้วโหลดเป็น PDF ไปสมัครงานได้เลย</p>
+            <p>{ts("pfCvNote")}</p>
             <button type="button" className="ms-cpill" onClick={() => setCvOpen(true)}>
-              แก้ CV
+              {ts("pfEditCv")}
             </button>
           </div>
         </div>

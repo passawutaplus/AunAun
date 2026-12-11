@@ -10,6 +10,7 @@ import { SC_LINKS } from "../routes";
 import { onEscape } from "../shell/panels";
 import { usePageSeo } from "../lib/usePageSeo";
 import LoadError from "../shell/LoadError";
+import { ts, type StudioKey } from "../text/studio";
 import StudioCatalogs from "../studio/StudioCatalogs";
 import StudioDocuments from "../studio/StudioDocuments";
 import StudioEvents from "../studio/StudioEvents";
@@ -24,14 +25,14 @@ import "../styles/reset.css";
 import "../styles/profile.css";
 import "../styles/my-studio.css";
 
-const TABS: ReadonlyArray<readonly [StudioTab, string]> = [
-  ["overview", "Overview"],
-  ["profile", "Profile"],
-  ["works", "Works"],
-  ["event", "Event"],
-  ["catalogs", "Catalogs"],
-  ["documents", "Documents"],
-  ["insights", "Insights"],
+const TABS: ReadonlyArray<readonly [StudioTab, StudioKey]> = [
+  ["overview", "msTabOverview"],
+  ["profile", "msTabProfile"],
+  ["works", "msTabWorks"],
+  ["event", "msTabEvent"],
+  ["catalogs", "msTabCatalogs"],
+  ["documents", "msTabDocuments"],
+  ["insights", "msTabInsights"],
 ];
 const isTab = (v: string | null): v is StudioTab => !!v && TABS.some(([k]) => k === v);
 
@@ -101,37 +102,37 @@ function MyStudioView({ uid }: { uid: string }) {
   return (
     <main className="sc-main pf-m ms-m">
       <div className="pf-grid">
-        <aside aria-label="My Studio" className="ms-aside">
-          <h1>My Studio</h1>
+        <aside aria-label={ts("msTitle")} className="ms-aside">
+          <h1>{ts("msTitle")}</h1>
           {handle ? <p>@{handle}</p> : null}
           <div className="ms-aside-btns">
             <Link to={SC_LINKS.upload} className="ms-hb2 ms-hb2-ink ms-new-work">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              ลงงานใหม่
+              {ts("msNewWork")}
             </Link>
             <Link to={SC_LINKS.eventNew} className="ms-hb2 ms-hb2-soft">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
                 <path d="M3.5 10h17M8 3v4M16 3v4" />
               </svg>
-              ลงอีเว้นท์
+              {ts("stPostEvent")}
             </Link>
           </div>
         </aside>
 
-        <section aria-label="My Studio" className="ms-card">
-          <nav aria-label="ส่วนของ Studio" className="ms-tabs">
+        <section aria-label={ts("msTitle")} className="ms-card">
+          <nav aria-label={ts("msSections")} className="ms-tabs">
             {TABS.map(([k, label]) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => goTab(k)}>
-                {label}
+                {ts(label)}
               </button>
             ))}
           </nav>
 
           {profileQ.isPending || worksQ.isPending ? (
-            <ScLoader label="กำลังโหลด" />
+            <ScLoader label={ts("stLoading")} />
           ) : baseFailed ? (
             <LoadError onRetry={retryBase} />
           ) : tab === "overview" ? (
@@ -142,7 +143,7 @@ function MyStudioView({ uid }: { uid: string }) {
             <StudioWorks uid={uid} works={works} onDelete={setConfirm} say={say} />
           ) : tab === "event" ? (
             events.isPending ? (
-              <ScLoader label="กำลังโหลด" />
+              <ScLoader label={ts("stLoading")} />
             ) : events.isError && !events.data ? (
               <LoadError onRetry={() => void events.refetch()} />
             ) : (
@@ -150,7 +151,7 @@ function MyStudioView({ uid }: { uid: string }) {
             )
           ) : tab === "catalogs" ? (
             catalogsQ.isPending ? (
-              <ScLoader label="กำลังโหลด" />
+              <ScLoader label={ts("stLoading")} />
             ) : catalogsQ.isError && !catalogsQ.data ? (
               <LoadError onRetry={() => void catalogsQ.refetch()} />
             ) : (
@@ -169,11 +170,11 @@ function MyStudioView({ uid }: { uid: string }) {
           <div aria-hidden="true" className="ms-veil-hit" onClick={() => setConfirm(null)} />
           {/* The mock deletes at once; a work and its pictures cannot come back, so it asks first (question for the owner/Beam). */}
           <div className="ms-box" role="dialog" aria-modal="true" aria-labelledby="ms-del-h">
-            <h2 id="ms-del-h">ลบ {confirm.title?.trim() || "Untitled"}?</h2>
-            <p>ลบแล้วกู้คืนไม่ได้</p>
+            <h2 id="ms-del-h">{ts("stDelTitle", { title: confirm.title?.trim() || ts("stUntitled") })}</h2>
+            <p>{ts("msDelNote")}</p>
             <div className="ms-box-row">
               <button type="button" className="ms-btn-line" autoFocus onClick={() => setConfirm(null)}>
-                ยกเลิก
+                {ts("stCancel")}
               </button>
               <button
                 type="button"
@@ -181,10 +182,10 @@ function MyStudioView({ uid }: { uid: string }) {
                 onClick={() => {
                   const w = confirm;
                   setConfirm(null);
-                  del.mutate(w.id, { onSuccess: () => say("ลบแล้ว"), onError: () => say("ลบไม่สำเร็จ") });
+                  del.mutate(w.id, { onSuccess: () => say(ts("stDeleted")), onError: () => say(ts("stDelFailed")) });
                 }}
               >
-                ลบ
+                {ts("stDelete")}
               </button>
             </div>
           </div>

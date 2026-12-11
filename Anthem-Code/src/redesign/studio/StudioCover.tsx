@@ -6,6 +6,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { assertImageWithinUploadLimit, uploadProjectImage } from "@/lib/uploadImage";
 import { saveStudioProfile } from "@/server/mutations/studio";
 import { refreshMine } from "./useStudio";
+import { ts } from "../text/studio";
 import "../styles/profile-extras.css";
 
 type Session = { file: File; original: File | null };
@@ -14,7 +15,7 @@ const isHttp = (v: string | null | undefined) => !!v && /^https?:\/\//i.test(v.t
 
 async function fileOf(url: string): Promise<File> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error("โหลดภาพต้นฉบับไม่ขึ้น");
+  if (!res.ok) throw new Error(ts("coOrigFailed"));
   const blob = await res.blob();
   return new File([blob], "cover-original.jpg", { type: blob.type.startsWith("image/") ? blob.type : "image/jpeg" });
 }
@@ -52,7 +53,7 @@ export default function StudioCover({
     try {
       assertImageWithinUploadLimit(file);
     } catch (e) {
-      say(e instanceof Error ? e.message : "ไฟล์ใหญ่เกินไป");
+      say(e instanceof Error ? e.message : ts("coTooBig"));
       return;
     }
     setSession({ file, original: file });
@@ -61,7 +62,7 @@ export default function StudioCover({
   const adjust = async () => {
     if (!isHttp(original)) {
       // Covers made before the original was kept: pick the picture again.
-      say("ยังไม่มีภาพต้นฉบับ เลือกภาพใหม่อีกครั้งนะ");
+      say(ts("coNoOrig"));
       input.current?.click();
       return;
     }
@@ -69,7 +70,7 @@ export default function StudioCover({
     try {
       setSession({ file: await fileOf(original!.trim()), original: null });
     } catch (e) {
-      say(e instanceof Error ? e.message : "เปิดภาพไม่ขึ้น ลองใหม่อีกทีนะ");
+      say(e instanceof Error ? e.message : ts("coOpenFailed"));
     } finally {
       setBusy(false);
     }
@@ -91,22 +92,22 @@ export default function StudioCover({
         const coverUrl = await uploadProjectImage(cropped, uid, "cover", tier, { skipCompression: true });
         await saveStudioProfile(uid, { cover_url: coverUrl });
       }
-      done("อัปเดตภาพปกแล้ว");
+      done(ts("coUpdated"));
     } catch (e) {
-      say(e instanceof Error && e.message ? e.message : "อัปโหลดไม่สำเร็จ ลองใหม่อีกทีนะ");
+      say(e instanceof Error && e.message ? e.message : ts("coUploadFailed"));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!window.confirm("เอาภาพปกออกใช่ไหม")) return;
+    if (!window.confirm(ts("coRemoveAsk"))) return;
     setBusy(true);
     try {
       await saveStudioProfile(uid, { cover_url: null, cover_original_url: null });
-      done("เอาภาพปกออกแล้ว");
+      done(ts("coRemoved"));
     } catch {
-      say("ลบไม่สำเร็จ ลองใหม่อีกทีนะ");
+      say(ts("stDelRetry"));
     } finally {
       setBusy(false);
     }
@@ -115,21 +116,21 @@ export default function StudioCover({
   const src = hasCover ? proxiedImageUrl(cover!.trim(), 1200) : "";
   return (
     <div className="ms-pfr">
-      <span className="ms-pfl">COVER</span>
+      <span className="ms-pfl">{ts("coLabel")}</span>
       <div className={src ? "sc-cov" : "sc-cov sc-cov-none"} aria-busy={busy}>
-        {src ? <img alt="ภาพปก" src={src} decoding="async" /> : <span>ยังไม่มีภาพปก</span>}
+        {src ? <img alt={ts("coAlt")} src={src} decoding="async" /> : <span>{ts("coNone")}</span>}
       </div>
       <div className="sc-cov-acts">
         <button type="button" className="ms-cpill" disabled={busy} onClick={() => input.current?.click()}>
-          {hasCover ? "เปลี่ยนภาพปก" : "ใส่ภาพปก"}
+          {ts(hasCover ? "coChange" : "coAdd")}
         </button>
         {hasCover ? (
           <>
             <button type="button" className="ms-cpill" disabled={busy} onClick={() => void adjust()}>
-              ปรับตำแหน่ง
+              {ts("coAdjust")}
             </button>
             <button type="button" className="ms-cpill" disabled={busy} onClick={() => void remove()}>
-              เอาออก
+              {ts("coRemove")}
             </button>
           </>
         ) : null}
@@ -151,8 +152,8 @@ export default function StudioCover({
         aspect="coverBanner"
         onCancel={() => setSession(null)}
         onConfirm={(file) => void confirm(file)}
-        title="ปรับภาพปก"
-        description="ลากและซูมให้พอดีกรอบ แล้วกดยืนยันนะ"
+        title={ts("coCropTitle")}
+        description={ts("coCropDesc")}
       />
     </div>
   );

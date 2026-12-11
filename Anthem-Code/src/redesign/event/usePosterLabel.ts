@@ -1,4 +1,5 @@
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
+import { u } from "../text/ui";
 
 /**
  * The small label beside an event's kind (owner 2026-11-28: "curated" means the one who runs it):
@@ -9,10 +10,10 @@ import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 export function usePosterLabel(origin: string | null | undefined, ownerId: string | null | undefined): string | null {
   const member = origin === "community" && !!ownerId;
   const { data } = useProfilesByIds(member ? [ownerId!] : []);
-  if (origin === "curated") return "POST BY SAMECOR";
-  if (origin === "original") return "CURATED BY SAMECOR";
+  if (origin === "curated") return u("plPostBy");
+  if (origin === "original") return u("plCuratedSamecor");
   if (!member) return null;
   const who = data?.map[ownerId!];
   const name = who?.username?.trim() || who?.display_name?.trim() || "";
-  return name ? `CURATED BY ${name}` : null;
+  return name ? u("plCuratedBy", { name }) : null;
 }

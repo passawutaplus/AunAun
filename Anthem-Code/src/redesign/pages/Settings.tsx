@@ -365,7 +365,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
         </Row>
 
         <Row
-          label="Handle"
+          label={t("handle")}
           htmlFor={locked ? undefined : "st-handle"}
           sub={hShownErr || (locked && lockEnds ? t("handleLockUntil", { base: `samecor.com/@${savedHandle}`, date: thDate(lockEnds) }) : `samecor.com/@${locked ? savedHandle : hClean || savedHandle}`)}
           subBad={!!hShownErr}
@@ -767,6 +767,15 @@ function useExportMyData(handle: string, say: Say) {
 
 type VisKey = "creators" | "search" | ProfilePublicField;
 
+/** Words of the profile fields (lib/profileVisibility keeps Thai labels for the old pages). */
+const FIELD_LABEL: Record<ProfilePublicField, TextKey> = {
+  bio: "fieldBio",
+  skills: "fieldSkills",
+  location: "fieldLocation",
+  socials: "fieldSocials",
+  joined: "fieldJoined",
+};
+
 function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
   const { user } = useAuth();
   const uid = user!.id;
@@ -890,8 +899,8 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
         </Link>
       </div>
       {PROFILE_PUBLIC_FIELDS.map((f) => (
-        <Row key={f.key} label={f.label} sub={isOn(f.key) ? t("seenByAll") : t("hidden")}>
-          <Switch label={t("showField", { label: f.label })} on={isOn(f.key)} onToggle={() => void toggleVis(f.key)} />
+        <Row key={f.key} label={t(FIELD_LABEL[f.key])} sub={isOn(f.key) ? t("seenByAll") : t("hidden")}>
+          <Switch label={t("showField", { label: t(FIELD_LABEL[f.key]) })} on={isOn(f.key)} onToggle={() => void toggleVis(f.key)} />
         </Row>
       ))}
       {err || visErr ? (

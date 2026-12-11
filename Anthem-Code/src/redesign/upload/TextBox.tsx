@@ -11,6 +11,7 @@ import {
   textCss,
   type TextStyle,
 } from "./model";
+import { colorLabel, tu } from "../text/upload";
 
 export type TextMenu = { key: string; which: "font" | "color" } | null;
 
@@ -59,14 +60,14 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
 
   return (
     <div className={grow ? "up-tbox" : "up-tbox up-tbox-cell"}>
-      <div className={left ? "up-ttools" : "up-ttools up-ttools-r"} role="toolbar" aria-label="จัดข้อความ">
+      <div className={left ? "up-ttools" : "up-ttools up-ttools-r"} role="toolbar" aria-label={tu("tbTools")}>
         <div className="up-rel">
           <button
             type="button"
             className="up-font"
             aria-haspopup="listbox"
             aria-expanded={fontOpen}
-            aria-label={`ฟอนต์ ${FONT_NAME[style.font]}`}
+            aria-label={tu("tbFont", { name: FONT_NAME[style.font] })}
             onClick={() => setMenu(fontOpen ? null : { key: id, which: "font" })}
             style={{ fontFamily: FONT_FAMILY[style.font] }}
           >
@@ -76,7 +77,7 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
             </svg>
           </button>
           {fontOpen ? (
-            <div className="up-fontlist" role="listbox" aria-label="เลือกฟอนต์">
+            <div className="up-fontlist" role="listbox" aria-label={tu("tbFontList")}>
               {FONTS.map((f) => (
                 <button
                   key={f}
@@ -94,13 +95,13 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
           ) : null}
         </div>
         <div className="up-size">
-          <button type="button" aria-label="ลดขนาดตัวอักษร" onClick={() => set({ size: Math.max(TEXT_SIZE_MIN, style.size - 1) })}>
+          <button type="button" aria-label={tu("tbSmaller")} onClick={() => set({ size: Math.max(TEXT_SIZE_MIN, style.size - 1) })}>
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round">
               <path d="M5 12h14" />
             </svg>
           </button>
           <span aria-live="polite">{style.size}</span>
-          <button type="button" aria-label="เพิ่มขนาดตัวอักษร" onClick={() => set({ size: Math.min(TEXT_SIZE_MAX, style.size + 1) })}>
+          <button type="button" aria-label={tu("tbBigger")} onClick={() => set({ size: Math.min(TEXT_SIZE_MAX, style.size + 1) })}>
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round">
               <path d="M5 12h14M12 5v14" />
             </svg>
@@ -110,8 +111,8 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
           <button
             type="button"
             className="up-tb up-tb-col"
-            aria-label="สีตัวอักษร"
-            title="Color"
+            aria-label={tu("tbColor")}
+            title={tu("tbColorTip")}
             aria-expanded={colorOpen}
             onClick={() => setMenu(colorOpen ? null : { key: id, which: "color" })}
           >
@@ -119,12 +120,12 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
             <span aria-hidden="true" className="up-tb-bar" style={{ background: style.color }} />
           </button>
           {colorOpen ? (
-            <div className="up-colors" role="group" aria-label="เลือกสี">
+            <div className="up-colors" role="group" aria-label={tu("tbColors")}>
               {TEXT_COLORS.map(([name, hex]) => (
                 <button
                   key={hex}
                   type="button"
-                  aria-label={`สี ${name}`}
+                  aria-label={tu("tbSwatch", { name: colorLabel(name) })}
                   aria-pressed={style.color === hex}
                   className={style.color === hex ? "up-sw up-sw-on" : "up-sw"}
                   style={{ background: hex }}
@@ -134,23 +135,23 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
             </div>
           ) : null}
         </div>
-        <button type="button" className={`${toggle(style.bold)} up-tb-b`} aria-label="ตัวหนา" title="Bold" aria-pressed={style.bold} onClick={() => set({ bold: !style.bold })}>
+        <button type="button" className={`${toggle(style.bold)} up-tb-b`} aria-label={tu("tbBold")} title={tu("tbBoldTip")} aria-pressed={style.bold} onClick={() => set({ bold: !style.bold })}>
           B
         </button>
-        <button type="button" className={`${toggle(style.italic)} up-tb-i`} aria-label="ตัวเอียง" title="Italic" aria-pressed={style.italic} onClick={() => set({ italic: !style.italic })}>
+        <button type="button" className={`${toggle(style.italic)} up-tb-i`} aria-label={tu("tbItalic")} title={tu("tbItalicTip")} aria-pressed={style.italic} onClick={() => set({ italic: !style.italic })}>
           I
         </button>
-        <button type="button" className={`${toggle(style.underline)} up-tb-u`} aria-label="ขีดเส้นใต้" title="Underline" aria-pressed={style.underline} onClick={() => set({ underline: !style.underline })}>
+        <button type="button" className={`${toggle(style.underline)} up-tb-u`} aria-label={tu("tbUnderline")} title={tu("tbUnderlineTip")} aria-pressed={style.underline} onClick={() => set({ underline: !style.underline })}>
           U
         </button>
-        <button type="button" className={`${toggle(style.strike)} up-tb-s`} aria-label="ขีดฆ่า" title="Strikethrough" aria-pressed={style.strike} onClick={() => set({ strike: !style.strike })}>
+        <button type="button" className={`${toggle(style.strike)} up-tb-s`} aria-label={tu("tbStrike")} title={tu("tbStrikeTip")} aria-pressed={style.strike} onClick={() => set({ strike: !style.strike })}>
           S
         </button>
         <button
           type="button"
           className={`${toggle(style.tcase !== "none")} up-tb-c`}
-          aria-label={`ตัวพิมพ์เล็กใหญ่ ${style.tcase}`}
-          title="Case"
+          aria-label={tu("tbCase", { v: style.tcase })}
+          title={tu("tbCaseTip")}
           onClick={() => set({ tcase: CASES[(CASES.indexOf(style.tcase) + 1) % CASES.length] })}
         >
           aA
@@ -158,8 +159,8 @@ export default function TextBox({ id, text, style, onText, onStyle, menu, setMen
         <button
           type="button"
           className="up-tb"
-          aria-label={`จัดย่อหน้า ${style.align}`}
-          title="Align"
+          aria-label={tu("tbAlign", { v: style.align })}
+          title={tu("tbAlignTip")}
           onClick={() => set({ align: ALIGNS[(ALIGNS.indexOf(style.align) + 1) % ALIGNS.length] })}
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round">

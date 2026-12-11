@@ -35,6 +35,7 @@ import ScLoader from "../main/ScLoader";
 import { useMyCatalogs, useMyProfile } from "../profile/useMyProfile";
 import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
+import { tu } from "../text/upload";
 import BasicEditor, { mediaSrc } from "../upload/BasicEditor";
 import { AttachmentsField, CreditsField } from "../upload/ExtrasFields";
 import { AiField, CatalogField, LicenseField, ToolsField } from "../upload/MetaFields";
@@ -82,7 +83,6 @@ const hhmm = () => {
 };
 const fpOf = (mode: Mode, d: Draft, media: Record<string, Media>) => JSON.stringify(toWorkFields(mode, d, media));
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
-const SAVE_FAILED = "บันทึกไม่สำเร็จ ลองอีกครั้ง";
 const AUTOSAVE_MS = 1500;
 /** Pictures + every video the old editor takes (MOV from iPhone, WebM…); videos become MP4 on upload. */
 const ACCEPT_ALL = `image/*,${PROJECT_VIDEO_ACCEPT}`;
@@ -101,9 +101,9 @@ export default function UploadPage() {
 
 type Opened = { id: string; row: WorkRow; extras: WorkEditExtras | null; catalogIds: string[] };
 
-const loadingWork = (
+const loadingWork = () => (
   <div className="up-wait">
-    <ScLoader label="กำลังโหลดผลงาน" />
+    <ScLoader label={tu("upLoading")} />
   </div>
 );
 
@@ -121,14 +121,14 @@ function UploadLoader({ uid, editId }: { uid: string; editId: string | null }) {
   });
   const admin = useIsAdmin();
   if (!editId) return <UploadEditor uid={uid} ownerId={uid} opened={null} />;
-  if (q.isPending) return loadingWork;
+  if (q.isPending) return loadingWork();
   // Could not load (network, server): try again — not the 404.
   if (q.isError) {
     return q.isFetching ? (
-      loadingWork
+      loadingWork()
     ) : (
       <div className="up-wait">
-        <LoadError onRetry={() => void q.refetch()} label="โหลดผลงานไม่ขึ้น ลองใหม่อีกทีนะ" />
+        <LoadError onRetry={() => void q.refetch()} label={tu("upLoadFail")} />
       </div>
     );
   }
@@ -136,7 +136,7 @@ function UploadLoader({ uid, editId }: { uid: string; editId: string | null }) {
   const owner = q.data.row.owner_id;
   // Admins edit anyone's work, as in the old editor.
   if (owner !== uid) {
-    if (admin.isPending) return loadingWork;
+    if (admin.isPending) return loadingWork();
     if (!owner || !admin.data) return <Navigate to="/error/404" replace />;
   }
   return <UploadEditor uid={uid} ownerId={owner ?? uid} opened={q.data} />;
@@ -320,7 +320,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             await saveWork(id, ow, { ...f, status: "Draft" }, { insert: false });
             now = "Draft";
           } catch {
-            say("ยกเลิกไม่ทัน งานลงไปแล้ว");
+            say(tu("upTooLate"));
           }
         }
         live.current = { ...live.current, status: now };
@@ -336,7 +336,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             await tagWorkPeople(id, ow, cr, tg);
             setCredits(await getWorkCredits(id, cr.accepted.map((u) => u.user_id)));
           } catch (e) {
-            say(e instanceof Error && e.message ? e.message : "แท็กไม่สำเร็จ ลองใหม่นะ");
+            say(e instanceof Error && e.message ? e.message : tu("upTagFail"));
           }
           setTagged((cur) => cur.filter((u) => !tg.some((x) => x.user_id === u.user_id)));
         }
@@ -346,7 +346,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           scannedFp.current = stored;
           scanWorkAttachments(id, (assets, blocked) => {
             setVerdicts(Object.fromEntries(assets.map((a) => [a.id, { status: a.scan_status, reason: a.scan_reason ?? null }])));
-            if (blocked) say("มีไฟล์หรือลิงก์ไม่ผ่านการตรวจ เอาออกได้เลยนะ");
+            if (blocked) say(tu("upBlocked"));
           });
         }
         setSavedAt(hhmm());
@@ -366,7 +366,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     if (!autosave || !changed) return;
     if (status === "new" && !(fields.title || fields.cover_url)) return;
     const t = window.setTimeout(() => {
-      persist("Draft").catch(() => say(SAVE_FAILED));
+      persist("Draft").catch(() => say(tu("upSaveFailed")));
     }, AUTOSAVE_MS);
     return () => window.clearTimeout(t);
     // fp re-arms the timer on every edit (changed alone stays true while typing).
@@ -566,7 +566,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     if (!inviteId) return;
     cancelWorkTag(inviteId)
       .then(() => setCredits((c) => ({ ...c, pending: c.pending.filter((x) => x.user_id !== u.user_id) })))
-      .catch(() => say("ยกเลิกแท็กไม่สำเร็จ ลองใหม่นะ"));
+      .catch(() => say(tu("upUntagFail")));
   };
   const moveBlock = (i: number, dir: -1 | 1) =>
     h.update((dd) => {
@@ -682,7 +682,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       setConfirmOpen(false);
       setPubKind("new");
     } catch {
-      if (!run.stopped) say(SAVE_FAILED);
+      if (!run.stopped) say(tu("upSaveFailed"));
     } finally {
       if (pubRun.current === run) {
         pubRun.current = null;
@@ -699,7 +699,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     pubRun.current = null;
     up.cancelAll();
     setBusy(false);
-    say("ยกเลิก Publish แล้ว");
+    say(tu("upPubCancelled"));
   };
 
   const saveEdits = async () => {
@@ -713,7 +713,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       await persist(status === "Private" ? "Private" : "Published");
       setPubKind("edit");
     } catch {
-      say(SAVE_FAILED);
+      say(tu("upSaveFailed"));
     } finally {
       setBusy(false);
     }
@@ -738,14 +738,14 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   const saveDraft = () => {
     if (isEditPub || !hasContent(d)) return;
-    persist("Draft").catch(() => say(SAVE_FAILED));
+    persist("Draft").catch(() => say(tu("upSaveFailed")));
   };
 
   const leaveJob = useRef<Promise<unknown> | null>(null);
   /** New work or draft with something on it: it is kept as a draft first (mock), then "บันทึกเป็นร่างแล้ว". */
   const keepAndAsk = () => {
     leaveJob.current = settleAll().then(() => persist("Draft"));
-    leaveJob.current.catch(() => say(SAVE_FAILED));
+    leaveJob.current.catch(() => say(tu("upSaveFailed")));
     setLeaveOpen(true);
   };
   /** "close": × (to My Studio); "back": Back on the phone / in the app / in the browser (back where it came from). */
@@ -776,7 +776,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       goAway(to);
     } catch {
       setLeaving(false);
-      say(SAVE_FAILED);
+      say(tu("upSaveFailed"));
     }
   };
 
@@ -807,11 +807,11 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   // ---------- render ----------
 
-  const pubLabel = isEditPub ? "บันทึกการแก้ไข" : "Publish";
+  const pubLabel = isEditPub ? tu("upSaveEdits") : tu("upPublish");
   const checks: ReadonlyArray<readonly [string, boolean]> = [
-    ["Image", ready.hasImage],
-    ["Title", ready.hasTitle],
-    ["Category", ready.hasCategory],
+    [tu("upChkImage"), ready.hasImage],
+    [tu("upChkTitle"), ready.hasTitle],
+    [tu("upChkCategory"), ready.hasCategory],
   ];
 
   return (
@@ -823,17 +823,17 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               <img src={logoUrl} alt="samecor." />
             </span>
             <span className="up-div" aria-hidden="true" />
-            <h1 className="up-h1">{isEditPub ? "Edit Work" : "New Work"}</h1>
+            <h1 className="up-h1">{isEditPub ? tu("upEditWork") : tu("upNewWork")}</h1>
           </div>
           <div className="up-hd-r">
-            <div className="up-ur" role="group" aria-label="ย้อนกลับ / ทำซ้ำ">
-              <button type="button" className="up-round40" aria-label="ย้อนกลับ (⌘Z)" title="Undo ⌘Z" aria-disabled={!h.canUndo} onClick={undo}>
+            <div className="up-ur" role="group" aria-label={tu("upUndoRedo")}>
+              <button type="button" className="up-round40" aria-label={tu("upUndo")} title={tu("upUndoTip")} aria-disabled={!h.canUndo} onClick={undo}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 14L4 9l5-5" />
                   <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
                 </svg>
               </button>
-              <button type="button" className="up-round40" aria-label="ทำซ้ำ (⇧⌘Z)" title="Redo ⇧⌘Z" aria-disabled={!h.canRedo} onClick={redo}>
+              <button type="button" className="up-round40" aria-label={tu("upRedo")} title={tu("upRedoTip")} aria-disabled={!h.canRedo} onClick={redo}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M15 14l5-5-5-5" />
                   <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
@@ -848,11 +848,11 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                     <path d="M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.6 4.5 4.5 0 0 0 7 18.5z" />
                     <path d="M9.5 13.5l2 2 3.5-3.5" />
                   </svg>
-                  Saved {savedAt}
+                  {tu("upSaved", { time: savedAt })}
                 </>
               ) : null}
             </span>
-            <button type="button" className="up-close" aria-label="ปิด กลับไปหน้าก่อน" onClick={() => tryLeave("close")}>
+            <button type="button" className="up-close" aria-label={tu("upClose")} onClick={() => tryLeave("close")}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -863,7 +863,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
       <main className="up-m">
         <div className="up-modes-row">
-          <div className="up-modes" role="group" aria-label="โหมดการลงงาน">
+          <div className="up-modes" role="group" aria-label={tu("upModes")}>
             {(["Basic", "Template"] as const).map((t) => (
               <button key={t} type="button" className={mode === t ? "up-mode up-mode-on" : "up-mode"} aria-pressed={mode === t} onClick={() => switchMode(t)}>
                 {t === "Basic" ? (
@@ -878,7 +878,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                     <rect x="13" y="14.5" width="7.5" height="6" rx="1.5" />
                   </svg>
                 )}
-                {t}
+                {t === "Basic" ? tu("upBasic") : tu("upTemplate")}
               </button>
             ))}
           </div>
@@ -887,7 +887,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
         <div className="up-wrap">
           <section
             className={dragging ? "up-card up-card-drag" : "up-card"}
-            aria-label="ตัวงาน"
+            aria-label={tu("upBody")}
             onDragOver={onDragOver}
             onDragLeave={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
@@ -964,10 +964,10 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             )}
           </section>
 
-          <aside className="up-side" aria-label="ข้อมูลงาน">
+          <aside className="up-side" aria-label={tu("upSide")}>
             <div className="up-f">
               <label htmlFor="up-title" className={tryMiss && !ready.hasTitle ? "up-lab up-lab-miss" : "up-lab"}>
-                TITLE <span aria-hidden="true" className="up-req">*</span>
+                {tu("upTitle")} <span aria-hidden="true" className="up-req">*</span>
               </label>
               <input
                 id="up-title"
@@ -977,28 +977,28 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 maxLength={120}
                 onChange={(e) => setField("title", e.target.value)}
                 aria-required="true"
-                placeholder="ชื่องาน"
+                placeholder={tu("upTitlePh")}
               />
             </div>
 
             <div className="up-f">
               <label htmlFor="up-desc" className="up-lab">
-                DESCRIPTION
+                {tu("upDesc")}
               </label>
-              <textarea id="up-desc" className="up-ta" rows={3} value={d.desc} onChange={(e) => setField("desc", e.target.value)} placeholder="ที่มา · แนวคิด · วัสดุ" />
+              <textarea id="up-desc" className="up-ta" rows={3} value={d.desc} onChange={(e) => setField("desc", e.target.value)} placeholder={tu("upDescPh")} />
             </div>
 
             {/* CATEGORY as a dropdown (owner 2026-11-29; was a wall of chips). */}
             <div className="up-f up-f-cat">
               <span id="up-field-l" className={tryMiss && !ready.hasCategory ? "up-lab up-lab-miss" : "up-lab"}>
-                CATEGORY <span aria-hidden="true" className="up-req">*</span>
+                {tu("upCategory")} <span aria-hidden="true" className="up-req">*</span>
               </span>
               <UpSelect
                 id="up-field"
                 labelledBy="up-field-l"
                 value={d.category}
                 options={CATEGORY_OPTIONS}
-                placeholder="เลือกหมวด"
+                placeholder={tu("upCategoryPh")}
                 invalid={tryMiss && !ready.hasCategory}
                 onChange={(category) => h.update((dd) => ({ ...dd, category }))}
               />
@@ -1009,13 +1009,13 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             {/* TAGS under TOOLS (owner 2026-11-29). */}
             <div className="up-f">
               <label htmlFor="up-tags" className="up-lab">
-                TAGS
+                {tu("upTags")}
               </label>
               <input id="up-tags" className="up-fld" type="text" value={d.tags} onChange={(e) => setField("tags", e.target.value)} placeholder="riso, poster" />
             </div>
 
             <button type="button" className="up-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-              More
+              {tu("upMore")}
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666666" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={moreOpen ? "up-more-ar up-more-ar-on" : "up-more-ar"}>
                 <path d="M6 9.5l6 6 6-6" />
               </svg>
@@ -1040,9 +1040,9 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 {/* No YEAR field (owner 2026-11-29): the work keeps the year it has (this year for a new one). */}
                 <div className="up-f">
                   <label htmlFor="up-ask" className="up-lab">
-                    ASK VIEWERS
+                    {tu("upAsk")}
                   </label>
-                  <textarea id="up-ask" className="up-ta" rows={2} maxLength={140} value={d.ask} onChange={(e) => setField("ask", e.target.value)} placeholder="ตรงไหนดึงสายตาที่สุด?" />
+                  <textarea id="up-ask" className="up-ta" rows={2} maxLength={140} value={d.ask} onChange={(e) => setField("ask", e.target.value)} placeholder={tu("upAskPh")} />
                 </div>
                 {canCatalog ? (
                   <CreditsField
@@ -1074,8 +1074,8 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
             <span aria-hidden="true" className="up-hr" />
 
-            <div className="up-checks" role="list" aria-label="สิ่งที่ต้องมีก่อนลงงาน">
-              <span className="up-ck-h" aria-hidden="true">Required :</span>
+            <div className="up-checks" role="list" aria-label={tu("upChecks")}>
+              <span className="up-ck-h" aria-hidden="true">{tu("upRequired")}</span>
               {checks.map(([label, ok]) => (
                 <span key={label} role="listitem" className={ok ? "up-ck up-ck-ok" : tryMiss ? "up-ck up-ck-miss" : "up-ck"}>
                   {ok ? (
@@ -1086,7 +1086,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                     <span aria-hidden="true" className="up-ck-dot">*</span>
                   )}
                   {label}
-                  <span className="up-sr">{ok ? " ครบแล้ว" : " ยังไม่มี"}</span>
+                  <span className="up-sr">{" "}{ok ? tu("upDone") : tu("upMissing")}</span>
                 </span>
               ))}
             </div>
@@ -1096,16 +1096,16 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 {pubLabel}
               </button>
               <div className={isEditPub ? "up-sub up-sub-1" : "up-sub"}>
-                <button type="button" className="up-pv-btn" aria-label="Preview" onClick={() => setPvOpen(true)}>
+                <button type="button" className="up-pv-btn" aria-label={tu("upPreview")} onClick={() => setPvOpen(true)}>
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
                     <circle cx="12" cy="12" r="2.5" />
                   </svg>
-                  <span className="up-pvt">Preview</span>
+                  <span className="up-pvt">{tu("upPreview")}</span>
                 </button>
                 {isEditPub ? null : (
                   <button type="button" className="up-draft-btn" onClick={saveDraft}>
-                    Save draft
+                    {tu("upSaveDraft")}
                   </button>
                 )}
               </div>

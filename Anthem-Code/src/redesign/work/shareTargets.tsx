@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { isLikelyMobileShareClient, messengerHref } from "@/lib/shareTargets";
+import { tw } from "../text/work";
 
 /**
  * Places to share a work from the new design's share panel (owner 2026-11-28: the old list plus Lemon8,
@@ -82,17 +83,18 @@ const IG_STORY = (
   </svg>
 );
 
-export const SC_SHARE_TARGETS: ScShareTarget[] = [
+/** The places, in order; a function so the words are read in the current language. */
+export const scShareTargets = (): ScShareTarget[] => [
   { key: "facebook", label: "Facebook", icon: file("facebook"), href: (url) => `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
-  { key: "messenger", label: "Messenger", icon: file("messenger"), href: (url) => messengerHref(url), copyHint: "คัดลอกแล้ว — วางลิงก์ในแชท Messenger ได้เลย" },
-  { key: "instagram", label: "Instagram", icon: file("instagram"), href: () => "https://www.instagram.com/", copyHint: "คัดลอกแล้ว — วางลิงก์ในแชทหรือโพสต์ได้เลย" },
+  { key: "messenger", label: "Messenger", icon: file("messenger"), href: (url) => messengerHref(url), copyHint: tw("stHintMessenger") },
+  { key: "instagram", label: "Instagram", icon: file("instagram"), href: () => "https://www.instagram.com/", copyHint: tw("stHintInstagram") },
   {
     key: "ig-story",
     label: "IG Story",
     icon: IG_STORY,
     // Phones open the story camera; add the copied link with the link sticker.
     href: () => (isLikelyMobileShareClient() ? "instagram://story-camera" : "https://www.instagram.com/"),
-    copyHint: "คัดลอกแล้ว — ในสตอรี่ใช้สติกเกอร์ลิงก์แล้ววางได้เลย",
+    copyHint: tw("stHintStory"),
   },
   { key: "threads", label: "Threads", icon: disc("#000000", <path d={THREADS_PATH} transform="translate(1 1) scale(.92)" />), href: (url, title) => `https://www.threads.net/intent/post?text=${enc(`${title} ${url}`)}` },
   { key: "line", label: "LINE", icon: file("line"), href: (url) => `https://social-plugins.line.me/lineit/share?url=${enc(url)}` },
@@ -101,7 +103,7 @@ export const SC_SHARE_TARGETS: ScShareTarget[] = [
     label: "Lemon8",
     icon: file("lemon8", "png"),
     href: () => "https://www.lemon8-app.com/",
-    copyHint: "คัดลอกแล้ว — วางลิงก์ในโพสต์ Lemon8 ได้เลย",
+    copyHint: tw("stHintLemon8"),
   },
   { key: "x", label: "X", icon: disc("#000000", X_MARK), href: (url, title) => `https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(title)}` },
   {
@@ -112,11 +114,11 @@ export const SC_SHARE_TARGETS: ScShareTarget[] = [
   },
   { key: "whatsapp", label: "WhatsApp", icon: file("whatsapp"), href: (url, title) => `https://api.whatsapp.com/send?text=${enc(`${title} ${url}`)}` },
   { key: "telegram", label: "Telegram", icon: disc("#26A5E4", TELEGRAM_MARK), href: (url, title) => `https://t.me/share/url?url=${enc(url)}&text=${enc(title)}` },
-  { key: "wechat", label: "WeChat", icon: file("wechat"), href: () => "https://web.wechat.com/", copyHint: "คัดลอกแล้ว — วางลิงก์ใน WeChat ได้เลย" },
+  { key: "wechat", label: "WeChat", icon: file("wechat"), href: () => "https://web.wechat.com/", copyHint: tw("stHintWechat") },
   { key: "linkedin", label: "LinkedIn", icon: mark(LINKEDIN_PATH, "#0A66C2", 30), href: (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
   {
     key: "email",
-    label: "อีเมล",
+    label: tw("stEmail"),
     icon: (
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinejoin="round">
         <rect x="3.5" y="5.5" width="17" height="13" rx="2" />

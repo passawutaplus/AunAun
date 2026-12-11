@@ -1,6 +1,8 @@
 import type { Notification } from "@/core/notifications";
+import { formatDate } from "@/lib/i18n";
 import type { HomeEventRow } from "@/server/queries/homeEvents";
 import { dayOf, isoDay } from "../main/useHomeEvents";
+import { tg } from "../text/pages";
 
 /**
  * Rows of the notification panel (mock: ChatDock.dc.html "การแจ้งเตือน"). The mock has five kinds:
@@ -52,24 +54,24 @@ export type NotificationRow = {
   picture: string;
 };
 
-const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-const thDate = (d: Date) => `${d.getDate()} ${TH_MONTHS[d.getMonth()]}`;
+/** "29 พ.ย." / "29 Nov" / "11月29日" in the UI language. */
+const dayMonth = (d: Date) => formatDate(d, { day: "numeric", month: "short" });
 
-/** Mock: "18:02" today, "เมื่อวาน", "2 วันก่อน", then a date. */
+/** Mock: "18:02" today, "เมื่อวาน", "2 วันก่อน", then a date (in the UI language). */
 export function notificationTime(iso: string, now = new Date()): string {
   const t = new Date(iso);
   const days = Math.round((dayOf(isoDay(now)).getTime() - dayOf(isoDay(t)).getTime()) / 86_400_000);
   if (days <= 0) return `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-  if (days === 1) return "เมื่อวาน";
-  if (days < 7) return `${days} วันก่อน`;
-  return thDate(t);
+  if (days === 1) return tg("nrYesterday");
+  if (days < 7) return tg("nrDaysAgo", { n: days });
+  return dayMonth(t);
 }
 
 /** "วันนี้", "พรุ่งนี้", "อีก n วัน" before the event's day (mock dayWord), or nothing once it started. */
 function dayWord(startIso: string, now: Date): string {
   const days = Math.round((dayOf(startIso).getTime() - dayOf(isoDay(now)).getTime()) / 86_400_000);
   if (days < 0) return "";
-  return days === 0 ? "วันนี้" : days === 1 ? "พรุ่งนี้" : `อีก ${days} วัน`;
+  return days === 0 ? tg("nrToday") : days === 1 ? tg("nrTomorrow") : tg("nrInDays", { n: days });
 }
 
 const quoted = (s: string) => (s.trim() ? `“${s.trim()}”` : "");
@@ -92,10 +94,10 @@ export function toNotificationRow(n: Notification, ctx: Ctx): NotificationRow {
     const who = p?.name || n.title.split(" ")[0] || "Samecor";
     const work = /“(.+?)”/.exec(n.title)?.[1] ?? "";
     const what =
-      n.kind === "chat.message" ? joinDot("ส่งข้อความ", quoted(n.body))
-      : n.kind === "social.follow" || n.kind === "explore_follow" ? "เริ่มติดตามคุณ"
-      : n.kind === "project.comment_reply" ? joinDot("ตอบคอมเมนต์ของคุณ", quoted(n.body))
-      : joinDot(work ? `คอมเมนต์ใน ${work}` : "คอมเมนต์ผลงานของคุณ", quoted(n.body));
+      n.kind === "chat.message" ? joinDot(tg("nrSentMsg"), quoted(n.body))
+      : n.kind === "social.follow" || n.kind === "explore_follow" ? tg("nrFollowed")
+      : n.kind === "project.comment_reply" ? joinDot(tg("nrReplied"), quoted(n.body))
+      : joinDot(work ? tg("nrCommentOn", { work }) : tg("nrCommented"), quoted(n.body));
     return { ...base, who, what, round: true, picture: p?.avatar ?? "" };
   }
 
@@ -108,11 +110,11 @@ export function toNotificationRow(n: Notification, ctx: Ctx): NotificationRow {
     let what: string;
     if (e?.category === "open_call" && e.ends_on) {
       const left = Math.round((dayOf(e.ends_on).getTime() - dayOf(isoDay(ctx.now)).getTime()) / 86_400_000);
-      what = joinDot("Open call ที่คุณสนใจ", left > 0 ? `ปิดรับใน ${left} วัน` : left === 0 ? "ปิดรับวันนี้" : "ปิดรับแล้ว");
+      what = joinDot(tg("nrOpenCall"), left > 0 ? tg("nrClosesIn", { n: left }) : left === 0 ? tg("nrClosesToday") : tg("nrClosed"));
     } else {
       const start = str(n.metadata.starts_on) ?? e?.starts_on ?? null;
-      const when = start ? `${dayWord(start, ctx.now)} ${thDate(dayOf(start))}`.trim() : "";
-      what = joinDot("อีเว้นท์ที่คุณสนใจ", when, venue);
+      const when = start ? `${dayWord(start, ctx.now)} ${dayMonth(dayOf(start))}`.trim() : "";
+      what = joinDot(tg("nrEvent"), when, venue);
     }
     return { ...base, who, what, round: false, picture: e?.cover_url ?? "" };
   }

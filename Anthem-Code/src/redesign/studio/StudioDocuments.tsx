@@ -2,12 +2,11 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { studioDocKeys, useMyStudioDocs } from "@/hooks/useStudioDocuments";
-import { formatOfferDateShort } from "@/lib/chatOffer";
+import { formatDate, getLang } from "@/lib/i18n";
 import {
   docDisplayStatus,
   isOverdue,
   satangToThb,
-  STUDIO_DOC_KIND_LABEL,
   studioDocsToCsv,
   summarizeStudioDocs,
   todayBangkok,
@@ -20,6 +19,7 @@ import { baht } from "../chat/chatFormat";
 import ScLoader from "../main/ScLoader";
 import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
+import { STUDIO, ts, type StudioKey } from "../text/studio";
 import "../styles/studio-docs.css";
 
 const DocViewer = lazy(() => import("../chat/DocViewer"));
@@ -28,20 +28,20 @@ type View = "issued" | "received";
 type Kind = "all" | StudioDocKind;
 type St = "all" | "awaiting_reply" | "unpaid" | "overdue" | "paid" | "void";
 
-const KINDS: ReadonlyArray<readonly [Kind, string]> = [
-  ["all", "All"],
-  ["quotation", "Quotation"],
-  ["invoice", "Invoice"],
-  ["receipt", "Receipt"],
+const KINDS: ReadonlyArray<readonly [Kind, StudioKey]> = [
+  ["all", "stAll"],
+  ["quotation", "dcQuotation"],
+  ["invoice", "dcInvoice"],
+  ["receipt", "dcReceipt"],
 ];
 /** Old billing page status filter (BillingDashboard matchesStatus). */
-const STATUSES: ReadonlyArray<readonly [St, string]> = [
-  ["all", "ทุกสถานะ"],
-  ["awaiting_reply", "รอตอบ"],
-  ["unpaid", "รอชำระ"],
-  ["overdue", "เกินกำหนด"],
-  ["paid", "ชำระแล้ว / ใบเสร็จ"],
-  ["void", "ยกเลิกแล้ว"],
+const STATUSES: ReadonlyArray<readonly [St, StudioKey]> = [
+  ["all", "dcStAll"],
+  ["awaiting_reply", "dcStAwaiting"],
+  ["unpaid", "dcStUnpaid"],
+  ["overdue", "dcOverdue"],
+  ["paid", "dcStPaid"],
+  ["void", "dcStVoid"],
 ];
 
 function matches(d: StudioDocumentRow, st: St) {
@@ -53,8 +53,24 @@ function matches(d: StudioDocumentRow, st: St) {
   return true;
 }
 
-const kindLabel = (d: StudioDocumentRow) =>
-  `${STUDIO_DOC_KIND_LABEL[d.kind]}${d.installment_no && (d.installment_total ?? 1) > 1 ? ` · งวด ${d.installment_no}/${d.installment_total}` : ""}`;
+const KIND_NAME: Record<StudioDocKind, StudioKey> = { quotation: "dcKindQuotation", invoice: "dcKindInvoice", receipt: "dcKindReceipt" };
+const kindLabel = (d: StudioDocumentRow) => {
+  const kind = ts(KIND_NAME[d.kind]);
+  return d.installment_no && (d.installment_total ?? 1) > 1 ? ts("dcInstallment", { kind, no: d.installment_no, total: d.installment_total ?? 1 }) : kind;
+};
+
+/** docDisplayStatus is shared with the chat and gives Thai: show its label in the reader's language (unknown ones as they are). */
+const STATUS_NAMES = ["dcStVoid", "dcSDraft", "dcSAccepted", "dcSDeclined", "dcSAwaiting", "dcSReceived", "dcSPaid", "dcSMarked", "dcOverdue", "dcStUnpaid"] as const satisfies readonly StudioKey[];
+const statusText = (label: string) => {
+  const key = STATUS_NAMES.find((k) => STUDIO[k].th === label);
+  return key ? ts(key) : label;
+};
+
+/** Issue day, short ("13 ก.ค. 69" / "13 Jul 26" / "26年7月13日"); "—" when missing. */
+const issueDay = (iso?: string | null) => {
+  const d = iso ? new Date(`${iso.slice(0, 10)}T12:00:00`) : null;
+  return d && !Number.isNaN(d.getTime()) ? formatDate(d, { day: "numeric", month: "short", year: "2-digit" }) : "—";
+};
 
 const Icon = ({ kind }: { kind: StudioDocKind }) => (
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -90,10 +106,10 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
   const ownerIds = useMemo(() => (view === "received" ? [...new Set(docs.map((d) => d.owner_id))].sort() : []), [docs, view]);
   const people = useQuery({ queryKey: ["sc-studio-doc-people", ownerIds], enabled: ownerIds.length > 0, staleTime: 5 * 60_000, queryFn: () => getChatPeople(ownerIds) });
   const who = (d: StudioDocumentRow) => {
-    if (view === "issued") return d.client_name?.trim() ? `ถึง ${d.client_name.trim()}` : "";
+    if (view === "issued") return d.client_name?.trim() ? ts("dcTo", { name: d.client_name.trim() }) : "";
     const p = people.data?.[d.owner_id];
     const name = p?.display_name?.trim() || (p?.username ? `@${p.username}` : "");
-    return name ? `จาก ${name}` : "";
+    return name ? ts("dcFrom", { name }) : "";
   };
 
   const needle = term.trim().toLowerCase();
@@ -117,15 +133,15 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
 
   return (
     <div className="ms-docs">
-      <div className="ms-seg" role="group" aria-label="เอกสาร">
+      <div className="ms-seg" role="group" aria-label={ts("dcAria")}>
         {(
           [
-            ["issued", "ที่ฉันออก"],
-            ["received", "ที่ส่งถึงฉัน"],
+            ["issued", "dcIssued"],
+            ["received", "dcReceived"],
           ] as const
         ).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>
-            {label}
+            {ts(label)}
           </button>
         ))}
       </div>
@@ -133,19 +149,19 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
       {sum && docs.length ? (
         <div className="ms-dsum">
           <div>
-            <span>ยังไม่ได้รับ</span>
+            <span>{ts("dcOutstanding")}</span>
             <b>{baht(satangToThb(sum.outstandingSatang))}</b>
           </div>
           <div data-red={sum.overdueCount ? "" : undefined}>
-            <span>เกินกำหนด{sum.overdueCount ? ` ${sum.overdueCount} ใบ` : ""}</span>
+            <span>{sum.overdueCount ? ts("dcOverdueN", { n: sum.overdueCount }) : ts("dcOverdue")}</span>
             <b>{baht(satangToThb(sum.overdueSatang))}</b>
           </div>
           <div>
-            <span>ได้รับเดือนนี้</span>
+            <span>{ts("dcThisMonth")}</span>
             <b>{baht(satangToThb(sum.receivedThisMonthSatang))}</b>
           </div>
           <div>
-            <span>ใบเสนอราคารอตอบ</span>
+            <span>{ts("dcQuotesAwaiting")}</span>
             <b>{sum.quotesAwaiting}</b>
           </div>
         </div>
@@ -154,40 +170,40 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
       <div className="ms-bar ms-dbar">
         {KINDS.map(([k, label]) => (
           <button key={k} type="button" className={kind === k ? "ms-pill ms-pill-on" : "ms-pill"} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {label}
+            {ts(label)}
           </button>
         ))}
         <label className="ms-dsel">
-          <span className="sc-sr">สถานะ</span>
+          <span className="sc-sr">{ts("dcStatus")}</span>
           <select value={st} onChange={(e) => setSt(e.target.value as St)}>
             {STATUSES.map(([k, label]) => (
               <option key={k} value={k}>
-                {label}
+                {ts(label)}
               </option>
             ))}
           </select>
         </label>
         <label className="ms-dq">
-          <span className="sc-sr">ค้นหาเอกสาร</span>
-          <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="ค้นหาเลขที่ ชื่องาน ลูกค้า" />
+          <span className="sc-sr">{ts("dcSearchAria")}</span>
+          <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder={ts("dcSearchPh")} />
         </label>
         {view === "issued" && rows.length ? (
-          <button type="button" className="ms-pill ms-dcsv" lang="en" onClick={csv}>
-            Export CSV
+          <button type="button" className="ms-pill ms-dcsv" lang={getLang() === "zh" ? undefined : "en"} onClick={csv}>
+            {ts("dcExport")}
           </button>
         ) : null}
       </div>
 
       {q.isPending ? (
-        <ScLoader label="กำลังโหลด" />
+        <ScLoader label={ts("stLoading")} />
       ) : q.isError && !q.data ? (
         <LoadError onRetry={() => void q.refetch()} />
       ) : !docs.length ? (
         <div className="ms-ev-empty">
-          <p>{view === "issued" ? "ยังไม่มีเอกสารเลย ทำใบเสนอราคาได้จาก + ในแชทนะ" : "ยังไม่มีใครส่งเอกสารมานะ"}</p>
+          <p>{ts(view === "issued" ? "dcNoneIssued" : "dcNoneReceived")}</p>
           {view === "issued" ? (
             <Link to={SC_LINKS.chat} className="ms-ev-new">
-              ไปที่แชท
+              {ts("dcGoChat")}
             </Link>
           ) : null}
         </div>
@@ -207,17 +223,17 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
                       {kindLabel(d)} · {d.doc_number}
                     </span>
                     <span className="ms-evt ms-dct">{d.title || "—"}</span>
-                    <span className="ms-evp">{[by, formatOfferDateShort(d.issue_date)].filter(Boolean).join(" · ")}</span>
+                    <span className="ms-evp">{[by, issueDay(d.issue_date)].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span className="ms-dcm">
                     <span className="ms-dca">{baht(satangToThb(d.net_satang))}</span>
                     <span className="ms-dcs" data-tone={status.tone}>
-                      {status.label}
+                      {statusText(status.label)}
                     </span>
                   </span>
                 </button>
                 {d.conversation_id ? (
-                  <Link to={`${SC_LINKS.chat}/${d.conversation_id}`} className="ms-cc ms-dchat" aria-label={`ไปที่แชทของ ${d.doc_number}`} title="ไปที่แชท">
+                  <Link to={`${SC_LINKS.chat}/${d.conversation_id}`} className="ms-cc ms-dchat" aria-label={ts("dcChatAria", { no: d.doc_number })} title={ts("dcGoChat")}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
                       <path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2z" />
                     </svg>
@@ -226,7 +242,7 @@ export default function StudioDocuments({ uid, say }: { uid: string; say: (t: st
               </div>
             );
           })}
-          {rows.length ? null : <p className="ms-dash">ไม่มีเอกสารที่ตรงกัน</p>}
+          {rows.length ? null : <p className="ms-dash">{ts("dcNoMatch")}</p>}
         </div>
       )}
 

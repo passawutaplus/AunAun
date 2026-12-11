@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
 import { BRAND_SUPPORT_EMAIL } from "@/lib/brandConfig";
 import { SC_LINKS } from "../routes";
+import { tg } from "./pages";
 
 /** "Still need help?" at the end of the Help card (mock: pages/Help.dc.html). */
 export function HelpMore() {
   return (
     <div className="hp-more">
-      <span lang="en">Still need help?</span>
+      <span>{tg("hpMore")}</span>
       <div>
         <a href={`mailto:${BRAND_SUPPORT_EMAIL}`} className="hp-mail">{BRAND_SUPPORT_EMAIL}</a>
-        <Link to={SC_LINKS.feedback} className="hp-fb">Feedback</Link>
+        <Link to={SC_LINKS.feedback} className="hp-fb">{tg("hpFeedback")}</Link>
       </div>
     </div>
   );

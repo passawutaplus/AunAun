@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { Link } from "react-router-dom";
 import { extractImagePalette, toHexColor } from "@/lib/imagePalette";
 import { palettePercentages } from "@/lib/imageColorTools";
+import { tw, type WorkKey } from "../text/work";
 import {
   CVD,
   LOUPE_ZOOMS,
@@ -275,24 +276,24 @@ const Chip = ({ on, onClick, children, title }: { on: boolean; onClick: () => vo
   </button>
 );
 
-const VIEW_LOOKS: { id: ViewMode; label: string }[] = [
-  { id: "normal", label: "Normal" },
-  { id: "blur", label: "Blur" },
-  { id: "pixelate", label: "Pixelate" },
-  { id: "invert", label: "Negative" },
+const VIEW_LOOKS: { id: ViewMode; label: WorkKey }[] = [
+  { id: "normal", label: "ltNormal" },
+  { id: "blur", label: "ltBlur" },
+  { id: "pixelate", label: "ltPixelate" },
+  { id: "invert", label: "ltNegative" },
 ];
-const VIEW_CVD: { id: ViewMode; label: string }[] = [
-  { id: "protan", label: "Protan" },
-  { id: "deutan", label: "Deutan" },
-  { id: "tritan", label: "Tritan" },
+const VIEW_CVD: { id: ViewMode; label: WorkKey }[] = [
+  { id: "protan", label: "ltProtan" },
+  { id: "deutan", label: "ltDeutan" },
+  { id: "tritan", label: "ltTritan" },
 ];
-const VIEW_HINT: Partial<Record<ViewMode, string>> = {
-  blur: "ดูว่าอะไรเด่นก่อน (Squint test)",
-  pixelate: "ดูภาพรวมกับลำดับความสำคัญ",
-  invert: "เช็กองค์ประกอบกับคอนทราสต์",
-  protan: "มองแบบตาบอดสีแดง",
-  deutan: "มองแบบตาบอดสีเขียว",
-  tritan: "มองแบบตาบอดสีน้ำเงิน",
+const VIEW_HINT: Partial<Record<ViewMode, WorkKey>> = {
+  blur: "ltBlurHint",
+  pixelate: "ltPixelateHint",
+  invert: "ltInvertHint",
+  protan: "ltProtanHint",
+  deutan: "ltDeutanHint",
+  tritan: "ltTritanHint",
 };
 
 export function ViewPanel(p: {
@@ -306,23 +307,23 @@ export function ViewPanel(p: {
   const hint = VIEW_HINT[p.mode];
   return (
     <>
-      <p className="wk-lb-cap">View</p>
+      <p className="wk-lb-cap">{tw("ltView")}</p>
       <div className="wk-lb-chips">
         {VIEW_LOOKS.map((m) => (
           <Chip key={m.id} on={p.mode === m.id} onClick={() => p.onMode(m.id)}>
-            {m.label}
+            {tw(m.label)}
           </Chip>
         ))}
       </div>
-      <p className="wk-lb-cap">Colour vision</p>
+      <p className="wk-lb-cap">{tw("ltColourVision")}</p>
       <div className="wk-lb-chips">
         {VIEW_CVD.map((m) => (
           <Chip key={m.id} on={p.mode === m.id} onClick={() => p.onMode(m.id)}>
-            {m.label}
+            {tw(m.label)}
           </Chip>
         ))}
       </div>
-      {hint ? <p className="wk-lb-hint">{hint}</p> : null}
+      {hint ? <p className="wk-lb-hint">{tw(hint)}</p> : null}
       {p.mode === "blur" ? (
         <input
           className="wk-lb-range"
@@ -331,13 +332,13 @@ export function ViewPanel(p: {
           max={16}
           step={1}
           value={p.blurPx}
-          aria-label="ความเบลอ"
+          aria-label={tw("ltBlurAmount")}
           onChange={(e) => p.onBlur(Number(e.target.value))}
         />
       ) : null}
       <div className="wk-lb-row">
-        <span>ขาวดำ</span>
-        <button type="button" role="switch" aria-checked={p.gray} aria-label="ขาวดำ" className="wk-lb-switch" onClick={() => p.onGray(!p.gray)} />
+        <span>{tw("ltGray")}</span>
+        <button type="button" role="switch" aria-checked={p.gray} aria-label={tw("ltGray")} className="wk-lb-switch" onClick={() => p.onGray(!p.gray)} />
       </div>
     </>
   );
@@ -346,22 +347,22 @@ export function ViewPanel(p: {
 export function GuidesPanel(p: { guide: Guide; onGuide: (g: Guide) => void; onTurn: () => void }) {
   return (
     <>
-      <p className="wk-lb-cap">Guides</p>
+      <p className="wk-lb-cap">{tw("ltGuides")}</p>
       <div className="wk-lb-chips">
         <Chip on={p.guide === "none"} onClick={() => p.onGuide("none")}>
-          None
+          {tw("ltNone")}
         </Chip>
         <Chip on={p.guide === "thirds"} onClick={() => p.onGuide("thirds")}>
-          Rule of thirds
+          {tw("ltThirds")}
         </Chip>
         <Chip on={p.guide === "golden"} onClick={() => p.onGuide("golden")}>
-          Golden ratio
+          {tw("ltGolden")}
         </Chip>
       </div>
       {p.guide === "golden" ? (
         <button type="button" className="wk-lb-line" onClick={p.onTurn}>
           {I.turn}
-          <span>หมุนเกลียว</span>
+          <span>{tw("ltTurn")}</span>
         </button>
       ) : null}
     </>
@@ -372,7 +373,7 @@ export function LoupePanel({ zoom, onZoom }: { zoom: number; onZoom: (z: number)
   const hover = typeof window !== "undefined" && window.matchMedia?.("(hover: hover)").matches;
   return (
     <>
-      <p className="wk-lb-cap">Loupe</p>
+      <p className="wk-lb-cap">{tw("ltLoupe")}</p>
       <div className="wk-lb-chips">
         {LOUPE_ZOOMS.map((z) => (
           <Chip key={z} on={zoom === z} onClick={() => onZoom(z)}>
@@ -380,7 +381,7 @@ export function LoupePanel({ zoom, onZoom }: { zoom: number; onZoom: (z: number)
           </Chip>
         ))}
       </div>
-      <p className="wk-lb-hint">{hover ? "เลื่อนเมาส์บนภาพ หมุนล้อเมาส์เพื่อเปลี่ยนระดับ" : "แตะค้างบนภาพแล้วลาก"}</p>
+      <p className="wk-lb-hint">{tw(hover ? "ltLoupeHintMouse" : "ltLoupeHintTouch")}</p>
     </>
   );
 }
@@ -436,7 +437,7 @@ export function ColorsPanel(p: {
       type="button"
       className="wk-lb-sw"
       aria-pressed={current === hex}
-      aria-label={`สี ${hex.toUpperCase()}${label ? ` (${label})` : ""}${shares[hex] != null ? ` ${shares[hex]}%` : ""}`}
+      aria-label={`${tw("ltColorAria", { hex: hex.toUpperCase() })}${label ? ` (${label})` : ""}${shares[hex] != null ? ` ${shares[hex]}%` : ""}`}
       title={hex.toUpperCase()}
       style={{ backgroundColor: hex }}
       onClick={() => p.onChoose(hex)}
@@ -445,16 +446,16 @@ export function ColorsPanel(p: {
 
   return (
     <>
-      <p className="wk-lb-cap">Colors</p>
-      {palette === null && !extra ? <p className="wk-lb-hint">กำลังอ่านสี…</p> : null}
-      {palette !== null && !all.length ? <p className="wk-lb-hint">อ่านสีจากภาพนี้ไม่ได้ ลองใช้ที่ดูดสี</p> : null}
+      <p className="wk-lb-cap">{tw("ltColors")}</p>
+      {palette === null && !extra ? <p className="wk-lb-hint">{tw("ltReading")}</p> : null}
+      {palette !== null && !all.length ? <p className="wk-lb-hint">{tw("ltReadFailed")}</p> : null}
       {all.length ? (
-        <div className="wk-lb-sws" aria-label="พาเลตต์สีของภาพ">
+        <div className="wk-lb-sws" aria-label={tw("ltPalette")}>
           {list.map((hex) => swatch(hex))}
           {extra ? (
             <>
               <span aria-hidden="true" className="wk-lb-sep" />
-              {swatch(extra, "สีที่ดูด")}
+              {swatch(extra, tw("ltPicked"))}
             </>
           ) : null}
         </div>
@@ -470,7 +471,7 @@ export function ColorsPanel(p: {
         <>
           <div className="wk-lb-codes">
             {colorCodes(current).map(([name, value]) => (
-              <button key={name} type="button" className="wk-lb-code" title={`คัดลอก ${name}`} onClick={() => p.onCopy(name, value)}>
+              <button key={name} type="button" className="wk-lb-code" title={tw("ltCopy", { name })} onClick={() => p.onCopy(name, value)}>
                 <span className="wk-lb-code-k">{name}</span>
                 <span className="wk-lb-code-v">{name === "Figma" ? "Token (JSON)" : value}</span>
                 {I.copy}
@@ -478,14 +479,14 @@ export function ColorsPanel(p: {
             ))}
           </div>
           <div className="wk-lb-chips">
-            <Chip on={p.isolate === current} title="เก็บไว้แค่สีนี้ ที่เหลือเป็นสีเทา" onClick={() => p.onIsolate(p.isolate === current ? null : current)}>
-              แยกสีนี้
+            <Chip on={p.isolate === current} title={tw("ltIsolateHint")} onClick={() => p.onIsolate(p.isolate === current ? null : current)}>
+              {tw("ltIsolate")}
             </Chip>
             <Link className="wk-lb-chip" to={toneSearchHref(current)}>
-              หาผลงานโทนนี้
+              {tw("ltFindTone")}
             </Link>
           </div>
-          {shares[current] != null ? <p className="wk-lb-hint">{`${current.toUpperCase()} · ${shares[current]}% ของภาพ`}</p> : null}
+          {shares[current] != null ? <p className="wk-lb-hint">{tw("ltShare", { hex: current.toUpperCase(), pct: shares[current] })}</p> : null}
         </>
       ) : null}
     </>
@@ -495,7 +496,7 @@ export function ColorsPanel(p: {
 /* ---------- the bar ---------- */
 
 type BarKey = ToolPanel | "pick" | "rotate" | "mirror" | "flip";
-const PANEL_LABEL: Record<ToolPanel, string> = { colors: "Colors", view: "View", guides: "Guides", loupe: "Loupe" };
+const PANEL_LABEL: Record<ToolPanel, WorkKey> = { colors: "ltColors", view: "ltView", guides: "ltGuides", loupe: "ltLoupe" };
 
 /**
  * Icons only. Colors / View / Guides open their panel above the bar (one at a time); the eyedropper, loupe,
@@ -550,7 +551,7 @@ export function ToolBar(p: {
         ref={p.toolsBtn}
         type="button"
         className="wk-lb-btn wk-lb-toolsbtn"
-        aria-label="Tools"
+        aria-label={tw("ltTools")}
         aria-expanded={p.sheet}
         data-on={anyOn ? "" : undefined}
         onClick={() => p.onSheet(!p.sheet)}
@@ -559,26 +560,26 @@ export function ToolBar(p: {
       </button>
       <div className="wk-lb-tools" data-sheet={p.sheet ? "" : undefined}>
         <div className="wk-lb-head">
-          <span>Tools</span>
-          <button type="button" className="wk-lb-shut" aria-label="ปิดเครื่องมือ" onClick={() => p.onSheet(false)}>
+          <span>{tw("ltTools")}</span>
+          <button type="button" className="wk-lb-shut" aria-label={tw("ltCloseTools")} onClick={() => p.onSheet(false)}>
             {I.close}
           </button>
         </div>
         {p.panel ? (
-          <div key={p.panel} id="wk-lb-panel" className="wk-lb-pop" role="group" aria-label={PANEL_LABEL[p.panel]}>
+          <div key={p.panel} id="wk-lb-panel" className="wk-lb-pop" role="group" aria-label={tw(PANEL_LABEL[p.panel])}>
             {p.children}
           </div>
         ) : null}
-        <div className="wk-lb-bar" role="toolbar" aria-label="Tools">
-          {tool("colors", "Colors", I.colors, toggle("colors"))}
-          {tool("pick", "Eyedropper", I.pick, p.onPick)}
+        <div className="wk-lb-bar" role="toolbar" aria-label={tw("ltTools")}>
+          {tool("colors", tw("ltColors"), I.colors, toggle("colors"))}
+          {tool("pick", tw("ltEyedropper"), I.pick, p.onPick)}
           <span aria-hidden="true" className="wk-lb-sep" />
-          {tool("view", "View", I.view, toggle("view"))}
-          {tool("guides", "Guides", I.guides, toggle("guides"))}
-          {tool("loupe", "Loupe (Z)", I.loupe, p.onLoupe)}
-          {tool("rotate", "Rotate 90° (R)", I.rotate, p.onRotate)}
-          {tool("mirror", "Mirror (M)", I.mirror, p.onMirror)}
-          {tool("flip", "Flip vertical", I.flip, p.onFlip)}
+          {tool("view", tw("ltView"), I.view, toggle("view"))}
+          {tool("guides", tw("ltGuides"), I.guides, toggle("guides"))}
+          {tool("loupe", tw("ltLoupeKey"), I.loupe, p.onLoupe)}
+          {tool("rotate", tw("ltRotate"), I.rotate, p.onRotate)}
+          {tool("mirror", tw("ltMirror"), I.mirror, p.onMirror)}
+          {tool("flip", tw("ltFlip"), I.flip, p.onFlip)}
         </div>
       </div>
     </>

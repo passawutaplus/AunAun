@@ -9,7 +9,7 @@ import EmptyNote from "./EmptyNote";
 import ScLoader from "./ScLoader";
 import { useCreators, type Creator, type CreatorView } from "./useCreators";
 import { useFollows } from "./useFollows";
-import { u } from "../text/ui";
+import { enLang, u } from "../text/ui";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -86,7 +86,7 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
       {fresh.length ? (
         <div className="cr-sec">
           <div className="cr-head">
-            <h2 lang="en">NEW THIS WEEK</h2>
+            <h2 lang={enLang()}>{u("crNewWeek")}</h2>
             <div className="cr-arrows">
               <button type="button" className="cr-arrow" aria-label={u("crLeft")} onClick={() => scroll(-1)}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -109,8 +109,8 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
       ) : null}
       <div className="cr-sec">
         {/* No visible heading over the grid, app or web (owner 2026-11-29): the Creators tab already says it. */}
-        <h2 lang="en" className="sc-sr">
-          All creators
+        <h2 lang={enLang()} className="sc-sr">
+          {u("crAll")}
         </h2>
         <div className="cr-all">
           {all.map((c) => (

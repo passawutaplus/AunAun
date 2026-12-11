@@ -16,7 +16,7 @@ import { EventQueryBar } from "./EventSearch";
 import ScLoader from "./ScLoader";
 import { EVENT_KIND, dayOf, inView, isoDay, lastDay, monthCaps, shortDate, useHomeEvents, viewDays, weekdayDay, type EventType, type EventView } from "./useHomeEvents";
 import { useEventSearch, type EventSearch as Search } from "./useEventSearch";
-import { u } from "../text/ui";
+import { enLang, u } from "../text/ui";
 
 const DAY = 24 * 60 * 60 * 1000;
 const fullDate = (iso: string) => shortDate(iso, true);
@@ -128,9 +128,9 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
   const places = venues.get(e.id) ?? [];
 
   return (
-    <section aria-label="Highlight" className="mn-ev-hl">
+    <section aria-label={u("tyHighlight")} className="mn-ev-hl">
       <div className="mn-ev-bar">
-        <h2 lang="en">HIGHLIGHT</h2>
+        <h2 lang={enLang()}>{u("evHighlightCaps")}</h2>
         {events.length > 1 ? (
           <div className="mn-ev-nav">
             <span className="mn-ev-pos">{`${(index % events.length) + 1} / ${events.length}`}</span>
@@ -262,20 +262,20 @@ function EventList({ events, byDay, today, days }: { events: HomeEventRow[]; byD
         <section key={mo.key} aria-label={u("evMonthAria", { month: monthCaps(mo.groups[0].day) })} className="mn-ev-list">
           <div className="mn-ev-month">
             <span className="mn-ev-mo">
-              <span lang="en">{monthCaps(mo.groups[0].day)}</span>
+              <span lang={enLang()}>{monthCaps(mo.groups[0].day)}</span>
               {i === 0 && days ? (
-                <span className="mn-ev-range" lang="en">
+                <span className="mn-ev-range" lang={enLang()}>
                   {days}
                 </span>
               ) : null}
             </span>
             {i === 0 ? (
-              <button type="button" className="mn-ev-cal" lang="en" aria-haspopup="dialog" onClick={(e) => panels.openCalendar(e.currentTarget)}>
+              <button type="button" className="mn-ev-cal" lang={enLang()} aria-haspopup="dialog" onClick={(e) => panels.openCalendar(e.currentTarget)}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
                   <path d="M3.5 10h17M8 3v4M16 3v4" />
                 </svg>
-                Full Calendar
+                {u("evFullCal")}
               </button>
             ) : null}
           </div>
@@ -284,7 +284,7 @@ function EventList({ events, byDay, today, days }: { events: HomeEventRow[]; byD
               <div className="mn-ev-group" key={g.day}>
                 {byDay ? (
                   <button type="button" className="mn-ev-day" aria-expanded={isOpen(g.day)} onClick={() => setClosed((c) => ({ ...c, [g.day]: isOpen(g.day) }))}>
-                    <span lang="en">{weekdayDay(g.day)}</span>
+                    <span lang={enLang()}>{weekdayDay(g.day)}</span>
                     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#282929" strokeWidth="1">
                       <path d="M14 25V3M5 12l9-9 9 9" />
                     </svg>

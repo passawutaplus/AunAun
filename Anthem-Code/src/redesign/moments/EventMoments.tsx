@@ -10,12 +10,12 @@ import ShareMoment from "./ShareMoment";
 import { momentErrorText } from "@/server/mutations/eventMoments";
 import type { EventMoment, MomentSort } from "@/server/queries/eventMoments";
 import "../styles/moments.css";
-import { u } from "../text/ui";
+import { enLang, u, type UIKey } from "../text/ui";
 
-const FILTERS: { key: MomentSort; label: string }[] = [
-  { key: "latest", label: "All" },
-  { key: "videos", label: "Videos" },
-  { key: "appreciated", label: "Popular" },
+const FILTERS: { key: MomentSort; label: UIKey }[] = [
+  { key: "latest", label: "moAll" },
+  { key: "videos", label: "moVideos" },
+  { key: "appreciated", label: "moPopular" },
 ];
 
 type Props = { eventId: string; isOwner: boolean; say: (t: string) => void };
@@ -90,18 +90,18 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
     <section ref={box} id="moments" className="mo" aria-labelledby="mo-h">
       <div className="mo-hd">
         <div>
-          <h2 id="mo-h" lang="en">
-            Moments
+          <h2 id="mo-h" lang={enLang()}>
+            {u("moTitle")}
           </h2>
           <p>{u("moLead")}</p>
         </div>
         {user ? (
-          <button type="button" className="mo-share" lang="en" onClick={() => setShare(true)}>
-            + Share yours
+          <button type="button" className="mo-share" lang={enLang()} onClick={() => setShare(true)}>
+            {u("moShareYours")}
           </button>
         ) : (
-          <Link className="mo-share" lang="en" to={loginHref()}>
-            + Share yours
+          <Link className="mo-share" lang={enLang()} to={loginHref()}>
+            {u("moShareYours")}
           </Link>
         )}
       </div>
@@ -110,14 +110,18 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
         <div className="mo-stats">
           <div>
             <b>{stats.moments}</b>
-            <span lang="en">
-              {stats.moments === 1 ? "moment" : "moments"} from {stats.visitors} {stats.visitors === 1 ? "visitor" : "visitors"}
+            <span lang={enLang()}>
+              {u("moStatLine", {
+                moments: u(stats.moments === 1 ? "moMomentOne" : "moMomentMany"),
+                n: stats.visitors,
+                visitors: u(stats.visitors === 1 ? "moVisitorOne" : "moVisitorMany"),
+              })}
             </span>
           </div>
           {pct != null ? (
             <div>
               <b>{pct}%</b>
-              <span lang="en">would go again · {stats.againTotal}</span>
+              <span lang={enLang()}>{u("moAgain", { n: stats.againTotal })}</span>
             </div>
           ) : null}
         </div>
@@ -125,7 +129,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
 
       {best.length && (stats?.moments ?? 0) > 3 ? (
         <div className="mo-best">
-          <h3 lang="en">Most appreciated</h3>
+          <h3 lang={enLang()}>{u("moBest")}</h3>
           <div>
             {best.map((m) => (
               <button
@@ -150,10 +154,10 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
       ) : null}
 
       {rows.length || sort !== "latest" ? (
-        <div className="mo-chips" role="group" aria-label="Filter">
+        <div className="mo-chips" role="group" aria-label={u("moFilter")}>
           {FILTERS.map((f) => (
-            <button key={f.key} type="button" lang="en" aria-pressed={sort === f.key} onClick={() => setSort(f.key)}>
-              {f.label}
+            <button key={f.key} type="button" lang={enLang()} aria-pressed={sort === f.key} onClick={() => setSort(f.key)}>
+              {u(f.label)}
             </button>
           ))}
         </div>
@@ -169,8 +173,8 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
         </div>
       )}
       {wall.hasNextPage ? (
-        <button type="button" className="mo-more" lang="en" disabled={wall.isFetchingNextPage} onClick={() => void wall.fetchNextPage()}>
-          Load more
+        <button type="button" className="mo-more" lang={enLang()} disabled={wall.isFetchingNextPage} onClick={() => void wall.fetchNextPage()}>
+          {u("moMore")}
         </button>
       ) : null}
 

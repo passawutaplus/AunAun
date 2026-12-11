@@ -5,15 +5,16 @@ import type { StudioWork } from "@/server/queries/studio";
 import { SC_LINKS } from "../routes";
 import { count } from "../profile/tiles";
 import EmptyNote from "../main/EmptyNote";
+import { ts, type StudioKey } from "../text/studio";
 import { MAX_PINNED, inProfileOrder, useWorkOrder, type OrderedWork } from "./useStudio";
 import "../styles/work-pin.css";
 
 type Filter = "all" | "Published" | "Draft" | "Private";
-const FILTERS: ReadonlyArray<readonly [Filter, string]> = [
-  ["all", "All"],
-  ["Published", "Published"],
-  ["Draft", "Draft"],
-  ["Private", "Private"],
+const FILTERS: ReadonlyArray<readonly [Filter, StudioKey]> = [
+  ["all", "stAll"],
+  ["Published", "swPublished"],
+  ["Draft", "stDraft"],
+  ["Private", "swPrivate"],
 ];
 
 export const editHref = (id: string) => `/portfolio/${id}/edit`;
@@ -28,10 +29,10 @@ const PinIcon = ({ fill = "none", stroke = "currentColor", size = 14 }: { fill?:
 
 /** Pinned work: pin + its place among the pinned ones (old site), top left of the card. */
 export const PinMark = ({ n }: { n: number }) => (
-  <span className="sc-pin-mark" title="ปักหมุดไว้">
+  <span className="sc-pin-mark" title={ts("swPinned")}>
     <PinIcon fill="#282929" />
     {n}
-    <span className="sc-sr">ปักหมุดลำดับ {n}</span>
+    <span className="sc-sr">{ts("swPinnedN", { n })}</span>
   </span>
 );
 
@@ -56,9 +57,9 @@ export function StudioTile({ w, i, children, meta, pin, className = "pf-tile ms-
       ) : null}
       <span className="pf-art pf-shade" aria-hidden="true" />
       {pin ? <PinMark n={pin} /> : null}
-      {w.status === "Draft" ? <span className="ms-stc ms-stc-draft">Draft</span> : w.status === "Private" ? <span className="ms-stc ms-stc-priv">Private</span> : null}
+      {w.status === "Draft" ? <span className="ms-stc ms-stc-draft">{ts("stDraft")}</span> : w.status === "Private" ? <span className="ms-stc ms-stc-priv">{ts("swPrivate")}</span> : null}
       <span className="pf-tt">
-        <b>{w.title?.trim() || "Untitled"}</b>
+        <b>{w.title?.trim() || ts("stUntitled")}</b>
         {meta ? <span>{meta}</span> : null}
       </span>
       {children}
@@ -88,14 +89,14 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
   );
   const linkState = useMemo(() => ({ backgroundLocation: location, scList: list.map((w) => w.id) }), [location, list]);
 
-  const failed = () => setNote("บันทึกไม่สำเร็จ ลองอีกทีนะ");
+  const failed = () => setNote(ts("swSaveFailed"));
   const togglePin = (w: OrderedWork) => {
     if (!w.is_pinned && pinNo.size >= MAX_PINNED) {
-      setNote(`ปักหมุดได้สูงสุด ${MAX_PINNED} งานนะ`);
+      setNote(ts("swPinMax", { n: MAX_PINNED }));
       return;
     }
     order.pin.mutate({ id: w.id, pinned: !w.is_pinned }, { onError: failed });
-    setNote(w.is_pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว อยู่บนสุดของโปรไฟล์เลย");
+    setNote(ts(w.is_pinned ? "swUnpinned" : "swPinnedTop"));
   };
   // Earlier / later only among works of the same kind (pinned ones always come first).
   const canMove = (i: number, dir: -1 | 1) => {
@@ -110,7 +111,7 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
   };
   const stopOrdering = () => {
     setOrdering(false);
-    say("บันทึกลำดับแล้ว");
+    say(ts("swOrderSaved"));
   };
 
   if (ordering) {
@@ -118,12 +119,12 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
       <>
         <div className="ms-bar">
           <button type="button" className="ms-pill ms-pill-on" aria-pressed="true" onClick={stopOrdering}>
-            จัดลำดับ
+            {ts("swArrange")}
           </button>
         </div>
         <div className="pf-pin">
           {ordered.map((w, i) => {
-            const name = w.title?.trim() || "Untitled";
+            const name = w.title?.trim() || ts("stUntitled");
             return (
               <StudioTile key={w.id} w={w} i={i}>
                 <div className="ms-tools">
@@ -131,18 +132,18 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
                     type="button"
                     className="ms-tl2"
                     aria-pressed={!!w.is_pinned}
-                    aria-label={`${w.is_pinned ? "เลิกปักหมุด" : "ปักหมุด"} ${name}`}
-                    title={w.is_pinned ? "เลิกปักหมุด" : "ปักหมุด"}
+                    aria-label={ts(w.is_pinned ? "swUnpinAria" : "swPinAria", { name })}
+                    title={ts(w.is_pinned ? "swUnpin" : "swPin")}
                     onClick={() => togglePin(w)}
                   >
                     <PinIcon size={16} fill={w.is_pinned ? "#282929" : "none"} stroke={w.is_pinned ? "#282929" : "rgba(255,255,255,.85)"} />
                   </button>
-                  <button type="button" className="ms-tl2" disabled={!canMove(i, -1)} aria-label={`เลื่อน ${name} ขึ้นก่อน`} title="เลื่อนขึ้นก่อน" onClick={() => order.move(ordered, w.id, -1, { onError: failed })}>
+                  <button type="button" className="ms-tl2" disabled={!canMove(i, -1)} aria-label={ts("swUpAria", { name })} title={ts("swUp")} onClick={() => order.move(ordered, w.id, -1, { onError: failed })}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 19V5M6 11l6-6 6 6" />
                     </svg>
                   </button>
-                  <button type="button" className="ms-tl2" disabled={!canMove(i, 1)} aria-label={`เลื่อน ${name} ไปทีหลัง`} title="เลื่อนไปทีหลัง" onClick={() => order.move(ordered, w.id, 1, { onError: failed })}>
+                  <button type="button" className="ms-tl2" disabled={!canMove(i, 1)} aria-label={ts("swDownAria", { name })} title={ts("swDown")} onClick={() => order.move(ordered, w.id, 1, { onError: failed })}>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 5v14M6 13l6 6 6-6" />
                     </svg>
@@ -152,10 +153,10 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
             );
           })}
         </div>
-        <div className="ms-catbar" role="toolbar" aria-label="จัดลำดับผลงาน">
-          <span role="status">{note || "ลำดับนี้คือที่โชว์ในโปรไฟล์"}</span>
+        <div className="ms-catbar" role="toolbar" aria-label={ts("swArrangeAria")}>
+          <span role="status">{note || ts("swOrderNote")}</span>
           <button type="button" onClick={stopOrdering}>
-            เสร็จ
+            {ts("stDone")}
           </button>
         </div>
       </>
@@ -167,22 +168,22 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
       <div className="ms-bar">
         {FILTERS.map(([k, label]) => (
           <button key={k} type="button" className={filter === k ? "ms-pill ms-pill-on" : "ms-pill"} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {label}
+            {ts(label)}
           </button>
         ))}
         {works.length > 1 ? (
           <button type="button" className="ms-pill" aria-pressed="false" onClick={startOrdering}>
-            จัดลำดับ
+            {ts("swArrange")}
           </button>
         ) : null}
         <span className="ms-grow" />
         <label className="ms-search">
-          <span className="ms-sr">ค้นหาผลงาน</span>
+          <span className="ms-sr">{ts("swSearchAria")}</span>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
           </svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ts("stSearch")} />
         </label>
       </div>
       <div className="pf-pin">
@@ -191,20 +192,20 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            <span>ลงงาน</span>
+            <span>{ts("stPost")}</span>
           </Link>
         ) : null}
         {list.map((w, i) => (
-          <StudioTile key={w.id} w={w} i={i} pin={pinNo.get(w.id)} meta={w.status === "Published" ? `${count(w.views ?? 0)} views` : ""}>
-            <Link to={`/showcase/${w.id}`} state={linkState} className="pf-open" aria-label={`เปิด ${w.title?.trim() || "Untitled"}`} />
+          <StudioTile key={w.id} w={w} i={i} pin={pinNo.get(w.id)} meta={w.status === "Published" ? ts("swViews", { n: count(w.views ?? 0) }) : ""}>
+            <Link to={`/showcase/${w.id}`} state={linkState} className="pf-open" aria-label={ts("stOpen", { title: w.title?.trim() || ts("stUntitled") })} />
             <div className="ms-tools">
-              <Link to={editHref(w.id)} className="ms-tl2" aria-label={`แก้ไข ${w.title ?? ""}`} title="แก้ไข">
+              <Link to={editHref(w.id)} className="ms-tl2" aria-label={ts("stEditAria", { title: w.title ?? "" })} title={ts("stEdit")}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 20h4L19 9l-4-4L4 16z" />
                   <path d="M13.5 6.5l4 4" />
                 </svg>
               </Link>
-              <button type="button" className="ms-tl2" aria-label={`ลบ ${w.title ?? ""}`} title="ลบ" onClick={() => onDelete(w)}>
+              <button type="button" className="ms-tl2" aria-label={ts("stDelAria", { title: w.title ?? "" })} title={ts("stDelete")} onClick={() => onDelete(w)}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
                 </svg>
@@ -214,9 +215,9 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
         ))}
       </div>
       {list.length ? null : works.length ? (
-        <EmptyNote text="ไม่เจองานที่ตรงกัน" />
+        <EmptyNote text={ts("swNoMatch")} />
       ) : (
-        <EmptyNote text="ยังไม่มีผลงานเลย ลงงานแรกกันนะ" />
+        <EmptyNote text={ts("swNone")} />
       )}
     </>
   );

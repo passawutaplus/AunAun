@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { getShareChatPeople } from "@/server/queries/shareChat";
 import { sendWorkToChat } from "@/server/mutations/shareChat";
+import { tw } from "../text/work";
 
 type Props = {
   userId: string;
@@ -53,22 +54,22 @@ export default function ShareChat({ userId, work, say }: Props) {
         await sendWorkToChat(userId, id, work, note);
         done.push(id);
       } catch (e) {
-        failed = e instanceof Error && e.message ? e.message : "ส่งไม่สำเร็จ";
+        failed = e instanceof Error && e.message ? e.message : tw("scFailed");
       }
     }
     setBusy(false);
     setSent((s) => [...s, ...done]);
     setPicked((p) => p.filter((id) => !done.includes(id)));
     if (done.length) setNote("");
-    if (failed) say(done.length ? `ส่งแล้ว ${done.length} คน · บางคน${failed}` : failed);
-    else say(done.length > 1 ? `ส่งในแชทแล้ว ${done.length} คน` : "ส่งในแชทแล้ว");
+    if (failed) say(done.length ? tw("scSentSome", { n: done.length, error: failed }) : failed);
+    else say(done.length > 1 ? tw("scSentN", { n: done.length }) : tw("scSent"));
   };
 
   const scroll = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
 
   return (
     <section className="sh-sec" aria-labelledby="sh-chat-h">
-      <h3 id="sh-chat-h">ส่งในแชท</h3>
+      <h3 id="sh-chat-h">{tw("scTitle")}</h3>
       <div className="sh-row-wrap">
         <div className="sh-people" ref={row} onScroll={measure}>
           {list.map((p) => {
@@ -94,20 +95,20 @@ export default function ShareChat({ userId, work, say }: Props) {
                     </span>
                   ) : null}
                 </span>
-                <span className="sh-pname">{done ? "ส่งแล้ว" : p.name}</span>
+                <span className="sh-pname">{done ? tw("scDone") : p.name}</span>
               </button>
             );
           })}
         </div>
         {edge.l ? (
-          <button type="button" className="sh-nav" data-side="l" aria-label="เลื่อนซ้าย" onClick={() => scroll(-1)}>
+          <button type="button" className="sh-nav" data-side="l" aria-label={tw("scLeft")} onClick={() => scroll(-1)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 5l-7 7 7 7" />
             </svg>
           </button>
         ) : null}
         {edge.r ? (
-          <button type="button" className="sh-nav" data-side="r" aria-label="เลื่อนขวา" onClick={() => scroll(1)}>
+          <button type="button" className="sh-nav" data-side="r" aria-label={tw("scRight")} onClick={() => scroll(1)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 5l7 7-7 7" />
             </svg>
@@ -117,11 +118,11 @@ export default function ShareChat({ userId, work, say }: Props) {
       {picked.length ? (
         <div className="sh-send">
           <label className="sh-sr" htmlFor="sh-note">
-            ข้อความ
+            {tw("scNote")}
           </label>
-          <input id="sh-note" value={note} maxLength={500} placeholder="พิมพ์อะไรหน่อยก็ได้นะ" onChange={(e) => setNote(e.target.value)} />
+          <input id="sh-note" value={note} maxLength={500} placeholder={tw("scNotePh")} onChange={(e) => setNote(e.target.value)} />
           <button type="button" disabled={busy} onClick={() => void send()}>
-            {busy ? "กำลังส่ง…" : picked.length > 1 ? `ส่ง (${picked.length})` : "ส่ง"}
+            {busy ? tw("scSending") : picked.length > 1 ? tw("scSendN", { n: picked.length }) : tw("scSend")}
           </button>
         </div>
       ) : null}

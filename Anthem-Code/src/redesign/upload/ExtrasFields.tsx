@@ -6,6 +6,7 @@ import { createProjectLinkAsset, fileExtension, PROJECT_ASSET_ALLOWED_EXTENSIONS
 import { applyScanResult, evaluateExternalLinkUrl, evaluateProjectAssetOnAdd } from "@/lib/projectAssetScan";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import type { WorkCredits } from "@/server/mutations/upload";
+import { tu } from "../text/upload";
 import { FieldInfo } from "./FieldInfo";
 
 /**
@@ -68,28 +69,28 @@ export function CreditsField({
     <div className="up-f" role="group" aria-labelledby="up-ppl-l">
       <div className="up-labrow">
         <span id="up-ppl-l" className="up-lab">
-          CREDITS
+          {tu("xfCredits")}
         </span>
-        <FieldInfo title="Credits">
-          <p>แท็กเพื่อนที่ทำงานนี้ด้วยกัน เขาจะได้คำขอไป พอกดรับแล้ว ชื่อถึงจะขึ้นในงานนะ</p>
-          <p>แท็กได้เฉพาะคนที่ติดตามกันทั้งคู่ และเปิดรับแท็กไว้</p>
+        <FieldInfo title={tu("xfCreditsTitle")}>
+          <p>{tu("xfInfoTag")}</p>
+          <p>{tu("xfInfoWho")}</p>
         </FieldInfo>
       </div>
       {any ? (
-        <ul className="up-tools" aria-label="คนที่แท็กในงานนี้">
+        <ul className="up-tools" aria-label={tu("xfTaggedList")}>
           {credits.accepted.map((u) => (
             <li key={u.user_id} className="up-tool up-ppl">
               <Face u={u} />
               {label(u)}
-              <span className="up-ppl-st">ในงานแล้ว</span>
+              <span className="up-ppl-st">{tu("xfAccepted")}</span>
             </li>
           ))}
           {credits.pending.map((u) => (
             <li key={u.user_id} className="up-tool up-ppl">
               <Face u={u} />
               {label(u)}
-              <span className="up-ppl-st">รอตอบ</span>
-              <button type="button" className="up-tool-x" aria-label={`ยกเลิกแท็ก ${u.display_name}`} title="ยกเลิกแท็ก (เขายังไม่ตอบ)" onClick={() => onCancelPending(u)}>
+              <span className="up-ppl-st">{tu("xfPending")}</span>
+              <button type="button" className="up-tool-x" aria-label={tu("xfCancelTag", { name: u.display_name })} title={tu("xfCancelTagTip")} onClick={() => onCancelPending(u)}>
                 <X />
               </button>
             </li>
@@ -98,32 +99,32 @@ export function CreditsField({
             <li key={u.user_id} className="up-tool up-ppl">
               <Face u={u} />
               {label(u)}
-              <button type="button" className="up-tool-x" aria-label={`เอา ${u.display_name} ออก`} onClick={() => onUnadd(u.user_id)}>
+              <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name: u.display_name })} onClick={() => onUnadd(u.user_id)}>
                 <X />
               </button>
             </li>
           ))}
           {credits.declined.map((u) => (
-            <li key={u.user_id} className="up-tool up-ppl up-ppl-no" title="ไม่รับแท็กในงานนี้ ชื่อจะไม่ขึ้นนะ">
+            <li key={u.user_id} className="up-tool up-ppl up-ppl-no" title={tu("xfDeclinedTip")}>
               <Face u={u} />
               {label(u)}
-              <span className="up-ppl-st">ไม่รับแท็ก</span>
+              <span className="up-ppl-st">{tu("xfDeclined")}</span>
             </li>
           ))}
         </ul>
       ) : null}
       <button type="button" className="up-opt up-ppl-add" aria-expanded={open} disabled={full && !open} onClick={() => setOpen((v) => !v)}>
-        {full ? `ครบ ${MAX_PORTFOLIO_COLLAB_USERS} คนแล้ว` : "+ แท็กเพื่อนร่วมงาน"}
+        {full ? tu("xfFull", { n: MAX_PORTFOLIO_COLLAB_USERS }) : tu("xfAdd")}
       </button>
       {open ? (
         <div className="up-ppl-box">
-          <input className="up-fld" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ" aria-label="ค้นหาเพื่อนที่จะแท็ก" />
+          <input className="up-fld" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tu("xfSearch")} aria-label={tu("xfSearchAria")} />
           {cand.isPending ? (
-            <p className="up-fhint">กำลังโหลด…</p>
+            <p className="up-fhint">{tu("xfLoading")}</p>
           ) : cand.isError ? (
-            <p className="up-fhint">โหลดรายชื่อไม่ขึ้น ลองใหม่อีกทีนะ</p>
+            <p className="up-fhint">{tu("xfLoadFail")}</p>
           ) : !list.length ? (
-            <p className="up-fhint">{(cand.data ?? []).length ? "ไม่เจอชื่อนี้นะ" : "แท็กได้เฉพาะคนที่ติดตามกันทั้งคู่ และเปิดรับแท็กนะ"}</p>
+            <p className="up-fhint">{(cand.data ?? []).length ? tu("xfNoMatch") : tu("xfOnlyMutual")}</p>
           ) : (
             <ul className="up-ppl-list">
               {list.slice(0, 30).map((u) => (
@@ -146,18 +147,18 @@ export function CreditsField({
 // ---------- FILES & LINKS ----------
 
 const FILE_ACCEPT = [...PROJECT_ASSET_ALLOWED_EXTENSIONS].map((e) => `.${e}`).join(",");
-const STATUS: Record<ProjectAssetScanStatus, string> = { pending: "กำลังตรวจ", clean: "ผ่าน", blocked: "ไม่ผ่าน" };
+const statusLabel = (st: ProjectAssetScanStatus) => tu(st === "clean" ? "xfScanClean" : st === "blocked" ? "xfScanBlocked" : "xfScanPending");
 
 /** A link as the old editor took it: http(s) only, checked in the browser (can only block), then pending until the server scan. */
 function linkAsset(raw: string, existing: readonly ProjectAsset[]): { asset?: ProjectAsset; error?: string } {
   const t = raw.trim();
   if (!t) return {};
   const safe = safeHttpUrl(t.startsWith("http") ? t : `https://${t}`);
-  if (!safe) return { error: "ใส่ได้เฉพาะลิงก์ http / https นะ" };
-  if (existing.length >= PROJECT_ASSETS_MAX) return { error: `ใส่ได้ไม่เกิน ${PROJECT_ASSETS_MAX} รายการนะ` };
+  if (!safe) return { error: tu("xfHttpOnly") };
+  if (existing.length >= PROJECT_ASSETS_MAX) return { error: tu("xfMax", { n: PROJECT_ASSETS_MAX }) };
   const safety = evaluateExternalLinkUrl(safe);
-  if (safety.scan_status === "blocked") return { error: safety.scan_reason ?? "ลิงก์นี้ไม่ผ่านการตรวจ" };
-  if (existing.some((a) => a.kind === "link" && (a.url ?? "").replace(/\/$/, "") === safe.replace(/\/$/, ""))) return { error: "ใส่ลิงก์นี้ไปแล้วนะ" };
+  if (safety.scan_status === "blocked") return { error: safety.scan_reason ?? tu("xfLinkBlocked") };
+  if (existing.some((a) => a.kind === "link" && (a.url ?? "").replace(/\/$/, "") === safe.replace(/\/$/, ""))) return { error: tu("xfLinkDup") };
   let host = safe;
   try {
     host = new URL(safe).hostname;
@@ -166,7 +167,7 @@ function linkAsset(raw: string, existing: readonly ProjectAsset[]): { asset?: Pr
   }
   const draft = createProjectLinkAsset(host, safe);
   const checked = applyScanResult(draft, evaluateProjectAssetOnAdd(draft));
-  if (checked.scan_status === "blocked") return { error: checked.scan_reason ?? "ลิงก์นี้ไม่ผ่านการตรวจ" };
+  if (checked.scan_status === "blocked") return { error: checked.scan_reason ?? tu("xfLinkBlocked") };
   return { asset: { ...checked, scan_status: "pending", scan_reason: null, scanned_at: null } };
 }
 
@@ -206,7 +207,7 @@ export function AttachmentsField({
   const pickFile = async (file: File | undefined) => {
     if (!file || full) return;
     if (!PROJECT_ASSET_ALLOWED_EXTENSIONS.has(fileExtension(file.name))) {
-      setErr("ไฟล์แบบนี้แนบไม่ได้นะ");
+      setErr(tu("xfBadType"));
       return;
     }
     setErr("");
@@ -214,9 +215,9 @@ export function AttachmentsField({
     try {
       const a = await upload(file);
       onAdd(a);
-      if (a.scan_status === "blocked") setErr(a.scan_reason ?? "ไฟล์นี้ไม่ผ่านการตรวจ");
+      if (a.scan_status === "blocked") setErr(a.scan_reason ?? tu("xfFileBlocked"));
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "แนบไฟล์ไม่สำเร็จ ลองใหม่นะ");
+      setErr(e instanceof Error && e.message ? e.message : tu("xfAttachFail"));
     } finally {
       setSending((s) => {
         const i = s.indexOf(file.name);
@@ -229,16 +230,16 @@ export function AttachmentsField({
     <div className="up-f" role="group" aria-labelledby="up-att-l">
       <div className="up-labrow">
         <span id="up-att-l" className="up-lab">
-          FILES &amp; LINKS
+          {tu("xfFiles")}
         </span>
-        <FieldInfo title="Files & Links">
-          <p>แนบไฟล์ให้คนดาวน์โหลด หรือวางลิงก์ไปที่อื่น เช่น Behance, YouTube</p>
-          <p>ไฟล์ที่รับ: PDF · ZIP · รูป · ฟอนต์ ไม่เกิน 25 MB</p>
-          <p>ไฟล์จะถูกตรวจความปลอดภัยหลังบันทึกนะ</p>
+        <FieldInfo title={tu("xfFilesTitle")}>
+          <p>{tu("xfInfoAttach")}</p>
+          <p>{tu("xfInfoTypes")}</p>
+          <p>{tu("xfInfoScan")}</p>
         </FieldInfo>
       </div>
       {assets.length || sending.length ? (
-        <ul className="up-att-list" aria-label="ไฟล์แนบและลิงก์">
+        <ul className="up-att-list" aria-label={tu("xfAttList")}>
           {assets.map((a) => {
             const v = verdicts[a.id];
             const st = v?.status ?? a.scan_status;
@@ -265,11 +266,11 @@ export function AttachmentsField({
                   <span className="up-att-m">
                     {meta ? `${meta} · ` : ""}
                     <span className={`up-att-st up-att-st-${st}`} title={st === "blocked" && reason ? reason : undefined}>
-                      {STATUS[st]}
+                      {statusLabel(st)}
                     </span>
                   </span>
                 </span>
-                <button type="button" className="up-tool-x" aria-label={`เอา ${name} ออก`} onClick={() => onRemove(a.id)}>
+                <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name })} onClick={() => onRemove(a.id)}>
                   <X />
                 </button>
               </li>
@@ -279,7 +280,7 @@ export function AttachmentsField({
             <li key={`up-${n}-${i}`} className="up-att up-att-busy" aria-busy="true">
               <span className="up-att-t">
                 <span className="up-att-n">{n}</span>
-                <span className="up-att-m">กำลังแนบ…</span>
+                <span className="up-att-m">{tu("xfAttaching")}</span>
               </span>
             </li>
           ))}
@@ -304,11 +305,11 @@ export function AttachmentsField({
             }
           }}
           onBlur={() => addLink(true)}
-          placeholder="วางลิงก์ เช่น behance.net/…"
-          aria-label="ลิงก์"
+          placeholder={tu("xfPaste")}
+          aria-label={tu("xfLink")}
         />
         <button type="button" className="up-opt up-att-file" disabled={full} onClick={() => fileIn.current?.click()}>
-          + แนบไฟล์
+          {tu("xfAttach")}
         </button>
         <input
           ref={fileIn}

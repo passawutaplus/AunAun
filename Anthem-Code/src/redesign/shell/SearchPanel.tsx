@@ -49,7 +49,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
         </svg>
       </span>
       <span className="sp-name">{t("seeAllOf", { q: q.trim() })}</span>
-      <span className="sp-kind">{onCreators ? "CREATORS" : "ALL"}</span>
+      <span className="sp-kind">{t(onCreators ? "kindCreators" : "kindAll")}</span>
     </Link>
   );
   const eventRow = (
@@ -61,7 +61,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
         </svg>
       </span>
       <span className="sp-name">{t("findEvents", { q: q.trim() })}</span>
-      <span className="sp-kind">EVENT</span>
+      <span className="sp-kind">{t("kindEvent")}</span>
     </Link>
   );
 
@@ -124,7 +124,7 @@ export default function SearchPanel({ top, centred, leaving, onClose }: Props) {
               <Link key={h.key} to={h.href} className="sp-hit" onClick={() => onClose(false)}>
                 <span aria-hidden="true" className="sp-th" data-round={h.kind === "CREATOR" ? "" : undefined} style={thumb(h.thumb)} />
                 <span className="sp-name">{h.name}</span>
-                <span className="sp-kind">{h.kind}</span>
+                <span className="sp-kind">{t(h.kind === "CREATOR" ? "kindCreator" : h.kind === "WORK" ? "kindWork" : "kindEvent")}</span>
               </Link>
             ))}
             {onEventTab ? null : eventRow}

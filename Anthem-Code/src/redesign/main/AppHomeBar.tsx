@@ -2,13 +2,15 @@ import { useContext, useLayoutEffect, useRef, useState, type MouseEvent, type Re
 import { AppBellContext } from "../shell/panels";
 import { useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
+import { u } from "../text/ui";
 
 export type HomeMode = "showcase" | "creators" | "event";
 
-const MODES: readonly { key: HomeMode; label: string }[] = [
+/** Read when the bar draws, in the reader's language (Showcase stays English). */
+const modes = (): readonly { key: HomeMode; label: string }[] => [
   { key: "showcase", label: "Showcase" },
-  { key: "creators", label: "Creators" },
-  { key: "event", label: "Event" },
+  { key: "creators", label: u("mnCreators") },
+  { key: "event", label: u("mnEvent") },
 ];
 
 /** The old app's mode icons (grid, people) and the tab bar's calendar for Event, in the new design's thin line. */
@@ -91,7 +93,7 @@ export function AppModeSwitch({ value, onPick, labels = false }: SwitchProps) {
       data-thumb={thumb ? "" : undefined}
     >
       {thumb ? <span aria-hidden="true" className="ap-thumb" style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} /> : null}
-      {MODES.filter(({ key }) => labels || key !== "event").map(({ key, label }) => (
+      {modes().filter(({ key }) => labels || key !== "event").map(({ key, label }) => (
         <button
           key={key}
           type="button"
@@ -165,7 +167,7 @@ export default function AppHomeBar({ mode, onPick, onSearch, lead, below, onCale
         </>
       ) : null}
       {onCalendar ? (
-        <button type="button" aria-label="Full Calendar" title="Full Calendar" aria-haspopup="dialog" className="sc-ib" onClick={onCalendar}>
+        <button type="button" aria-label={u("evFullCal")} title={u("evFullCal")} aria-haspopup="dialog" className="sc-ib" onClick={onCalendar}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
             <path d="M3.5 10h17M8 3v4M16 3v4" />

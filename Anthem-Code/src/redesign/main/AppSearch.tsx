@@ -6,7 +6,7 @@ import { useSiteSearch, type SearchKind } from "../lib/useSiteSearch";
 import { onEscape, useBackCloses } from "../shell/panels";
 import { AppModeSwitch, type HomeMode } from "./AppHomeBar";
 import ColorSearch from "./ColorSearch";
-import { u } from "../text/ui";
+import { u, type UIKey } from "../text/ui";
 
 const RECENT_LIMIT = 8;
 const HIT_LIMIT = 6;
@@ -21,10 +21,12 @@ export type AppFilterRow = {
 
 const scopeOf = (): Record<HomeMode, { label: string; placeholder: string; hint: string; kind: SearchKind; history?: SearchHistoryScope }> => ({
   showcase: { label: "Showcase", placeholder: u("asWorkPh"), hint: u("asWorkHint"), kind: "WORK" },
-  creators: { label: "Creators", placeholder: u("asCreatorPh"), hint: u("asCreatorHint"), kind: "CREATOR", history: "creators" },
+  creators: { label: u("mnCreators"), placeholder: u("asCreatorPh"), hint: u("asCreatorHint"), kind: "CREATOR", history: "creators" },
   // Same recent list as the old app's Exhibition search.
-  event: { label: "Event", placeholder: u("asEventPh"), hint: u("asEventHint"), kind: "EVENT", history: "exhibition" },
+  event: { label: u("mnEvent"), placeholder: u("asEventPh"), hint: u("asEventHint"), kind: "EVENT", history: "exhibition" },
 });
+
+const KIND_LABEL: Record<SearchKind, UIKey> = { WORK: "asKindWork", CREATOR: "asKindCreator", EVENT: "asKindEvent" };
 
 const thumb = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
@@ -100,19 +102,19 @@ export default function AppSearch({ initialMode, initialValue, colors, leaving, 
       className="as"
       role="dialog"
       aria-modal="true"
-      aria-label={`Search in ${meta.label}`}
+      aria-label={u("asSearchIn", { label: meta.label })}
       data-leaving={leaving ? "" : undefined}
     >
       <div className="as-in">
         {/* Headings in English, no hint line under the title (owner 2026-11-28). */}
-        <h2 className="as-h">Search in {meta.label}</h2>
+        <h2 className="as-h">{u("asSearchIn", { label: meta.label })}</h2>
         {typed ? (
           <div className="as-hits">
             {shown.map((h) => (
               <Link key={h.key} to={h.href} className="sp-hit" onClick={() => onClose()}>
                 <span aria-hidden="true" className="sp-th" data-round={h.kind === "CREATOR" ? "" : undefined} style={thumb(h.thumb)} />
                 <span className="sp-name">{h.name}</span>
-                <span className="sp-kind">{h.kind}</span>
+                <span className="sp-kind">{u(KIND_LABEL[h.kind])}</span>
               </Link>
             ))}
             {ready && !shown.length ? (

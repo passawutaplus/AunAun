@@ -8,14 +8,15 @@ import { copyText } from "@/lib/copyText";
 import { parseProfileCv } from "@/lib/profileCv";
 import { resolveToolIconSlug, toolIconUrl } from "@/lib/toolIcons";
 import { useAboutCv } from "./useAboutCv";
+import { tp, type ProfKey } from "../text/profile";
 import "../styles/about-cv.css";
 
-const SECTION_TITLE: Record<CvSectionKey, string> = {
-  experience: "Experience",
-  education: "Education",
-  certification: "Certificates",
-  awards: "Awards",
-  references: "References",
+const SECTION_TITLE: Record<CvSectionKey, ProfKey> = {
+  experience: "acExperience",
+  education: "acEducation",
+  certification: "acCertificates",
+  awards: "acAwards",
+  references: "acReferences",
 };
 
 /** "instagram.com/x" — enough to tell two links apart. */
@@ -121,9 +122,9 @@ export default function AboutCv({
   if (error || !input || !model || !printInput) {
     return error ? (
       <div className="acv-err" role="alert">
-        <p>โหลด CV ไม่ขึ้น ลองใหม่อีกทีนะ</p>
+        <p>{tp("acLoadFail")}</p>
         <button type="button" className="acv-btn" onClick={retry}>
-          ลองใหม่
+          {tp("acRetry")}
         </button>
       </div>
     ) : null;
@@ -134,11 +135,11 @@ export default function AboutCv({
     return owner && onEdit ? (
       <div className="acv-empty">
         <div>
-          <b>ยังไม่มี CV เลย</b>
-          <p>ใส่ประสบการณ์ การศึกษา รางวัล แล้วโหลดเป็น PDF ไปสมัครงานได้เลยนะ</p>
+          <b>{tp("acNone")}</b>
+          <p>{tp("acNoneHint")}</p>
         </div>
         <button type="button" className="acv-btn acv-btn-ink" onClick={onEdit}>
-          ทำ CV
+          {tp("acMake")}
         </button>
       </div>
     ) : null;
@@ -159,9 +160,9 @@ export default function AboutCv({
   const copyLink = async () => {
     try {
       await copyText(shareUrl);
-      setSay("คัดลอกลิงก์ CV แล้ว");
+      setSay(tp("acCopied"));
     } catch {
-      setSay("คัดลอกลิงก์ไม่สำเร็จ");
+      setSay(tp("acCopyFail"));
     }
   };
 
@@ -174,9 +175,9 @@ export default function AboutCv({
         theme: "mono",
         filename: aboutCvPdfFilename(parseProfileCv(input.profile.cv).fullName.trim() || model.name),
       });
-      setSay(photoSkipped ? "ได้ PDF แล้ว แต่ใส่รูปไม่ได้นะ" : "ดาวน์โหลด PDF แล้ว");
+      setSay(photoSkipped ? tp("acPdfNoPhoto") : tp("acPdfDone"));
     } catch {
-      setSay("ทำ PDF ไม่สำเร็จ ลองใหม่อีกทีนะ");
+      setSay(tp("acPdfFail"));
     } finally {
       setBusy(false);
     }
@@ -196,29 +197,29 @@ export default function AboutCv({
           <div className="acv-acts">
             {owner && onEdit ? (
               <button type="button" className="acv-btn acv-btn-ink" onClick={onEdit}>
-                แก้ CV
+                {tp("acEdit")}
               </button>
             ) : null}
             <button type="button" className="acv-btn" aria-busy={busy} disabled={busy} onClick={() => void downloadPdf()}>
               <IconDown />
-              {busy ? "กำลังทำ PDF…" : "Download PDF"}
+              {busy ? tp("acMakingPdf") : tp("acDownload")}
             </button>
             <button type="button" className="acv-btn" onClick={() => window.print()}>
               <IconPrint />
-              Print
+              {tp("acPrint")}
             </button>
             <button type="button" className="acv-btn" onClick={() => void copyLink()}>
               <IconLink />
-              Copy link
+              {tp("acCopyLink")}
             </button>
           </div>
-          {owner && fit.overflow ? <p className="acv-warn">CV ยาวเกิน 1 หน้า A4 แล้วนะ ลองตัดข้อความหรือปิดบางหัวข้อ</p> : null}
+          {owner && fit.overflow ? <p className="acv-warn">{tp("acTooLong")}</p> : null}
           {cvBio ? <p className="acv-bio">{cvBio}</p> : null}
         </div>
       </section>
 
       {model.sections.map((s) => (
-        <Row key={s.key} title={SECTION_TITLE[s.key]}>
+        <Row key={s.key} title={tp(SECTION_TITLE[s.key])}>
           <ol className="acv-list">
             {s.entries.map((e, i) => (
               <li key={`${s.key}-${i}`}>
@@ -243,7 +244,7 @@ export default function AboutCv({
       ))}
 
       {skills.length ? (
-        <Row title="Skills">
+        <Row title={tp("acSkills")}>
           <ul className="acv-chips">
             {skills.map((s) => (
               <li key={s}>{s}</li>
@@ -253,7 +254,7 @@ export default function AboutCv({
       ) : null}
 
       {model.software.length ? (
-        <Row title="Software">
+        <Row title={tp("acSoftware")}>
           <ul className="acv-chips">
             {model.software.map((t) => {
               const slug = resolveToolIconSlug(t);
@@ -269,7 +270,7 @@ export default function AboutCv({
       ) : null}
 
       {model.languages.length ? (
-        <Row title="Languages">
+        <Row title={tp("acLanguages")}>
           <ul className="acv-plain">
             {model.languages.map((l) => (
               <li key={l}>{l}</li>
@@ -279,7 +280,7 @@ export default function AboutCv({
       ) : null}
 
       {model.personal.length ? (
-        <Row title="Personal">
+        <Row title={tp("acPersonal")}>
           <dl className="acv-dl">
             {model.personal.map((p) => (
               <div key={p.key}>
@@ -292,7 +293,7 @@ export default function AboutCv({
       ) : null}
 
       {contacts.length ? (
-        <Row title="Contact">
+        <Row title={tp("acContact")}>
           <dl className="acv-dl">
             {contacts.map((c) => {
               const href = contactHref(c);

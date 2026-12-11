@@ -10,6 +10,7 @@ import { useSaveFlow } from "../main/useSaveFlow";
 import type { TileWork } from "../main/WorkTile";
 import { usePictureRatios, useWork } from "../work/useWork";
 import { similarSeo, usePageSeo } from "../lib/usePageSeo";
+import { tw, type WorkKey } from "../text/work";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -19,6 +20,14 @@ import "../styles/explore.css";
 
 /** A match this close is "ใกล้เคียงมาก" (old page). */
 const STRONG = 0.3;
+
+/** Words of the four kinds of likeness (the old engine's SIMILAR_ASPECTS labels are Thai only): label, hint. */
+const ASPECT_WORDS: Record<SimilarAspect, [label: WorkKey, hint: WorkKey]> = {
+  color: ["smColor", "smColorHint"],
+  style: ["smStyle", "smStyleHint"],
+  shape: ["smShape", "smShapeHint"],
+  pattern: ["smPattern", "smPatternHint"],
+};
 
 /**
  * `/similar/:projectId?src=<picture>` (old URL; `?img=N` still works) — pictures by other people that
@@ -74,12 +83,12 @@ export default function SimilarPage() {
   return (
     <main className="sc-main pf-m ex-m">
       <div className="pf-grid">
-        <aside aria-label="ภาพต้นทาง" className="pf-aside ex-aside">
-          <span className="ex-kick">SIMILAR</span>
-          <h1>ภาพคล้าย</h1>
+        <aside aria-label={tw("smSource")} className="pf-aside ex-aside">
+          <span className="ex-kick">{tw("smKicker")}</span>
+          <h1>{tw("smTitle")}</h1>
           {row ? (
             <Link to={`/showcase/${projectId}`} className="ex-from">
-              จาก “{title || "Untitled"}”{artist ? ` · ${artist}` : ""}
+              {tw("smFrom", { title: title || tw("wkUntitled") })}{artist ? ` · ${artist}` : ""}
             </Link>
           ) : null}
           {source ? (
@@ -88,44 +97,44 @@ export default function SimilarPage() {
             </span>
           ) : null}
           {pictures.length > 1 ? (
-            <div className="ex-thumbs" role="group" aria-label="ค้นจากภาพอื่นในงานนี้">
+            <div className="ex-thumbs" role="group" aria-label={tw("smOtherPics")}>
               {pictures.map((p, i) => (
-                <Link key={p.url} to={similarHref(projectId, p.url)} replace className="ex-thumb" aria-label={`ภาพที่ ${i + 1}`} aria-current={p.url === source ? "true" : undefined}>
+                <Link key={p.url} to={similarHref(projectId, p.url)} replace className="ex-thumb" aria-label={tw("smPicN", { n: i + 1 })} aria-current={p.url === source ? "true" : undefined}>
                   <img src={proxiedImageUrl(p.url, 160)} alt="" />
                 </Link>
               ))}
             </div>
           ) : null}
-          <span className="ex-aspects-lab">คล้ายกันด้าน</span>
-          <div className="ex-aspects" role="group" aria-label="คล้ายกันด้าน">
+          <span className="ex-aspects-lab">{tw("smAspects")}</span>
+          <div className="ex-aspects" role="group" aria-label={tw("smAspects")}>
             {SIMILAR_ASPECTS.map((a) => (
-              <button key={a.key} type="button" className="ex-aspect" aria-pressed={aspects.includes(a.key)} title={a.hint} onClick={() => flip(a.key)}>
-                {a.label}
+              <button key={a.key} type="button" className="ex-aspect" aria-pressed={aspects.includes(a.key)} title={tw(ASPECT_WORDS[a.key][1])} onClick={() => flip(a.key)}>
+                {tw(ASPECT_WORDS[a.key][0])}
               </button>
             ))}
           </div>
         </aside>
 
-        <section aria-label="ภาพคล้าย" className="pf-card ex-card">
+        <section aria-label={tw("smTitle")} className="pf-card ex-card">
           {q.isPending || !ratios.done ? (
-            <ScLoader label="กำลังหาภาพคล้าย" />
+            <ScLoader label={tw("smLoading")} />
           ) : strong.length || others.length ? (
             <>
               {strong.length ? (
                 <section className="ex-sec">
-                  <h2 className="ex-h2">ใกล้เคียงมาก</h2>
-                  <Masonry works={strong} label="ใกล้เคียงมาก" savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
+                  <h2 className="ex-h2">{tw("smStrong")}</h2>
+                  <Masonry works={strong} label={tw("smStrong")} savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
                 </section>
               ) : null}
               {others.length ? (
                 <section className="ex-sec">
-                  <h2 className="ex-h2">{strong.length ? "อาจสนใจ" : "ใกล้เคียง"}</h2>
-                  <Masonry works={others} label="อาจสนใจ" savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
+                  <h2 className="ex-h2">{tw(strong.length ? "smMaybe" : "smClose")}</h2>
+                  <Masonry works={others} label={tw("smMaybe")} savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
                 </section>
               ) : null}
             </>
           ) : (
-            <p className="mn-none">ยังไม่พบภาพที่ใกล้เคียงพอ · ลองเปิดด้านอื่นเพิ่ม</p>
+            <p className="mn-none">{tw("smNone")}</p>
           )}
         </section>
       </div>

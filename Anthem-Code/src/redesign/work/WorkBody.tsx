@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { cellPlace, cellsOf, isLayoutName, isTextCell, parseTextStyle, textCss, type LayoutName, type TextStyle } from "../upload/model";
+import { tw } from "../text/work";
 
 /** One part of a work's body, top to bottom (mock Upload Preview: pvMods / pvRows). */
 export type BodyItem =
@@ -63,7 +64,7 @@ export const pictureOpenProps = (onOpen: (() => void) | undefined) =>
     ? {
         role: "button",
         tabIndex: 0,
-        "aria-label": "ดูภาพเต็มจอ",
+        "aria-label": tw("wbOpen"),
         "data-open": "",
         onClick: onOpen,
         onKeyDown: (e: React.KeyboardEvent) => {

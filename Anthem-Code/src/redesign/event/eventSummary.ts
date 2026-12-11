@@ -1,12 +1,13 @@
 import type { EventInsights } from "@/lib/exhibitionEvents";
+import { u, type UIKey } from "../text/ui";
 
 export type SummaryRow = { key: string; title: string; items: string[]; numbered: boolean };
 
 /** "How to apply" for an open call; the same steps are a booking or a registration for other kinds. */
-const STEPS_TITLE: Record<string, string> = {
-  open_call: "How to apply",
-  workshop: "How to book",
-  talk_forum: "How to register",
+const STEPS_TITLE: Record<string, UIKey> = {
+  open_call: "smHowApply",
+  workshop: "smHowBook",
+  talk_forum: "smHowRegister",
 };
 
 /**
@@ -16,17 +17,17 @@ const STEPS_TITLE: Record<string, string> = {
 export function summaryRows(insights: EventInsights | null, category: string): SummaryRow[] {
   if (!insights) return [];
   const rows: SummaryRow[] = [
-    { key: "steps", title: STEPS_TITLE[category] ?? "How to join", items: insights.steps, numbered: true },
-    { key: "eligibility", title: "Who can apply", items: insights.eligibility, numbered: false },
-    { key: "benefits", title: category === "open_call" ? "Prizes" : "What you get", items: insights.benefits, numbered: false },
-    { key: "who_for", title: "Who it's for", items: insights.who_for, numbered: false },
-    { key: "takeaways", title: "What you'll get", items: insights.takeaways, numbered: false },
-    { key: "highlights", title: "Highlights", items: insights.highlights, numbered: false },
-    { key: "speakers", title: "Speakers", items: insights.speakers, numbered: false },
-    { key: "schedule", title: "Schedule", items: insights.schedule, numbered: false },
-    { key: "bring", title: "What to bring", items: insights.bring, numbered: false },
-    { key: "capacity", title: "Capacity", items: insights.capacity ? [insights.capacity] : [], numbered: false },
-    { key: "know_before", title: "Good to know", items: insights.know_before, numbered: false },
+    { key: "steps", title: u(STEPS_TITLE[category] ?? "smHowJoin"), items: insights.steps, numbered: true },
+    { key: "eligibility", title: u("smWhoApply"), items: insights.eligibility, numbered: false },
+    { key: "benefits", title: u(category === "open_call" ? "smPrizes" : "smWhatGet"), items: insights.benefits, numbered: false },
+    { key: "who_for", title: u("smWhoFor"), items: insights.who_for, numbered: false },
+    { key: "takeaways", title: u("smTakeaways"), items: insights.takeaways, numbered: false },
+    { key: "highlights", title: u("smHighlights"), items: insights.highlights, numbered: false },
+    { key: "speakers", title: u("smSpeakers"), items: insights.speakers, numbered: false },
+    { key: "schedule", title: u("smSchedule"), items: insights.schedule, numbered: false },
+    { key: "bring", title: u("smBring"), items: insights.bring, numbered: false },
+    { key: "capacity", title: u("smCapacity"), items: insights.capacity ? [insights.capacity] : [], numbered: false },
+    { key: "know_before", title: u("smGoodToKnow"), items: insights.know_before, numbered: false },
   ];
   return rows.filter((r) => r.items.length > 0);
 }
@@ -62,21 +63,21 @@ export function mainAction(e: ActionEvent, insights: EventInsights | null, today
   const openCall = e.category === "open_call";
   if (openCall) {
     const closes = closingDay(insights, e.ends_on, e.starts_on);
-    if (closes && closes < today) return { kind: "closed", label: "ปิดรับแล้ว" };
+    if (closes && closes < today) return { kind: "closed", label: u("suClosed") };
   } else {
     const last = e.ends_on ?? e.starts_on;
-    if (last && last < today) return { kind: "ended", label: "งานนี้จบแล้ว" };
+    if (last && last < today) return { kind: "ended", label: u("suEnded") };
   }
   const go = (href: string, label: string, counts = true): MainAction => ({ kind: "go", href, label, counts });
   const tickets = isHttp(e.ticket_url) ? e.ticket_url : null;
-  if (tickets && e.fee_type !== "free") return go(tickets, "ไปซื้อบัตรที่เว็บผู้จัด");
+  if (tickets && e.fee_type !== "free") return go(tickets, u("suTickets"));
   if (isHttp(e.registration_url)) {
-    if (e.registration_open) return go(e.registration_url, openCall ? "ไปสมัครที่เว็บผู้จัด" : "ไปลงทะเบียนที่เว็บผู้จัด");
-    if (!tickets) return { kind: "closed", label: "ปิดรับแล้ว" };
+    if (e.registration_open) return go(e.registration_url, u(openCall ? "ppApply" : "suRegister"));
+    if (!tickets) return { kind: "closed", label: u("suClosed") };
   }
-  if (tickets) return go(tickets, "ไปซื้อบัตรที่เว็บผู้จัด");
+  if (tickets) return go(tickets, u("suTickets"));
   const site = [e.website_url, e.source_url].find(isHttp);
-  return site ? go(site, openCall ? "ไปสมัครที่เว็บผู้จัด" : "ไปเว็บไซต์งาน", openCall) : null;
+  return site ? go(site, u(openCall ? "ppApply" : "ppSite"), openCall) : null;
 }
 
 /** Hostname for the "site" row: "ripo.kmutt.ac.th". */
@@ -92,9 +93,8 @@ export function siteLabel(url: string | null | undefined): string {
 /** "ค่าเข้าร่วม: ฟรี" / "ค่าเข้าร่วม: ไม่ระบุ" (mock); a paid event shows the organiser's note. */
 export function feeLabel(type: string | null | undefined, note: string | null | undefined): string {
   const n = note?.trim();
-  if (type === "free") return "ค่าเข้าร่วม: ฟรี";
-  if (type === "paid") return `ค่าเข้าร่วม: ${n || "มีค่าใช้จ่าย"}`;
-  return `ค่าเข้าร่วม: ${n || "ไม่ระบุ"}`;
+  if (type === "free") return u("suFree");
+  return u("suFee", { fee: n || u(type === "paid" ? "suPaid" : "suUnknown") });
 }
 
 /** Paragraphs of the description (blank lines, or single line breaks when there are none). */
@@ -111,6 +111,6 @@ export const mapsSearchUrl = (query: string) => `https://www.google.com/maps/sea
 /** Places of one event that can be looked up: the venues of `location_name` (" · " between them); none when online. */
 export function placeNames(locationName: string | null | undefined): string[] {
   const loc = locationName?.trim() ?? "";
-  if (!loc || /^(ออนไลน์|online)$/i.test(loc)) return [];
+  if (!loc || /^(ออนไลน์|online)$/i.test(loc)) return []; // i18n-ok: matches the stored value
   return loc.split(" · ").map((s) => s.trim()).filter(Boolean);
 }

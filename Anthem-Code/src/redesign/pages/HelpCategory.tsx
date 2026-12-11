@@ -1,9 +1,10 @@
 import { Link, Navigate, useParams } from "react-router-dom";
-import { articleCountLabel, type HelpCategory } from "@/data/helpContent";
+import type { HelpCategory } from "@/data/helpContent";
 import { SC_LINKS } from "../routes";
 import { articlePath, helpTopic } from "../lib/helpGuides";
 import { usePageSeo } from "../lib/usePageSeo";
 import { HelpBack, RowArrow } from "../text/HelpParts";
+import { tg } from "../text/pages";
 import "../styles/help.css";
 
 /** One help topic and its articles, on its old URL `/help/:categoryId` (old content; not in the mock): the Help card. */
@@ -22,10 +23,10 @@ function Topic({ category }: { category: HelpCategory }) {
     <main className="sc-main hp-main">
       <div className="hp-card">
         <div className="hp-head">
-          <HelpBack to={SC_LINKS.help} label="Help Center" />
+          <HelpBack to={SC_LINKS.help} label={tg("hpTitle")} />
           <h1>{category.title}</h1>
           <p>
-            {category.description} · {articleCountLabel(category.articles.length)}
+            {category.description} · {tg("hpArticlesN", { n: category.articles.length })}
           </p>
         </div>
         <ul className="hp-list">

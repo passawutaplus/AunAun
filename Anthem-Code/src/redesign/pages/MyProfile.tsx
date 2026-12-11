@@ -20,6 +20,7 @@ import { useMyCatalogs, useMyProfile, useMyWorks } from "../profile/useMyProfile
 import { usePageSeo } from "../lib/usePageSeo";
 import { PinMark } from "../studio/StudioWorks";
 import LoadError from "../shell/LoadError";
+import { tp, type ProfKey } from "../text/profile";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -27,12 +28,12 @@ import "../styles/profile.css";
 import "../styles/my-profile.css";
 
 type Tab = "works" | "saved" | "events" | "following" | "about";
-const TABS: ReadonlyArray<[Tab, string]> = [
-  ["works", "Works"],
-  ["saved", "Saved"],
-  ["events", "Events"],
-  ["following", "Following"],
-  ["about", "About"],
+const TABS: ReadonlyArray<[Tab, ProfKey]> = [
+  ["works", "pfTabWorks"],
+  ["saved", "mpTabSaved"],
+  ["events", "pfTabEvents"],
+  ["following", "mpTabFollowing"],
+  ["about", "pfTabAbout"],
 ];
 
 /** Old tab names of `?tab=`: collections → Saved, designers (people I follow) → Following, inspire (mood boards, cut) → Saved. */
@@ -126,38 +127,38 @@ function MyProfileView({ uid }: { uid: string }) {
     } catch {
       /* clipboard blocked: the toast still confirms like the mock */
     }
-    say("คัดลอกลิงก์โปรไฟล์แล้ว");
+    say(tp("mpCopied"));
   };
 
   const toggleLock = (t: MyTile) => {
     lock.mutate({ id: t.id, locked: !t.locked });
-    say(t.locked ? "โชว์ในโปรไฟล์แล้ว" : "ล็อกไว้ เห็นแค่คุณ");
+    say(t.locked ? tp("mpShown") : tp("mpLocked"));
   };
 
   const toggleCatalog = () => {
     if (!current) return;
     setCatalogPublic.mutate({ id: current.id, isPublic: !current.isPublic });
-    say(current.isPublic ? `ซ่อน ${current.title} จากโปรไฟล์แล้ว` : `โชว์ ${current.title} ในโปรไฟล์แล้ว`);
+    say(tp(current.isPublic ? "mpCatHidden" : "mpCatShown", { title: current.title }));
   };
 
   return (
     <main className="sc-main pf-m mp-m">
       <ProfileCover url={p?.cover_url} />
       <div className="pf-grid">
-        <aside aria-label="โปรไฟล์ของฉัน" className="pf-aside">
+        <aside aria-label={tp("mpAside")} className="pf-aside">
           {avatar ? <img alt="" src={avatar} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
           <h1 className="pf-name">{name}</h1>
           {handle ? <span className="pf-handle">@{handle}</span> : null}
           {meta ? <p className="pf-meta">{meta}</p> : null}
           <div className="pf-stats">
             <button type="button" onClick={() => pickTab("works")}>
-              <b>{count(works.length)}</b>ผลงาน
+              <b>{count(works.length)}</b>{tp("pfWorks", { n: works.length })}
             </button>
             <div>
-              <b>{count(counts.followers)}</b>ผู้ติดตาม
+              <b>{count(counts.followers)}</b>{tp("pfFollowers", { n: counts.followers })}
             </div>
             <button type="button" onClick={() => pickTab("following")}>
-              <b>{count(counts.following)}</b>กำลังติดตาม
+              <b>{count(counts.following)}</b>{tp("pfFollowing")}
             </button>
           </div>
           {bio ? <p className="mp-bio">{bio}</p> : null}
@@ -165,11 +166,11 @@ function MyProfileView({ uid }: { uid: string }) {
             {/* The mock opens My Studio → Profile; that page comes in step 10. */}
             <Link to={`${SC_LINKS.myStudio}?tab=profile`} className="mp-edit">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
-              แก้ไขโปรไฟล์
+              {tp("mpEdit")}
             </Link>
-            <button type="button" className="mp-share" onClick={() => void share()} aria-label="แชร์โปรไฟล์">
+            <button type="button" className="mp-share" onClick={() => void share()} aria-label={tp("mpShare")}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" /></svg>
-              <span>แชร์โปรไฟล์</span>
+              <span>{tp("mpShare")}</span>
             </button>
           </div>
           {ig || mail || web || hasSocials(socials) ? (
@@ -180,7 +181,7 @@ function MyProfileView({ uid }: { uid: string }) {
                 </a>
               ) : null}
               {mail ? (
-                <a href={mail} className="pf-cc" aria-label="อีเมล" title="อีเมล">
+                <a href={mail} className="pf-cc" aria-label={tp("pfEmail")} title={tp("pfEmail")}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>
                 </a>
               ) : null}
@@ -193,15 +194,15 @@ function MyProfileView({ uid }: { uid: string }) {
             </div>
           ) : null}
           <Link to={publicHref} className="mp-public">
-            ดูหน้าโปรไฟล์แบบคนอื่นเห็น ↗
+            {tp("mpPublicView")}
           </Link>
         </aside>
 
-        <section aria-label="ของฉัน" className="pf-card">
-          <nav aria-label="ส่วนของโปรไฟล์" className="pf-tabs mp-tabs">
+        <section aria-label={tp("mpMine")} className="pf-card">
+          <nav aria-label={tp("pfSections")} className="pf-tabs mp-tabs">
             {TABS.map(([t, label]) => (
               <button key={t} type="button" aria-pressed={tab === t} onClick={() => pickTab(t)} data-tab={t}>
-                {label}
+                {tp(label)}
               </button>
             ))}
           </nav>
@@ -210,7 +211,7 @@ function MyProfileView({ uid }: { uid: string }) {
             <>
               {catalogs.length ? (
                 <div className="pf-chips">
-                  {[{ id: "all", title: "All" }, ...catalogs].map((k) => (
+                  {[{ id: "all", title: tp("pfAll") }, ...catalogs].map((k) => (
                     <button key={k.id} type="button" aria-pressed={cat === k.id} onClick={() => setCat(k.id)}>
                       {k.title}
                     </button>
@@ -220,29 +221,29 @@ function MyProfileView({ uid }: { uid: string }) {
               {current ? (
                 <div className="mp-catbar">
                   <span className="mp-catbar-name">{current.title}</span>
-                  <span className="mp-n">{count(current.projectIds.length)} งาน</span>
+                  <span className="mp-n">{tp("pfWorksN", { n: count(current.projectIds.length) })}</span>
                   <span className="mp-grow" />
                   <button
                     type="button"
                     className="mp-pill mp-pill-white"
                     aria-pressed={current.isPublic}
-                    title={current.isPublic ? "คนอื่นเห็น · กดเพื่อซ่อน" : "เห็นแค่คุณ · กดเพื่อโชว์"}
+                    title={current.isPublic ? tp("mpCatSeenHide") : tp("mpOnlyYouShow")}
                     onClick={toggleCatalog}
                   >
-                    {current.isPublic ? "Public" : "Private"}
+                    {current.isPublic ? tp("mpPublic") : tp("mpPrivate")}
                   </button>
                 </div>
               ) : null}
               <MyPin tiles={tiles} onLock={toggleLock} />
               {worksQ.isPending ? (
-                <ScLoader label="กำลังโหลดผลงาน" />
+                <ScLoader label={tp("pfLoadingWorks")} />
               ) : worksQ.isError && !worksQ.data ? (
                 <LoadError onRetry={() => void worksQ.refetch()} />
               ) : !tiles.length ? (
                 current ? (
-                  <EmptyNote text={`ยังไม่มีงานใน ${current.title} นะ`} action={{ label: "จัดงาน", to: `${SC_LINKS.myStudio}?tab=catalogs` }} />
+                  <EmptyNote text={tp("mpCatEmpty", { title: current.title })} action={{ label: tp("mpArrange"), to: `${SC_LINKS.myStudio}?tab=catalogs` }} />
                 ) : (
-                  <EmptyNote text="ยังไม่มีผลงานเลย ลงงานแรกกันนะ" action={{ label: "ลงงาน", to: SC_LINKS.upload }} />
+                  <EmptyNote text={tp("pfNoWorksSelf")} action={{ label: tp("pfUpload"), to: SC_LINKS.upload }} />
                 )
               ) : null}
             </>
@@ -291,7 +292,7 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
     <div className="pf-pin">
       {tiles.map((t, i) => {
         const style: CSSProperties = { aspectRatio: String(t.ratio ?? 1) };
-        const label = t.locked ? "เห็นแค่คุณ · กดเพื่อโชว์" : "คนอื่นเห็น · กดเพื่อล็อก";
+        const label = t.locked ? tp("mpOnlyYouShow") : tp("mpSeenLock");
         return (
           <div key={t.id} className="pf-tile" style={style}>
             <img
@@ -306,7 +307,7 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
-            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={`เปิด ${t.title}`} className="pf-open" />
+            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
             {t.pin ? <PinMark n={t.pin} /> : null}
             <span className="pf-tt">
               <b>{t.title}</b>

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { getLang } from "@/lib/i18n";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { SC_LINKS } from "../routes";
 import { usePageSeo } from "../lib/usePageSeo";
 import SamecorMark from "../text/SamecorMark";
 import { useTouchWorks, type TouchWork } from "../text/useTouchWorks";
+import { tg, type PagesKey } from "../text/pages";
 import p1 from "../assets/people/p1.jpg";
 import p2 from "../assets/people/p2.jpg";
 import p3 from "../assets/people/p3.jpg";
@@ -64,10 +66,32 @@ function Work({ work, width, className, style, step, fx }: { work?: TouchWork; w
   );
 }
 
+/** A line of the story from the dictionary: "|" marks where it may wrap, each part stays whole; Chinese needs no space between parts. */
+function Lines({ k }: { k: PagesKey }) {
+  const gap = getLang() === "zh" ? "" : " ";
+  return (
+    <>
+      {tg(k)
+        .split("|")
+        .map((part, i) => (
+          <Fragment key={i}>
+            {i ? gap : null}
+            <span className="gt-nw">{part}</span>
+          </Fragment>
+        ))}
+    </>
+  );
+}
+
 export default function GetInTouch() {
-  usePageSeo({ title: "Get in Touch", description: "รู้จัก SAMECOR พื้นที่โชว์ผลงานของครีเอเตอร์ไทย You Create. We Connect.", path: SC_LINKS.getInTouch });
+  usePageSeo({ title: "Get in Touch", description: "รู้จัก SAMECOR พื้นที่โชว์ผลงานของครีเอเตอร์ไทย You Create. We Connect.", path: SC_LINKS.getInTouch }); // i18n-ok: SEO meta stays as is (owner decides SEO language)
   const { user } = useAuth();
   const works = useTouchWorks();
+  const lang = getLang();
+  // English lines of the mock stay English in Thai (lang="en"); Chinese gets its own words. The small English gloss
+  // under each Thai heading is left out in English, where the heading is English already.
+  const enLang = lang === "zh" ? undefined : "en";
+  const gloss = lang !== "en";
   const [anim, setAnim] = useState(false);
   const diveRef = useRef<HTMLElement>(null);
   const { hash } = useLocation();
@@ -232,7 +256,7 @@ export default function GetInTouch() {
 
   return (
     <div className={anim ? "gt-page gt-anim" : "gt-page"}>
-      <section ref={diveRef} className="gt-dive" aria-label="เกี่ยวกับ Samecor">
+      <section ref={diveRef} className="gt-dive" aria-label={tg("gtAbout")}>
         <div className="gt-stage">
           <div className="gt-room">
             {/* works floating at their depth (only while the camera moves) */}
@@ -260,38 +284,38 @@ export default function GetInTouch() {
             <div className="gt-item" data-z="1400" data-far="">
               <p className="gt-word" lang="en">You create.</p>
               <p className="gt-sub">
-                <span className="gt-nw">พื้นที่ให้ครีเอเตอร์ไทยแสดงผลงาน</span> <span className="gt-nw">ค้นพบโอกาส และรู้จักกัน</span>
+                <Lines k="gtYouSub" />
               </p>
             </div>
 
             <div className="gt-item" data-z="2800">
               <p className="gt-word gt-bold" lang="en">We connect.</p>
               <p className="gt-sub">
-                <span className="gt-nw">เชื่อมผลงาน ผู้คน และโอกาส</span> <span className="gt-nw">จากทุกหมวดงาน</span>
+                <Lines k="gtWeSub" />
               </p>
             </div>
 
             <div className="gt-item" data-z="4200">
               <h2 className="gt-word gt-w2">
-                สิ่งที่ Samecor
+                {tg("gtWhat1")}
                 <br />
-                สร้างให้คุณ
+                {tg("gtWhat2")}
               </h2>
             </div>
 
             <div className="gt-item gt-offer" data-z="5500">
               <div>
-                <h3>โอกาส</h3>
-                <p className="gt-en" lang="en">Opportunities</p>
+                <h3>{tg("gtOppH")}</h3>
+                {gloss ? <p className="gt-en" lang="en">Opportunities</p> : null}
                 <p className="gt-tx">
-                  <span className="gt-nw">Open call และงานแสดงทั่วไทย</span> <span className="gt-nw">รวมไว้ที่เดียว</span>
+                  <Lines k="gtOppTx" />
                 </p>
               </div>
               <div className="gt-vis gt-opp" aria-hidden="true">
                 {[
-                  { d: "30", m: "Nov", label: "Open call · ปิดรับใน 12 วัน", red: true, title: "Riso Poster Open Call" },
-                  { d: "06", m: "Dec", label: "Workshop", red: false, title: "Zine Making Workshop" },
-                  { d: "29", m: "Oct", label: "Exhibition", red: false, title: "Bangkok Art Biennale 2026" },
+                  { d: "30", m: tg("gtNov"), label: tg("gtOppClose"), red: true, title: "Riso Poster Open Call" },
+                  { d: "06", m: tg("gtDec"), label: tg("gtWorkshop"), red: false, title: "Zine Making Workshop" },
+                  { d: "29", m: tg("gtOct"), label: tg("gtExhibition"), red: false, title: "Bangkok Art Biennale 2026" },
                 ].map((row, k) => (
                   <div key={row.title} data-step={k} className="gt-opp-row">
                     <span className="gt-opp-date">
@@ -316,10 +340,10 @@ export default function GetInTouch() {
 
             <div className="gt-item gt-offer" data-z="6800">
               <div>
-                <h3>พื้นที่</h3>
-                <p className="gt-en" lang="en">A space for your work</p>
+                <h3>{tg("gtSpaceH")}</h3>
+                {gloss ? <p className="gt-en" lang="en">A space for your work</p> : null}
                 <p className="gt-tx">
-                  <span className="gt-nw">สร้างพื้นที่ลงผลงาน</span> <span className="gt-nw">สร้างตัวตน</span> <span className="gt-nw">ให้ผู้คนรู้จักตัวตนของคุณ</span>
+                  <Lines k="gtSpaceTx" />
                 </p>
               </div>
               {/* six real works, three columns of two, bento by the real proportions: every column ends level */}
@@ -336,10 +360,10 @@ export default function GetInTouch() {
 
             <div className="gt-item gt-offer" data-z="8100">
               <div>
-                <h3>มิตรภาพ</h3>
-                <p className="gt-en" lang="en">People who make things</p>
+                <h3>{tg("gtFriendH")}</h3>
+                {gloss ? <p className="gt-en" lang="en">People who make things</p> : null}
                 <p className="gt-tx">
-                  <span className="gt-nw">ติดตาม ทักทาย</span> <span className="gt-nw">และสร้างเครือข่ายกับครีเอเตอร์</span>
+                  <Lines k="gtFriendTx" />
                 </p>
               </div>
               <div className="gt-vis gt-fr" aria-hidden="true">
@@ -351,31 +375,31 @@ export default function GetInTouch() {
                 </div>
                 <span className="gt-bob gt-chip gt-c1" data-step={4} data-fx="pop">
                   <span className="gt-chip-av" style={person(5)} />
-                  <b>nok.studio</b> เริ่มติดตามคุณ
+                  <b>nok.studio</b> {tg("gtFollowed")}
                   <span className="gt-dot" />
                 </span>
-                <span className="gt-bob gt-bubble gt-c2" data-step={5} data-fx="pop">ชอบสีน้ำเงินตรงกระจกรถมาก</span>
-                <span className="gt-bob gt-bubble gt-me gt-c3" data-step={6} data-fx="pop">ขอบคุณครับ พิมพ์ริโซ 3 สี</span>
-                <span className="gt-bob gt-bubble gt-c4" data-step={7} data-fx="pop">ไว้ไปดูงานจริงที่ BACC นะ</span>
+                <span className="gt-bob gt-bubble gt-c2" data-step={5} data-fx="pop">{tg("gtBubble1")}</span>
+                <span className="gt-bob gt-bubble gt-me gt-c3" data-step={6} data-fx="pop">{tg("gtBubble2")}</span>
+                <span className="gt-bob gt-bubble gt-c4" data-step={7} data-fx="pop">{tg("gtBubble3")}</span>
                 <span className="gt-bob gt-chip gt-c5" data-step={8} data-fx="pop">
                   <span className="gt-chip-av" style={person(6)} />
-                  <b>mintra.k</b> ทักทายคุณ
+                  <b>mintra.k</b> {tg("gtSaidHi")}
                   <span className="gt-dot" />
                 </span>
                 <span className="gt-bob gt-chip gt-c6" data-step={9} data-fx="pop">
                   <span className="gt-chip-av" style={person(7)} />
-                  <b>ploy.draws</b> ถูกใจ Night Bus
+                  <b>ploy.draws</b> {tg("gtLiked", { work: "Night Bus" })}
                 </span>
-                <span className="gt-bob gt-hi gt-c7" data-step={10} data-fx="pop">ทักทาย</span>
+                <span className="gt-bob gt-hi gt-c7" data-step={10} data-fx="pop">{tg("gtSayHi")}</span>
               </div>
             </div>
 
             <div className="gt-item gt-offer" data-z="9400">
               <div>
-                <h3>โปรไฟล์</h3>
-                <p className="gt-en" lang="en">One profile, everywhere</p>
+                <h3>{tg("gtProfileH")}</h3>
+                {gloss ? <p className="gt-en" lang="en">One profile, everywhere</p> : null}
                 <p className="gt-tx">
-                  <span className="gt-nw">ลิงก์เดียว</span> <span className="gt-nw">ใช้แทนพอร์ตได้ทุกที่</span>
+                  <Lines k="gtProfileTx" />
                 </p>
               </div>
               <div className="gt-vis gt-prof" aria-hidden="true">
@@ -397,24 +421,24 @@ export default function GetInTouch() {
 
             <div className="gt-item gt-offer" data-z="10700">
               <div>
-                <h3>สตูดิโอ</h3>
-                <p className="gt-en" lang="en">Your studio at a glance</p>
+                <h3>{tg("gtStudioH")}</h3>
+                {gloss ? <p className="gt-en" lang="en">Your studio at a glance</p> : null}
                 <p className="gt-tx">
-                  <span className="gt-nw">ยอดเข้าชม ถูกใจ และผู้ติดตาม</span> <span className="gt-nw">ของทุกผลงาน</span> <span className="gt-nw">ใน My Studio</span>
+                  <Lines k="gtStudioTx" />
                 </p>
               </div>
               <div className="gt-vis gt-studio" aria-hidden="true">
                 <span data-step={0} data-fx="rise" className="gt-stat">
                   <span data-count="1287">1,287</span>
-                  <span>ยอดเข้าชม 7 วัน</span>
+                  <span>{tg("gtViews7")}</span>
                 </span>
                 <span data-step={1} data-fx="rise" className="gt-stat">
                   <span data-count="214">214</span>
-                  <span>ถูกใจ</span>
+                  <span>{tg("gtLikes")}</span>
                 </span>
                 <span data-step={2} data-fx="rise" className="gt-stat">
                   <span data-count="12">12</span>
-                  <span>ผู้ติดตาม</span>
+                  <span>{tg("gtFollowers")}</span>
                 </span>
                 <svg viewBox="0 0 600 96" preserveAspectRatio="none" fill="none">
                   <path d="M0 96 L0 78 L100 70 L200 74 L300 52 L400 58 L500 28 L600 14 L600 96Z" fill="#F5F5F3" />
@@ -424,33 +448,33 @@ export default function GetInTouch() {
             </div>
 
             <div className="gt-item" data-z="12000">
-              <p className="gt-word gt-w3" lang="en">
-                Show your work.
+              <p className="gt-word gt-w3" lang={enLang}>
+                {tg("gtShow1")}
                 <br />
-                Discover opportunities.
+                {tg("gtShow2")}
               </p>
               <p className="gt-sub">
                 {/* Owner 2026-11-28 (Beam 22): the English line instead of the mock's Thai one. */}
-                <span lang="en" className="gt-nw">1 Profile to 100+ Opportunities</span>
+                <span lang={enLang} className="gt-nw">{tg("gtOneProfile")}</span>
                 <br />
-                <span lang="en" className="gt-nw">Work from every creative field.</span>
+                <span lang={enLang} className="gt-nw">{tg("gtEveryField")}</span>
               </p>
             </div>
 
             <div className="gt-item" data-z="13400">
-              <h2 className="gt-word gt-w4" lang="en">
-                Your work deserves
+              <h2 className="gt-word gt-w4" lang={enLang}>
+                {tg("gtDeserve1")}
                 <br />
-                to be seen.
+                {tg("gtDeserve2")}
               </h2>
               <div className="gt-cta">
-                <Link to={user ? SC_LINKS.upload : SC_LINKS.login} className="gt-cta-main">ลงผลงาน</Link>
-                <Link to={SC_LINKS.home} className="gt-cta-alt">ดูผลงานในหน้าแรก</Link>
+                <Link to={user ? SC_LINKS.upload : SC_LINKS.login} className="gt-cta-main">{tg("gtPost")}</Link>
+                <Link to={SC_LINKS.home} className="gt-cta-alt">{tg("gtSeeHome")}</Link>
               </div>
             </div>
 
             {/* marks on the room's edge (only while the camera moves) */}
-            <p className="gt-hud gt-hud-start" data-hud="start" aria-hidden="true">เลื่อนลง</p>
+            <p className="gt-hud gt-hud-start" data-hud="start" aria-hidden="true">{tg("gtScroll")}</p>
             <span className="gt-hud gt-hud-bar" data-hud="bar" aria-hidden="true" />
           </div>
         </div>
@@ -458,10 +482,10 @@ export default function GetInTouch() {
 
       <main className="gt-main">
         <section id="contact" className="gt-card gt-contact" aria-labelledby="gt-ct">
-          <h2 id="gt-ct">Get in Touch</h2>
+          <h2 id="gt-ct">{tg("gtContactH")}</h2>
           <div className="gt-contact gt-links">
             <a href="mailto:info@samecor.com" className="gt-link">
-              <b>Email</b>
+              <b>{tg("gtEmail")}</b>
               <span>info@samecor.com</span>
             </a>
             <a href="https://line.me/R/ti/p/@samecor" target="_blank" rel="noopener noreferrer" className="gt-link">
@@ -473,12 +497,12 @@ export default function GetInTouch() {
               <span>samecor2026</span>
             </a>
             <a href="https://www.facebook.com/groups/1554275318664897" target="_blank" rel="noopener noreferrer" className="gt-link">
-              <b>Facebook group</b>
-              <span className="gt-nw">กลุ่มครีเอเตอร์ Samecor</span>
+              <b>{tg("gtFbGroup")}</b>
+              <span className="gt-nw">{tg("gtFbGroupSub")}</span>
             </a>
             <Link to={SC_LINKS.feedback} className="gt-link">
-              <b>Feedback</b>
-              <span className="gt-nw">ข้อเสนอแนะและแจ้งปัญหา</span>
+              <b>{tg("gtFeedback")}</b>
+              <span className="gt-nw">{tg("gtFeedbackSub")}</span>
             </Link>
           </div>
         </section>

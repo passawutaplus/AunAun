@@ -1,7 +1,9 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { toast } from "sonner";
 import { useAboutEditLocale } from "@/components/profile/AboutEditLocale";
+import { tr } from "@/lib/i18n";
 import { moveItem } from "@/lib/listMove";
+import { PROF } from "../../text/profile";
 
 /*
  * Building blocks of the CV editor sheet (CvEditorSheet), in the My Studio form look:
@@ -197,10 +199,10 @@ export function CvMove({
   if (count < 2) return null;
   return (
     <>
-      <button type="button" className="cve-ib" disabled={disabled || index === 0} onClick={() => onMove(index, index - 1)} aria-label={lang === "th" ? "เลื่อนขึ้น" : "Move up"}>
+      <button type="button" className="cve-ib" disabled={disabled || index === 0} onClick={() => onMove(index, index - 1)} aria-label={tr(PROF.ceMoveUp, undefined, lang)}>
         <Chev up />
       </button>
-      <button type="button" className="cve-ib" disabled={disabled || index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={lang === "th" ? "เลื่อนลง" : "Move down"}>
+      <button type="button" className="cve-ib" disabled={disabled || index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={tr(PROF.ceMoveDown, undefined, lang)}>
         <Chev />
       </button>
     </>

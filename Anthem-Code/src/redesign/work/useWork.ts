@@ -14,6 +14,7 @@ import {
 } from "@/server/queries/work";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 import { proxiedImageUrl } from "@/lib/imageProxy";
+import { tw } from "../text/work";
 import { getShowcaseRows, type ShowcaseRow } from "@/server/queries/showcase";
 import {
   blockPerson,
@@ -223,7 +224,7 @@ export function useBlockPerson() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (other: string) => {
-      if (!uid) throw new Error("ล็อกอินก่อนนะ");
+      if (!uid) throw new Error(tw("wuLogin"));
       return blockPerson(uid, other);
     },
     onSuccess: () => {
@@ -238,7 +239,7 @@ export function useBlockPerson() {
 export function reportErrorText(err: unknown): string {
   const raw = typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : "";
   const m = /^(RATE_LIMIT|DUPLICATE|AUTH|INVALID):\s*([\s\S]+)$/.exec(raw);
-  return m ? m[2].trim() : mapWriteFlowError(err, "ส่งรายงานไม่สำเร็จ ลองใหม่อีกทีนะ");
+  return m ? m[2].trim() : mapWriteFlowError(err, tw("wuReportFailed"));
 }
 
 export function useSendReport() {

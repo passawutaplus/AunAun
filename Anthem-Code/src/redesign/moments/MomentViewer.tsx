@@ -3,7 +3,8 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
 import type { EventMoment } from "@/server/queries/eventMoments";
 import { Check, personName } from "./MomentCard";
-import { u } from "../text/ui";
+import { enLang, u } from "../text/ui";
+import { formatShortDate, getLang } from "@/lib/i18n";
 
 type Props = {
   items: EventMoment[];
@@ -20,8 +21,9 @@ type Props = {
 };
 
 const two = (n: number) => String(n).padStart(2, "0");
+/** "6 Dec 2026" (Thai and English, as the mock); 中文 "2026年12月6日". */
 const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  getLang() === "zh" ? formatShortDate(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * One moment as a gallery plate (owner 2026-12-06: not a review card): the picture in a white mat, the person's line as
@@ -109,29 +111,29 @@ export default function MomentViewer({ items, index, people, total, userId, canR
           </div>
         ) : null}
 
-        <p className="mo-eb" lang="en">
-          Moment {two(index + 1)} · by {name}
+        <p className="mo-eb" lang={enLang()}>
+          {u("mvEyebrow", { n: two(index + 1), name })}
         </p>
         <h2 className="mo-title">{m.line}</h2>
 
         <dl className="mo-spec">
           <div>
-            <dt lang="en">Seen by</dt>
+            <dt lang={enLang()}>{u("mvSeenBy")}</dt>
             <dd>{name}</dd>
           </div>
           <div>
-            <dt lang="en">Posted</dt>
+            <dt lang={enLang()}>{u("mvPosted")}</dt>
             <dd>{day(m.created_at)}</dd>
           </div>
           {m.attended ? (
             <div>
-              <dt lang="en">Verified</dt>
+              <dt lang={enLang()}>{u("mvVerified")}</dt>
               <dd>
-                <span className="mo-bd" lang="en">
+                <span className="mo-bd" lang={enLang()}>
                   <i className="mo-ok">
                     <Check />
                   </i>
-                  Attended
+                  {u("mcAttended")}
                 </span>
               </dd>
             </div>
@@ -140,15 +142,15 @@ export default function MomentViewer({ items, index, people, total, userId, canR
 
         <div className="mo-acts">
           <button type="button" className="mo-ap" aria-pressed={m.appreciated} onClick={() => onAppreciate(m)}>
-            {m.appreciated ? "♥" : "♡"} Appreciate{m.appreciate_count ? ` · ${m.appreciate_count}` : ""}
+            {m.appreciated ? "♥" : "♡"} {u("mvAppreciate")}{m.appreciate_count ? ` · ${m.appreciate_count}` : ""}
           </button>
           {mine || canRemoveAny ? (
             <button type="button" className="mo-sub" onClick={() => onRemove(m)}>
-              Delete
+              {u("mvDelete")}
             </button>
           ) : (
             <button type="button" className="mo-sub" onClick={() => onReport(m)}>
-              Report
+              {u("mvReport")}
             </button>
           )}
         </div>

@@ -1,4 +1,5 @@
 import type { RoutePoint } from "@/lib/eventVenues";
+import { u } from "../text/ui";
 
 /** Google Maps takes a name when the pin is approximate, exact coordinates otherwise. */
 const place = (v: RoutePoint) => (!v.coords_approx && v.lat != null && v.lng != null ? `${v.lat},${v.lng}` : `${v.name_en || v.title}, Bangkok`);
@@ -22,7 +23,7 @@ export function locationsMapsUrl(eventTitle: string, path: RoutePoint[], fromVen
 
 /** Status line under the start picker (mock wording). */
 export function routeNote(picked: number, pathPins: number[]): string {
-  if (picked >= 2) return `เส้นทาง ${pathPins.length} จุด · ${pathPins.join(" → ")}`;
-  if (picked === 1) return "เลือกอีกอย่างน้อย 1 สถานที่";
-  return "เลือก 2 สถานที่ขึ้นไป เพื่อแสดงเส้นทางบนแผนที่";
+  if (picked >= 2) return u("rtRoute", { n: pathPins.length, path: pathPins.join(" → ") });
+  if (picked === 1) return u("rtOneMore");
+  return u("rtPickTwo");
 }

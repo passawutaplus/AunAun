@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { layoutGroupLabel, layoutLabel, tu } from "../text/upload";
 import { cellPlace, cellsOf, DEFAULT_TEXT_STYLE, isTextCell, LAYOUT_GROUPS, slotKey, type Draft, type LayoutName, type Media, type TextStyle } from "./model";
 import { ErrorRow, ImageAddIcon, mediaSrc, Progress } from "./BasicEditor";
 import TextBox, { type TextMenu } from "./TextBox";
@@ -11,10 +12,10 @@ function LayoutPicker({ current, tab, setTab, onPick }: { current: LayoutName | 
   const gi = tab ?? def;
   return (
     <div>
-      <div className="up-tg-tabs" role="group" aria-label="หมวดเลเอาท์">
+      <div className="up-tg-tabs" role="group" aria-label={tu("teGroups")}>
         {LAYOUT_GROUPS.map(([label, ls], k) => (
           <button key={label} type="button" className={k === gi ? "up-tg-tab up-tg-tab-on" : "up-tg-tab"} aria-pressed={k === gi} onClick={() => setTab(k)}>
-            {label}
+            {layoutGroupLabel(label)}
             <span className="up-tg-n">{ls.length}</span>
           </button>
         ))}
@@ -23,13 +24,13 @@ function LayoutPicker({ current, tab, setTab, onPick }: { current: LayoutName | 
         {LAYOUT_GROUPS[gi][1].map((l) => {
           const on = l === current;
           return (
-            <button key={l} type="button" className={on ? "up-tg-o up-tg-o-on" : "up-tg-o"} aria-label={l} title={l} onClick={() => onPick(l)}>
+            <button key={l} type="button" className={on ? "up-tg-o up-tg-o-on" : "up-tg-o"} aria-label={layoutLabel(l)} title={layoutLabel(l)} onClick={() => onPick(l)}>
               <span aria-hidden="true" className="up-tg-mini">
                 {cellsOf(l).map((c, i) => (
                   <span key={i} className={isTextCell(c) ? "up-tg-mt" : "up-tg-mi"} style={cellPlace(c)} />
                 ))}
               </span>
-              <span className="up-tg-name">{l}</span>
+              <span className="up-tg-name">{layoutLabel(l)}</span>
             </button>
           );
         })}
@@ -79,7 +80,7 @@ export default function TemplateEditor(p: Props) {
           <Fragment key={r.id}>
             <div className="up-mod">
               {swapping ? (
-                <div className="up-swap" role="group" aria-label="เปลี่ยนเลเอาท์">
+                <div className="up-swap" role="group" aria-label={tu("teSwap")}>
                   <LayoutPicker current={r.layout} tab={p.tab} setTab={p.setTab} onPick={(l) => p.onSwap(ri, l)} />
                 </div>
               ) : null}
@@ -101,7 +102,7 @@ export default function TemplateEditor(p: Props) {
                           setMenu={p.setMenu}
                           left={c[0] === 1}
                           grow={false}
-                          label="ข้อความในเลเอาท์"
+                          label={tu("teCellText")}
                         />
                       </div>
                     );
@@ -110,7 +111,7 @@ export default function TemplateEditor(p: Props) {
                   const m = mid ? p.media[mid] : undefined;
                   if (!m) {
                     return (
-                      <button key={key} type="button" className="up-slot-e" aria-label="อัปโหลดรูป" title="Upload" style={place} onClick={() => p.onPickSlot(key)}>
+                      <button key={key} type="button" className="up-slot-e" aria-label={tu("teUpload")} title={tu("teUploadTip")} style={place} onClick={() => p.onPickSlot(key)}>
                         <span className="up-slot-ic">
                           <ImageAddIcon size={28} />
                         </span>
@@ -129,14 +130,14 @@ export default function TemplateEditor(p: Props) {
                   return (
                     <div key={key} className={fit ? "up-slot up-slot-fit" : "up-slot"} style={place}>
                       {loading ? <Progress name={m.name} progress={m.progress ?? 0} /> : <img src={mediaSrc(m, 1200)} alt="" />}
-                      {key === p.coverKey ? <span className="up-cover">COVER</span> : null}
+                      {key === p.coverKey ? <span className="up-cover">{tu("beCover")}</span> : null}
                       <div className="up-stools">
                         {/* "เลื่อนตำแหน่ง" (Move) has no behaviour in the mock yet: hidden until Beam answers (question 48). */}
                         <button
                           type="button"
                           className={fit ? "up-tb34 up-tb34-on" : "up-tb34"}
-                          aria-label={fit ? "Fill — ครอปเต็มช่อง" : "Fit — เห็นทั้งภาพ"}
-                          title={fit ? "Fill — ครอปเต็มช่อง" : "Fit — เห็นทั้งภาพ"}
+                          aria-label={fit ? tu("teFill") : tu("teFit")}
+                          title={fit ? tu("teFill") : tu("teFit")}
                           aria-pressed={fit}
                           onClick={() => p.onToggleFit(key)}
                         >
@@ -145,12 +146,12 @@ export default function TemplateEditor(p: Props) {
                             <rect x="8" y="8" width="8" height="8" rx="1" />
                           </svg>
                         </button>
-                        <button type="button" className="up-tb34" aria-label="เปลี่ยนรูป" title="Replace" onClick={() => p.onPickSlot(key)}>
+                        <button type="button" className="up-tb34" aria-label={tu("teReplace")} title={tu("teReplaceTip")} onClick={() => p.onPickSlot(key)}>
                           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4" />
                           </svg>
                         </button>
-                        <button type="button" className="up-tb34" aria-label="เอารูปออก" title="Remove" onClick={() => p.onClearSlot(key)}>
+                        <button type="button" className="up-tb34" aria-label={tu("teRemovePic")} title={tu("beRemoveTip")} onClick={() => p.onClearSlot(key)}>
                           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
                             <path d="M6 6l12 12M18 6L6 18" />
                           </svg>
@@ -164,8 +165,8 @@ export default function TemplateEditor(p: Props) {
                 <button
                   type="button"
                   className="up-tb36"
-                  aria-label="เปลี่ยนเลเอาท์"
-                  title="Layout"
+                  aria-label={tu("teSwap")}
+                  title={tu("teLayoutTip")}
                   onClick={() => {
                     p.setSwapping(swapping ? null : r.id);
                     p.setAdding(null);
@@ -178,17 +179,17 @@ export default function TemplateEditor(p: Props) {
                     <rect x="13" y="14" width="7.5" height="6.5" rx="1.5" />
                   </svg>
                 </button>
-                <button type="button" className="up-tb36" aria-label="ย้ายขึ้น" onClick={() => p.onMoveRow(ri, -1)}>
+                <button type="button" className="up-tb36" aria-label={tu("beMoveUp")} onClick={() => p.onMoveRow(ri, -1)}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 14.5l6-6 6 6" />
                   </svg>
                 </button>
-                <button type="button" className="up-tb36" aria-label="ย้ายลง" onClick={() => p.onMoveRow(ri, 1)}>
+                <button type="button" className="up-tb36" aria-label={tu("beMoveDown")} onClick={() => p.onMoveRow(ri, 1)}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 9.5l6 6 6-6" />
                   </svg>
                 </button>
-                <button type="button" className="up-tb36" aria-label="ลบแถวนี้" onClick={() => p.onRemoveRow(ri)}>
+                <button type="button" className="up-tb36" aria-label={tu("teRemoveRow")} onClick={() => p.onRemoveRow(ri)}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -199,11 +200,11 @@ export default function TemplateEditor(p: Props) {
               <div className="up-addrow up-addrow-t">
                 <span className="up-addline" aria-hidden="true" />
                 {p.adding === r.id ? (
-                  <div className="up-addpanel" role="group" aria-label="เพิ่มเลเอาท์">
+                  <div className="up-addpanel" role="group" aria-label={tu("teAdd")}>
                     <LayoutPicker current={null} tab={p.tab} setTab={p.setTab} onPick={(l) => p.onAddRow(ri + 1, l)} />
                   </div>
                 ) : (
-                  <button type="button" className="up-addbtn" aria-label="เพิ่มเลเอาท์ตรงนี้" onClick={() => openAdd(r.id)}>
+                  <button type="button" className="up-addbtn" aria-label={tu("teAddHere")} onClick={() => openAdd(r.id)}>
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5">
                       <path d="M12 5v14M5 12h14" />
                     </svg>
@@ -217,11 +218,11 @@ export default function TemplateEditor(p: Props) {
       <div className="up-addrow up-addrow-t">
         <span className="up-addline" aria-hidden="true" />
         {p.adding === "__end" ? (
-          <div className="up-addpanel" role="group" aria-label="เพิ่มเลเอาท์ต่อท้าย">
+          <div className="up-addpanel" role="group" aria-label={tu("teAddEnd")}>
             <LayoutPicker current={null} tab={p.tab} setTab={p.setTab} onPick={(l) => p.onAddRow(rows.length, l)} />
           </div>
         ) : (
-          <button type="button" className="up-addbtn" aria-label="เพิ่มเลเอาท์ต่อท้าย" onClick={() => openAdd("__end")}>
+          <button type="button" className="up-addbtn" aria-label={tu("teAddEnd")} onClick={() => openAdd("__end")}>
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5">
               <path d="M12 5v14M5 12h14" />
             </svg>
