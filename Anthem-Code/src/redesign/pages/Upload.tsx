@@ -364,13 +364,14 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   const autosave = !isEditPub && !busy && !leaveOpen && !pubKind;
   useEffect(() => {
     if (!autosave || !changed) return;
-    if (status === "new" && !(fields.title || fields.cover_url)) return;
+    // Owner 2026-12-11: a new work keeps itself as a draft as soon as it has anything on it (a picture, a block, a title).
+    if (status === "new" && !(hasContent(d) || fields.title || fields.cover_url)) return;
     const t = window.setTimeout(() => {
       persist("Draft").catch(() => say(tu("upSaveFailed")));
     }, AUTOSAVE_MS);
     return () => window.clearTimeout(t);
     // fp re-arms the timer on every edit (changed alone stays true while typing).
-  }, [autosave, changed, fp, status, fields.title, fields.cover_url, persist, say]);
+  }, [autosave, changed, fp, status, d, fields.title, fields.cover_url, persist, say]);
 
   // Closing the tab with unsaved work or a running upload asks first.
   const guard = up.uploading || attBusy > 0 || dirty;
@@ -1104,8 +1105,27 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                   <span className="up-pvt">{tu("upPreview")}</span>
                 </button>
                 {isEditPub ? null : (
-                  <button type="button" className="up-draft-btn" onClick={saveDraft}>
-                    {tu("upSaveDraft")}
+                  // Icon button (owner 2026-12-11); drafts also save themselves, a cloud with a tick = saved.
+                  <button
+                    type="button"
+                    className="up-draft-btn"
+                    aria-label={savedAt && !changed ? tu("upSaved", { time: savedAt }) : tu("upSaveDraft")}
+                    title={savedAt && !changed ? tu("upSaved", { time: savedAt }) : tu("upSaveDraft")}
+                    data-saved={savedAt && !changed ? "" : undefined}
+                    onClick={saveDraft}
+                  >
+                    {savedAt && !changed ? (
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M7 18.5h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.6 4.5 4.5 0 0 0 7 18.5z" />
+                        <path d="M9.5 13.5l2 2 3.5-3.5" />
+                      </svg>
+                    ) : (
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 4.5h11.5l2.5 2.5v12.5H5z" />
+                        <path d="M8 4.5v5h7v-5M8 19.5v-5.5h8v5.5" />
+                      </svg>
+                    )}
+                    <span className="up-pvt">{tu("upSaveDraft")}</span>
                   </button>
                 )}
               </div>
