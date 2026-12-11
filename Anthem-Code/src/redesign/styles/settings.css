@@ -113,13 +113,25 @@
   font-weight: 400;
 }
 
-.sc-app .st-rl span {
+.sc-app .st-rt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sc-app .st-h-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-app .st-rl > span:not(.st-rt) {
   font-size: 13px;
   color: var(--sc-ink-3-text, #6B6B68);
   overflow-wrap: anywhere;
 }
 
-.sc-app .st-rl span[data-bad] {
+.sc-app .st-rl > span[data-bad] {
   color: #B8321F;
 }
 
