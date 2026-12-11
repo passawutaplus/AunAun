@@ -127,6 +127,10 @@ export const PAGES = {
   hpNoAnswer: { th: "ไม่พบคำตอบสำหรับ “{q}” · ลองคำอื่น หรือทักทีมงานด้านล่าง", en: "No answers for “{q}” · try another word or contact the team below", zh: "没有找到“{q}”的答案 · 换个词试试，或在下方联系团队" },
   hpGuidesAria: { th: "คู่มือฉบับเต็ม", en: "Full guides", zh: "完整指南" },
   hpGuides: { th: "Guides", en: "Guides", zh: "指南" },
+  hpTopicAccount: { th: "เริ่มต้นและบัญชี", en: "Getting started and your account", zh: "入门与账户" },
+  hpTopicPortfolio: { th: "ลงผลงานและพอร์ตโฟลิโอ", en: "Posting work and your portfolio", zh: "发布作品与作品集" },
+  hpTopicExplore: { th: "Explore และค้นพบ", en: "Explore and discover", zh: "探索与发现" },
+  hpTopicSafety: { th: "ความปลอดภัยและนโยบาย", en: "Safety and policies", zh: "安全与政策" },
   hpArticlesN: { th: "{n} บทความ", en: "{n} articles", one: "{n} article", zh: "{n} 篇文章" },
   hpRelatedAria: { th: "บทความที่เกี่ยวข้อง", en: "Related articles", zh: "相关文章" },
   hpRelated: { th: "Related", en: "Related", zh: "相关" },
@@ -234,3 +238,7 @@ export const PAGES = {
 export type PagesKey = keyof typeof PAGES;
 /** Reads the saved language at call time (switching language reloads the page). */
 export const tg = (key: PagesKey, vars?: Vars) => tr(PAGES[key], vars);
+
+const HELP_TOPIC_KEY: Record<string, PagesKey> = { account: "hpTopicAccount", portfolio: "hpTopicPortfolio", explore: "hpTopicExplore", safety: "hpTopicSafety" };
+/** A help topic's name in the reader's language (the guides themselves are Thai only, see data/helpContent.ts). */
+export const helpTopicTitle = (c: { id: string; title: string }) => (HELP_TOPIC_KEY[c.id] ? tg(HELP_TOPIC_KEY[c.id]) : c.title);

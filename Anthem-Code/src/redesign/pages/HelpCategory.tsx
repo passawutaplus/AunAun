@@ -4,7 +4,7 @@ import { SC_LINKS } from "../routes";
 import { articlePath, helpTopic } from "../lib/helpGuides";
 import { usePageSeo } from "../lib/usePageSeo";
 import { HelpBack, RowArrow } from "../text/HelpParts";
-import { tg } from "../text/pages";
+import { helpTopicTitle, tg } from "../text/pages";
 import "../styles/help.css";
 
 /** One help topic and its articles, on its old URL `/help/:categoryId` (old content; not in the mock): the Help card. */
@@ -24,7 +24,7 @@ function Topic({ category }: { category: HelpCategory }) {
       <div className="hp-card">
         <div className="hp-head">
           <HelpBack to={SC_LINKS.help} label={tg("hpTitle")} />
-          <h1>{category.title}</h1>
+          <h1>{helpTopicTitle(category)}</h1>
           <p>
             {category.description} · {tg("hpArticlesN", { n: category.articles.length })}
           </p>

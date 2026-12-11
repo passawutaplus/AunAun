@@ -1,3 +1,4 @@
+import { getLang } from "@/lib/i18n";
 import type { CvLanguageLevel, CvLanguageName, EducationDegree } from "@/lib/profileCv";
 import type { ExperienceEmploymentType } from "@/lib/validators";
 import {
@@ -546,7 +547,8 @@ export function readAboutEditLang(): AboutEditLang {
   } catch {
     /* ignore */
   }
-  return "th";
+  // Not chosen yet: follow the app language (the editor has no Chinese, so 中文 readers get English).
+  return getLang() === "th" ? "th" : "en";
 }
 
 export function writeAboutEditLang(lang: AboutEditLang) {

@@ -4,7 +4,7 @@ import { SC_LINKS } from "../routes";
 import { HELP_TOPICS, articlePath, topicPath } from "../lib/helpGuides";
 import { HelpMore } from "../text/HelpParts";
 import { usePageSeo } from "../lib/usePageSeo";
-import { tg, type PagesKey } from "../text/pages";
+import { helpTopicTitle, tg, type PagesKey } from "../text/pages";
 import "../styles/help.css";
 
 const TOPICS = ["All", "Account", "Posting", "Explore", "Collections", "Pricing"] as const;
@@ -33,7 +33,7 @@ const FAQ: ReadonlyArray<{ topic: Exclude<Topic, "All">; q: PagesKey; a: PagesKe
  * The old site's help articles, linked from here (owner 2026-11-28, Beam 24), on their old URLs
  * (/help/<topic>/<article>: HelpCategory, HelpArticle). Hiring and job topics are hidden features, so they are not linked.
  */
-const GUIDES = HELP_TOPICS.map((c) => ({ title: c.title, to: topicPath(c) }));
+const guides = () => HELP_TOPICS.map((c) => ({ title: helpTopicTitle(c), to: topicPath(c) }));
 
 const topicOf = (raw: string | null): Topic => TOPICS.find((t) => t.toLowerCase() === raw) ?? "All";
 
@@ -66,7 +66,7 @@ export default function Help() {
     ? HELP_TOPICS.flatMap((c) =>
         c.articles
           .filter((a) => [a.title, a.summary, ...a.body, ...(a.steps ?? []), ...(a.keywords ?? [])].join(" ").toLowerCase().includes(needle))
-          .map((a) => ({ key: `${c.id}/${a.slug}`, title: a.title, topic: c.title, to: articlePath(c, a) })),
+          .map((a) => ({ key: `${c.id}/${a.slug}`, title: a.title, topic: helpTopicTitle(c), to: articlePath(c, a) })),
       ).slice(0, 6)
     : [];
 
@@ -125,7 +125,7 @@ export default function Help() {
         <nav aria-label={tg("hpGuidesAria")} className="hp-guides">
           <span>{tg("hpGuides")}</span>
           <div>
-            {GUIDES.map((g) => (
+            {guides().map((g) => (
               <Link key={g.to} to={g.to}>
                 {g.title}
               </Link>
