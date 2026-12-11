@@ -2,23 +2,26 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotifications, type Notification } from "@/core/notifications";
+import { tr } from "@/lib/i18n";
 import { isoDay } from "../main/useHomeEvents";
 import { loginHref } from "../lib/loginHref";
 import { isShownNotification, type NotificationRow } from "../lib/notificationRows";
 import { useNotificationRows } from "../lib/useNotificationRows";
 import { SC_LINKS } from "../routes";
+import { SHELL } from "../text/shell";
+import { tg, type PagesKey } from "../text/pages";
 import "../styles/panels.css";
 import "../styles/notifications.css";
 
 type Kind = "all" | "chat" | "follow" | "comment" | "event" | "update";
 
-const KINDS: ReadonlyArray<readonly [Kind, string]> = [
-  ["all", "All"],
-  ["chat", "Chat"],
-  ["follow", "Follows"],
-  ["comment", "Comments"],
-  ["event", "Events"],
-  ["update", "Updates"],
+const KINDS: ReadonlyArray<readonly [Kind, PagesKey]> = [
+  ["all", "ntAll"],
+  ["chat", "ntChat"],
+  ["follow", "ntFollows"],
+  ["comment", "ntComments"],
+  ["event", "ntEvents"],
+  ["update", "ntUpdates"],
 ];
 
 function kindOf(n: Notification): Exclude<Kind, "all"> {
@@ -51,10 +54,11 @@ export default function Notifications() {
   });
   const today = isoDay(new Date());
   const groups: ReadonlyArray<readonly [string, NotificationRow[]]> = [
-    ["Today", list.filter((r) => isoDay(new Date(byId.get(r.id)!.created_at)) === today)],
-    ["Earlier", list.filter((r) => isoDay(new Date(byId.get(r.id)!.created_at)) !== today)],
+    [tg("ntToday"), list.filter((r) => isoDay(new Date(byId.get(r.id)!.created_at)) === today)],
+    [tg("ntEarlier"), list.filter((r) => isoDay(new Date(byId.get(r.id)!.created_at)) !== today)],
   ];
   const hasUnread = shown.some((n) => !n.is_read);
+  const [loginBefore, loginAfter] = tg("ntLoginLine").split("{link}");
 
   const goBack = () => {
     if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1);
@@ -64,15 +68,15 @@ export default function Notifications() {
   return (
     <main className="sc-main nf-m">
       <div className="nf-top">
-        <button type="button" className="nf-back" aria-label="ย้อนกลับ" onClick={goBack}>
+        <button type="button" className="nf-back" aria-label={tr(SHELL.back)} onClick={goBack}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M11 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1 lang="en">Notifications</h1>
+        <h1>{tg("ntTitle")}</h1>
         {user && hasUnread ? (
           <button type="button" className="nf-all" onClick={() => void markAllRead().catch(() => undefined)}>
-            อ่านทั้งหมด
+            {tr(SHELL.readAll)}
           </button>
         ) : null}
       </div>
@@ -80,15 +84,17 @@ export default function Notifications() {
       {!user ? (
         authLoading ? null : (
           <p className="nf-none">
-            <Link to={loginHref()}>เข้าสู่ระบบ</Link> เพื่อดูการแจ้งเตือนนะ
+            {loginBefore}
+            <Link to={loginHref()}>{tg("ntLogIn")}</Link>
+            {loginAfter}
           </p>
         )
       ) : (
         <>
-          <div className="nf-chips" role="group" aria-label="ประเภท">
+          <div className="nf-chips" role="group" aria-label={tg("ntType")}>
             {KINDS.filter(([k]) => k === "all" || kinds.has(k)).map(([k, label]) => (
               <button key={k} type="button" className="nf-chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {label}
+                {tg(label)}
               </button>
             ))}
           </div>
@@ -96,14 +102,14 @@ export default function Notifications() {
           {groups.map(([label, part]) =>
             part.length ? (
               <section key={label} className="nf-grp" aria-label={label}>
-                <h2 lang="en">{label}</h2>
+                <h2>{label}</h2>
                 <ul className="nf-list">
                   {part.map((r) => (
                     <li key={r.id} className="nf-item">
                       <Link
                         to={r.href}
                         className="nt-row"
-                        aria-label={`${r.who} ${r.what}${r.unread ? " ยังไม่อ่าน" : ""}`}
+                        aria-label={`${r.who} ${r.what}${r.unread ? ` ${tr(SHELL.unread)}` : ""}`}
                         onClick={() => {
                           if (r.unread) void markRead(r.id).catch(() => undefined);
                         }}
@@ -120,7 +126,7 @@ export default function Notifications() {
                           <span aria-hidden="true" className="nt-dot" data-unread={r.unread ? "" : undefined} />
                         </span>
                       </Link>
-                      <button type="button" className="nf-x" aria-label={`ลบการแจ้งเตือน ${r.who}`} title="ลบ" onClick={() => void dismiss(r.id).catch(() => undefined)}>
+                      <button type="button" className="nf-x" aria-label={tg("ntRemoveAria", { who: r.who })} title={tg("ntRemove")} onClick={() => void dismiss(r.id).catch(() => undefined)}>
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                           <path d="M6 6l12 12M18 6L6 18" />
                         </svg>
@@ -131,7 +137,7 @@ export default function Notifications() {
               </section>
             ) : null,
           )}
-          {!loading && !list.length ? <p className="nf-none">ยังไม่มีการแจ้งเตือน</p> : null}
+          {!loading && !list.length ? <p className="nf-none">{tr(SHELL.noNotifications)}</p> : null}
         </>
       )}
     </main>

@@ -1,22 +1,25 @@
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { HTTP_ERROR_COPY, type HttpErrorKind } from "@/lib/httpErrorCopy";
+import { tr } from "@/lib/i18n";
 import { SC_LINKS } from "../routes";
 import { usePageSeo } from "../lib/usePageSeo";
+import { SHELL } from "../text/shell";
+import { PAGES, tg, type PagesKey } from "../text/pages";
 import NotFound from "./NotFound";
 import "../styles/not-found.css";
 
 const ALLOWED: ReadonlyArray<HttpErrorKind> = ["400", "403", "404", "405", "500", "502", "503", "generic", "token"];
 
-/** Heading (English) and line (Thai) of every kind; the 404 is its own page. */
-const ERROR_COPY: Record<Exclude<HttpErrorKind, "404">, [string, string]> = {
-  "400": ["Bad request", "อ่านลิงก์นี้ไม่ได้ ลองเช็กลิงก์อีกทีนะ"],
-  "403": ["No access", "หน้านี้ไม่เปิดให้เข้านะ"],
-  "405": ["Not allowed", "ทำแบบนี้กับหน้านี้ไม่ได้นะ"],
-  "500": ["Something went wrong", "มีบางอย่างผิดพลาด ลองโหลดใหม่อีกทีนะ"],
-  "502": ["No response", "ระบบที่หน้านี้ใช้ไม่ตอบกลับ ลองใหม่อีกครู่นะ"],
-  "503": ["Back soon", "SAMECOR ปิดชั่วครู่ เดี๋ยวกลับมานะ"],
-  generic: ["Couldn't load", "อาจเป็นที่เน็ต ลองโหลดใหม่อีกทีนะ"],
-  token: ["Link expired", "ลิงก์หมดอายุ หรือคัดลอกมาไม่ครบ"],
+/** Heading and line of every kind (text/pages keys); the 404 is its own page. */
+const ERROR_COPY: Record<Exclude<HttpErrorKind, "404">, [PagesKey, PagesKey]> = {
+  "400": ["he400H", "he400"],
+  "403": ["he403H", "he403"],
+  "405": ["he405H", "he405"],
+  "500": ["he500H", "he500"],
+  "502": ["he502H", "he502"],
+  "503": ["he503H", "he503"],
+  generic: ["heGenericH", "heGeneric"],
+  token: ["heTokenH", "heToken"],
 };
 
 /** Kinds that can pass on a second try get "โหลดใหม่" (as on the old page). */
@@ -36,8 +39,9 @@ export default function HttpError({ defaultKind = "generic" }: { defaultKind?: H
 
 function ErrorView({ kind, code, message }: { kind: Exclude<HttpErrorKind, "404">; code: number; message: string }) {
   const { pathname } = useLocation();
-  const [heading, line] = ERROR_COPY[kind];
-  usePageSeo({ title: heading, path: pathname, noindex: true });
+  const [headingKey, lineKey] = ERROR_COPY[kind];
+  // The tab title stays the English heading, like the other pages' SEO titles.
+  usePageSeo({ title: PAGES[headingKey].th, path: pathname, noindex: true });
   return (
     <main className="sc-main nf-main">
       <div className="nf-col">
@@ -46,19 +50,19 @@ function ErrorView({ kind, code, message }: { kind: Exclude<HttpErrorKind, "404"
           {code ? <span lang="en">{code}</span> : null}
         </div>
         <div className="nf-tx">
-          <h1 lang="en">{heading}</h1>
-          <p>{line}</p>
+          <h1>{tg(headingKey)}</h1>
+          <p>{tg(lineKey)}</p>
           {message && message.length < 180 && !message.includes("\n") ? <p className="sc-sr">{message}</p> : null}
         </div>
         {RETRY.includes(kind) ? (
           <div className="nf-acts">
-            <Link to={SC_LINKS.home} className="nf-alt">กลับหน้าแรก</Link>
+            <Link to={SC_LINKS.home} className="nf-alt">{tr(SHELL.toHome)}</Link>
             <button type="button" className="nf-home" onClick={() => window.location.reload()}>
-              โหลดใหม่
+              {tr(SHELL.reload)}
             </button>
           </div>
         ) : (
-          <Link to={SC_LINKS.home} className="nf-home">กลับหน้าแรก</Link>
+          <Link to={SC_LINKS.home} className="nf-home">{tr(SHELL.toHome)}</Link>
         )}
       </div>
     </main>

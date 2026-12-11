@@ -12,6 +12,7 @@
 import { EVENT_INSIGHT_LISTS, isSafeEventLink } from "@/lib/exhibitionEvents";
 import type { MyEventRow } from "@/server/queries/eventPost";
 import type { Media } from "../upload/model";
+import { u } from "../text/ui";
 
 export const EP_TYPES = [
   ["Exhibition", "exhibition"],
@@ -23,7 +24,7 @@ export const EP_TYPES = [
 ] as const;
 export type EpType = (typeof EP_TYPES)[number][0];
 
-export const ONLINE = "ออนไลน์";
+export const ONLINE = "ออนไลน์"; // i18n-ok: stored location_name value
 const VENUE_SEP = " · ";
 /** Column limits of anthem.events (and event_insights_clean's 140 per line). */
 export const EP_LIMITS = { title: 100, about: 2000, place: 120, time: 60, price: 40, org: 100, line: 140, steps: EVENT_INSIGHT_LISTS.steps } as const;
@@ -93,7 +94,7 @@ export function ownPdf(insights: unknown, ownerId: string): EpPdf | null {
     (l): l is { label: string; url: string } =>
       !!l && typeof l === "object" && (l as { kind?: string }).kind === "download" && typeof (l as { url?: string }).url === "string" && (l as { url: string }).url.includes(`/anthem/${ownerId}/events/`) && /\.pdf$/i.test((l as { url: string }).url),
   );
-  return mine ? { name: typeof mine.label === "string" && mine.label.trim() ? mine.label.trim() : "ประกาศ (PDF)", url: mine.url } : null;
+  return mine ? { name: typeof mine.label === "string" && mine.label.trim() ? mine.label.trim() : u("emPdf"), url: mine.url } : null;
 }
 
 /** An event of the member → the form, with the media map for its pictures. */
@@ -115,7 +116,7 @@ export function fromRow(row: MyEventRow): { form: EpForm; media: Record<string, 
   const type = typeOf(row.category);
   const isOC = type === "Open Call";
   const loc = row.location_name?.trim() ?? "";
-  const online = /^(ออนไลน์|online)$/i.test(loc);
+  const online = /^(ออนไลน์|online)$/i.test(loc); // i18n-ok: matches the stored value
   const names = online || !loc ? [""] : loc.split(VENUE_SEP).map((s) => s.trim()).filter(Boolean);
   const form: EpForm = {
     ...emptyForm(),
@@ -135,7 +136,7 @@ export function fromRow(row: MyEventRow): { form: EpForm; media: Record<string, 
     link: (isOC ? row.registration_url || row.website_url : row.website_url || row.registration_url) ?? "",
     time: row.time_note ?? "",
     fee: row.fee_type === "paid" ? "Paid" : "Free",
-    price: row.fee_type === "paid" ? (row.fee_note ?? "").replace(/\s*บาท\s*$/, "").trim() : "",
+    price: row.fee_type === "paid" ? (row.fee_note ?? "").replace(/\s*บาท\s*$/, "").trim() : "", // i18n-ok: stored fee_note format
     org: row.organizer_name ?? "",
     pdf: ownPdf(row.insights, row.owner_id),
   };
@@ -171,12 +172,12 @@ export function checksOf(f: EpForm) {
   };
   const ready = Object.values(ok).every(Boolean);
   const list: { key: keyof typeof ok; label: string }[] = [
-    { key: "type", label: "Type" },
-    { key: "title", label: "Title" },
-    { key: "dates", label: "Dates" },
-    { key: "place", label: "Place" },
-    ...(isOC ? ([{ key: "link", label: "Link" }, { key: "dl", label: "Deadline" }] as const) : []),
-    ...(isPaid ? ([{ key: "price", label: "Price" }] as const) : []),
+    { key: "type", label: u("emType") },
+    { key: "title", label: u("emTitle") },
+    { key: "dates", label: u("emDates") },
+    { key: "place", label: u("emPlace") },
+    ...(isOC ? [{ key: "link" as const, label: u("emLink") }, { key: "dl" as const, label: u("emDeadline") }] : []),
+    ...(isPaid ? [{ key: "price" as const, label: u("emPrice") }] : []),
   ];
   return { ok, ready, list };
 }
@@ -223,7 +224,7 @@ export function toSaveData(f: EpForm, media: Record<string, Media>, row: MyEvent
     registration_open: isOC && !!link,
     ticket_url: row?.ticket_url ?? null,
     fee_type: isPaid ? "paid" : "free",
-    fee_note: isPaid && f.price.trim() ? `${f.price.trim().replace(/\s*บาท\s*$/, "")} บาท` : null,
+    fee_note: isPaid && f.price.trim() ? `${f.price.trim().replace(/\s*บาท\s*$/, "")} บาท` : null, // i18n-ok: stored fee_note format
     sponsors: row?.sponsors ?? [],
     open_for_sponsors: row?.open_for_sponsors ?? false,
     project_ids: row?.project_ids ?? [],

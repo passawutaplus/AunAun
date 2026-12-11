@@ -112,6 +112,13 @@ export const SET = {
   tabNotifications: { th: "Notifications", en: "Notifications", zh: "通知" },
   tabPrivacy: { th: "Privacy", en: "Privacy", zh: "隐私" },
   settingsTitle: { th: "Settings", en: "Settings", zh: "设置" },
+  handle: { th: "Handle", en: "Handle", zh: "用户名" },
+  // profile fields of "What others see on my profile" (keys of lib/profileVisibility)
+  fieldBio: { th: "คำแนะนำตัว", en: "Bio", zh: "简介" },
+  fieldSkills: { th: "สกิล", en: "Skills", zh: "技能" },
+  fieldLocation: { th: "ที่อยู่ / พื้นที่", en: "Location", zh: "所在地" },
+  fieldSocials: { th: "ลิงก์โซเชียล", en: "Social links", zh: "社交链接" },
+  fieldJoined: { th: "วันที่สมัคร", en: "Join date", zh: "注册日期" },
 } satisfies Dict;
 
 export type TextKey = keyof typeof SET;

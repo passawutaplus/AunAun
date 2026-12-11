@@ -6,6 +6,8 @@ import {
 } from "@/lib/projectContentBlocks";
 import type { ShowcaseRow } from "@/server/queries/showcase";
 import type { WorkRow } from "@/server/queries/work";
+import { formatDate, getLang } from "@/lib/i18n";
+import { tw, type WorkKey } from "../text/work";
 
 export type WorkMedia = {
   /** Stable key for React and for likes: the picture's URL as stored in the work. */
@@ -108,13 +110,13 @@ export function formatCount(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K` : String(n);
 }
 
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-/** "5 Jun 2026 · 1,240 views" (mock). */
+/** "5 Jun 2026 · 1,240 views" (mock). Thai keeps this English line ("Hybrid" rule); 中文 gets "2026年6月5日 · 1,240 次浏览". */
 export function workDateLine(createdAt: string, views: number | null): string {
   const d = new Date(createdAt);
-  const date = Number.isNaN(d.getTime()) ? "" : DATE.format(d);
-  const v = `${(views ?? 0).toLocaleString("en-US")} views`;
+  const zh = getLang() === "zh";
+  // zh "short" months come out numeric; "long" gives 2026年6月5日.
+  const date = Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: zh ? "long" : "short", year: "numeric" }, zh ? "zh" : "en");
+  const v = tw("wnViews", { n: (views ?? 0).toLocaleString("en-US") });
   return date ? `${date} · ${v}` : v;
 }
 
@@ -123,15 +125,15 @@ export function workDateLine(createdAt: string, views: number | null): string {
  * site have no wording in the new design yet (question for Beam), so they show no line for now.
  */
 /** Owner 2026-11-28 (Beam 25): the two other rights of works today get Thai words. */
-const LICENCE_WORDS: Record<string, string> = {
-  all_rights: "All rights reserved",
-  attribution_ok: "ใช้ได้ถ้าให้เครดิต",
-  portfolio_only: "ดูได้อย่างเดียว",
+const LICENCE_WORDS: Record<string, WorkKey> = {
+  all_rights: "wnAllRights",
+  attribution_ok: "wnAttribution",
+  portfolio_only: "wnPortfolioOnly",
 };
 
 export function licenceLine(type: string | null, handle: string): string | null {
   const words = LICENCE_WORDS[type ?? "all_rights"];
-  return words ? `${words} · © ${handle}` : null;
+  return words ? `${tw(words)} · © ${handle}` : null;
 }
 
 /** Mock: same CATEGORY from other people first, then other works; never the current owner's. */

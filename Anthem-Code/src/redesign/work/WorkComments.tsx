@@ -18,6 +18,7 @@ import { hideCommentId } from "@/lib/hiddenComments";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { mapWriteFlowError } from "@/lib/writeFlowErrors";
 import { loginHref } from "../lib/loginHref";
+import { tw } from "../text/work";
 import { useBlockPerson, useCommentSmiles } from "./useWork";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "./WorkMenu";
 
@@ -55,7 +56,7 @@ const justNow = (iso: string) => Date.now() - new Date(iso).getTime() < 60_000;
 
 function OwnerBadge() {
   return (
-    <svg role="img" aria-label="เจ้าของงาน" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.67">
+    <svg role="img" aria-label={tw("wcOwner")} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.67">
       <rect x="4" y="4" width="16" height="16" rx="3" />
       <rect x="9" y="9" width="6" height="6" rx="1" />
     </svg>
@@ -124,7 +125,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
       setText("");
       setReplyTo(null);
     } catch (e) {
-      onToast(e instanceof Error && e.message ? e.message : "ส่งคอมเมนต์ไม่สำเร็จ");
+      onToast(e instanceof Error && e.message ? e.message : tw("wcSendFailed"));
     }
   };
 
@@ -133,31 +134,31 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
   };
 
   const menuFor = (c: CommentWithProfile): MenuItem[] => {
-    const who = nameOf(c) || "คนนี้";
+    const who = nameOf(c) || tw("wmThisPerson");
     if (user && c.user_id === user.id) {
       return [
-        { key: "edit", label: "แก้ไข", onSelect: () => setEditing({ id: c.id, draft: c.content }) },
-        { key: "delete", label: "ลบ", danger: true, onSelect: () => setModal({ kind: "delete", c }) },
+        { key: "edit", label: tw("wcEdit"), onSelect: () => setEditing({ id: c.id, draft: c.content }) },
+        { key: "delete", label: tw("wmDelete"), danger: true, onSelect: () => setModal({ kind: "delete", c }) },
       ];
     }
     const blocked = !!iBlocked?.has(c.user_id);
     return [
       {
         key: "hide",
-        label: "ซ่อนคอมเมนต์นี้",
+        label: tw("wcHide"),
         onSelect: () => {
           hideCommentId(c.id);
-          onToast("ซ่อนแล้วนะ");
+          onToast(tw("wmHidden"));
         },
       },
       {
         key: "block",
-        label: blocked ? `บล็อก ${who} แล้ว` : `บล็อก ${who}`,
-        hint: "จะไม่เห็นกันและทักกันไม่ได้",
+        label: tw(blocked ? "wmBlockedName" : "wmBlockName", { name: who }),
+        hint: tw("wmBlockHint"),
         disabled: blocked,
         onSelect: () => (user ? setModal({ kind: "block", c }) : toLogin()),
       },
-      { key: "report", label: "รายงานคอมเมนต์", onSelect: () => (user ? setModal({ kind: "report", c }) : toLogin()) },
+      { key: "report", label: tw("wcReport"), onSelect: () => (user ? setModal({ kind: "report", c }) : toLogin()) },
     ];
   };
 
@@ -166,9 +167,9 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
     try {
       await update.mutateAsync({ id: editing.id, project_id: projectId, content: editing.draft });
       setEditing(null);
-      onToast("แก้แล้ว");
+      onToast(tw("wcEdited"));
     } catch (e) {
-      onToast(mapWriteFlowError(e, "แก้ไม่สำเร็จ ลองใหม่อีกทีนะ"));
+      onToast(mapWriteFlowError(e, tw("wcEditFailed")));
     }
   };
 
@@ -177,7 +178,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
     editing?.id === c.id ? (
       <div className="wk-c-edit">
         <label htmlFor={`${fieldId}-e`} className="wk-sr">
-          แก้คอมเมนต์
+          {tw("wcEditLabel")}
         </label>
         <textarea
           id={`${fieldId}-e`}
@@ -196,7 +197,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
         />
         <div className="wk-c-edit-row">
           <button type="button" className="wk-dlg-line" onClick={() => setEditing(null)}>
-            ยกเลิก
+            {tw("wmCancel")}
           </button>
           <button
             type="button"
@@ -205,7 +206,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
             aria-busy={update.isPending || undefined}
             onClick={() => void saveEdit()}
           >
-            บันทึก
+            {tw("wcSave")}
           </button>
         </div>
       </div>
@@ -213,24 +214,24 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
       <p className="wk-c-text">{c.content}</p>
     );
 
-  const more = (c: CommentWithProfile) => <MoreMenu items={menuFor(c)} label="ตัวเลือกคอมเมนต์" place="below" buttonClass="wk-c-act" />;
+  const more = (c: CommentWithProfile) => <MoreMenu items={menuFor(c)} label={tw("wcOptions")} place="below" buttonClass="wk-c-act" />;
 
   const meAvatar = proxiedImageUrl(me?.avatar_url, 80);
 
   return (
     <section aria-labelledby="cm-h" className="wk-cm">
       <h2 id="cm-h" className="wk-h2">
-        Comments <span className="wk-cm-n">{countAll(tree)}</span>
+        {tw("wcTitle")} <span className="wk-cm-n">{countAll(tree)}</span>
       </h2>
 
       <div className="wk-ask">
-        <span className="wk-lbl">{ownerHandle} อยากรู้</span>
-        <p>{ask?.trim() || "ตรงไหนของงานนี้ที่ทำให้คุณหยุดดูนานที่สุด"}</p>
+        <span className="wk-lbl">{tw("wcAsks", { name: ownerHandle })}</span>
+        <p>{ask?.trim() || tw("wcAskDefault")}</p>
       </div>
 
       <div className="wk-write">
         <Avatar src={meAvatar} size={40} />
-        <label htmlFor={fieldId} className="wk-sr">เขียนคอมเมนต์</label>
+        <label htmlFor={fieldId} className="wk-sr">{tw("wcWrite")}</label>
         <div className="wk-field">
           <textarea
             ref={fieldRef}
@@ -241,7 +242,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
           />
-          <button type="button" aria-label="ส่ง" className="wk-send" data-on={ready ? "" : undefined} onClick={() => void send()}>
+          <button type="button" aria-label={tw("wcSend")} className="wk-send" data-on={ready ? "" : undefined} onClick={() => void send()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
@@ -262,12 +263,12 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
                   <span className="wk-c-name">
                     {nameOf(c)}
                     {c.user_id === ownerId ? <OwnerBadge /> : null}
-                    {justNow(c.created_at) ? <span className="wk-c-time"> · เมื่อกี้</span> : null}
+                    {justNow(c.created_at) ? <span className="wk-c-time"> · {tw("wcJustNow")}</span> : null}
                   </span>
                   {textOf(c)}
                   <div className="wk-c-acts">
                     {smiles.available ? (
-                      <button type="button" aria-label="ยิ้ม" aria-pressed={smiled} className="wk-c-act" onClick={() => smile(c.id)}>
+                      <button type="button" aria-label={tw("wcSmile")} aria-pressed={smiled} className="wk-c-act" onClick={() => smile(c.id)}>
                         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={smiled ? "#282929" : "#8A8A87"} strokeWidth="1.33" strokeLinecap="round">
                           <circle cx="12" cy="12" r="8.5" />
                           <path d="M8.5 14a4 4 0 0 0 7 0" />
@@ -275,7 +276,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
                         </svg>
                       </button>
                     ) : null}
-                    <button type="button" aria-label="ตอบกลับ" className="wk-c-act" onClick={() => reply(c)}>
+                    <button type="button" aria-label={tw("wcReply")} className="wk-c-act" onClick={() => reply(c)}>
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M9.5 6L4 11.5 9.5 17M4 11.5h9a6 6 0 0 1 6 6v1" />
                       </svg>
@@ -289,7 +290,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
                         <span className="wk-c-name">
                           {nameOf(r)}
                           {r.user_id === ownerId ? <OwnerBadge /> : null}
-                          {justNow(r.created_at) ? <span className="wk-c-time"> · เมื่อกี้</span> : null}
+                          {justNow(r.created_at) ? <span className="wk-c-time"> · {tw("wcJustNow")}</span> : null}
                         </span>
                         {textOf(r)}
                         <div className="wk-c-acts">{more(r)}</div>
@@ -305,36 +306,36 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
 
       {modal?.kind === "delete" ? (
         <ConfirmBox
-          title="ลบคอมเมนต์นี้?"
-          body="ลบแล้วกู้คืนไม่ได้นะ"
-          yes="ลบ"
+          title={tw("wcDeleteTitle")}
+          body={tw("wmDeleteBody")}
+          yes={tw("wmDelete")}
           danger
           onClose={() => setModal(null)}
           onYes={async () => {
             try {
               await remove.mutateAsync({ id: modal.c.id, project_id: projectId });
               setModal(null);
-              onToast("ลบแล้ว");
+              onToast(tw("wcDeleted"));
             } catch (e) {
-              onToast(mapWriteFlowError(e, "ลบไม่สำเร็จ ลองใหม่อีกทีนะ"));
+              onToast(mapWriteFlowError(e, tw("wmDeleteFailed")));
             }
           }}
         />
       ) : null}
       {modal?.kind === "block" ? (
         <ConfirmBox
-          title={`บล็อก ${nameOf(modal.c) || "คนนี้"}?`}
-          body="จะไม่เห็นงานกับคอมเมนต์ของกันและกัน และทักกันไม่ได้ เลิกบล็อกได้ที่ Settings นะ"
-          yes="บล็อก"
+          title={tw("wmBlockTitle", { name: nameOf(modal.c) || tw("wmThisPerson") })}
+          body={tw("wmBlockBody")}
+          yes={tw("wmBlock")}
           danger
           onClose={() => setModal(null)}
           onYes={async () => {
             try {
               await block.mutateAsync(modal.c.user_id);
               setModal(null);
-              onToast("บล็อกแล้ว");
+              onToast(tw("wcBlocked"));
             } catch (e) {
-              onToast(mapWriteFlowError(e, "บล็อกไม่สำเร็จ ลองใหม่อีกทีนะ"));
+              onToast(mapWriteFlowError(e, tw("wmBlockFailed")));
             }
           }}
         />

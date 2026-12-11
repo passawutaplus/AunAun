@@ -145,7 +145,7 @@ export function workSeo(id: string, row: WorkRow | null | undefined, who: WorkOw
   const keywords = [...(row.tags ?? []), ...(row.tools ?? [])].filter(Boolean);
   return {
     title: artist ? `${name} — ${artist}` : name,
-    description: desc || (artist ? `${name} โดย ${artist} บน SAMECOR` : name),
+    description: desc || (artist ? `${name} โดย ${artist} บน SAMECOR` : name), // i18n-ok: SEO meta
     path: `/showcase/${id}`,
     image: cover || null,
     type: "article",
@@ -168,5 +168,5 @@ export function workSeo(id: string, row: WorkRow | null | undefined, who: WorkOw
 /** Similar pictures of a work: a page made from another one, never indexed (bots get a 404 there). */
 export function similarSeo(row: WorkRow | null | undefined): PageSeo {
   const name = row?.title?.trim();
-  return { title: name ? `ภาพคล้าย ${name}` : "ภาพคล้าย", noindex: true };
+  return { title: name ? `ภาพคล้าย ${name}` : "ภาพคล้าย", noindex: true }; // i18n-ok: SEO title
 }

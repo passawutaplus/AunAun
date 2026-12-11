@@ -3,6 +3,7 @@ import { instagramHandle, websiteLabel } from "../lib/contactLinks";
 import { SocialRows } from "./ProfileExtras";
 import { hasSocials, NO_SOCIALS, type Socials } from "./socials";
 import { count } from "./tiles";
+import { tp } from "../text/profile";
 
 // The CV and its editor pull in the A4 templates, the PDF builder and the old editor kit: only when About opens.
 const AboutCv = lazy(() => import("./AboutCv"));
@@ -48,34 +49,34 @@ export default function AboutPanel({
   return (
     <>
       <div className="pf-about">
-        <h3>About</h3>
+        <h3>{tp("pfTabAbout")}</h3>
         <div className="pf-about-body">
           {bio ? <p>{bio}</p> : null}
           <dl>
             {cats.length ? (
               <>
-                <dt>หมวด</dt>
+                <dt>{tp("abCats")}</dt>
                 <dd>{cats.join(", ")}</dd>
               </>
             ) : null}
             {tools ? (
               <>
-                <dt>เครื่องมือ</dt>
+                <dt>{tp("abTools")}</dt>
                 <dd>{tools}</dd>
               </>
             ) : null}
             {city ? (
               <>
-                <dt>เมือง</dt>
+                <dt>{tp("abCity")}</dt>
                 <dd>{city}</dd>
               </>
             ) : null}
-            <dt>ผู้ติดตาม</dt>
-            <dd>{count(followers)} คน</dd>
+            <dt>{tp("pfFollowers")}</dt>
+            <dd>{tp("abPeople", { n: count(followers) })}</dd>
           </dl>
           {ig || web || mail || hasSocials(socials) ? (
-            <div className="pf-contact" aria-label="ติดต่อ">
-              <h4>CONTACT</h4>
+            <div className="pf-contact" aria-label={tp("abContactAria")}>
+              <h4>{tp("abContact")}</h4>
               {ig ? (
                 <a href={ig} target="_blank" rel="noopener noreferrer">
                   <span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4"><rect x="4" y="4" width="16" height="16" rx="4.5" /><circle cx="12" cy="12" r="3.6" /></svg></span>
@@ -86,14 +87,14 @@ export default function AboutPanel({
               {web ? (
                 <a href={web} target="_blank" rel="noopener noreferrer">
                   <span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></svg></span>
-                  <span><small>WEBSITE</small>{websiteLabel(website)}</span>
+                  <span><small>{tp("abWebsite")}</small>{websiteLabel(website)}</span>
                   <i aria-hidden="true">↗</i>
                 </a>
               ) : null}
               {mail ? (
                 <a href={mail}>
                   <span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinejoin="round"><rect x="3.5" y="6" width="17" height="12.5" rx="2" /><path d="M4 7l8 6 8-6" /></svg></span>
-                  <span><small>EMAIL</small>{email?.trim()}</span>
+                  <span><small>{tp("abEmail")}</small>{email?.trim()}</span>
                   <i aria-hidden="true">↗</i>
                 </a>
               ) : null}

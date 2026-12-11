@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { SC_LINKS } from "../routes";
+import { enLang, tu } from "../text/upload";
 import WorkBody, { type BodyCell, type BodyItem } from "../work/WorkBody";
 import { cellsOf, isTextCell, isUploaded, slotKey, type Draft, type Media, type Mode } from "./model";
 
@@ -73,12 +74,12 @@ export function UploadPreview(p: PreviewProps) {
   useEscape(p.onClose);
   const av = p.avatarUrl ? proxiedImageUrl(p.avatarUrl, 96) : "";
   return (
-    <div className="up-pv" role="dialog" aria-modal="true" aria-label="ตัวอย่างที่คนอื่นเห็น">
+    <div className="up-pv" role="dialog" aria-modal="true" aria-label={tu("ovPreviewAria")}>
       <div className="up-pvbarw">
         <div className="up-pvbar">
-          <span className="up-pvtx">ตัวอย่าง · คนอื่นจะเห็นงานนี้แบบนี้</span>
+          <span className="up-pvtx">{tu("ovPreviewBar")}</span>
           <button type="button" className="up-pvback" onClick={p.onClose}>
-            กลับไปแก้
+            {tu("ovBackEdit")}
           </button>
           <button type="button" className="up-pvpub" aria-disabled={p.notReady} onClick={p.onPublish}>
             {p.pubLabel}
@@ -87,41 +88,41 @@ export function UploadPreview(p: PreviewProps) {
       </div>
       <div className="up-pvg">
         <article className="up-pva">
-          {p.items.length ? <WorkBody items={p.items} /> : <div className="up-pvempty">ยังไม่มีภาพ — กลับไปใส่ผลงานก่อน</div>}
-          <section className="up-pvi" aria-label="ข้อมูลผลงาน">
+          {p.items.length ? <WorkBody items={p.items} /> : <div className="up-pvempty">{tu("ovEmpty")}</div>}
+          <section className="up-pvi" aria-label={tu("ovInfo")}>
             <div className="up-pvi-main">
               <div className="up-pvi-head">
-                <h1 className="up-pvh">{p.title.trim() || "Untitled"}</h1>
-                <p className="up-pvdate">วันนี้ · 0 views</p>
+                <h1 className="up-pvh">{p.title.trim() || tu("ovUntitled")}</h1>
+                <p className="up-pvdate">{tu("ovToday")}</p>
               </div>
               <div className="up-pvby">
                 <span aria-hidden="true" className="up-pvav" style={av ? { backgroundImage: `url("${av}")` } : undefined} />
                 <span className="up-pvhandle">@{p.handle}</span>
-                <span className="up-pvfollow">ติดตาม</span>
+                <span className="up-pvfollow">{tu("ovFollow")}</span>
               </div>
               {p.desc.trim() ? <p className="up-pvdesc">{p.desc}</p> : null}
             </div>
             {/* YEAR is hidden for now (owner 2026-11-28, Beam question 49). */}
             <dl className="up-pvdl">
               <div>
-                <dt>CATEGORY</dt>
+                <dt>{tu("ovCategory")}</dt>
                 <dd>{p.category || "—"}</dd>
               </div>
             </dl>
           </section>
         </article>
-        <nav className="up-pvr" aria-label="การกระทำกับผลงาน (ตัวอย่าง)">
-          <span title="เก็บเข้าคอลเลคชั่น">
+        <nav className="up-pvr" aria-label={tu("ovActions")}>
+          <span title={tu("ovSave")}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
               <path d="M6 3h12v18l-6-4.5L6 21z" />
             </svg>
           </span>
-          <span title="แชร์">
+          <span title={tu("ovShare")}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />
             </svg>
           </span>
-          <span title="คอมเมนต์">
+          <span title={tu("ovComment")}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
               <path d="M4 5.5h16v11H9l-5 4z" />
             </svg>
@@ -142,14 +143,14 @@ export function LeaveDialog({ isEditPub, busy, onGo, onStay }: { isEditPub: bool
     <div className="up-veil">
       <div className="up-box up-box-lv" role="dialog" aria-modal="true" aria-labelledby="up-lv-h">
         {isEditPub ? null : CLOUD}
-        <h2 id="up-lv-h">{isEditPub ? "ออกจากหน้านี้?" : "บันทึกเป็นร่างแล้ว"}</h2>
-        <p>{isEditPub ? "การแก้ไขที่ยังไม่บันทึกจะหายไป" : "แก้ต่อได้ที่ My Studio"}</p>
+        <h2 id="up-lv-h">{isEditPub ? tu("ovLeaveQ") : tu("ovDraftSaved")}</h2>
+        <p>{isEditPub ? tu("ovLoseEdits") : tu("ovKeepInStudio")}</p>
         <div className="up-box-row">
           <button type="button" className="up-btn-line" aria-busy={busy} onClick={onGo}>
-            {isEditPub ? "ออกโดยไม่บันทึก" : "ออก"}
+            {isEditPub ? tu("ovLeaveNoSave") : tu("ovLeave")}
           </button>
           <button type="button" className="up-btn-ink" autoFocus onClick={onStay}>
-            อยู่ต่อ
+            {tu("ovStay")}
           </button>
         </div>
       </div>
@@ -175,7 +176,7 @@ export function ConfirmDialog(p: ConfirmProps) {
     <div className="up-veil up-veil-cf">
       <div aria-hidden="true" className="up-veil-hit" onClick={p.onCancel} />
       <div className="up-box up-box-cf" role="dialog" aria-modal="true" aria-labelledby="up-cf-h">
-        <button type="button" className="up-round40 up-box-x" aria-label="ยกเลิก" onClick={p.onCancel}>
+        <button type="button" className="up-round40 up-box-x" aria-label={tu("ovCancel")} onClick={p.onCancel}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -183,31 +184,31 @@ export function ConfirmDialog(p: ConfirmProps) {
         <div className="up-cf-head">
           <span aria-hidden="true" className="up-cf-thumb" style={p.thumb ? { backgroundImage: `url("${p.thumb}")` } : undefined} />
           <div className="up-cf-tx">
-            <h2 id="up-cf-h" lang="en">
-              Publish?
+            <h2 id="up-cf-h" lang={enLang()}>
+              {tu("ovPublishQ")}
             </h2>
-            <span>{p.title.trim() || "Untitled"}</span>
+            <span>{p.title.trim() || tu("ovUntitled")}</span>
           </div>
         </div>
         <label className="up-cf-agree">
           <input type="checkbox" checked={p.agree} onChange={(e) => p.setAgree(e.target.checked)} />
           <span>
-            ข้าพเจ้าขอยืนยันว่าเป็นเจ้าของผลงานนี้ หรือได้รับอนุญาตให้เผยแพร่ผลงานนี้ โดยยอมรับตาม
+            {tu("ovAgree")}
             <Link to={SC_LINKS.terms} target="_blank" rel="noopener">
-              ข้อกำหนดการใช้งาน
+              {tu("ovTerms")}
             </Link>
           </span>
         </label>
         <div className="up-cf-row">
           <button type="button" className="up-cf-cancel" onClick={p.onCancel}>
-            ยกเลิก
+            {tu("ovCancel")}
           </button>
-          <button type="button" lang="en" className="up-btn-line" onClick={p.onDraft}>
-            Save draft
+          <button type="button" lang={enLang()} className="up-btn-line" onClick={p.onDraft}>
+            {tu("ovSaveDraft")}
           </button>
           <button
             type="button"
-            lang="en"
+            lang={enLang()}
             className={p.agree ? "up-cf-pub up-cf-pub-on" : "up-cf-pub"}
             aria-disabled={!p.agree}
             aria-busy={p.busy}
@@ -215,7 +216,7 @@ export function ConfirmDialog(p: ConfirmProps) {
               if (p.agree && !p.busy) p.onPublish();
             }}
           >
-            {p.busy ? "Publishing…" : "Publish"}
+            {p.busy ? tu("ovPublishing") : tu("ovPublish")}
           </button>
         </div>
       </div>
@@ -227,24 +228,24 @@ type PublishedProps = { cover: string; isEditPub: boolean; title: string; workHr
 
 /** After Publish / บันทึกการแก้ไข (mock "หลังกด Publish"). */
 export function PublishedDialog(p: PublishedProps) {
-  const name = p.title.trim() || "Untitled";
+  const name = p.title.trim() || tu("ovUntitled");
   return (
     <div className="up-veil">
       <div className="up-box up-box-pub" role="dialog" aria-modal="true" aria-labelledby="up-pub-h">
         <span aria-hidden="true" className="up-pub-img" style={p.cover ? { backgroundImage: `url("${p.cover}")` } : undefined} />
-        <h2 id="up-pub-h">{p.isEditPub ? "บันทึกการแก้ไขแล้ว" : "ลงงานเรียบร้อยแล้ว"}</h2>
-        <p>{p.isEditPub ? `${name} อัปเดตแล้ว` : `${name} ขึ้นใน Showcase และแถว New แล้ว`}</p>
+        <h2 id="up-pub-h">{p.isEditPub ? tu("ovEditSaved") : tu("ovPublished")}</h2>
+        <p>{p.isEditPub ? tu("ovUpdated", { name }) : tu("ovLive", { name })}</p>
         <div className="up-box-row">
           <Link to={p.workHref} className="up-btn-ink">
-            ดูงาน
+            {tu("ovView")}
           </Link>
           {p.isEditPub ? (
             <Link to={SC_LINKS.studioWorks} className="up-btn-line">
-              กลับ My Studio
+              {tu("ovBackStudio")}
             </Link>
           ) : (
             <button type="button" className="up-btn-line" onClick={p.onAgain}>
-              ลงงานต่อ
+              {tu("ovPostAgain")}
             </button>
           )}
         </div>

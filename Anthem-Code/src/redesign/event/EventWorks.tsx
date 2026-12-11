@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useEventProjects } from "@/hooks/useExhibitionEvents";
 import { proxiedImageUrl } from "@/lib/imageProxy";
+import { enLang, u } from "../text/ui";
 
 type Card = { id: string; title: string; cover_url: string | null };
 
@@ -11,7 +12,7 @@ function Row({ id, title, works, all }: { id: string; title: string; works: Card
   const linkState = useMemo(() => ({ backgroundLocation: location, scList: all }), [location, all]);
   return (
     <section className="ev-works" aria-labelledby={id}>
-      <h2 id={id} lang="en">
+      <h2 id={id} lang={enLang()}>
         {title}
       </h2>
       <div className="ev-works-grid">
@@ -35,5 +36,5 @@ export default function EventWorks({ projectIds }: { projectIds: string[] | null
   const own = useMemo(() => ownQ ?? [], [ownQ]);
   const ownIds = useMemo(() => own.map((w) => w.id), [own]);
   if (!own.length) return null;
-  return <Row id="ev-wk-own" title="Works by the Organizer" works={own} all={ownIds} />;
+  return <Row id="ev-wk-own" title={u("ewTitle")} works={own} all={ownIds} />;
 }

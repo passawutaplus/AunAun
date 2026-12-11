@@ -66,7 +66,7 @@ export function EpPublishedDialog(p: PublishedProps) {
     <div className="ep-veil pv-veil">
       <div className="ep-box ep-box-pub pv-box" role="dialog" aria-modal="true" aria-labelledby="ep-pub-h">
         <span aria-hidden="true" className="ep-pub-img" style={p.cover ? { backgroundImage: `url("${p.cover}")` } : undefined} />
-        <h2 id="ep-pub-h">{p.title.trim() || "Untitled"}</h2>
+        <h2 id="ep-pub-h">{p.title.trim() || u("ppUntitled")}</h2>
         <p>{u(p.isEditPub ? "pdPubEdit" : "pdPubNew")}</p>
         <div className="ep-pub-row" data-one={p.isEditPub ? "" : undefined}>
           <Link to={p.studioHref} className="ep-btn-ink">

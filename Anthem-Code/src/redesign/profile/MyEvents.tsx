@@ -8,6 +8,7 @@ import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
 import { dayOf, EVENT_KIND, isoDay, monthCaps } from "../main/useHomeEvents";
 import { useInterestedSwitch, useMyEvents, type MyEvent } from "./useMyProfile";
+import { tp } from "../text/profile";
 
 type Filter = "all" | "host" | "int";
 
@@ -28,14 +29,14 @@ function rowState(e: MyEvent, today: string) {
     return {
       day: close,
       past: !!close && left < 0,
-      text: !close ? "" : left > 0 ? `ปิดรับใน ${left} วัน` : left === 0 ? "ปิดรับวันนี้" : "ปิดรับแล้ว",
+      text: !close ? "" : left > 0 ? tp("meClosesIn", { n: left }) : left === 0 ? tp("meClosesToday") : tp("meClosed"),
       red: !!close && left >= 0,
     };
   }
   const start = e.starts_on ?? e.ends_on ?? "";
   const end = e.ends_on ?? e.starts_on ?? "";
   const past = !!end && end < today;
-  return { day: start, past, text: !start || past ? "" : start > today ? "กำลังจะมา" : "กำลังจัด", red: false };
+  return { day: start, past, text: !start || past ? "" : start > today ? tp("meSoon") : tp("meOnNow"), red: false };
 }
 
 /** Events: what I host (everyone sees) and what I marked "สนใจ" (one switch decides who sees those). */
@@ -64,12 +65,12 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
       return next;
     });
     toggle.mutate(e.id);
-    say(was ? "บันทึกว่าสนใจแล้ว" : "เอาออกจากที่สนใจแล้ว");
+    say(was ? tp("meMarked") : tp("meUnmarked"));
   };
 
   const flipShown = () => {
     shown.set(!shown.on);
-    say(shown.on ? "Interested · เห็นแค่คุณ" : "Interested · ทุกคนเห็น");
+    say(shown.on ? tp("meIntOnlyYou") : tp("meIntEveryone"));
   };
 
   return (
@@ -77,13 +78,13 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
       <div className="pf-chips mp-ev-chips">
         {(
           [
-            ["all", "All"],
-            ["host", "Hosted"],
-            ["int", "Interested"],
+            ["all", "pfAll"],
+            ["host", "pfHosted"],
+            ["int", "pfInterested"],
           ] as const
         ).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {label}
+            {tp(label)}
           </button>
         ))}
         {/* Owner decision 2026-11-28: one switch per person; its place is not in the mock yet (Beam Q44). */}
@@ -92,19 +93,19 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
           className="mp-pill mp-int-switch"
           aria-pressed={shown.on}
           disabled={!shown.ready}
-          title="Hosted ทุกคนเห็นเสมอ · Interested เลือกได้ว่าให้คนอื่นเห็นไหม"
+          title={tp("meSwitchHint")}
           onClick={flipShown}
         >
           {shown.on ? <Globe /> : <Lock />}
-          {shown.on ? "Interested · ทุกคนเห็น" : "Interested · เห็นแค่คุณ"}
+          {shown.on ? tp("meIntEveryone") : tp("meIntOnlyYou")}
         </button>
       </div>
-      <div role="group" aria-label="ช่วงเวลา" className="mp-seg">
+      <div role="group" aria-label={tp("meWhen")} className="mp-seg">
         <button type="button" aria-pressed={!past} onClick={() => setPast(false)}>
-          กำลังจะมา
+          {tp("meSoon")}
         </button>
         <button type="button" aria-pressed={past} onClick={() => setPast(true)}>
-          ที่ผ่านมา
+          {tp("mePast")}
         </button>
       </div>
       {rows.length ? (
@@ -123,7 +124,7 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
                 <span className="pf-ev-body">
                   <span className="pf-ev-kind">
                     <span data-red={e.category === "open_call" ? "" : undefined}>{EVENT_KIND[e.category] ?? EVENT_KIND.other}</span>
-                    {e.hosted ? <span className="pf-ev-host">Hosted</span> : null}
+                    {e.hosted ? <span className="pf-ev-host">{tp("pfHosted")}</span> : null}
                   </span>
                   <span className="pf-ev-title">{e.title}</span>
                   {e.location_name ? (
@@ -140,17 +141,17 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
                 ) : null}
                 {e.hosted ? (
                   <>
-                    <span className="mp-sv2 mp-sv2-dim" title="ทุกคนเห็น (อีเว้นท์ที่คุณจัด)">
+                    <span className="mp-sv2 mp-sv2-dim" title={tp("meHostedSeen")}>
                       <Globe />
                     </span>
                     <span className="mp-sv2" aria-hidden="true" />
                   </>
                 ) : (
                   <>
-                    <span className="mp-sv2" data-dim={shown.on ? undefined : ""} title={shown.on ? "โชว์ในโปรไฟล์" : "เห็นแค่คุณ"}>
+                    <span className="mp-sv2" data-dim={shown.on ? undefined : ""} title={shown.on ? tp("meShownProfile") : tp("pfOnlyYou")}>
                       {shown.on ? <Globe /> : <Lock />}
                     </span>
-                    <button type="button" className="mp-sv2" aria-label={isOff ? "สนใจ" : "เลิกสนใจ"} aria-pressed={!isOff} onClick={(ev) => flipInterest(ev, e)}>
+                    <button type="button" className="mp-sv2" aria-label={isOff ? tp("meMark") : tp("meUnmark")} aria-pressed={!isOff} onClick={(ev) => flipInterest(ev, e)}>
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill={isOff ? "none" : "#282929"} stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
                     </button>
                   </>
@@ -162,15 +163,15 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
       ) : pending ? null : failed ? (
         <LoadError onRetry={retry} />
       ) : past ? (
-        <p className="mp-empty">อีเว้นท์ที่จบแล้วจะย้ายมาอยู่ตรงนี้</p>
+        <p className="mp-empty">{tp("mePastNote")}</p>
       ) : inFilter.length ? (
-        <EmptyNote text="ยังไม่มีอีเว้นท์ที่กำลังจะมานะ" action={{ label: "ดูอีเว้นท์", to: SC_LINKS.events }} />
+        <EmptyNote text={tp("meNoUpcoming")} action={{ label: tp("meBrowse"), to: SC_LINKS.events }} />
       ) : filter === "host" ? (
-        <EmptyNote text="ยังไม่ได้จัดอีเว้นท์เลย" action={{ label: "ลงอีเว้นท์", to: SC_LINKS.eventNew }} />
+        <EmptyNote text={tp("meNoHosted")} action={{ label: tp("mePost"), to: SC_LINKS.eventNew }} />
       ) : (
-        <EmptyNote text={filter === "int" ? "ยังไม่ได้กดสนใจอีเว้นท์ไหนเลย" : "อีเว้นท์ที่จัดหรือกดสนใจจะมาอยู่ตรงนี้นะ"} action={{ label: "ดูอีเว้นท์", to: SC_LINKS.events }} />
+        <EmptyNote text={filter === "int" ? tp("meNoInterested") : tp("meEmpty")} action={{ label: tp("meBrowse"), to: SC_LINKS.events }} />
       )}
-      {pending ? <ScLoader label="กำลังโหลดอีเว้นท์" /> : null}
+      {pending ? <ScLoader label={tp("meLoading")} /> : null}
     </>
   );
 }

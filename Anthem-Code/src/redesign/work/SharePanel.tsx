@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { sharePageHost } from "@/lib/shareTargets";
 import { isNativeApp } from "@/lib/appShell";
-import { SC_SHARE_MAIN, SC_SHARE_TARGETS } from "./shareTargets";
+import { getLang } from "@/lib/i18n";
+import { tw } from "../text/work";
+import { SC_SHARE_MAIN, scShareTargets } from "./shareTargets";
 import ShareChat from "./ShareChat";
 import logoUrl from "../assets/logo.svg";
 
@@ -24,8 +26,11 @@ type Props = {
  * Share a work (owner 2026-11-28: the old site's share sheet, in the new look): a preview of what is shared,
  * the link with Copy, then the places to send it (./shareTargets).
  */
-const MAIN = SC_SHARE_TARGETS.filter((t) => SC_SHARE_MAIN.includes(t.key));
-const ORDERED = [...MAIN, ...SC_SHARE_TARGETS.filter((t) => !SC_SHARE_MAIN.includes(t.key))];
+function shareRows() {
+  const all = scShareTargets();
+  const main = all.filter((t) => SC_SHARE_MAIN.includes(t.key));
+  return { main, ordered: [...main, ...all.filter((t) => !SC_SHARE_MAIN.includes(t.key))] };
+}
 
 const dots = (
   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round">
@@ -40,6 +45,7 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
   // The store apps: the phone's own share sheet already lists every installed app.
   const [inApp] = useState(() => isNativeApp());
   const [more, setMore] = useState(false);
+  const [rows] = useState(shareRows);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -49,25 +55,25 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
     return () => document.removeEventListener("keydown", k);
   }, [onClose]);
 
-  const copy = async (note = "คัดลอกลิงก์แล้ว") => {
+  const copy = async (note?: string) => {
     try {
       await navigator.clipboard?.writeText(url);
     } catch {
       // clipboard blocked: the link is still in the field to copy by hand
     }
-    say(note);
+    say(note ?? tw("shCopied"));
   };
 
   return (
     <div className="sh-veil">
       <div aria-hidden="true" className="sh-hit" onClick={onClose} />
       <div className="sh-box" role="dialog" aria-modal="true" aria-labelledby="sh-h">
-        <button type="button" className="sh-x" aria-label="ปิด" onClick={onClose}>
+        <button type="button" className="sh-x" aria-label={tw("shClose")} onClick={onClose}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <h2 id="sh-h">แชร์</h2>
+        <h2 id="sh-h">{tw("shTitle")}</h2>
 
         <div className="sh-card">
           <span className="sh-pic">
@@ -82,11 +88,11 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
 
         <div className="sh-link">
           <label className="sh-sr" htmlFor="sh-url">
-            ลิงก์
+            {tw("shLink")}
           </label>
           <input id="sh-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
           <button type="button" onClick={() => void copy()}>
-            คัดลอก
+            {tw("shCopy")}
           </button>
         </div>
 
@@ -101,16 +107,16 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
               </svg>
             </span>
             <span className="sh-gt">
-              <span lang="en">Start a group chat</span>
-              <span className="sh-gs">ชวนเพื่อนคุยเรื่องงานนี้</span>
+              <span lang={getLang() === "zh" ? undefined : "en"}>{tw("shGroup")}</span>
+              <span className="sh-gs">{tw("shGroupSub")}</span>
             </span>
           </button>
         ) : null}
 
         <section className="sh-sec" aria-labelledby="sh-to-h">
-          <h3 id="sh-to-h">แชร์ไปยัง</h3>
+          <h3 id="sh-to-h">{tw("shTo")}</h3>
           <div className="sh-targets">
-            {inApp ? null : (more ? ORDERED : MAIN).map((t) => (
+            {inApp ? null : (more ? rows.ordered : rows.main).map((t) => (
               <a
                 key={t.key}
                 href={t.href(url, title, image)}
@@ -127,7 +133,7 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
             ))}
             {inApp || (more && canNative) ? (
               <Target
-                label={inApp ? "แชร์ไปแอป" : "แอปอื่น"}
+                label={tw(inApp ? "shToApp" : "shOtherApps")}
                 icon={dots}
                 onClick={() => {
                   navigator.share?.({ title, url }).catch(() => undefined);
@@ -136,7 +142,7 @@ export default function SharePanel({ url, title, image, imageRatio, onClose, say
             ) : null}
             {inApp ? null : (
               <Target
-                label={more ? "ย่อ" : "เพิ่มเติม"}
+                label={tw(more ? "shLess" : "shMore")}
                 expanded={more}
                 icon={
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

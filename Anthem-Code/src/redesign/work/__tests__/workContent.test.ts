@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setLang } from "@/lib/i18n";
 import type { ShowcaseRow } from "@/server/queries/showcase";
 import { formatCount, licenceLine, neighbour, pickSimilar, workDateLine, workMedia, workText } from "../workContent";
 
@@ -81,6 +82,9 @@ describe("workText", () => {
 });
 
 describe("small formatters", () => {
+  beforeEach(() => setLang("th"));
+  afterEach(() => setLang("en"));
+
   it("formats like counts like the mock", () => {
     expect(formatCount(860)).toBe("860");
     expect(formatCount(1200)).toBe("1.2K");
@@ -89,6 +93,10 @@ describe("small formatters", () => {
 
   it("writes the date line", () => {
     expect(workDateLine("2026-06-05T10:00:00Z", 1240)).toBe("5 Jun 2026 · 1,240 views");
+    setLang("en");
+    expect(workDateLine("2026-06-05T10:00:00Z", 1)).toBe("5 Jun 2026 · 1 view");
+    setLang("zh");
+    expect(workDateLine("2026-06-05T10:00:00Z", 1240)).toBe("2026年6月5日 · 1,240 次浏览");
   });
 
   it("only words the licence the mock has", () => {
@@ -97,6 +105,8 @@ describe("small formatters", () => {
     expect(licenceLine("attribution_ok", "mintra.k")).toBe("ใช้ได้ถ้าให้เครดิต · © mintra.k");
     expect(licenceLine("portfolio_only", "mintra.k")).toBe("ดูได้อย่างเดียว · © mintra.k");
     expect(licenceLine("free_use", "mintra.k")).toBeNull();
+    setLang("en");
+    expect(licenceLine("attribution_ok", "mintra.k")).toBe("Free to use with credit · © mintra.k");
   });
 });
 

@@ -16,6 +16,7 @@ import {
   unsaveWorks,
 } from "@/server/mutations/myProfile";
 import { getMyVisibility } from "@/server/queries/account";
+import { tp } from "../text/profile";
 import {
   getFollowingCards,
   getMyCatalogs,
@@ -144,7 +145,7 @@ export function useMySaved(uid: string | undefined, open: boolean) {
     mutationFn: async (v: { from: string; to: string | null; ids: string[] }) => {
       const target = v.to ? colls.find((c) => c.id === v.to) : null;
       const fresh = v.ids.filter((id) => !target?.projectIds.includes(id));
-      const created = v.to ? null : await createCollectionWith(uid!, "คอลเลคชั่นใหม่", v.ids);
+      const created = v.to ? null : await createCollectionWith(uid!, tp("msNewColl"), v.ids);
       if (v.to) await addToCollection(v.to, fresh);
       if (v.from !== ALL_SAVED) await removeFromCollection(v.from, v.ids);
       return created;

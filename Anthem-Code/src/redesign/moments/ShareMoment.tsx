@@ -75,7 +75,7 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
     <div className="mo-veil" data-sheet="" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="mo-sheet" role="dialog" aria-modal="true" aria-labelledby="mo-sh-t">
         <span className="mo-grab" aria-hidden="true" />
-        <h2 id="mo-sh-t">Share a moment</h2>
+        <h2 id="mo-sh-t">{u("mmTitle")}</h2>
 
         <div className="mo-pick">
           {items.map((i) => (
@@ -89,15 +89,15 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
           ))}
           {items.length < MOMENT_MAX_ITEMS ? (
             <button type="button" className="mo-add" disabled={!!busy} onClick={() => file.current?.click()}>
-              + Add
+              {u("mmAdd")}
             </button>
           ) : null}
           <input ref={file} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => void add(e.target.files)} />
         </div>
-        <p className="mo-hint">{MOMENT_MAX_ITEMS} photos · 1 video ≤ {MOMENT_MAX_VIDEO_SEC}s</p>
+        <p className="mo-hint">{u("mmHint", { n: MOMENT_MAX_ITEMS, s: MOMENT_MAX_VIDEO_SEC })}</p>
 
         <label className="mo-fl" htmlFor="mo-line">
-          One line
+          {u("mmLine")}
         </label>
         <input
           id="mo-line"
@@ -113,14 +113,14 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
         </p>
 
         <span className="mo-fl" id="mo-ag">
-          Would you go again? <em>optional</em>
+          {u("mmAgainQ")} <em>{u("mmOptional")}</em>
         </span>
         <div className="mo-seg" role="group" aria-labelledby="mo-ag">
           <button type="button" aria-pressed={again === true} disabled={!!busy} onClick={() => setAgain(again === true ? null : true)}>
-            Yes
+            {u("mmYes")}
           </button>
           <button type="button" aria-pressed={again === false} disabled={!!busy} onClick={() => setAgain(again === false ? null : false)}>
-            Not really
+            {u("mmNo")}
           </button>
         </div>
 
@@ -131,10 +131,10 @@ export default function ShareMoment({ eventId, userId, onClose, onPosted, say }:
         ) : null}
         <div className="mo-foot">
           <button type="button" className="mo-b" disabled={!!busy} onClick={onClose}>
-            Cancel
+            {u("mmCancel")}
           </button>
           <button type="button" className="mo-b mo-k" disabled={!ready} onClick={() => void post()}>
-            {busy || "Post moment"}
+            {busy || u("mmPost")}
           </button>
         </div>
       </div>

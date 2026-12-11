@@ -3,23 +3,24 @@ import { resolveProjectAssetForOpen } from "@/lib/downloadProjectAsset";
 import { openSafeExternalUrl } from "@/lib/externalUrl";
 import { assertProjectAssetSafeToOpen } from "@/lib/projectAssetScan";
 import { filterPublicProjectAssets, type ProjectAsset } from "@/lib/projectAssets";
+import { tw } from "../text/work";
 
 /** Shield ✓ "ปลอดภัย" (passed the scan), the clock while it is being checked, ! when it failed. */
 function ScanBadge({ status }: { status: ProjectAsset["scan_status"] }) {
   if (status === "clean") {
     return (
-      <span className="wk-scan" data-s="clean" title="ผ่านการตรวจความปลอดภัยแล้ว">
+      <span className="wk-scan" data-s="clean" title={tw("waSafeTitle")}>
         <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" />
           <path d="M9 12l2 2 4-4" />
         </svg>
-        ปลอดภัย
+        {tw("waSafe")}
       </span>
     );
   }
   return (
     <span className="wk-scan" data-s={status}>
-      {status === "pending" ? "กำลังตรวจ" : "ไม่ผ่าน"}
+      {tw(status === "pending" ? "waChecking" : "waFailed")}
     </span>
   );
 }
@@ -52,9 +53,9 @@ export default function WorkAssets({ projectId, assets, isOwn, say }: { projectI
     try {
       const r = await resolveProjectAssetForOpen(projectId, a);
       if (!r.ok) say(r.reason);
-      else if (!openSafeExternalUrl(r.url)) say(a.kind === "link" ? "ลิงก์นี้เปิดไม่ได้นะ" : "ดาวน์โหลดไม่ได้ ลองใหม่อีกทีนะ");
+      else if (!openSafeExternalUrl(r.url)) say(tw(a.kind === "link" ? "waLinkFailed" : "waDownloadFailed"));
     } catch {
-      say(a.kind === "link" ? "ลิงก์นี้เปิดไม่ได้นะ" : "ดาวน์โหลดไม่ได้ ลองใหม่อีกทีนะ");
+      say(tw(a.kind === "link" ? "waLinkFailed" : "waDownloadFailed"));
     } finally {
       setBusy(null);
     }
@@ -62,7 +63,7 @@ export default function WorkAssets({ projectId, assets, isOwn, say }: { projectI
 
   return (
     <div className="wk-assets">
-      <span className="wk-lbl">ไฟล์แนบ / ลิงก์</span>
+      <span className="wk-lbl">{tw("waTitle")}</span>
       <ul>
         {list.map((a) => {
           const ok = a.scan_status === "clean";

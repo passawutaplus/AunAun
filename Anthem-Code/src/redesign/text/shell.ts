@@ -121,6 +121,15 @@ export const SHELL = {
   today: { th: "วันนี้", en: "today", zh: "今天" },
   crashTitle: { th: "Something went wrong", en: "Something went wrong", zh: "出错了" },
   newTitle: { th: "New", en: "New", zh: "新建" },
-  showcase: { th: "Showcase", en: "Showcase", zh: "作品展示" },
+  showcase: { th: "Showcase", en: "Showcase", zh: "Showcase" },
   event: { th: "Event", en: "Event", zh: "活动" },
+  // search panel: small tags at the end of a row
+  kindAll: { th: "ALL", en: "ALL", zh: "全部" },
+  kindCreators: { th: "CREATORS", en: "CREATORS", zh: "创作者" },
+  kindCreator: { th: "CREATOR", en: "CREATOR", zh: "创作者" },
+  kindWork: { th: "WORK", en: "WORK", zh: "作品" },
+  kindEvent: { th: "EVENT", en: "EVENT", zh: "活动" },
+  // welcome panel (sign-up step 2) field labels
+  welcomeName: { th: "NAME", en: "NAME", zh: "名字" },
+  welcomeCategory: { th: "CATEGORY", en: "CATEGORY", zh: "类别" },
 } satisfies Dict;

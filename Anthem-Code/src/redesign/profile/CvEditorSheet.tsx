@@ -28,6 +28,7 @@ import { CvPhoto } from "./cv/CvPhoto";
 import { CvSkillsEditor, CvToolsEditor } from "./cv/CvSkills";
 import { CvBlock, CvChoice, CvField, CvInput, CvSelect, CvShowTick, CvText, CvTick } from "./cv/parts";
 import type { CvProfileRow } from "./useAboutCv";
+import { tp } from "../text/profile";
 import "../styles/cv-sheet.css";
 
 /**
@@ -63,7 +64,7 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
   useEffect(() => (row ? undefined : onEscape(onClose)), [row, onClose]);
 
   return createPortal(
-    <div className="cve-host" role="dialog" aria-modal="true" aria-label="แก้ CV">
+    <div className="cve-host" role="dialog" aria-modal="true" aria-label={tp("acEdit")}>
       {row ? (
         <AboutEditLocaleProvider>
           <CvForm uid={uid} profile={row} onDone={close} />
@@ -72,17 +73,17 @@ export default function CvEditorSheet({ uid, onClose }: { uid: string; onClose: 
         <div className="sc-app cve-scope">
           {q.isPending ? (
             <p className="cve-note" aria-busy="true">
-              กำลังเปิด CV…
+              {tp("ceOpening")}
             </p>
           ) : (
             <div className="cve-note" role="alert">
-              <p>โหลด CV ไม่ขึ้น ลองใหม่อีกทีนะ</p>
+              <p>{tp("acLoadFail")}</p>
               <div className="cve-acts">
                 <button type="button" className="cve-btn-ink cve-btn-s" onClick={() => void q.refetch()}>
-                  ลองใหม่
+                  {tp("acRetry")}
                 </button>
                 <button type="button" className="cve-btn-line cve-btn-s" autoFocus onClick={onClose}>
-                  ปิด
+                  {tp("ceClose")}
                 </button>
               </div>
             </div>
@@ -340,7 +341,7 @@ function CvForm({ uid, profile, onDone }: { uid: string; profile: CvProfileRow; 
                     label={t.cvLangTitle}
                     options={[
                       { id: "en", label: "English" },
-                      { id: "th", label: "ไทย" },
+                      { id: "th", label: "ไทย" }, // i18n-ok: language name in its own script (CV document language)
                     ]}
                     value={form.docLang}
                     onChange={(v) => v && update("docLang", v)}

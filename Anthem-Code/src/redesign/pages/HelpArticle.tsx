@@ -7,6 +7,7 @@ import { articleLinks, articlePath, helpTopic, relatedArticles } from "../lib/he
 import { loginHref } from "../lib/loginHref";
 import { usePageSeo } from "../lib/usePageSeo";
 import { HelpBack, HelpMore } from "../text/HelpParts";
+import { helpTopicTitle, tg } from "../text/pages";
 import "../styles/help.css";
 
 /** One help article, on its old URL `/help/:categoryId/:slug` (old content; not in the mock): the Help card. */
@@ -41,7 +42,7 @@ function Article({ category, article }: { category: HelpCategory; article: HelpA
     <main className="sc-main hp-main">
       <article className="hp-card">
         <div className="hp-head">
-          <HelpBack to={`/help/${category.id}`} label={category.title} />
+          <HelpBack to={`/help/${category.id}`} label={helpTopicTitle(category)} />
           <h1>{article.title}</h1>
           <p>{article.summary}</p>
         </div>
@@ -67,8 +68,8 @@ function Article({ category, article }: { category: HelpCategory; article: HelpA
           </div>
         ) : null}
         {related.length ? (
-          <nav aria-label="บทความที่เกี่ยวข้อง" className="hp-guides">
-            <span lang="en">Related</span>
+          <nav aria-label={tg("hpRelatedAria")} className="hp-guides">
+            <span>{tg("hpRelated")}</span>
             <div>
               {related.map(({ category: c, article: a }) => (
                 <Link key={a.slug} to={articlePath(c, a)}>

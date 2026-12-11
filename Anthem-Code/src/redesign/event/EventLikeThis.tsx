@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { eventPath } from "@/lib/exhibitionEvents";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { EVENT_KIND, isoDay, lastDay, shortDate, useHomeEvents } from "../main/useHomeEvents";
+import { enLang, u } from "../text/ui";
 
 const LIMIT = 6;
 
@@ -40,8 +41,8 @@ export default function EventLikeThis({ event }: Props) {
   if (!like.length) return null;
   return (
     <section className="ev-works" aria-labelledby="ev-like">
-      <h2 id="ev-like" lang="en">
-        Event Like This
+      <h2 id="ev-like" lang={enLang()}>
+        {u("elTitle")}
       </h2>
       <div className="ev-works-grid">
         {like.map((e) => {
@@ -51,7 +52,7 @@ export default function EventLikeThis({ event }: Props) {
               <span className="ev-work-img">
                 {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 480)} alt="" loading="lazy" decoding="async" /> : null}
               </span>
-              <span className="ev-work-k" lang="en">
+              <span className="ev-work-k" lang={enLang()}>
                 {EVENT_KIND[e.category] ?? EVENT_KIND.other}
               </span>
               <span className="ev-work-t">{e.title}</span>

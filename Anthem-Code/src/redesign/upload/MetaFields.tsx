@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useToolSuggestions";
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
 import { getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
+import { tu } from "../text/upload";
 import { FieldInfo } from "./FieldInfo";
 import { UpSelect } from "./UpSelect";
 import { LICENSE_NOTE_MAX, TOOLS_MAX } from "./model";
@@ -36,14 +37,14 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
   return (
     <div className="up-f">
       <label htmlFor="up-tools" className="up-lab">
-        TOOLS
+        {tu("mfTools")}
       </label>
       {tools.length ? (
-        <ul className="up-tools" aria-label="เครื่องมือที่ใช้">
+        <ul className="up-tools" aria-label={tu("mfToolsList")}>
           {tools.map((t, i) => (
             <li key={`${t}-${i}`} className="up-tool">
               {t}
-              <button type="button" className="up-tool-x" aria-label={`เอา ${t} ออก`} onClick={() => onChange(tools.filter((_, k) => k !== i))}>
+              <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name: t })} onClick={() => onChange(tools.filter((_, k) => k !== i))}>
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M6 6l12 12M18 6L6 18" />
                 </svg>
@@ -75,10 +76,10 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
         onBlur={() => {
           if (input.trim()) add(input);
         }}
-        placeholder={full ? `ครบ ${TOOLS_MAX} อย่างแล้ว` : "Procreate, Figma…"}
+        placeholder={full ? tu("mfToolsFull", { n: TOOLS_MAX }) : "Procreate, Figma…"}
       />
       {shown.length && !full ? (
-        <div className="up-tool-sug" aria-label="เลือกจากที่ใช้บ่อย">
+        <div className="up-tool-sug" aria-label={tu("mfSuggest")}>
           {shown.map((s) => (
             // mousedown: pick before the field's blur adds what was typed
             <button key={s} type="button" className="up-tool-s" onMouseDown={(e) => e.preventDefault()} onClick={() => add(s)}>
@@ -109,10 +110,10 @@ export function LicenseField({
     <div className="up-f">
       <div className="up-labrow">
         <span id="up-license-l" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
-          LICENSE
+          {tu("mfLicense")}
         </span>
-        <FieldInfo title="License">
-          <p>บอกคนดูว่าเอางานนี้ไปใช้ได้แค่ไหน</p>
+        <FieldInfo title={tu("mfLicenseTitle")}>
+          <p>{tu("mfLicenseInfo")}</p>
           <dl className="up-info-dl">
             {options.map((o) => (
               <div key={o.id}>
@@ -139,11 +140,11 @@ export function LicenseField({
           rows={2}
           maxLength={LICENSE_NOTE_MAX}
           value={note}
-          aria-label="เงื่อนไขการใช้งาน"
+          aria-label={tu("mfTerms")}
           aria-required="true"
           aria-invalid={missing || undefined}
           onChange={(e) => onNote(e.target.value)}
-          placeholder="ใช้ในโซเชียลได้ แต่ห้ามพิมพ์ขายนะ"
+          placeholder={tu("mfTermsPh")}
         />
       ) : null}
     </div>
@@ -151,7 +152,7 @@ export function LicenseField({
 }
 
 export function AiField({ value, onChange }: { value: AiUseLevel | null; onChange: (v: AiUseLevel | null) => void }) {
-  const opts: ReadonlyArray<readonly [AiUseLevel | null, string]> = [[null, "ไม่ใช้"], ...AI_USE_LEVELS.map((l) => [l, AI_USE_LEVEL_META[l].shortLabel] as const)];
+  const opts: ReadonlyArray<readonly [AiUseLevel | null, string]> = [[null, tu("mfAiNone")], ...AI_USE_LEVELS.map((l) => [l, AI_USE_LEVEL_META[l].shortLabel] as const)];
   return (
     <div className="up-f" role="radiogroup" aria-labelledby="up-ai-l">
       <div className="up-labrow">
@@ -159,11 +160,11 @@ export function AiField({ value, onChange }: { value: AiUseLevel | null; onChang
           AI
         </span>
         <FieldInfo title="AI">
-          <p>ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ ป้ายนี้จะขึ้นในงาน</p>
+          <p>{tu("mfAiInfo")}</p>
           <dl className="up-info-dl">
             <div>
-              <dt>ไม่ใช้</dt>
-              <dd>ทำเองทั้งหมด</dd>
+              <dt>{tu("mfAiNone")}</dt>
+              <dd>{tu("mfAiNoneDesc")}</dd>
             </div>
             {AI_USE_LEVELS.map((l) => (
               <div key={l}>
@@ -233,7 +234,7 @@ export function CatalogField({
       setName("");
       setAdding(false);
     } catch {
-      setErr("สร้างไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(tu("mfCreateFail"));
     } finally {
       setBusy(false);
     }
@@ -263,17 +264,17 @@ export function CatalogField({
         {onCreate ? (
           <div ref={boxRef} className="up-catnew">
             <button type="button" className="up-opt up-opt-add" aria-expanded={adding} aria-haspopup="dialog" onClick={() => setAdding((v) => !v)}>
-              + New
+              {tu("mfNew")}
             </button>
             {adding ? (
-              <div className="up-catpop" role="dialog" aria-label="Catalog ใหม่">
+              <div className="up-catpop" role="dialog" aria-label={tu("mfNewCatalog")}>
                 <input
                   className="up-fld"
                   autoFocus
                   maxLength={80}
                   value={name}
-                  placeholder="ชื่อ Catalog"
-                  aria-label="ชื่อ Catalog"
+                  placeholder={tu("mfCatalogName")}
+                  aria-label={tu("mfCatalogName")}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -288,9 +289,9 @@ export function CatalogField({
                   </p>
                 ) : null}
                 <div className="up-catpop-row">
-                  <span className="up-fhint">เริ่มเป็นส่วนตัว เปิดได้ที่ My Profile</span>
+                  <span className="up-fhint">{tu("mfPrivateFirst")}</span>
                   <button type="button" className="up-catpop-go" disabled={!name.trim() || busy} onClick={() => void create()}>
-                    {busy ? "กำลังสร้าง…" : "สร้าง"}
+                    {busy ? tu("mfCreating") : tu("mfCreate")}
                   </button>
                 </div>
               </div>
@@ -298,7 +299,7 @@ export function CatalogField({
           </div>
         ) : null}
       </div>
-      {!list.length && !onCreate ? <p className="up-fhint">ยังไม่มี Catalog สร้างได้ที่ My Studio นะ</p> : null}
+      {!list.length && !onCreate ? <p className="up-fhint">{tu("mfNoCatalog")}</p> : null}
     </div>
   );
 }

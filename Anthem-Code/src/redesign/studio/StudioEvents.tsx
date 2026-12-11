@@ -5,24 +5,25 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { deleteEvent } from "@/server/mutations/eventPost";
 import type { StudioEvent } from "@/server/queries/studio";
 import { SC_LINKS } from "../routes";
+import { ts, type StudioKey } from "../text/studio";
 import "../styles/studio-events.css";
 
 type St = "live" | "review" | "draft" | "fix" | "rejected" | "ended";
-const ST: Record<St, readonly [string, string]> = {
-  live: ["Live", "#2F6B3A"],
-  review: ["In review", "#B07A12"],
-  draft: ["Draft", "#8A8A87"],
+const ST: Record<St, readonly [StudioKey, string]> = {
+  live: ["seLive", "#2F6B3A"],
+  review: ["seReview", "#B07A12"],
+  draft: ["stDraft", "#8A8A87"],
   // Not in the mock (question for Beam): the team sent it back / turned it down.
-  fix: ["Needs edit", "#B8321F"],
-  rejected: ["Rejected", "#A3A3A0"],
-  ended: ["Ended", "#A3A3A0"],
+  fix: ["seFix", "#B8321F"],
+  rejected: ["seRejected", "#A3A3A0"],
+  ended: ["seEnded", "#A3A3A0"],
 };
 type Filter = "all" | "live" | "review" | "draft";
-const FILTERS: ReadonlyArray<readonly [Filter, string]> = [
-  ["all", "All"],
-  ["live", "Live"],
-  ["review", "In review"],
-  ["draft", "Draft"],
+const FILTERS: ReadonlyArray<readonly [Filter, StudioKey]> = [
+  ["all", "stAll"],
+  ["live", "seLive"],
+  ["review", "seReview"],
+  ["draft", "stDraft"],
 ];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const KIND: Record<string, string> = { open_call: "OPEN CALL", exhibition: "EXHIBITION", workshop: "WORKSHOP", talk_forum: "TALK", art_fair: "ART FAIR", meetup: "MEETUP" };
@@ -86,10 +87,10 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
     mutationFn: deleteEvent,
     onSuccess: (_d, id) => {
       setGone((s) => new Set(s).add(id));
-      say("ลบแล้ว");
+      say(ts("stDeleted"));
       for (const key of [["sc-studio-events"], ["sc-home-events"], ["sc-event"], ["events"]]) void qc.invalidateQueries({ queryKey: key });
     },
-    onError: () => say("ลบไม่สำเร็จ ลองใหม่อีกทีนะ"),
+    onError: () => say(ts("stDelRetry")),
   });
   const rows = useMemo(
     () =>
@@ -108,9 +109,9 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
   if (none) {
     return (
       <div className="ms-ev-empty">
-        <p>ยังไม่มีอีเว้นท์เลย ลงงานแรกได้เลยนะ</p>
+        <p>{ts("seNone")}</p>
         <Link to={SC_LINKS.eventNew} className="ms-ev-new">
-          ลงอีเว้นท์
+          {ts("stPostEvent")}
         </Link>
         {toastEl}
       </div>
@@ -121,7 +122,7 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
       <div className="ms-bar">
         {FILTERS.map(([k, label]) => (
           <button key={k} type="button" className={filter === k ? "ms-pill ms-pill-on" : "ms-pill"} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {label}
+            {ts(label)}
           </button>
         ))}
       </div>
@@ -132,10 +133,10 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
           const [, m, d] = day.split("-");
           const onSite = st === "live" || st === "ended";
           const cover = e.cover_url ? proxiedImageUrl(e.cover_url, 240) : "";
-          const name = e.title?.trim() || "Untitled";
+          const name = e.title?.trim() || ts("stUntitled");
           return (
             <div key={e.id} className="ms-evr ms-evr-w">
-              <Link to={onSite ? `/exhibition/${e.id}` : editHref(e.id)} className="ms-evr-a" aria-label={`${onSite ? "ดูหน้าอีเว้นท์" : "แก้ไข"} ${name}`}>
+              <Link to={onSite ? `/exhibition/${e.id}` : editHref(e.id)} className="ms-evr-a" aria-label={ts(onSite ? "seViewAria" : "stEditAria", { title: name })}>
                 <span className="ms-evd">
                   <span>{d ?? "—"}</span>
                   <span>{m ? MONTHS[Number(m) - 1] : ""}</span>
@@ -153,32 +154,32 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
                   </span>
                 </span>
                 <span className="ms-evs" style={{ color: ST[st][1] }}>
-                  {ST[st][0]}
+                  {ts(ST[st][0])}
                 </span>
               </Link>
               <span className="ms-ev-btns">
-                <Link to={editHref(e.id)} className="ms-cc" aria-label={`แก้ไข ${name}`} title="แก้ไข">
+                <Link to={editHref(e.id)} className="ms-cc" aria-label={ts("stEditAria", { title: name })} title={ts("stEdit")}>
                   <Pencil />
                 </Link>
-                <button type="button" className="ms-cc ms-ev-del" aria-label={`ลบ ${name}`} title="ลบ" disabled={del.isPending} onClick={() => setConfirm(e)}>
+                <button type="button" className="ms-cc ms-ev-del" aria-label={ts("stDelAria", { title: name })} title={ts("stDelete")} disabled={del.isPending} onClick={() => setConfirm(e)}>
                   <Bin />
                 </button>
               </span>
             </div>
           );
         })}
-        {rows.length ? null : <p className="ms-dash">ไม่มีอีเว้นท์ในหมวดนี้</p>}
+        {rows.length ? null : <p className="ms-dash">{ts("seNoneHere")}</p>}
       </div>
 
       {confirm ? (
         <div className="ms-veil">
           <div aria-hidden="true" className="ms-veil-hit" onClick={() => setConfirm(null)} />
           <div className="ms-box" role="dialog" aria-modal="true" aria-labelledby="ms-evdel-h">
-            <h2 id="ms-evdel-h">ลบ {confirm.title?.trim() || "Untitled"}?</h2>
-            <p>{confirm.status === "published" ? "จะหายจากหน้า Event ด้วย ลบแล้วกู้คืนไม่ได้นะ" : "ลบแล้วกู้คืนไม่ได้นะ"}</p>
+            <h2 id="ms-evdel-h">{ts("stDelTitle", { title: confirm.title?.trim() || ts("stUntitled") })}</h2>
+            <p>{ts(confirm.status === "published" ? "seDelLive" : "seDelDraft")}</p>
             <div className="ms-box-row">
               <button type="button" className="ms-btn-line" autoFocus onClick={() => setConfirm(null)}>
-                ยกเลิก
+                {ts("stCancel")}
               </button>
               <button
                 type="button"
@@ -189,7 +190,7 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
                   del.mutate(id);
                 }}
               >
-                ลบ
+                {ts("stDelete")}
               </button>
             </div>
           </div>

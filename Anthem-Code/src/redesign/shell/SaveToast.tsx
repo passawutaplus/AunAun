@@ -7,8 +7,11 @@ import {
   useToggleCollectionItem,
   type CollectionWithCovers,
 } from "@/hooks/useCollections";
+import { tr } from "@/lib/i18n";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { onEscape } from "./panels";
+import { SHELL } from "../text/shell";
+import { tg } from "../text/pages";
 import "../styles/save-toast.css";
 
 type Props = {
@@ -52,7 +55,7 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
 
   const picked = new Set(inIds);
   const names = collections.filter((c) => picked.has(c.id)).map((c) => c.name);
-  const msg = names.length ? `บันทึกใน ${names.join(", ")}` : "บันทึกแล้ว";
+  const msg = names.length ? tg("svSavedIn", { names: names.join(", ") }) : tg("svSaved");
   const nm = name.trim();
 
   const toggle = (c: CollectionWithCovers) =>
@@ -82,7 +85,7 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
         ref={cardRef}
         role="dialog"
         aria-modal="true"
-        aria-label="บันทึกแล้ว เลือกคอลเลคชั่น"
+        aria-label={tg("svDialog")}
         tabIndex={-1}
         className="sv-card"
         data-on={shown ? "" : undefined}
@@ -94,7 +97,7 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
             </svg>
             <span className="sv-msg-t">{msg}</span>
           </span>
-          <button type="button" className="sv-x" aria-label="ปิด" onClick={onClose}>
+          <button type="button" className="sv-x" aria-label={tr(SHELL.close)} onClick={onClose}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -102,7 +105,7 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
         </div>
 
         {collections.length ? (
-          <div className="sv-scr" role="group" aria-label="เลือกคอลเลคชั่น">
+          <div className="sv-scr" role="group" aria-label={tg("svPick")}>
             {collections.map((c) => {
               const on = picked.has(c.id);
               return (
@@ -122,7 +125,7 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
                   <span className="sv-name">
                     <span className="sv-name-t">{c.name}</span>
                     {c.is_public ? null : (
-                      <svg role="img" aria-label="ส่วนตัว" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A3A3A0" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <svg role="img" aria-label={tg("svPrivate")} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A3A3A0" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="5" y="11" width="14" height="9.5" rx="2" />
                         <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                       </svg>
@@ -138,17 +141,17 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
           <div className="sv-add">
             <input
               ref={inputRef}
-              aria-label="ชื่อคอลเลคชั่นใหม่"
+              aria-label={tg("svNewName")}
               className="sv-in"
               type="text"
               value={name}
               maxLength={80}
-              placeholder="ตั้งชื่อคอลเลคชั่น"
+              placeholder={tg("svNamePh")}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={onKey}
             />
             <button type="button" className="sv-create" data-on={nm ? "" : undefined} onClick={() => void submit()}>
-              สร้าง
+              {tg("svCreate")}
             </button>
           </div>
         ) : null}
@@ -158,10 +161,10 @@ export default function SaveToast({ work, leaving, onClose }: Props) {
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            คอลเลคชั่นใหม่
+            {tg("svNew")}
           </button>
           <button type="button" className="sv-done" onClick={onClose}>
-            เสร็จ
+            {tg("svDone")}
           </button>
         </div>
       </div>

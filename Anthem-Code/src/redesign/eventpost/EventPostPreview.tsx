@@ -7,7 +7,7 @@ import { EVENT_KIND, shortDate } from "../main/useHomeEvents";
 import { mediaSrc } from "../upload/BasicEditor";
 import type { Media } from "../upload/model";
 import { normalizeLink, toSaveData, type EpForm } from "./model";
-import { u } from "../text/ui";
+import { enLang, u } from "../text/ui";
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -16,7 +16,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
 );
 
 function dateRange(start: string | null, end: string | null): string {
-  if (!start) return "Date";
+  if (!start) return u("ppDate");
   if (!end || end === start) return shortDate(start, true);
   return `${shortDate(start, start.slice(0, 4) !== end.slice(0, 4))} – ${shortDate(end, true)}`;
 }
@@ -54,10 +54,11 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
   const start = (d.starts_on as string | null) ?? null;
   const end = (d.ends_on as string | null) ?? null;
   const closes = openCall ? closingDay(insights, end, start) : null;
-  const closesLabel = closes ? deadlineLabel(closes, new Date(), "th") : null;
+  const closesLabel = closes ? deadlineLabel(closes, new Date()) : null;
   const link = normalizeLink(f.link);
   const site = siteLabel(link || null);
-  const place = String(d.location_name ?? "") || "Place";
+  const loc = String(d.location_name ?? "");
+  const place = f.place === "Online" ? u("etOnline") : loc || u("emPlace");
 
   // Pictures: local copies first (blob:), so a picture is seen before its upload ends.
   const ids = [f.coverId, ...f.details].filter((id): id is string => !!id && !!media[id] && !media[id].error && !!(media[id].preview || media[id].url));
@@ -82,13 +83,13 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
         <div className="ev-grid">
           <article className="ev-card">
             {pictures.length ? (
-              <EventPictures pictures={pictures} title={f.title.trim() || "Untitled"} size={(src) => sizeOf.get(src) ?? null} />
+              <EventPictures pictures={pictures} title={f.title.trim() || u("ppUntitled")} size={(src) => sizeOf.get(src) ?? null} />
             ) : (
               <div aria-hidden="true" className="ep-pv-nopic" />
             )}
             {about.length ? (
               <section className="ev-sec ev-about">
-                <h2>About</h2>
+                <h2>{u("etAbout")}</h2>
                 <div className="ev-sec-body">
                   <div className="ev-ab-text">
                     {about.map((p, i) => (
@@ -102,9 +103,9 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
               <section className="ev-sec ev-sum">
                 <div className="ev-sum-hd">
                   <h2>
-                    Summary
+                    {u("etSummary")}
                     <br />
-                    <span>by SAMECOR</span>
+                    <span>{u("etBySamecor")}</span>
                   </h2>
                   {closes && closesLabel ? (
                     <span className="ev-close">
@@ -116,7 +117,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
                 <div className="ev-rows">
                   {rows.map((r) => (
                     <div key={r.key}>
-                      <h3 lang="en">{r.title}</h3>
+                      <h3 lang={enLang()}>{r.title}</h3>
                       <ul data-numbered={r.numbered ? "" : undefined}>
                         {r.items.map((it, i) => (
                           <li key={i}>
@@ -134,8 +135,8 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
 
           <aside aria-label={u("ppInfo")} className="ev-aside">
             <div className="ev-head">
-              <p className="ev-kind" lang="en">
-                <span data-open-call={openCall ? "" : undefined}>{f.type ? EVENT_KIND[category] : "TYPE"}</span>
+              <p className="ev-kind" lang={enLang()}>
+                <span data-open-call={openCall ? "" : undefined}>{f.type ? EVENT_KIND[category] : u("efLType")}</span>
                 {poster ? (
                   <>
                     <i aria-hidden="true" />
@@ -143,7 +144,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
                   </>
                 ) : null}
               </p>
-              <h1>{f.title.trim() || "Untitled"}</h1>
+              <h1>{f.title.trim() || u("ppUntitled")}</h1>
               <div className="ev-acts" aria-hidden="true">
                 <span className="ev-save">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
@@ -235,7 +236,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
 
             {f.org.trim() ? (
               <div className="ev-org">
-                <span lang="en">ORGANIZER</span>
+                <span lang={enLang()}>{u("etOrganizer")}</span>
                 <span>{f.org.trim()}</span>
               </div>
             ) : null}

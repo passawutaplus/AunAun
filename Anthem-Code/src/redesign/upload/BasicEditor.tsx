@@ -1,4 +1,5 @@
 import { proxiedImageUrl } from "@/lib/imageProxy";
+import { tu } from "../text/upload";
 import type { Block, Media, TextStyle } from "./model";
 import TextBox, { type TextMenu } from "./TextBox";
 
@@ -24,7 +25,7 @@ const X = ({ w = 1.5 }: { w?: number }) => (
 
 export function Progress({ name, progress }: { name: string; progress: number }) {
   return (
-    <div className="up-prog" role="progressbar" aria-label={`กำลังอัปโหลด ${name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+    <div className="up-prog" role="progressbar" aria-label={tu("beUploading", { name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
       <span className="up-prog-track">
         <span className="up-prog-bar" style={{ width: `${progress}%` }} />
       </span>
@@ -44,12 +45,12 @@ export function ErrorRow({ name, error, onRetry, onRemove }: { name: string; err
         <span className="up-err-name">{name}</span>
         <span className="up-err-msg">{error}</span>
       </span>
-      <button type="button" className="up-round40" aria-label="ลองใหม่" title="Retry" onClick={onRetry}>
+      <button type="button" className="up-round40" aria-label={tu("beRetry")} title={tu("beRetryTip")} onClick={onRetry}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4" />
         </svg>
       </button>
-      <button type="button" className="up-round40" aria-label="เอาไฟล์นี้ออก" title="Remove" onClick={onRemove}>
+      <button type="button" className="up-round40" aria-label={tu("beRemoveFile")} title={tu("beRemoveTip")} onClick={onRemove}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -83,8 +84,8 @@ export default function BasicEditor(p: Props) {
     return (
       <button type="button" className="up-drop up-drop-big" onClick={() => p.onPick(null)}>
         <ImageAddIcon size={44} />
-        <span className="up-drop-t">ลากรูปมาวาง</span>
-        <span className="up-drop-btn">เลือกไฟล์</span>
+        <span className="up-drop-t">{tu("beDrop")}</span>
+        <span className="up-drop-btn">{tu("bePick")}</span>
         <span className="up-hint">{HINT}</span>
       </button>
     );
@@ -112,14 +113,14 @@ export default function BasicEditor(p: Props) {
                   setMenu={p.setMenu}
                   left
                   grow
-                  label="ข้อความประกอบ"
+                  label={tu("beCaption")}
                 />
               ) : err ? (
                 <ErrorRow name={m?.name ?? ""} error={err} onRetry={() => p.onRetry(b.id)} onRemove={() => p.onRemove(i)} />
               ) : isImg ? (
                 <div className="up-img" style={{ aspectRatio: String(m.size ? m.size[0] / m.size[1] : 4 / 3) }}>
                   {loading ? <Progress name={m.name} progress={m.progress ?? 0} /> : <img src={mediaSrc(m)} alt="" />}
-                  {isCover ? <span className="up-cover">COVER</span> : null}
+                  {isCover ? <span className="up-cover">{tu("beCover")}</span> : null}
                 </div>
               ) : (
                 <div className="up-video">
@@ -139,23 +140,23 @@ export default function BasicEditor(p: Props) {
               {err ? null : (
                 <div className="up-mtools">
                   {isImg && !loading ? (
-                    <button type="button" className="up-tb36" aria-label="ตั้งเป็นปก" title="Cover" aria-pressed={isCover} onClick={() => p.onCover(b.id)}>
+                    <button type="button" className="up-tb36" aria-label={tu("beSetCover")} title={tu("beCoverTip")} aria-pressed={isCover} onClick={() => p.onCover(b.id)}>
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill={isCover ? "#282929" : "none"} stroke="#282929" strokeWidth="1.6" strokeLinejoin="round">
                         <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
                       </svg>
                     </button>
                   ) : null}
-                  <button type="button" className="up-tb36" aria-label="ย้ายขึ้น" onClick={() => p.onMove(i, -1)}>
+                  <button type="button" className="up-tb36" aria-label={tu("beMoveUp")} onClick={() => p.onMove(i, -1)}>
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M6 14.5l6-6 6 6" />
                     </svg>
                   </button>
-                  <button type="button" className="up-tb36" aria-label="ย้ายลง" onClick={() => p.onMove(i, 1)}>
+                  <button type="button" className="up-tb36" aria-label={tu("beMoveDown")} onClick={() => p.onMove(i, 1)}>
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M6 9.5l6 6 6-6" />
                     </svg>
                   </button>
-                  <button type="button" className="up-tb36" aria-label="ลบส่วนนี้" onClick={() => p.onRemove(i)}>
+                  <button type="button" className="up-tb36" aria-label={tu("beRemovePart")} onClick={() => p.onRemove(i)}>
                     <X />
                   </button>
                 </div>
@@ -165,19 +166,19 @@ export default function BasicEditor(p: Props) {
               <span className="up-addline" aria-hidden="true" />
               {open ? (
                 <div className="up-addpill">
-                  <button type="button" className="up-round40" aria-label="เพิ่มรูป" title="Image" onClick={() => p.onPick(i + 1)}>
+                  <button type="button" className="up-round40" aria-label={tu("beAddImage")} title={tu("beImageTip")} onClick={() => p.onPick(i + 1)}>
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinejoin="round">
                       <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
                       <circle cx="9" cy="9.5" r="1.6" />
                       <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
                     </svg>
                   </button>
-                  <button type="button" className="up-round40" aria-label="เพิ่มข้อความ" title="Text" onClick={() => p.onAddText(i + 1)}>
+                  <button type="button" className="up-round40" aria-label={tu("beAddText")} title={tu("beTextTip")} onClick={() => p.onAddText(i + 1)}>
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round">
                       <path d="M5 6h14M12 6v13M9 19h6" />
                     </svg>
                   </button>
-                  <button type="button" className="up-round40" aria-label="เพิ่มวิดีโอ" title="Video" onClick={() => p.onPick(i + 1, true)}>
+                  <button type="button" className="up-round40" aria-label={tu("beAddVideo")} title={tu("beVideoTip")} onClick={() => p.onPick(i + 1, true)}>
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinejoin="round">
                       <rect x="3.5" y="5" width="17" height="14" rx="2" />
                       <path d="M10 9.2v5.6l4.6-2.8z" />
@@ -185,7 +186,7 @@ export default function BasicEditor(p: Props) {
                   </button>
                 </div>
               ) : (
-                <button type="button" className="up-addbtn" aria-label="เพิ่มส่วนตรงนี้" onClick={() => p.setAddAt(i)}>
+                <button type="button" className="up-addbtn" aria-label={tu("beAddHere")} onClick={() => p.setAddAt(i)}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
@@ -197,7 +198,7 @@ export default function BasicEditor(p: Props) {
       })}
       <button type="button" className="up-drop up-drop-end" onClick={() => p.onPick(null)}>
         <ImageAddIcon size={28} />
-        <span className="up-drop-t2">ลากรูปมาวาง</span>
+        <span className="up-drop-t2">{tu("beDrop")}</span>
         <span className="up-hint">{HINT}</span>
       </button>
     </>

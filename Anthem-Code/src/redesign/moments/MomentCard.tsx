@@ -65,7 +65,7 @@ export default function MomentCard({ m, person, onOpen }: Props) {
         <span className="mo-by">
           <b>{name}</b>
           {m.attended ? (
-            <i className="mo-ok" title="Attended">
+            <i className="mo-ok" title={u("mcAttended")}>
               <Check />
             </i>
           ) : null}

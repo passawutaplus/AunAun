@@ -5,9 +5,9 @@ import { trackProductEvent } from "@/lib/productEvents";
 import { u } from "../text/ui";
 
 /** Same choices and chat wording as the old page (components/exhibition/SponsorOfferDialog). */
-const SUPPORT = ["เงินทุน", "สถานที่", "สินค้า / อุปกรณ์", "สื่อ / ประชาสัมพันธ์", "อาหาร / เครื่องดื่ม", "อื่น ๆ"] as const;
+const SUPPORT = ["เงินทุน", "สถานที่", "สินค้า / อุปกรณ์", "สื่อ / ประชาสัมพันธ์", "อาหาร / เครื่องดื่ม", "อื่น ๆ"] as const; // i18n-ok: values of the chat message to the organiser
 /** The chips show in the reader's language; the message to the organiser keeps the Thai value. */
-const SUPPORT_KEY = { "เงินทุน": "spFund", "สถานที่": "spPlace", "สินค้า / อุปกรณ์": "spGoods", "สื่อ / ประชาสัมพันธ์": "spMedia", "อาหาร / เครื่องดื่ม": "spFood", "อื่น ๆ": "spOtherSup" } as const;
+const SUPPORT_KEY = { "เงินทุน": "spFund", "สถานที่": "spPlace", "สินค้า / อุปกรณ์": "spGoods", "สื่อ / ประชาสัมพันธ์": "spMedia", "อาหาร / เครื่องดื่ม": "spFood", "อื่น ๆ": "spOtherSup" } as const; // i18n-ok: keys are the Thai values above
 
 type Props = {
   userId: string;
@@ -43,8 +43,8 @@ export default function SponsorOffer({ userId, event, onClose, onSent, say }: Pr
     try {
       const intro = [
         `${SPONSOR_OFFER_HEADER} "${event.title}"`,
-        `ผู้สนับสนุน: ${who.trim()}`,
-        types.length ? `สนับสนุนเรื่อง: ${types.join(", ")}` : "",
+        `ผู้สนับสนุน: ${who.trim()}`, // i18n-ok: chat message to the organiser keeps the old page's Thai wording
+        types.length ? `สนับสนุนเรื่อง: ${types.join(", ")}` : "", // i18n-ok: chat message to the organiser
         details.trim(),
       ]
         .filter(Boolean)

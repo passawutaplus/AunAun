@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLang } from "@/lib/i18n";
 import type { Notification } from "@/core/notifications";
 import type { HomeEventRow } from "@/server/queries/homeEvents";
 import { actorOf, isShownNotification, notificationTime, toNotificationRow } from "../notificationRows";
@@ -33,6 +34,8 @@ const ctx = {
 };
 
 describe("notification rows", () => {
+  beforeEach(() => setLang("th"));
+
   it("shows only the kinds of the new design", () => {
     expect(isShownNotification(note({ kind: "chat.message" }))).toBe(true);
     expect(isShownNotification(note({ kind: "event_reminder" }))).toBe(true);
@@ -75,6 +78,17 @@ describe("notification rows", () => {
     expect(notificationTime(new Date(2026, 10, 27, 23, 0).toISOString(), NOW)).toBe("เมื่อวาน");
     expect(notificationTime(new Date(2026, 10, 25, 12, 0).toISOString(), NOW)).toBe("3 วันก่อน");
     expect(notificationTime(new Date(2026, 10, 10, 12, 0).toISOString(), NOW)).toBe("10 พ.ย.");
+  });
+
+  it("follows the UI language", () => {
+    setLang("en");
+    expect(notificationTime(new Date(2026, 10, 27, 23, 0).toISOString(), NOW)).toBe("Yesterday");
+    expect(notificationTime(new Date(2026, 10, 25, 12, 0).toISOString(), NOW)).toBe("3 days ago");
+    expect(notificationTime(new Date(2026, 10, 10, 12, 0).toISOString(), NOW)).toBe("10 Nov");
+    const n = note({ kind: "event_reminder", body: "Riso Open Studio · BACC", metadata: { event_id: "e1", starts_on: "2026-11-29" } });
+    expect(toNotificationRow(n, ctx).what).toBe("Event you're interested in · tomorrow 29 Nov · BACC");
+    const oc = note({ kind: "event_reminder", body: "Mascot · BACC", metadata: { event_id: "oc" } });
+    expect(toNotificationRow(oc, ctx).what).toBe("Open call you're interested in · closes in 2 days");
   });
 });
 

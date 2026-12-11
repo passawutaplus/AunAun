@@ -5,8 +5,9 @@ import { saveWelcome } from "@/server/mutations/account";
 import { SC_CATEGORIES } from "../lib/categories";
 import { SC_LINKS } from "../routes";
 import { AgreeNote, AuthBox } from "../auth/AuthBox";
-import { useLang } from "@/lib/i18n";
+import { tr, useLang } from "@/lib/i18n";
 import { ta } from "../text/auth";
+import { SHELL } from "../text/shell";
 
 type Props = {
   userId: string;
@@ -51,7 +52,7 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
       <div className="lg-col">
         <div className="lg-field">
           <label className="lg-pfl" htmlFor="lg-name" data-bad={tried && !nameOk ? "" : undefined}>
-            NAME
+            {tr(SHELL.welcomeName)}
           </label>
           <input
             id="lg-name"
@@ -70,8 +71,8 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
         </div>
         <div role="group" aria-labelledby="lg-flab" className="lg-field">
           <span className="lg-lab-row">
-            <span id="lg-flab" className="lg-pfl" lang="en">
-              CATEGORY
+            <span id="lg-flab" className="lg-pfl">
+              {tr(SHELL.welcomeCategory)}
             </span>
             <span className="lg-hint">{ta("optional")}</span>
           </span>

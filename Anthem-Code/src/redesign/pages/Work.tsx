@@ -33,6 +33,7 @@ import { bigChatOpen, useShellPanels } from "../shell/panels";
 import { instagramUrl, websiteUrl } from "../lib/contactLinks";
 import { indexableBySearch, useNoIndex } from "../lib/visibility";
 import { usePageSeo, workSeo } from "../lib/usePageSeo";
+import { tw } from "../text/work";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -65,7 +66,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const row = work.data;
   const who = owner.data;
   usePageSeo(workSeo(id, row, who));
-  // The owner turned "ให้ค้นเจอจาก Google" off (Settings → Privacy): their works are not indexed either.
+  // The owner turned "found on Google" off (Settings → Privacy): their works are not indexed either.
   useNoIndex(!!who && !indexableBySearch(who.public_visibility));
   const ownerId = row?.owner_id ?? null;
   const isOwn = !!user && !!ownerId && user.id === ownerId;
@@ -79,7 +80,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const toLogin = useCallback(() => navigate(loginHref()), [navigate]);
 
   const likes = useImageLikes(id, media.find((m) => m.kind === "image")?.url);
-  const firstAlt = artistName ? `${title} โดย ${artistName}` : title;
+  const firstAlt = artistName ? tw("wkAltBy", { title, name: artistName }) : title;
   const body = useMemo(() => (row && isScContent(row.content_blocks) ? bodyFromBlocks(row.content_blocks, row.media_sizes) : null), [row]);
   useEffect(() => {
     if (body?.some((b) => b.kind === "text" || b.kind === "row")) ensureTextFonts();
@@ -115,7 +116,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           <button
             type="button"
             className="wk-lk"
-            aria-label={`ถูกใจ ${formatCount(like.likes)}`}
+            aria-label={tw("wkLikeN", { n: formatCount(like.likes) })}
             aria-pressed={like.liked}
             data-on={like.liked ? "" : undefined}
             onClick={() => {
@@ -128,22 +129,22 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             {formatCount(like.likes)}
           </button>
         ) : null}
-        <Link to={similarHref(id, url)} className="wk-lk wk-sim" title="ดูภาพคล้าย" aria-label="ภาพคล้าย">
+        <Link to={similarHref(id, url)} className="wk-lk wk-sim" title={tw("wkSimilarTitle")} aria-label={tw("wkSimilar")}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
             <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
             <circle cx="9" cy="9.5" r="1.6" />
             <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
           </svg>
-          <span>ภาพคล้าย</span>
+          <span>{tw("wkSimilar")}</span>
         </Link>
-        <button type="button" className="wk-lk wk-lk-ic" aria-label="แชร์" title="แชร์" onClick={() => share(url)}>
+        <button type="button" className="wk-lk wk-lk-ic" aria-label={tw("wkShare")} title={tw("wkShare")} onClick={() => share(url)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
             <path d="M13.5 5.5L20 12l-6.5 6.5" />
             <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
           </svg>
         </button>
         {inViewer && ownerId && ownerId !== user?.id ? (
-          <button type="button" className="wk-lk wk-lk-ic" aria-label="แชท" title="ทักแชทศิลปิน" onClick={(e) => {
+          <button type="button" className="wk-lk wk-lk-ic" aria-label={tw("wkChat")} title={tw("wkChatArtist")} onClick={(e) => {
               greet(e.currentTarget);
               setLightbox(null);
             }}>
@@ -256,7 +257,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // (preview, link + copy, places to send it) like the old site. A picture's button previews that picture.
   const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/showcase/${id}`;
   const share = (picture?: string) => {
-    // Signed in, the app shows the panel too: its "ส่งในแชท" row is not in the phone sheet.
+    // Signed in, the app shows the panel too: its "Send in chat" row is not in the phone sheet.
     if (!user && shareFromApp({ title: title || "SAMECOR", url: shareUrl })) return;
     const cover = row?.cover_url || media.find((m) => m.kind === "image")?.url || "";
     const image = picture || cover;
@@ -276,7 +277,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     if (!ownerId) return;
     const cover = row?.cover_url || media.find((m) => m.kind === "image")?.url || "";
     openChat({ otherId: ownerId, work: { id, title, cover: proxiedImageUrl(cover, 96) } }, el).catch((e: unknown) =>
-      say(e instanceof Error && e.message ? e.message : "เปิดแชทไม่สำเร็จ"),
+      say(e instanceof Error && e.message ? e.message : tw("wkChatFailed")),
     );
   };
 
@@ -305,21 +306,21 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     window.clearTimeout(leaveTimer.current);
     leaveTimer.current = window.setTimeout(dismiss, 900);
   };
-  const ownerName = handle || "คนนี้";
+  const ownerName = handle || tw("wmThisPerson");
   const ownerBlocked = !!ownerId && !!iBlocked?.has(ownerId);
   const menuItems: MenuItem[] = isOwn
     ? [
-        { key: "edit", label: "แก้ไขผลงาน", onSelect: () => navigate(`/portfolio/${id}/edit`) },
-        { key: "delete", label: "ลบผลงาน", danger: true, onSelect: () => setModal("delete") },
+        { key: "edit", label: tw("wkEdit"), onSelect: () => navigate(`/portfolio/${id}/edit`) },
+        { key: "delete", label: tw("wkDelete"), danger: true, onSelect: () => setModal("delete") },
       ]
     : [
         {
           key: "hide",
-          label: "ซ่อนผลงานนี้",
-          hint: "จะไม่โชว์ในฟีดของคุณอีก",
+          label: tw("wkHide"),
+          hint: tw("wkHideHint"),
           onSelect: () => {
             hiddenWorks.hide(id);
-            say("ซ่อนแล้วนะ");
+            say(tw("wmHidden"));
             leaveSoon();
           },
         },
@@ -327,14 +328,14 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           ? [
               {
                 key: "block",
-                label: ownerBlocked ? `บล็อก ${ownerName} แล้ว` : `บล็อก ${ownerName}`,
-                hint: "จะไม่เห็นกันและทักกันไม่ได้",
+                label: tw(ownerBlocked ? "wmBlockedName" : "wmBlockName", { name: ownerName }),
+                hint: tw("wmBlockHint"),
                 disabled: ownerBlocked,
                 onSelect: () => (user ? setModal("block") : toLogin()),
               },
             ]
           : []),
-        { key: "report", label: "รายงานผลงาน", onSelect: () => (user ? setModal("report") : toLogin()) },
+        { key: "report", label: tw("wkReport"), onSelect: () => (user ? setModal("report") : toLogin()) },
       ];
 
   const toComments = () => document.getElementById("cm-h")?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
@@ -344,7 +345,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     // 404 only when the work is truly not there (or not visible to this person); a failed load can be retried.
     const box = work.isError ? (
       <>
-        <button type="button" className="wk-ui wk-rb wk-x" aria-label="ปิดผลงาน" onClick={dismiss}>
+        <button type="button" className="wk-ui wk-rb wk-x" aria-label={tw("wkClose")} onClick={dismiss}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -400,7 +401,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
       <button
         type="button"
         className={`wk-ui wk-rb wk-side wk-${dir}`}
-        aria-label={dir === "prev" ? "ผลงานก่อนหน้า" : "ผลงานถัดไป"}
+        aria-label={tw(dir === "prev" ? "wkPrev" : "wkNext")}
         onClick={() => go(to)}
       >
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -414,7 +415,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     <>
       {overlay ? <div className="wk-veil" aria-hidden="true" onClick={dismiss} /> : null}
 
-      <button type="button" className="wk-ui wk-rb wk-x" aria-label="ปิดผลงาน" onClick={dismiss}>
+      <button type="button" className="wk-ui wk-rb wk-x" aria-label={tw("wkClose")} onClick={dismiss}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -427,11 +428,11 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
         className="wk-wrap"
         role={overlay ? "dialog" : undefined}
         aria-modal={overlay ? true : undefined}
-        aria-label={`ผลงาน ${title}`}
+        aria-label={tw("wkDialog", { title })}
         onClick={overlay ? (e) => e.target === e.currentTarget && dismiss() : undefined}
       >
         <article ref={cardRef} className="wk-card">
-          <section aria-label="ตัวงาน" className="wk-body">
+          <section aria-label={tw("wkBody")} className="wk-body">
             {/* Made in the new editor: the body exactly as Upload's Preview showed it (owner 2026-11-28). */}
             {body ? <WorkBody items={body} firstAlt={firstAlt} sizes="(max-width: 1000px) 100vw, 1000px" imageExtra={pictureTools} onOpen={setLightbox} /> : null}
             {body ? null : media.map((m, i) => {
@@ -467,7 +468,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             })}
           </section>
 
-          <section aria-label="ข้อมูลผลงาน" className="wk-info">
+          <section aria-label={tw("wkInfo")} className="wk-info">
             <div className="wk-main">
               <div className="wk-head">
                 <h1>{title}</h1>
@@ -482,10 +483,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 {isOwn || !ownerId ? null : (
                   <>
                     <button type="button" className="wk-follow" aria-pressed={followed} data-on={followed ? "" : undefined} onClick={toggleFollow}>
-                      {followed ? "ติดตามแล้ว" : "ติดตาม"}
+                      {tw(followed ? "wkFollowing" : "wkFollow")}
                     </button>
                     <button type="button" className="wk-greet" onClick={(e) => greet(e.currentTarget)}>
-                      ทักทาย
+                      {tw("wkGreet")}
                     </button>
                   </>
                 )}
@@ -493,13 +494,13 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
               {credits.people.length || credits.studio ? (
                 <div className="wk-credits">
-                  <span className="wk-lbl">Made with</span>
+                  <span className="wk-lbl">{tw("wkMadeWith")}</span>
                   <div className="wk-cr-list">
                     {credits.studio ? (
                       <Link to={`/s/${credits.studio.slug}`} className="wk-cr">
                         {credits.studio.avatar_url ? <img alt="" src={proxiedImageUrl(credits.studio.avatar_url, 64)} className="wk-av" /> : <span aria-hidden="true" className="wk-av" />}
                         <span className="wk-cr-name">{credits.studio.name}</span>
-                        <span className="wk-cr-tag">Studio</span>
+                        <span className="wk-cr-tag">{tw("wkStudio")}</span>
                       </Link>
                     ) : null}
                     {credits.people.map((p) => (
@@ -516,7 +517,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
               {igUrl || mailUrl || webUrl ? (
                 <div className="wk-contact">
-                  <span className="wk-lbl">ติดต่อศิลปิน</span>
+                  <span className="wk-lbl">{tw("wkContact")}</span>
                   <div className="wk-links">
                     {igUrl ? (
                       <a className="wk-clink" href={igUrl} target="_blank" rel="noopener noreferrer">
@@ -534,7 +535,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                           <rect x="3" y="5.5" width="18" height="13" rx="2" />
                           <path d="M3.5 6.5l8.5 6.5 8.5-6.5" />
                         </svg>
-                        อีเมล
+                        {tw("wkEmail")}
                       </a>
                     ) : null}
                     {webUrl ? (
@@ -543,7 +544,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                           <circle cx="12" cy="12" r="8.5" />
                           <path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" />
                         </svg>
-                        เว็บไซต์
+                        {tw("wkWebsite")}
                       </a>
                     ) : null}
                   </div>
@@ -556,7 +557,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             <dl className="wk-dl">
               {row.sc_category ? (
                 <div>
-                  <dt>หมวด</dt>
+                  <dt>{tw("wkCategory")}</dt>
                   {/* Opens the home Showcase on this CATEGORY (owner 2026-11-28). */}
                   <dd>
                     <Link to={`${SC_LINKS.home}?cat=${encodeURIComponent(row.sc_category)}`} className="wk-tool">
@@ -567,13 +568,13 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               ) : null}
               {row.made_year ? (
                 <div>
-                  <dt>ปี</dt>
+                  <dt>{tw("wkYear")}</dt>
                   <dd>{row.made_year}</dd>
                 </div>
               ) : null}
               {tools ? (
                 <div>
-                  <dt>เครื่องมือ</dt>
+                  <dt>{tw("wkTools")}</dt>
                   {/* Each tool opens the works made with it (owner 2026-11-28; the mock shows plain text). */}
                   <dd className="wk-tools">
                     {toolList.map((t, i) => (
@@ -589,7 +590,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               ) : null}
               {tags.length ? (
                 <div>
-                  <dt>แท็ก</dt>
+                  <dt>{tw("wkTags")}</dt>
                   <dd className="wk-tags">
                     {tags.map((t) => (
                       <Link key={t} to={exploreHref("tag", t)} className="wk-tag">
@@ -601,15 +602,15 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               ) : null}
               {licence ? (
                 <div>
-                  <dt>สิทธิ์การใช้งาน</dt>
+                  <dt>{tw("wkLicence")}</dt>
                   <dd>{licence}</dd>
                 </div>
               ) : null}
               {catalog ? (
                 <div className="wk-cat">
                   <div className="wk-cat-hd">
-                    <dt>อยู่ใน Catalog</dt>
-                    <Link to={profHref} className="wk-cat-all">ดูทั้งหมด</Link>
+                    <dt>{tw("wkInCatalog")}</dt>
+                    <Link to={profHref} className="wk-cat-all">{tw("wkSeeAll")}</Link>
                   </div>
                   <dd>
                     <span className="wk-cat-name">{catalog.title}</span>
@@ -644,8 +645,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           {moreRows.length ? (
             <section aria-labelledby="mf-h" className="wk-more">
               <div className="wk-more-hd">
-                <h2 id="mf-h" className="wk-h2">More from {handle}</h2>
-                <Link to={profHref} className="wk-more-all">ดูโปรไฟล์</Link>
+                <h2 id="mf-h" className="wk-h2">{tw("wkMoreFrom", { name: handle })}</h2>
+                <Link to={profHref} className="wk-more-all">{tw("wkSeeProfile")}</Link>
               </div>
               <div className="wk-g4">{moreRows.map((w) => tile(w, false))}</div>
             </section>
@@ -653,17 +654,17 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
           {similar.length ? (
             <section aria-labelledby="sm-h" className="wk-similar">
-              <h2 id="sm-h" className="wk-h2">Similar work</h2>
+              <h2 id="sm-h" className="wk-h2">{tw("wkSimilarWork")}</h2>
               <div className="wk-g4">{similar.map((w) => tile(w, true))}</div>
             </section>
           ) : null}
         </article>
 
-        <nav className="wk-rail" aria-label="การกระทำกับผลงาน">
+        <nav className="wk-rail" aria-label={tw("wkActions")}>
           <button
             type="button"
             className="wk-rb"
-            aria-label="เก็บเข้าคอลเลคชั่น"
+            aria-label={tw("wkSave")}
             aria-pressed={saved}
             onClick={(e) => toggleSave(e.currentTarget)}
           >
@@ -671,20 +672,20 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               <path d="M6 3h12v18l-6-4.5L6 21z" />
             </svg>
           </button>
-          <button type="button" className="wk-rb" aria-label="แชร์" title="แชร์" onClick={() => share()}>
+          <button type="button" className="wk-rb" aria-label={tw("wkShare")} title={tw("wkShare")} onClick={() => share()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />
             </svg>
           </button>
-          <button type="button" className="wk-rb" aria-label="ไปที่คอมเมนต์" onClick={toComments}>
+          <button type="button" className="wk-rb" aria-label={tw("wkToComments")} onClick={toComments}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinejoin="round">
               <path d="M4 5.5h16v11H9l-5 4z" />
             </svg>
           </button>
-          <Link to={profHref} className="wk-rb" aria-label={`โปรไฟล์ ${handle}`}>
+          <Link to={profHref} className="wk-rb" aria-label={tw("wkProfileOf", { name: handle })}>
             {avatar ? <img alt="" src={avatar} className="wk-av" style={{ width: 36, height: 36 }} /> : <span aria-hidden="true" className="wk-av" style={{ width: 36, height: 36 }} />}
           </Link>
-          <MoreMenu items={menuItems} label={isOwn ? "จัดการผลงาน" : "ตัวเลือกเพิ่มเติม"} place="rail" buttonClass="wk-rb" />
+          <MoreMenu items={menuItems} label={tw(isOwn ? "wkManage" : "wkMore")} place="rail" buttonClass="wk-rb" />
         </nav>
       </div>
 
@@ -696,16 +697,16 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
       {saves.element}
       {modal === "delete" ? (
         <ConfirmBox
-          title={`ลบ ${title || "Untitled"}?`}
-          body="ลบแล้วกู้คืนไม่ได้นะ"
-          yes="ลบ"
+          title={tw("wkDeleteTitle", { title: title || tw("wkUntitled") })}
+          body={tw("wmDeleteBody")}
+          yes={tw("wmDelete")}
           danger
           onClose={() => setModal(null)}
           onYes={async () => {
             try {
               await del.mutateAsync(id);
             } catch (e) {
-              say(mapWriteFlowError(e, "ลบไม่สำเร็จ ลองใหม่อีกทีนะ"));
+              say(mapWriteFlowError(e, tw("wmDeleteFailed")));
               return;
             }
             setModal(null);
@@ -716,20 +717,20 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
       ) : null}
       {modal === "block" && ownerId ? (
         <ConfirmBox
-          title={`บล็อก ${ownerName}?`}
-          body="จะไม่เห็นงานกับคอมเมนต์ของกันและกัน และทักกันไม่ได้ เลิกบล็อกได้ที่ Settings นะ"
-          yes="บล็อก"
+          title={tw("wmBlockTitle", { name: ownerName })}
+          body={tw("wmBlockBody")}
+          yes={tw("wmBlock")}
           danger
           onClose={() => setModal(null)}
           onYes={async () => {
             try {
               await block.mutateAsync(ownerId);
             } catch (e) {
-              say(mapWriteFlowError(e, "บล็อกไม่สำเร็จ ลองใหม่อีกทีนะ"));
+              say(mapWriteFlowError(e, tw("wmBlockFailed")));
               return;
             }
             setModal(null);
-            say(`บล็อก ${ownerName} แล้ว`);
+            say(tw("wmBlockedName", { name: ownerName }));
             leaveSoon();
           }}
         />

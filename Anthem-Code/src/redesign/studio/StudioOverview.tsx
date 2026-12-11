@@ -7,6 +7,7 @@ import { useChatRooms } from "../chat/useChatStore";
 import { useMyEvents } from "../profile/useMyProfile";
 import { useGreet } from "../shell/panels";
 import { count } from "../profile/tiles";
+import { ts, type StudioKey } from "../text/studio";
 import { coverOf, editHref, ratioOf } from "./StudioWorks";
 import { interestWords, rankOpenCalls } from "./forYou";
 import { splitPeriods, useInsights } from "./StudioInsights";
@@ -15,6 +16,8 @@ export type StudioTab = "overview" | "profile" | "works" | "event" | "catalogs" 
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const DONE_KEY = "sc-studio-inbox-done";
+/** The chat's own last-message labels (not a quote): shown as they are. */
+const CHAT_LABEL = /^(ส่งรูป|แชร์ผลงาน|รูปหมดอายุ|ไฟล์แนบ)/; // i18n-ok: matches the chat's Thai labels (chat is a later phase)
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -67,12 +70,12 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
   const inboxN = inboxChats.length + inboxComments.length + drafts.length;
 
   // Profile steps (mock): picture · first work · bio · CATEGORY · a contact.
-  const steps: ReadonlyArray<readonly [string, boolean, StudioTab]> = [
-    ["รูปโปรไฟล์", !!profile?.avatar_url, "profile"],
-    ["ผลงานแรก", published.length > 0, "works"],
-    ["แนะนำตัว", !!profile?.bio?.trim(), "profile"],
-    ["หมวดงาน", (profile?.sc_categories ?? []).length > 0, "profile"],
-    ["ช่องทางติดต่อ", !!(profile?.instagram || profile?.contact_email || profile?.website), "profile"],
+  const steps: ReadonlyArray<readonly [StudioKey, boolean, StudioTab]> = [
+    ["ovStepPhoto", !!profile?.avatar_url, "profile"],
+    ["ovStepWork", published.length > 0, "works"],
+    ["ovStepBio", !!profile?.bio?.trim(), "profile"],
+    ["ovStepCat", (profile?.sc_categories ?? []).length > 0, "profile"],
+    ["ovStepContact", !!(profile?.instagram || profile?.contact_email || profile?.website), "profile"],
   ];
   const stepsDone = steps.filter((s) => s[1]).length;
   const nextStep = steps.findIndex((s) => !s[1]);
@@ -101,14 +104,14 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
     <>
       <div className="ms-ov">
         {latest ? (
-          <Link to={`/showcase/${latest.id}`} className="pf-tile ms-tile ms-latest" style={{ aspectRatio: "4 / 5" }} aria-label={`เปิด ${latest.title ?? ""}`}>
+          <Link to={`/showcase/${latest.id}`} className="pf-tile ms-tile ms-latest" style={{ aspectRatio: "4 / 5" }} aria-label={ts("stOpen", { title: latest.title ?? "" })}>
             {coverOf(latest) ? (
               <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
             ) : null}
             <span className="pf-art pf-shade" aria-hidden="true" />
-            <span className="ms-stc ms-stc-latest">LATEST</span>
+            <span className="ms-stc ms-stc-latest">{ts("ovLatest")}</span>
             <span className="pf-tt">
-              <b>{latest.title?.trim() || "Untitled"}</b>
+              <b>{latest.title?.trim() || ts("stUntitled")}</b>
               <span className="ms-eye">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
@@ -123,37 +126,37 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            <span>ลงงาน</span>
+            <span>{ts("stPost")}</span>
           </Link>
         )}
         <div className="ms-ov-r">
           <div className="ms-nums">
             <div className="ms-num">
               <b>{insightsReady ? count(views7) : "—"}</b>
-              <span>Views · 7D</span>
+              <span>{ts("ovViews7")}</span>
             </div>
             <div className="ms-num">
               <b>{count(published.length)}</b>
-              <span>Works</span>
+              <span>{ts("ovWorks")}</span>
             </div>
             <div className="ms-num">
               <b>{count(followers)}</b>
-              <span>Followers</span>
+              <span>{ts("ovFollowers")}</span>
             </div>
           </div>
           <div className="ms-col">
             <h3 className="ms-h3">
-              Inbox <span className="ms-mute">{inboxN}</span>
+              {ts("ovInbox")} <span className="ms-mute">{inboxN}</span>
             </h3>
             {inboxChats.map((r) => (
               <div key={r.id} className="ms-evr ms-inbox">
                 {r.other.avatar ? <img src={r.other.avatar} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">{r.other.name}</span>
-                  <span className="ms-inbox-s">{/^(ส่งรูป|แชร์ผลงาน|รูปหมดอายุ|ไฟล์แนบ)/.test(r.last) ? r.last : `“${r.last}”`}</span>
+                  <span className="ms-inbox-s">{CHAT_LABEL.test(r.last) ? r.last : `“${r.last}”`}</span>
                 </span>
                 <button type="button" className="ms-hb2 ms-hb2-s" onClick={(e) => greeting.greet({ roomId: r.id }, e.currentTarget)}>
-                  ตอบ
+                  {ts("ovReply")}
                 </button>
               </div>
             ))}
@@ -162,7 +165,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
                 {c.who?.avatar_url ? <img src={proxiedImageUrl(c.who.avatar_url, 96)} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">
-                    {c.who?.username || c.who?.display_name || "—"} · {c.work_title || "Untitled"}
+                    {c.who?.username || c.who?.display_name || "—"} · {c.work_title || ts("stUntitled")}
                   </span>
                   <span className="ms-inbox-s">“{c.content}”</span>
                 </span>
@@ -174,7 +177,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
                     navigate(`/showcase/${c.project_id}#cm-h`);
                   }}
                 >
-                  ตอบ
+                  {ts("ovReply")}
                 </button>
               </div>
             ))}
@@ -182,11 +185,11 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
               <div key={w.id} className="ms-evr ms-inbox">
                 {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 96)} alt="" className="ms-av44 ms-av44-sq" /> : <span aria-hidden="true" className="ms-av44 ms-av44-sq" />}
                 <span className="ms-inbox-tx">
-                  <span className="ms-inbox-t">{w.title?.trim() || "Untitled"}</span>
-                  <span className="ms-inbox-s">Draft</span>
+                  <span className="ms-inbox-t">{w.title?.trim() || ts("stUntitled")}</span>
+                  <span className="ms-inbox-s">{ts("stDraft")}</span>
                 </span>
                 <Link to={editHref(w.id)} className="ms-hb2 ms-hb2-s">
-                  ทำต่อ
+                  {ts("ovContinue")}
                 </Link>
               </div>
             ))}
@@ -195,14 +198,15 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
           {stepsDone < steps.length ? (
             <div className="ms-col ms-steps-w">
               <h3 className="ms-h3">
-                Profile <span className="ms-mute">{stepsDone}/5</span>
+                {ts("ovProfile")} <span className="ms-mute">{stepsDone}/5</span>
               </h3>
-              <ol aria-label="ขั้นตอนทำโปรไฟล์" className="ms-steps">
-                {steps.map(([label, ok, tab], i) => {
+              <ol aria-label={ts("ovSteps")} className="ms-steps">
+                {steps.map(([key, ok, tab], i) => {
                   const isNext = i === nextStep;
+                  const label = ts(key);
                   return (
-                    <li key={label}>
-                      <button type="button" className={ok ? "ms-stb ms-stb-done" : isNext ? "ms-stb ms-stb-next" : "ms-stb"} aria-pressed={ok} aria-label={`Step ${i + 1} ${label}${ok ? " เสร็จแล้ว" : isNext ? " ทำต่อไป" : ""}`} onClick={() => goTab(tab)}>
+                    <li key={key}>
+                      <button type="button" className={ok ? "ms-stb ms-stb-done" : isNext ? "ms-stb ms-stb-next" : "ms-stb"} aria-pressed={ok} aria-label={ts(ok ? "ovStepDoneAria" : isNext ? "ovStepNextAria" : "ovStepAria", { n: i + 1, label })} onClick={() => goTab(tab)}>
                         <span aria-hidden="true" className="ms-sbar" />
                         <span className="ms-slb">
                           {ok ? (
@@ -226,7 +230,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
       <div className="ms-ov3">
         <div>
           <h3 className="ms-h3 ms-h3-row">
-            Open calls <span className="ms-foryou">FOR YOU</span>
+            {ts("ovOpenCalls")} <span className="ms-foryou">{ts("ovForYou")}</span>
           </h3>
           {openCalls.map((e) => {
             const left = daysLeft(today, e.ends_on ?? today);
@@ -235,7 +239,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
                 {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 160)} alt="" className="ms-th64" /> : <span aria-hidden="true" className="ms-th64" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-oc-t">{e.title}</span>
-                  <span className={left <= 7 ? "ms-oc-s ms-red" : "ms-oc-s"}>{left > 0 ? `ปิดใน ${left} วัน` : "ปิดวันนี้"}</span>
+                  <span className={left <= 7 ? "ms-oc-s ms-red" : "ms-oc-s"}>{left > 0 ? ts("ovClosesIn", { n: left }) : ts("ovClosesToday")}</span>
                 </span>
               </Link>
             );
@@ -243,23 +247,23 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
           {openCalls.length ? null : <p className="ms-dash">—</p>}
         </div>
         <div>
-          <h3 className="ms-h3">People</h3>
+          <h3 className="ms-h3">{ts("ovPeople")}</h3>
           {(people.data ?? []).map((p) => (
             <div key={p.user_id} className="ms-evr ms-row12">
               {p.avatar_url ? <img src={proxiedImageUrl(p.avatar_url, 80)} alt="" className="ms-av40" /> : <span aria-hidden="true" className="ms-av40" />}
               <span className="ms-inbox-tx">
                 <span className="ms-oc-t">{p.username || p.display_name || "—"}</span>
-                <span className="ms-oc-s">ติดตามคุณ</span>
+                <span className="ms-oc-s">{ts("ovFollowsYou")}</span>
               </span>
               <button type="button" className="ms-hb2 ms-hb2-xs" onClick={(e) => greeting.greet({ otherId: p.user_id }, e.currentTarget)}>
-                ทักทาย
+                {ts("ovSayHi")}
               </button>
             </div>
           ))}
           {(people.data ?? []).length ? null : <p className="ms-dash">—</p>}
         </div>
         <div>
-          <h3 className="ms-h3">Upcoming</h3>
+          <h3 className="ms-h3">{ts("ovUpcoming")}</h3>
           {upcoming.map((e) => {
             const day = e.starts_on ?? e.ends_on ?? "";
             const [, m, d] = day.split("-");

@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { parseEventInsights } from "@/lib/exhibitionEvents";
+import { setLang } from "@/lib/i18n";
 import { feeLabel, mainAction, paragraphs, siteLabel, summaryRows } from "../eventSummary";
 import { thaiHours, venueStatus } from "../venueText";
+import { routeNote } from "../locationsRoute";
+
+// The expectations are the Thai wording; tests run in English by default.
+beforeEach(() => setLang("th"));
 
 describe("summaryRows", () => {
   it("keeps the mock's open-call headings first and drops empty rows", () => {
@@ -25,12 +30,24 @@ describe("event text helpers", () => {
     expect(paragraphs("one\n\ntwo")).toEqual(["one", "two"]);
     expect(paragraphs("a\nb")).toEqual(["a", "b"]);
   });
+
+  it("follows the reader's language", () => {
+    setLang("en");
+    expect(feeLabel("free", null)).toBe("Admission: free");
+    expect(feeLabel("paid", "")).toBe("Admission: paid");
+    expect(routeNote(2, [1, 3])).toBe("Route of 2 stops · 1 → 3");
+    setLang("zh");
+    expect(feeLabel("unspecified", null)).toBe("入场费：未注明");
+  });
 });
 
 describe("venue text", () => {
   it("writes opening hours like the mock", () => {
     expect(thaiHours([{ d: [2, 3, 4, 5, 6, 0], o: "10:00", c: "20:00" }])).toBe("อ.–อา. 10.00–20.00");
     expect(thaiHours([{ d: [0, 1, 2, 3, 4, 5, 6], o: "08:00", c: "19:30" }])).toBe("ทุกวัน 08.00–19.30");
+    setLang("en");
+    expect(thaiHours([{ d: [2, 3, 4, 5, 6, 0], o: "10:00", c: "20:00" }])).toBe("Tue–Sun 10.00–20.00");
+    expect(thaiHours([{ d: [1, 3], o: "10:00", c: "20:00" }])).toBe("Mon, Wed 10.00–20.00");
   });
 
   it("tells open, closed today and not announced", () => {

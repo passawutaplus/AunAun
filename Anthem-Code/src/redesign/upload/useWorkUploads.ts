@@ -5,16 +5,12 @@ import { isGifFile } from "@/lib/uploadProjectGif";
 import { UPLOAD_STAGE } from "@/lib/uploadProgress";
 import { isVideoFile } from "@/lib/videoAccept";
 import { uploadWorkFile } from "@/server/mutations/upload";
+import { tu } from "../text/upload";
 import type { Media } from "./model";
 
 /** Longest side after the old pipeline's compression (lib/uploadImage: maxWidthOrHeight 1920). */
 const COMPRESSED_MAX = 1920;
 const UPLOAD_LABELS: ReadonlySet<string> = new Set([UPLOAD_STAGE.uploadingImage, UPLOAD_STAGE.uploadingVideo, UPLOAD_STAGE.uploadingGif]);
-
-const TOO_BIG = "ไฟล์เกิน 20 MB";
-const FAILED = "อัปโหลดไม่สำเร็จ";
-/** A block or slot taken away while its file was going up (Undo brings it back with Retry). */
-const CANCELLED = "ยกเลิกแล้ว";
 
 const scaled = (s: [number, number], gif: boolean): [number, number] => {
   const k = gif ? 1 : Math.min(1, COMPRESSED_MAX / Math.max(s[0], s[1]));
@@ -84,7 +80,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
       const kind: Media["kind"] = isVideoFile(file) ? "video" : "image";
       const max = optsRef.current.maxBytes;
       if (max != null && file.size > max) {
-        setMedia((m) => ({ ...m, [id]: { kind, url: "", size: null, progress: null, error: optsRef.current.tooBig ?? TOO_BIG, name: file.name } }));
+        setMedia((m) => ({ ...m, [id]: { kind, url: "", size: null, progress: null, error: optsRef.current.tooBig ?? tu("wuTooBig"), name: file.name } }));
         return;
       }
       const preview = URL.createObjectURL(file);
@@ -122,7 +118,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
         })
         .catch((e: unknown) => {
           if (ac.signal.aborted) return;
-          const msg = e instanceof Error && e.message ? e.message : FAILED;
+          const msg = e instanceof Error && e.message ? e.message : tu("wuFailed");
           patch(id, { progress: null, error: msg });
         })
         .finally(() => {
@@ -142,7 +138,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
     (id: string) => {
       if (!aborts.current.has(id)) return;
       stop(id);
-      patch(id, { progress: null, error: CANCELLED });
+      patch(id, { progress: null, error: tu("wuCancelled") });
     },
     [stop, patch],
   );

@@ -158,7 +158,7 @@ export default function WorkPeek() {
             </button>
           ) : null}
           <button type="button" className="pk-open" onClick={openWork}>
-            Open
+            {u("pkOpen")}
           </button>
         </div>
         <span className="pk-n" aria-hidden="true">

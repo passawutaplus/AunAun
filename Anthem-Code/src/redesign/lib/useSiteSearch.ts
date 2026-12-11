@@ -8,6 +8,7 @@ import { workSearchTextQuery } from "@/server/queries/siteSearch";
 import { homeWorksQuery, profileHref } from "../main/useCreators";
 import { homeEventsQuery, isoDay } from "../main/useHomeEvents";
 import { listedOnCreators } from "./visibility";
+import { tg } from "../text/pages";
 
 export type SearchKind = "CREATOR" | "WORK" | "EVENT";
 
@@ -104,7 +105,7 @@ export function useSiteSearch(query: string) {
       ).map((w) => ({
         key: "w" + w.id,
         kind: "WORK" as const,
-        name: w.title?.trim() || "Untitled",
+        name: w.title?.trim() || tg("ssUntitled"),
         href: `/showcase/${w.id}`,
         thumb: proxiedImageUrl(w.cover_url || w.gallery_urls?.[0], 64),
       })),

@@ -31,16 +31,15 @@ import { usePresence } from "../lib/usePresence";
 import { useAppHeaderSlot } from "../shell/appHeaderSlot";
 import AppHomeBar, { AppActiveFilters, type ActiveFilter } from "../main/AppHomeBar";
 import AppSearch, { type AppFilterRow } from "../main/AppSearch";
+import { u } from "../text/ui";
 import "../styles/main.css";
 
-const MODES = [
-  ["showcase", "Showcase"],
-  ["creators", "Creators"],
-  ["event", "Event"],
-] as const;
-type Mode = (typeof MODES)[number][0];
+/** Mode keys; the labels are read in the reader's language when the page draws (Showcase stays English). */
+const MODES = ["showcase", "creators", "event"] as const;
+type Mode = (typeof MODES)[number];
+const modeName = (m: Mode) => (m === "showcase" ? "Showcase" : m === "creators" ? u("mnCreators") : u("mnEvent"));
 
-const MODE_LABEL: Record<Mode, string> = { showcase: "ผลงาน", creators: "ครีเอเตอร์", event: "อีเว้นท์" };
+const modeLabel = (m: Mode) => (m === "showcase" ? u("mnWorks") : m === "creators" ? u("crCreators") : u("mnEvents"));
 
 /** Old home links: `?mode=creators` (`designers` before the rename), `?mode=event(s)`; other modes were cut → Showcase. */
 const OLD_MODE_TAB: Record<string, "creators" | "event"> = { creators: "creators", designers: "creators", event: "event", events: "event" };
@@ -62,8 +61,8 @@ const homeSeo = (mode: Mode): PageSeo =>
         ],
       }
     : mode === "creators"
-      ? { title: "Creators", description: "ครีเอเตอร์ไทยบน SAMECOR ดูผลงาน ติดตาม แล้วทักทายกันได้เลย", path: "/" }
-      : { title: "Events", description: "นิทรรศการ เวิร์กช็อป ทอล์ก และ Open Call สายสร้างสรรค์ บน SAMECOR", path: "/" };
+      ? { title: "Creators", description: "ครีเอเตอร์ไทยบน SAMECOR ดูผลงาน ติดตาม แล้วทักทายกันได้เลย", path: "/" } // i18n-ok: SEO meta (owner decides SEO language)
+      : { title: "Events", description: "นิทรรศการ เวิร์กช็อป ทอล์ก และ Open Call สายสร้างสรรค์ บน SAMECOR", path: "/" }; // i18n-ok: SEO meta (owner decides SEO language)
 
 const AddIcon = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33">
@@ -276,11 +275,11 @@ export default function Main() {
     // Categories sit on the header's second row now (owner 2026-11-28), so the search screen keeps the views only.
     if (m === "showcase") {
       const options = SHOWCASE_VIEWS.map((v) => [v === "explore" ? "" : v, VIEW_LABEL[v]] as const);
-      return [{ key: "view", label: "View", value: here && view !== "explore" ? view : "", options }];
+      return [{ key: "view", label: u("mnView"), value: here && view !== "explore" ? view : "", options }];
     }
     if (m === "creators") {
       const options = CREATOR_VIEWS.map((v) => [v === "discover" ? "" : v, CREATOR_VIEW_LABEL[v]] as const);
-      return [{ key: "view", label: "View", value: here && crView !== "discover" ? crView : "", options }];
+      return [{ key: "view", label: u("mnView"), value: here && crView !== "discover" ? crView : "", options }];
     }
     // Event: When + Type sit on the Event page under the header (owner 2026-11-28), not in the search screen.
     return [];
@@ -299,10 +298,10 @@ export default function Main() {
           {colors.map((c) => (
             <span key={c} aria-hidden="true" className="ap-dot" style={{ background: c }} />
           ))}
-          สี
+          {u("mnColor")}
         </>
       );
-      out.push({ key: "color", name: "สี", label, onRemove: () => set("color", null) });
+      out.push({ key: "color", name: u("mnColor"), label, onRemove: () => set("color", null) });
     }
     if (mode === "event" && q) out.push({ key: "q", name: `"${q}"`, label: `“${q}”`, onRemove: () => setQuery("") });
     if (find) out.push({ key: FIND_PARAM, name: `"${find}"`, label: `“${find}”`, onRemove: () => clearFind() });
@@ -356,37 +355,37 @@ export default function Main() {
   // header (owner 2026-11-28), so they hide and come back with it while scrolling.
   // In the app the When menu sits in the header before the calendar and search, without "Anytime" (owner 2026-11-28).
   const eventView = (
-    <ViewMenu label="ช่วงเวลา" options={EVENT_VIEWS} labels={EVENT_VIEW_LABEL} value={evView} onPick={(v) => set("view", v === "all" ? null : v)} />
+    <ViewMenu label={u("mnWhen")} options={EVENT_VIEWS} labels={EVENT_VIEW_LABEL} value={evView} onPick={(v) => set("view", v === "all" ? null : v)} />
   );
   const eventViewApp = (
     <ViewMenu
-      label="ช่วงเวลา"
+      label={u("mnWhen")}
       options={EVENT_VIEWS.filter((v) => v !== "now")}
-      labels={{ ...EVENT_VIEW_LABEL, all: "Now" }}
+      labels={{ ...EVENT_VIEW_LABEL, all: u("vwNow") }}
       value={evView}
       onPick={(v) => set("view", v === "all" ? null : v)}
     />
   );
   const eventChips = (
-    <div className="mn-chips" role="group" aria-label="ประเภทอีเว้นท์">
+    <div className="mn-chips" role="group" aria-label={u("mnEventType")}>
       <button type="button" className="mn-chip" aria-pressed={!evType} onClick={() => set("type", null)}>
-        All
+        {u("mnAll")}
       </button>
       {/* No "Highlight" chip (owner 2026-11-28): few events, and the team picks the highlight itself.
           An old `?type=highlight` link still shows the highlight alone. */}
       {EVENT_TYPES.filter(([key]) => key !== "highlight").map(([key, label]) => (
         <button key={key} type="button" className="mn-chip" aria-pressed={evType === key} onClick={() => set("type", key)}>
-          {label}
+          {u(label)}
         </button>
       ))}
     </div>
   );
   // Work / creator categories. In the app they sit on the header's second row, before the mode switch (owner 2026-11-28).
   const catChips = (
-    <div className="mn-chips" role="group" aria-label="หมวดงาน">
+    <div className="mn-chips" role="group" aria-label={u("mnCategory")}>
       {(["All", ...SC_CATEGORIES] as const).map((f) => (
         <button key={f} type="button" className="mn-chip" aria-pressed={f === "All" ? !category : category === f} onClick={() => set("cat", f === "All" ? null : f)}>
-          {f}
+          {f === "All" ? u("mnAll") : f}
         </button>
       ))}
     </div>
@@ -412,7 +411,7 @@ export default function Main() {
           <button
             ref={searchBtn}
             type="button"
-            aria-label="ค้นหา"
+            aria-label={u("mnSearch")}
             aria-haspopup="dialog"
             className="mn-tool"
             onClick={(e) => panels.openSearch(e.currentTarget, "main")}
@@ -423,19 +422,19 @@ export default function Main() {
             </svg>
           </button>
         </div>
-        <div role="group" aria-label="เลือกมุมมอง" className="mn-modes">
-          {MODES.map(([key, label]) => (
+        <div role="group" aria-label={u("mnPickView")} className="mn-modes">
+          {MODES.map((key) => (
             <button key={key} type="button" className="mn-mode" aria-pressed={mode === key} onClick={() => pickMode(key)}>
-              {label}
+              {modeName(key)}
             </button>
           ))}
         </div>
         {user ? (
-          <button type="button" aria-label="ลงงาน" aria-haspopup="dialog" className="mn-add" onClick={(e) => panels.openNew(e.currentTarget)}>
+          <button type="button" aria-label={u("mnPost")} aria-haspopup="dialog" className="mn-add" onClick={(e) => panels.openNew(e.currentTarget)}>
             <AddIcon />
           </button>
         ) : (
-          <Link to={loginHref(SC_LINKS.upload)} aria-label="ลงงาน" className="mn-add">
+          <Link to={loginHref(SC_LINKS.upload)} aria-label={u("mnPost")} className="mn-add">
             <AddIcon />
           </Link>
         )}
@@ -444,9 +443,9 @@ export default function Main() {
       {mode === "showcase" || mode === "creators" ? (
         <div className="mn-fld">
           {mode === "showcase" ? (
-            <ViewMenu label="มุมมองผลงาน" options={SHOWCASE_VIEWS} labels={VIEW_LABEL} value={view} onPick={pickView} />
+            <ViewMenu label={u("mnWorkView")} options={SHOWCASE_VIEWS} labels={VIEW_LABEL} value={view} onPick={pickView} />
           ) : (
-            <ViewMenu label="มุมมองครีเอเตอร์" options={CREATOR_VIEWS} labels={CREATOR_VIEW_LABEL} value={crView} onPick={pickCrView} />
+            <ViewMenu label={u("mnCreatorView")} options={CREATOR_VIEWS} labels={CREATOR_VIEW_LABEL} value={crView} onPick={pickCrView} />
           )}
           <span aria-hidden="true" className="mn-fld-rule" />
           {catChips}
@@ -457,10 +456,10 @@ export default function Main() {
 
       {appSlot ? <AppActiveFilters items={appActiveFilters()} onOpen={(e) => openAppSearch(e.currentTarget)} /> : null}
       <div ref={cardRef} className="mn-card">
-        <h1 className="sc-sr">Samecor — ผลงานล่าสุด</h1>
+        <h1 className="sc-sr">{u("mnH1")}</h1>
         {find && !appSlot ? (
           <div className="mn-find">
-            <button type="button" className="mn-find-chip" aria-label={`ล้างคำค้น ${find}`} onClick={clearFind}>
+            <button type="button" className="mn-find-chip" aria-label={u("mnClearFind", { q: find })} onClick={clearFind}>
               <span className="mn-find-t">{find}</span>
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -475,7 +474,7 @@ export default function Main() {
             category={category}
             find={find}
             colors={colors}
-            label={MODE_LABEL[mode]}
+            label={modeLabel(mode)}
             savedIds={saves.ids}
             onToggleSave={toggleSave}
             onClear={filtered ? clearFilters : undefined}
@@ -525,8 +524,32 @@ export default function Main() {
   );
 }
 
-const VIEW_LABEL: Record<ShowcaseView, string> = { explore: "Explore", following: "Following", latest: "Latest", collections: "Collections" };
-const CREATOR_VIEW_LABEL: Record<CreatorView, string> = { discover: "Discover", new: "New", following: "Following" };
+/** Getters: read in the reader's language when the menus draw. */
+const VIEW_LABEL: Record<ShowcaseView, string> = {
+  get explore() {
+    return u("vwExplore");
+  },
+  get following() {
+    return u("vwFollowing");
+  },
+  get latest() {
+    return u("vwLatest");
+  },
+  get collections() {
+    return u("vwCollections");
+  },
+};
+const CREATOR_VIEW_LABEL: Record<CreatorView, string> = {
+  get discover() {
+    return u("vwDiscover");
+  },
+  get new() {
+    return u("vwNew");
+  },
+  get following() {
+    return u("vwFollowing");
+  },
+};
 
 type ViewMenuProps<V extends string> = {
   /** Accessible name of the menu. */
@@ -723,11 +746,15 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
     if (!isPending) releaseBoot();
   }, [isPending]);
 
-  if (isPending || (colorKey && measuring && !works.length)) return <ScLoader label="กำลังโหลดผลงานเพิ่ม" />;
+  if (isPending || (colorKey && measuring && !works.length)) return <ScLoader label={u("crLoading")} />;
   if (isError && !works.length) return <LoadError onRetry={() => void refetch()} />;
   // "Nothing matches" only after a filter or a search (QA C15); with none, the list is simply empty for now.
   if (!works.length)
-    return onClear ? <EmptyNote text="ไม่เจอสิ่งที่ตรงกัน" action={{ label: "ล้างตัวกรอง", onClick: onClear }} /> : <EmptyNote text="ยังไม่มีผลงานในหน้านี้" action={{ label: "ลงผลงาน", to: SC_LINKS.upload }} />;
+    return onClear ? (
+      <EmptyNote text={u("evNoMatch")} action={{ label: u("crClear"), onClick: onClear }} />
+    ) : (
+      <EmptyNote text={u("mnNoWorks")} action={{ label: u("mnPostWork"), to: SC_LINKS.upload }} />
+    );
 
   return (
     <>
@@ -762,7 +789,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
         <LoadError onRetry={() => void fetchNextPage()} />
       ) : moreLeft ? (
         <div ref={moreRef}>
-          <ScLoader label="กำลังโหลดผลงานเพิ่ม" />
+          <ScLoader label={u("crLoading")} />
         </div>
       ) : null}
     </>

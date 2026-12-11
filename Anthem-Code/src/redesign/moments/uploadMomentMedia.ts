@@ -4,6 +4,7 @@ import { uploadProjectVideoWithPoster } from "@/lib/uploadVideo";
 import { isVideoFile } from "@/lib/videoAccept";
 import type { MomentMedia } from "@/server/queries/eventMoments";
 import { MOMENT_MAX_VIDEO_SEC, type PickKind } from "./momentLimits";
+import { u } from "../text/ui";
 
 export type PickedMedia = { id: string; file: File; kind: PickKind; preview: string; w: number | null; h: number | null; sec: number | null };
 
@@ -32,7 +33,7 @@ export function readPicked(file: File): Promise<PickedMedia> {
       const sec = Number.isFinite(v.duration) ? v.duration : null;
       if (sec != null && sec > MOMENT_MAX_VIDEO_SEC + 0.5) {
         URL.revokeObjectURL(preview);
-        reject(new Error(`วิดีโอยาวเกิน ${MOMENT_MAX_VIDEO_SEC} วินาที`));
+        reject(new Error(u("mmTooLong", { n: MOMENT_MAX_VIDEO_SEC })));
         return;
       }
       resolve({ ...base, w: v.videoWidth || null, h: v.videoHeight || null, sec });

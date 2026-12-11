@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { eventPath, isEventUuid } from "@/lib/exhibitionEvents";
 import { SC_LINKS } from "../routes";
+import { u } from "../text/ui";
 import Locations from "../event/Locations";
 import LoadError from "../shell/LoadError";
 import { useEventPage, useEventVenues } from "../event/useEventPage";
@@ -64,21 +65,21 @@ export default function LocationsPage() {
 
   return (
     <main className="sc-main lc-pg">
-      <nav aria-label="เส้นทาง" className="lc-nav">
-        <Link to={eventPath(e)} aria-label="ย้อนกลับ" className="lc-nav-back">
+      <nav aria-label={u("etCrumbs")} className="lc-nav">
+        <Link to={eventPath(e)} aria-label={u("etBack")} className="lc-nav-back">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M11 6l-6 6 6 6" />
           </svg>
         </Link>
-        <Link to={SC_LINKS.home}>Home</Link>
+        <Link to={SC_LINKS.home}>{u("etHome")}</Link>
         <Crumb />
-        <Link to={SC_LINKS.events}>Event</Link>
+        <Link to={SC_LINKS.events}>{u("mnEvent")}</Link>
         <Crumb />
         <Link to={eventPath(e)} className="lc-nav-ev">
           {e.title}
         </Link>
         <Crumb />
-        <span aria-current="page">Locations</span>
+        <span aria-current="page">{u("loTitle")}</span>
       </nav>
       <Locations event={e} venues={venuesQ.data} onToast={say} />
       {toast ? (

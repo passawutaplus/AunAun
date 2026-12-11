@@ -37,13 +37,14 @@ import {
 } from "../profile/useProfilePage";
 import NotFound from "./NotFound";
 import { indexableBySearch } from "../lib/visibility";
+import { tp, type ProfKey } from "../text/profile";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 
 type Tab = "works" | "collections" | "events" | "about";
-const TAB_LABEL: Record<Tab, string> = { works: "Works", collections: "Collections", events: "Events", about: "About" };
+const TAB_LABEL: Record<Tab, ProfKey> = { works: "pfTabWorks", collections: "pfTabCollections", events: "pfTabEvents", about: "pfTabAbout" };
 type EventFilter = "all" | "host" | "int";
 
 /** `/@handle` (through `/:vanityHandle`) and `/u/:userId`. */
@@ -107,7 +108,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
       return profile.isPending ? { title: byId ? "" : `@${slug}`, noindex: true } : { title: "Page not found", noindex: true };
     }
     const path = handle ? `/@${handle}` : `/u/${p.user_id}`;
-    const description = bioText || `ดูผลงานของ ${name} บน SAMECOR`;
+    const description = bioText || `ดูผลงานของ ${name} บน SAMECOR`; // i18n-ok: SEO meta (owner decides SEO language separately)
     return {
       title: handle ? `${name} (@${handle})` : name,
       description,
@@ -176,8 +177,8 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
   const firstFollower = followerIds[0] ? faceMap[followerIds[0]] : undefined;
   const followerLine = firstFollower?.username
     ? followerIds.length > 1
-      ? `${firstFollower.username} และอีก ${count(followerIds.length - 1)} คนติดตามอยู่`
-      : `${firstFollower.username} ติดตามอยู่`
+      ? tp("pfFollowedByN", { name: firstFollower.username, n: count(followerIds.length - 1) })
+      : tp("pfFollowedBy", { name: firstFollower.username })
     : "";
   const followerList = followerIds.slice(0, 20).map((id) => faceMap[id]).filter((f): f is NonNullable<typeof f> => !!f);
 
@@ -188,32 +189,32 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
     <main className="sc-main pf-m">
       <ProfileCover url={p.cover_url} />
       <div className="pf-grid">
-        <aside aria-label="ข้อมูลศิลปิน" className="pf-aside">
+        <aside aria-label={tp("pfAside")} className="pf-aside">
           {avatar ? <img alt="" src={avatar} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
           <h1 className="pf-name">{name}</h1>
           {handle ? <span className="pf-handle">@{handle}</span> : null}
           {meta ? <p className="pf-meta">{meta}</p> : null}
           <div className="pf-stats">
             <button type="button" onClick={() => pickTab("works")}>
-              <b>{count(works.length)}</b>ผลงาน
+              <b>{count(works.length)}</b>{tp("pfWorks", { n: works.length })}
             </button>
             <button type="button" aria-expanded={fOpen} onClick={() => setFOpen((o) => !o)}>
-              <b>{count(counts.followers)}</b>ผู้ติดตาม
+              <b>{count(counts.followers)}</b>{tp("pfFollowers", { n: counts.followers })}
             </button>
             <div>
-              <b>{count(counts.following)}</b>กำลังติดตาม
+              <b>{count(counts.following)}</b>{tp("pfFollowing")}
             </div>
           </div>
           {isSelf ? null : (
             <div className="pf-acts">
               <button type="button" aria-pressed={following} className="pf-follow" onClick={toggleFollow}>
-                {following ? "✓ ติดตามแล้ว" : "ติดตาม"}
+                {following ? tp("pfFollowingBtn") : tp("pfFollowBtn")}
               </button>
               <button type="button" className="pf-greet" onClick={(e) => greet(e.currentTarget)}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinejoin="round">
                   <path d="M12 3.5a8.5 8.5 0 0 1 0 17c-1.5 0-2.9-.4-4.1-1L3.5 20.5l1.1-4.2A8.5 8.5 0 0 1 12 3.5z" />
                 </svg>
-                ทักทาย
+                {tp("pfGreet")}
               </button>
             </div>
           )}
@@ -225,7 +226,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
                 </a>
               ) : null}
               {mail ? (
-                <a href={mail} className="pf-cc" aria-label="อีเมล" title="อีเมล">
+                <a href={mail} className="pf-cc" aria-label={tp("pfEmail")} title={tp("pfEmail")}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>
                 </a>
               ) : null}
@@ -248,7 +249,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
             </button>
           ) : null}
           {fOpen && followerList.length ? (
-            <ul aria-label="เพื่อนที่ติดตาม" className="pf-fol-list">
+            <ul aria-label={tp("pfFriends")} className="pf-fol-list">
               {followerList.map((f) => (
                 <li key={f.id}>
                   <Link to={profileHref({ user_id: f.id, username: f.username })}>
@@ -261,11 +262,11 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
           ) : null}
         </aside>
 
-        <section aria-label="ผลงาน" className="pf-card">
-          <nav aria-label="ส่วนของโปรไฟล์" className="pf-tabs">
+        <section aria-label={tp("pfWorks")} className="pf-card">
+          <nav aria-label={tp("pfSections")} className="pf-tabs">
             {tabs.map((t) => (
               <button key={t} type="button" aria-pressed={tab === t} onClick={() => pickTab(t)}>
-                {TAB_LABEL[t]}
+                {tp(TAB_LABEL[t])}
               </button>
             ))}
           </nav>
@@ -274,7 +275,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
             <>
               {shownCatalogs.length ? (
                 <div className="pf-chips">
-                  {[{ id: "all", title: "All" }, ...shownCatalogs].map((k) => (
+                  {[{ id: "all", title: tp("pfAll") }, ...shownCatalogs].map((k) => (
                     <button key={k.id} type="button" aria-pressed={cat === k.id} onClick={() => setCat(k.id)}>
                       {k.title}
                     </button>
@@ -283,11 +284,11 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
               ) : null}
               <Pin tiles={tiles} saved={saves.ids} onSave={saves.toggle} />
               {worksQ.isPending ? (
-                <ScLoader label="กำลังโหลดผลงาน" />
+                <ScLoader label={tp("pfLoadingWorks")} />
               ) : worksQ.isError && !worksQ.data ? (
                 <LoadError onRetry={() => void worksQ.refetch()} />
               ) : !tiles.length ? (
-                <EmptyNote text={isSelf ? "ยังไม่มีผลงานเลย ลงงานแรกกันนะ" : "ยังไม่มีผลงานนะ"} action={isSelf ? { label: "ลงงาน", to: SC_LINKS.upload } : null} />
+                <EmptyNote text={isSelf ? tp("pfNoWorksSelf") : tp("pfNoWorks")} action={isSelf ? { label: tp("pfUpload"), to: SC_LINKS.upload } : null} />
               ) : null}
             </>
           ) : null}
@@ -296,11 +297,11 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
             coll ? (
               <>
                 <div className="pf-coll-hd">
-                  <button type="button" onClick={() => setOpenColl(null)} aria-label="กลับไปที่ Collections" className="pf-cc">
+                  <button type="button" onClick={() => setOpenColl(null)} aria-label={tp("pfBackColls")} className="pf-cc">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
                   </button>
                   <span className="pf-coll-name">{coll.name}</span>
-                  <span className="pf-coll-n">{count(coll.works.length)} งาน</span>
+                  <span className="pf-coll-n">{tp("pfWorksN", { n: count(coll.works.length) })}</span>
                 </div>
                 <Pin tiles={collTiles} saved={saves.ids} onSave={saves.toggle} />
               </>
@@ -314,7 +315,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
                         {[0, 1, 2].map((i) => (covers[i] ? <img key={i} src={proxiedImageUrl(covers[i], 640)} alt="" loading="lazy" decoding="async" /> : <span key={i} />))}
                       </span>
                       <span className="pf-coll-name">{c.name}</span>
-                      <span className="pf-coll-n">{count(c.works.length)} งาน</span>
+                      <span className="pf-coll-n">{tp("pfWorksN", { n: count(c.works.length) })}</span>
                     </button>
                   );
                 })}
@@ -328,13 +329,13 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
                 <div className="pf-chips">
                   {(
                     [
-                      ["all", "All"],
-                      ["host", "Hosted"],
-                      ["int", "Interested"],
+                      ["all", "pfAll"],
+                      ["host", "pfHosted"],
+                      ["int", "pfInterested"],
                     ] as const
                   ).map(([k, label]) => (
                     <button key={k} type="button" aria-pressed={evFilter === k} onClick={() => setEvFilter(k)}>
-                      {label}
+                      {tp(label)}
                     </button>
                   ))}
                 </div>
@@ -398,12 +399,12 @@ function Pin({ tiles, saved, onSave }: { tiles: Tile[]; saved: ReadonlySet<strin
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
-            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={`เปิดผลงาน ${t.title}`} className="pf-open" />
+            <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpenWork", { title: t.title })} className="pf-open" />
             <span className="pf-tt">
               <b>{t.title}</b>
               {t.cat ? <span>{t.cat}</span> : null}
             </span>
-            <button type="button" className="pf-sv" aria-label={`เก็บ ${t.title}`} aria-pressed={saved.has(t.id)} onClick={(e) => onSave({ id: t.id, title: t.title }, e.currentTarget)}>
+            <button type="button" className="pf-sv" aria-label={tp("pfSaveWork", { title: t.title })} aria-pressed={saved.has(t.id)} onClick={(e) => onSave({ id: t.id, title: t.title }, e.currentTarget)}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="rgba(255,255,255,.85)" strokeWidth="1.5" strokeLinejoin="round">
                 <path d="M6 3h12v18l-6-4.5L6 21z" />
               </svg>
@@ -424,7 +425,7 @@ function EventRow({ e }: { e: ProfileEvent }) {
       <span className="pf-ev-body">
         <span className="pf-ev-kind">
           <span>{EVENT_KIND[e.category] ?? EVENT_KIND.other}</span>
-          {e.hosted ? <span className="pf-ev-host">Hosted</span> : null}
+          {e.hosted ? <span className="pf-ev-host">{tp("pfHosted")}</span> : null}
         </span>
         <span className="pf-ev-title">{e.title}</span>
         {e.location_name ? (

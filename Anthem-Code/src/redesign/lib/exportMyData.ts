@@ -4,6 +4,7 @@ import { submitPrivacyRequest } from "@/lib/legalCompliance";
 import { LEGAL_DPO_EMAIL } from "@/lib/legalConfig";
 import { getMySettings } from "@/server/queries/account";
 import { getMyProfileForExport } from "@/server/queries/myDataExport";
+import { tg } from "../text/pages";
 
 /**
  * Settings → "ดาวน์โหลดข้อมูลของฉัน" (PDPA): the old AccountPrivacySection quick export — the account's
@@ -21,9 +22,9 @@ export async function exportMyData(user: User): Promise<void> {
     phone: user.phone || null,
     profile,
     settings,
-    note: `ข้อมูลพื้นฐานของบัญชี · อยากได้สำเนาทั้งหมด ทักมาที่ ${LEGAL_DPO_EMAIL}`,
+    note: tg("exNote", { email: LEGAL_DPO_EMAIL }),
   };
   downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `samecor-export-${day}.json`);
   // Fails when an export request is still open or the SQL is missing: the file is already saved, so it is fine.
-  void submitPrivacyRequest("export", "ดาวน์โหลดจากตั้งค่า (self-serve)").catch(() => undefined);
+  void submitPrivacyRequest("export", "ดาวน์โหลดจากตั้งค่า (self-serve)").catch(() => undefined); // i18n-ok: reason stored for the team, not shown
 }

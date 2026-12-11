@@ -7,6 +7,7 @@ import {
   communityMediaAspectMeta,
   normalizeCommunityMediaAspect,
 } from "@/lib/communityMediaAspect";
+import { ts } from "../text/studio";
 import "../styles/crop-box.css";
 
 type Props = {
@@ -107,7 +108,7 @@ export function CropBox({ file, aspect, title, description, onCancel, onConfirm 
           ) : null}
         </div>
         <label className="crp-zoom">
-          <span>Zoom</span>
+          <span>{ts("cbZoom")}</span>
           <input
             type="range"
             min={minZoom}
@@ -119,7 +120,7 @@ export function CropBox({ file, aspect, title, description, onCancel, onConfirm 
         </label>
         <div className="crp-row">
           <button type="button" className="crp-btn-line" onClick={onCancel} disabled={saving}>
-            ยกเลิก
+            {ts("stCancel")}
           </button>
           <button
             type="button"
@@ -128,7 +129,7 @@ export function CropBox({ file, aspect, title, description, onCancel, onConfirm 
             disabled={!area}
             aria-busy={saving || undefined}
           >
-            {saving ? "กำลังครอป…" : "ใช้รูปนี้"}
+            {ts(saving ? "cbCropping" : "cbUse")}
           </button>
         </div>
       </div>

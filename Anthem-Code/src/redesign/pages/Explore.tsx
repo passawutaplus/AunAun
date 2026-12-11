@@ -14,6 +14,7 @@ import { useSaveFlow } from "../main/useSaveFlow";
 import type { TileWork } from "../main/WorkTile";
 import { count } from "../profile/tiles";
 import { SC_LINKS } from "../routes";
+import { u, type UIKey } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -21,10 +22,10 @@ import "../styles/main.css";
 import "../styles/profile.css";
 import "../styles/explore.css";
 
-const SORTS: ReadonlyArray<readonly [ExploreSort, string]> = [
-  ["new", "ใหม่สุด"],
-  ["views", "วิวเยอะสุด"],
-  ["likes", "ถูกใจเยอะสุด"],
+const SORTS: ReadonlyArray<readonly [ExploreSort, UIKey]> = [
+  ["new", "xpNew"],
+  ["views", "xpViews"],
+  ["likes", "xpLikes"],
 ];
 const isSort = (v: string | null): v is ExploreSort => v === "views" || v === "likes";
 
@@ -52,8 +53,8 @@ export default function ExplorePage() {
   const tiles = useTiles(rows);
   // Same words as the bots' version (api/seo-preview.js).
   usePageSeo({
-    title: kind === "tool" ? `ผลงานที่ใช้ ${value}` : `ผลงานแท็ก #${value}`,
-    description: kind === "tool" ? `ค้นพบผลงานครีเอเตอร์ที่ใช้ ${value} บน SAMECOR` : `ค้นพบผลงานแท็ก #${value} บน SAMECOR`,
+    title: kind === "tool" ? `ผลงานที่ใช้ ${value}` : `ผลงานแท็ก #${value}`, // i18n-ok: SEO meta, same as api/seo-preview.js
+    description: kind === "tool" ? `ค้นพบผลงานครีเอเตอร์ที่ใช้ ${value} บน SAMECOR` : `ค้นพบผลงานแท็ก #${value} บน SAMECOR`, // i18n-ok: SEO meta
     path: location.pathname,
     image: tiles[0]?.cover || null,
   });
@@ -82,9 +83,9 @@ export default function ExplorePage() {
     <main className="sc-main pf-m ex-m">
       <div className="pf-grid">
         <aside aria-label={title} className="pf-aside ex-aside">
-          <span className="ex-kick">{kind === "tag" ? "TAG" : "TOOL"}</span>
+          <span className="ex-kick">{u(kind === "tag" ? "xpTag" : "xpTool")}</span>
           <h1>{title}</h1>
-          <p className="ex-count">{pool.isPending ? "" : `${count(rows.length)} ผลงาน`}</p>
+          <p className="ex-count">{pool.isPending ? "" : u("xpCount", { n: count(rows.length) })}</p>
           {value ? (
             <button
               type="button"
@@ -95,27 +96,27 @@ export default function ExplorePage() {
                 if (!user) navigate(`${SC_LINKS.login}?redirect=${encodeURIComponent(location.pathname)}`);
                 else follow.mutate(!isFollowing);
               }}
-              title={kind === "tag" ? "แจ้งเตือนเมื่อมีผลงานใหม่ในแท็กนี้" : "แจ้งเตือนเมื่อมีผลงานใหม่ที่ใช้เครื่องมือนี้"}
+              title={u(kind === "tag" ? "xpNotifyTag" : "xpNotifyTool")}
             >
-              {isFollowing ? "ติดตามแล้ว" : "ติดตาม"}
+              {isFollowing ? u("xpFollowing") : u("crFollow")}
             </button>
           ) : null}
         </aside>
 
-        <section aria-label="ผลงาน" className="pf-card ex-card">
-          <nav aria-label="เรียงผลงาน" className="pf-tabs">
+        <section aria-label={u("mnWorks")} className="pf-card ex-card">
+          <nav aria-label={u("xpSort")} className="pf-tabs">
             {SORTS.map(([k, label]) => (
               <button key={k} type="button" aria-pressed={sort === k} onClick={() => pickSort(k)}>
-                {label}
+                {u(label)}
               </button>
             ))}
           </nav>
           {pool.isPending ? (
-            <ScLoader label="กำลังโหลดผลงาน" />
+            <ScLoader label={u("xpLoading")} />
           ) : tiles.length ? (
             <Masonry works={tiles} label={title} savedIds={saves.ids} onToggleSave={toggleSave} linkState={linkState} />
           ) : (
-            <p className="mn-none">ยังไม่มีผลงานในแท็กนี้</p>
+            <p className="mn-none">{u("xpEmpty")}</p>
           )}
         </section>
       </div>

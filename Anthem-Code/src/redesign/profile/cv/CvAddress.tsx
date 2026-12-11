@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useAboutEditLocale } from "@/components/profile/AboutEditLocale";
+import { tr } from "@/lib/i18n";
 import { PROFILE_ADDRESS_EDITOR_COPY_TH, type ProfileAddress, type ProfileAddressEditorCopy } from "@/lib/profileAddress";
 import { listDistrictsForProvince, listPostalCodes, listSubdistrictsForDistrict, resolvePostalCode } from "@/lib/thaiAddressLookup";
 import { normalizeThaiProvince, THAI_PROVINCES } from "@/lib/thaiProvinces";
+import { PROF } from "../../text/profile";
 import "../../styles/cv-sheet-fields.css";
 
 /*
@@ -185,7 +187,7 @@ export function CvCombobox({
               </li>
             ))}
           </ul>
-          {items.length === 0 ? <p className="cvf-none">{lang === "th" ? "ไม่พบ" : "No match"}</p> : null}
+          {items.length === 0 ? <p className="cvf-none">{tr(PROF.ceNoMatch, undefined, lang)}</p> : null}
         </div>
       ) : null}
     </div>

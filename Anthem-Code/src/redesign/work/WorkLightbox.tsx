@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { copyText } from "@/lib/copyText";
 import { isolateColorUrl } from "@/lib/imageColorTools";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { tw } from "../text/work";
 import { ColorsPanel, GuidesOverlay, GuidesPanel, LightboxDefs, Loupe, LoupePanel, ToolBar, ViewPanel, type ToolPanel } from "./LightboxTools";
 import {
   UPRIGHT,
@@ -119,7 +120,7 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
       }
       if (!u) {
         setIsolate(null);
-        say("แยกสีจากภาพนี้ไม่ได้");
+        say(tw("lbIsolateFailed"));
       }
       setIsolated(u ? { src, url: u } : null);
     });
@@ -153,14 +154,14 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
     setPick(true);
     setLoupe(false);
     setSheet(false);
-    say("แตะบนภาพเพื่อดูดสี");
+    say(tw("lbTapToPick"));
   };
   const pickAt = (x: number, y: number) => {
     const el = img.current;
     const pt = el ? toImagePoint(el.getBoundingClientRect(), el.offsetWidth, el.offsetHeight, x, y, orient, viewRef.current.s) : null;
     setPick(false);
     if (!pt) return;
-    void sampleImageColor(src, pt.x / pt.w, pt.y / pt.h).then((hex) => (hex ? showColor(hex) : say("อ่านสีจากภาพนี้ไม่ได้")));
+    void sampleImageColor(src, pt.x / pt.w, pt.y / pt.h).then((hex) => (hex ? showColor(hex) : say(tw("lbReadFailed"))));
   };
   const toggleLoupe = () => {
     setPick(false);
@@ -175,8 +176,8 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
   };
   const copy = (name: string, value: string) =>
     copyText(value).then(
-      () => say(`คัดลอก ${name} แล้ว`),
-      () => say("คัดลอกไม่สำเร็จ"),
+      () => say(tw("lbCopied", { name })),
+      () => say(tw("lbCopyFailed")),
     );
 
   /** Closes the top tool layer; false when none is open. */
@@ -382,7 +383,7 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
 
   // On <body>, above everything (the work layer, the chat button): its own .sc-app root for the tokens.
   return createPortal(
-    <div className="sc-app wk-lb" role="dialog" aria-modal="true" aria-label={`ภาพ ${i + 1} จาก ${count}`} onPointerDownCapture={outside}>
+    <div className="sc-app wk-lb" role="dialog" aria-modal="true" aria-label={tw("lbPicOf", { i: i + 1, count })} onPointerDownCapture={outside}>
       <LightboxDefs />
       <div
         ref={box}
@@ -419,7 +420,7 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
       {loupe && !pick ? <Loupe img={img} filter={filter} orientation={orient} zoom={loupeZoom} onZoom={setLoupeZoom} /> : null}
       {pick ? <div className="wk-lb-pick" onClick={(e) => pickAt(e.clientX, e.clientY)} /> : null}
 
-      <button ref={closeBtn} type="button" className="wk-lb-btn wk-lb-x" aria-label={zoomed ? "ย่อกลับ" : "ปิด"} onClick={() => (zoomed ? setView(REST) : onClose())}>
+      <button ref={closeBtn} type="button" className="wk-lb-btn wk-lb-x" aria-label={tw(zoomed ? "lbZoomBack" : "lbClose")} onClick={() => (zoomed ? setView(REST) : onClose())}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -430,14 +431,14 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
         </span>
       ) : null}
       {count > 1 && !zoomed && i > 0 ? (
-        <button type="button" className="wk-lb-btn wk-lb-side wk-lb-prev" aria-label="ภาพก่อนหน้า" onClick={() => go(-1)}>
+        <button type="button" className="wk-lb-btn wk-lb-side wk-lb-prev" aria-label={tw("lbPrev")} onClick={() => go(-1)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </button>
       ) : null}
       {count > 1 && !zoomed && i < count - 1 ? (
-        <button type="button" className="wk-lb-btn wk-lb-side wk-lb-next" aria-label="ภาพถัดไป" onClick={() => go(1)}>
+        <button type="button" className="wk-lb-btn wk-lb-side wk-lb-next" aria-label={tw("lbNext")} onClick={() => go(1)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 5l7 7-7 7" />
           </svg>
