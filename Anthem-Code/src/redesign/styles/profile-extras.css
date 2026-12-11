@@ -28,6 +28,13 @@
     margin: 0 0 8px;
     border-radius: 20px;
   }
+
+  /* Owner 2026-12-11: on phones the avatar sits over the bottom of the cover. */
+  .sc-app .pf-cover + .pf-grid .pf-av {
+    position: relative;
+    z-index: 1;
+    margin-top: -56px;
+  }
 }
 
 /* ---------- My Studio › Profile: cover and links (StudioCover.tsx, StudioLinks.tsx) ---------- */
