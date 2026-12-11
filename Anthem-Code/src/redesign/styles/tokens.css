@@ -40,3 +40,11 @@
 
   color-scheme: light;
 }
+
+/* Owner 2026-12-11: form controls don't inherit fonts by default (a textarea fell back to the phone's looped Thai
+   face). Every control in the new design uses the app's faces: Elms Sans + loopless IBM Plex Sans Thai. */
+.sc-app :is(input, textarea, select, button),
+.sc-pop :is(input, textarea, select, button),
+[role="dialog"] :is(input, textarea, select, button) {
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+}
