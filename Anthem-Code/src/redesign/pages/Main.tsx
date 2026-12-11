@@ -7,7 +7,7 @@ import { COLOR_MATCH_MIN, parseColorList } from "@/lib/colorSearch";
 import { useCoverColorScores } from "@/hooks/useCoverColorScores";
 import { SC_CATEGORIES, isScCategory } from "../lib/categories";
 import { SC_LINKS } from "../routes";
-import { useBackCloses, useShellPanels } from "../shell/panels";
+import { setHomeSearchHost, useBackCloses, useShellPanels } from "../shell/panels";
 import LoadError from "../shell/LoadError";
 import { loginHref } from "../lib/loginHref";
 import { seedSiteSearch } from "../lib/useSiteSearch";
@@ -240,6 +240,15 @@ export default function Main() {
     appSearchBtn.current = el;
     appSearch.open();
   };
+  // Phone website: the header search button (RedesignShell) opens this same full-screen search (owner 2026-12-11).
+  const openAppSearchNow = appSearch.open;
+  useEffect(() => {
+    setHomeSearchHost((el) => {
+      appSearchBtn.current = el;
+      openAppSearchNow();
+    });
+    return () => setHomeSearchHost(null);
+  }, [openAppSearchNow]);
   // The view / category / type rows moved from the page into the app search screen; a button applies at once.
   const applyAppFilter = (m: Mode, key: AppFilterRow["key"], value: string) => {
     const needsLogin = key === "view" && ((m === "showcase" && VIEW_NEEDS_LOGIN[value as ShowcaseView]) || (m === "creators" && value === "following"));

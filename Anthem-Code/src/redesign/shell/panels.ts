@@ -45,6 +45,21 @@ export function setChatHost(fn: ShellPanels["openChat"] | null) {
   chatHost = fn;
 }
 
+/**
+ * Phone website (owner 2026-12-11): the home page's search lives in the header next to Log In and opens the same
+ * full-screen search as the store app (main/AppSearch, colour search inside). The home page registers its opener
+ * here; `openHomeSearch` returns false when no home page is mounted.
+ */
+let homeSearchHost: ((el: HTMLButtonElement) => void) | null = null;
+export function setHomeSearchHost(fn: ((el: HTMLButtonElement) => void) | null) {
+  homeSearchHost = fn;
+}
+export function openHomeSearch(el: HTMLButtonElement): boolean {
+  if (!homeSearchHost) return false;
+  homeSearchHost(el);
+  return true;
+}
+
 export const ShellPanelsContext = createContext<ShellPanels>({
   openSearch: () => undefined,
   openNew: () => undefined,

@@ -25,7 +25,7 @@ import TabBarGlass from "./TabBarGlass";
 import NewChooser from "./NewChooser";
 import NotificationPanel from "./NotificationPanel";
 import SearchPanel from "./SearchPanel";
-import { AppBellContext, setChatHost, ShellPanelsContext, type ShellPanels } from "./panels";
+import { AppBellContext, openHomeSearch, setChatHost, ShellPanelsContext, type ShellPanels } from "./panels";
 import logoUrl from "../assets/logo.svg";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -315,22 +315,25 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
             </Link>
             <nav aria-label={t("accountNav")} className="sc-hd-nav">
               <Link to={SC_LINKS.contact} className="sc-hd-text">{t("getInTouch")}</Link>
-              {/* On the home page the search button sits in the page (Main) instead. */}
-              {cfg.header === "main" ? null : (
-                <button
-                  type="button"
-                  aria-label={t("search")}
-                  title={t("search")}
-                  aria-haspopup="dialog"
-                  className="sc-ib"
-                  onClick={(e) => panels.openSearch(e.currentTarget, "header")}
-                >
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round">
-                    <circle cx="11" cy="11" r="6.5" />
-                    <path d="M16 16l4 4" />
-                  </svg>
-                </button>
-              )}
+              {/* Home page: on larger screens the search button sits in the page (Main); on phones it is here and
+                  opens the store app's full-screen search with the colour search inside (owner 2026-12-11). */}
+              <button
+                type="button"
+                aria-label={t("search")}
+                title={t("search")}
+                aria-haspopup="dialog"
+                className={cfg.header === "main" ? "sc-ib sc-hd-home-search" : "sc-ib"}
+                onClick={(e) => {
+                  const el = e.currentTarget;
+                  if (cfg.header === "main" && isPhone() && openHomeSearch(el)) return;
+                  panels.openSearch(el, "header");
+                }}
+              >
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="M16 16l4 4" />
+                </svg>
+              </button>
               <Link to={SC_LINKS.feedback} aria-label={t("sendFeedback")} className="sc-ib sc-hd-fb">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="8.5" />
