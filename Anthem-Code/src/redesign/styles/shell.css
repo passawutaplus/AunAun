@@ -841,3 +841,20 @@ html:has(.sc-app) {
 .sc-app .am-lang {
   padding: 6px 12px 10px;
 }
+
+/* Home search in the header (owner 2026-12-11): phones only — on larger screens the home page keeps its own
+   search + colour buttons (main.css .mn-tools). Opens the full-screen search (AppSearch) via panels.openHomeSearch.
+   The store app has its own header search (AppHomeBar), so the app hides this one. */
+.sc-app button.sc-hd-home-search {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sc-app button.sc-hd-home-search {
+    display: inline-flex;
+  }
+}
+
+html[data-native-app] .sc-app button.sc-hd-home-search {
+  display: none;
+}

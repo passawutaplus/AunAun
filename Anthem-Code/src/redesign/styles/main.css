@@ -1653,3 +1653,10 @@
   }
 }
 
+
+/* Phones: search + colour search moved to the header search (owner 2026-12-11, shell.css .sc-hd-home-search). */
+@media (max-width: 600px) {
+  .sc-app .mn-tools {
+    display: none;
+  }
+}
