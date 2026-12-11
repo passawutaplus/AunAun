@@ -48,6 +48,7 @@ import {
   AnnotateSheet,
   ChatSettingsSheet,
   ComposerMoreMenu,
+  MORE_ITEMS,
   EventExtras,
   EventPickSheet,
   LabelChips,
@@ -929,7 +930,25 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </Link>
         )}
         {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
-        <ChatTools top room={cur} say={say} onOpenRoom={(id) => go(id)} open={tool} onOpenChange={setTool} />
+        <ChatTools
+          top
+          room={cur}
+          say={say}
+          onOpenRoom={(id) => go(id)}
+          open={tool}
+          onOpenChange={setTool}
+          extra={MORE_ITEMS.filter(([k]) => k !== "poll").map(([k, , , d]) => ({
+            key: k,
+            label: MORE_LABEL[k],
+            d,
+            onPick: () => {
+              setShare(false);
+              setMore(false);
+              if (k === "quick") setQuickOpen(true);
+              else setMoreTool(k);
+            },
+          }))}
+        />
         <button type="button" className="ch-rb ch-more" aria-label="ข้อมูลแชท" aria-expanded={info} data-on={info || undefined} onClick={() => setInfo((v) => !v)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5.5" cy="12" r="1.4" />
@@ -1159,6 +1178,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
             </svg>
           </button>
+          {/* 1:1 rooms: these items live in the header's handshake menu (owner 2026-12-11); groups keep "+". */}
+          {cur.group ? (
           <button
             type="button"
             className="ch-rb"
@@ -1178,6 +1199,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <path d="M12 8.5v7M8.5 12h7" />
             </svg>
           </button>
+          ) : null}
           <label htmlFor="ch-in" className="sc-sr">
             พิมพ์ข้อความถึง {cur.other.name}
           </label>
@@ -1703,6 +1725,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 }
 
 /** `/chat` and `/chat/:id` (old URLs). Signed-out visitors go to log in. */
+/** Short names for the composer's "+" items when they sit in the handshake menu. */
+const MORE_LABEL: Record<string, string> = { event: "ชวนไปอีเวนต์", meetup: "ชวนนัดเจอ", poll: "โพล", quick: "ข้อความสำเร็จรูป" };
+
 export default function Chat() {
   const { user, loading } = useAuth();
   const location = useLocation();

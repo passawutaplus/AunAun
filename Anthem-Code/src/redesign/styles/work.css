@@ -1868,8 +1868,17 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
     right: 12px;
   }
 
+  /* ♡ / Similar / Share / Chat take the whole top row (up to the ×); the counter goes under them */
+  .sc-app .wk-lb-acts {
+    max-width: calc(100vw - 80px);
+  }
+
+  .sc-app .wk-lb-acts > * {
+    flex-shrink: 0;
+  }
+
   .sc-app .wk-lb-n {
-    top: 22px;
+    top: 66px;
   }
 
   /* ‹ › at the bottom, like the work's own ‹ › on phones; a swipe does the same */

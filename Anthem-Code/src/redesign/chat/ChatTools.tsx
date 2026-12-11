@@ -52,6 +52,7 @@ function ChatToolsInner({
   open: openTool = null,
   onOpenChange,
   top = false,
+  extra = [],
 }: {
   room: Pick<ChatRoom, "id" | "other" | "kind" | "group">;
   say: (t: string) => void;
@@ -63,6 +64,8 @@ function ChatToolsInner({
   onOpenChange?: (t: ChatTool | null) => void;
   /** In the room header (owner 2026-11-29): a handshake button, the menu opens downward. */
   top?: boolean;
+  /** More items under the built-in ones (the composer's "+" items in 1:1 rooms, owner 2026-12-11). */
+  extra?: ReadonlyArray<{ key: string; label: string; d: string; onPick: () => void }>;
 }) {
   const [menu, setMenu] = useState(false);
   const [own, setOwn] = useState<ChatTool | null>(null);
@@ -138,6 +141,25 @@ function ChatToolsInner({
                 <Icon k={k} />
               </span>
               {label}
+            </button>
+          ))}
+          {extra.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              role="menuitem"
+              className="ct-mi"
+              onClick={() => {
+                setMenu(false);
+                x.onPick();
+              }}
+            >
+              <span className="ct-mi-ic">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={x.d} />
+                </svg>
+              </span>
+              {x.label}
             </button>
           ))}
         </span>
