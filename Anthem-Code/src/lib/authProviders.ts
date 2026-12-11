@@ -11,6 +11,12 @@ export const EXTRA_PROVIDERS: ExtraProvider[] = [
 ];
 
 /**
+ * Providers taken off every sign-in screen and the linked-accounts list, whatever the env says.
+ * Facebook: hidden until the Meta app is published (owner 2026-12-11). Remove the key to bring it back.
+ */
+export const HIDDEN_PROVIDERS: ReadonlySet<ExtraProviderKey> = new Set<ExtraProviderKey>(["facebook"]);
+
+/**
  * Extra sign-in buttons are off until the provider is set up in Supabase.
  * VITE_AUTH_EXTRA_PROVIDERS="apple,line,facebook" (any subset). "apple" turns on Apple's web
  * sign-in (Services ID + secret in Supabase); the iOS app always uses the native sheet instead.
@@ -23,7 +29,7 @@ export function enabledExtraProviders(): ExtraProvider[] {
       .map((k) => k.trim().toLowerCase())
       .filter(Boolean),
   );
-  return EXTRA_PROVIDERS.filter((p) => keys.has(p.key));
+  return EXTRA_PROVIDERS.filter((p) => keys.has(p.key) && !HIDDEN_PROVIDERS.has(p.key));
 }
 
 /**
@@ -46,13 +52,16 @@ export function isAppleDevice(): boolean {
 }
 
 /**
- * All four buttons are always shown so visitors can see every option (owner 2026-11-29). A button whose provider is
- * not switched on yet (VITE_AUTH_EXTRA_PROVIDERS / the iOS app) is shown with `enabled: false` and only explains itself.
+ * Every button is always shown so visitors can see every option (owner 2026-11-29), except HIDDEN_PROVIDERS. A button
+ * whose provider is not switched on yet (VITE_AUTH_EXTRA_PROVIDERS / the iOS app) is shown with `enabled: false` and
+ * only explains itself.
  */
 export function allSignInProviders(nativeApple: boolean): SignInProvider[] {
   const on = new Set<string>(["google", ...enabledExtraProviders().map((p) => p.key)]);
   if (nativeApple) on.add("apple");
-  const order: SignInProvider["key"][] = ["google", "apple", "line", "facebook"];
+  const order = (["google", "apple", "line", "facebook"] as SignInProvider["key"][]).filter(
+    (key) => key === "google" || !HIDDEN_PROVIDERS.has(key),
+  );
   const info = { google: { id: "google", name: "Google" }, ...Object.fromEntries(EXTRA_PROVIDERS.map((p) => [p.key, { id: p.id, name: p.name }])) } as Record<string, { id: OAuthProviderId; name: string }>;
   return order.map((key) => ({ key, id: info[key].id, name: info[key].name, enabled: on.has(key) }));
 }
