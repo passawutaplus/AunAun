@@ -421,7 +421,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         </AppBellContext.Provider>
       </ShellPanelsContext.Provider>
 
-      {cfg.footer ? (
+      {cfg.footer && !isNativeApp() ? (
         <footer className="sc-ft">
           <div className="sc-ft-in">
             <div>

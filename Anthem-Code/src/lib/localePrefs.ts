@@ -58,8 +58,28 @@ export function detectTimezones(): string[] {
   return Array.from(set);
 }
 
+/**
+ * Owner 2026-12-11: the site and app open in English for everyone. Once per browser, drop a language saved
+ * before that (old Thai default, landing pick); a language picked after it stays.
+ */
+const EN_RESET_KEY = "samecor-lang-en-reset-2026-12";
+function resetOldLanguageOnce(): void {
+  try {
+    if (import.meta.env.MODE === "test" || window.localStorage.getItem(EN_RESET_KEY)) return;
+    window.localStorage.setItem(EN_RESET_KEY, "1");
+    window.localStorage.removeItem(LANDING_KEY);
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<LocalePrefs>;
+    window.localStorage.setItem(KEY, JSON.stringify({ ...parsed, locale: "en" }));
+  } catch {
+    /* private mode / bad JSON: loadLocalePrefs falls back to English anyway */
+  }
+}
+
 export function loadLocalePrefs(): LocalePrefs {
   if (typeof window === "undefined") return { ...DEFAULT };
+  resetOldLanguageOnce();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULT, locale: firstLocale() };
