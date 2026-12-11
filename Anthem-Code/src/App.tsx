@@ -12,21 +12,31 @@ import {
 } from "react-router-dom";
 import { getBackgroundLocation } from "@/lib/projectOverlay";
 import { isInspireEnabled } from "@/lib/aplus1Launch";
+import { isRedesignEnabled } from "./redesign/flag";
+import { isRedesignPath } from "./redesign/routes";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { RedesignToaster } from "./redesign/shell/Toaster";
+import { OfflineNote } from "./redesign/shell/OfflineNote";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import ErrorPage from "./pages/ErrorPage.tsx";
+// Old home, 404 and error pages: the new design (VITE_REDESIGN) has its own, so they stay out of the first-paint bundle.
+const Index = lazy(() => import("./pages/Index.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const ErrorPage = lazy(() => import("./pages/ErrorPage.tsx"));
 import AuthCallbackPage from "./pages/AuthCallbackPage.tsx";
 const AuthForgotPage = lazy(() => import("./pages/AuthForgotPage.tsx"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage.tsx"));
-import CookieConsent from "./components/CookieConsent.tsx";
-import AndroidAppBanner from "./components/AndroidAppBanner.tsx";
+// Old site chrome (LegacyChrome): never on a page of the new design, so loaded only where an old page shows.
+const CookieConsent = lazy(() => import("./components/CookieConsent.tsx"));
+const AndroidAppBanner = lazy(() => import("./components/AndroidAppBanner.tsx"));
 import GoogleAnalytics from "./components/seo/GoogleAnalytics.tsx";
-import PolicyReconsentGate from "./components/legal/PolicyReconsentGate.tsx";
-import FloatingNav from "./components/FloatingNav.tsx";
-import DesktopTopNav from "./components/DesktopTopNav.tsx";
+// Re-consent popup: renders nothing until a policy changed, so it loads after the page.
+const PolicyReconsentGate = lazy(() => import("./components/legal/PolicyReconsentGate.tsx"));
+const ReconsentBox = lazy(() =>
+  import("./redesign/shell/ReconsentBox.tsx").then((m) => ({ default: m.ReconsentBox })),
+);
+const FloatingNav = lazy(() => import("./components/FloatingNav.tsx"));
+const DesktopTopNav = lazy(() => import("./components/DesktopTopNav.tsx"));
 import RequireAuth from "./components/RequireAuth.tsx";
 import SeoHead from "./components/SeoHead.tsx";
 import { TITLES } from "./lib/i18n/pageTitles.ts";
@@ -35,8 +45,11 @@ import AdminGuard from "./components/admin/AdminGuard.tsx";
 const FeedbackTicketHost = lazy(
   () => import("./components/feedback/FeedbackTicketHost.tsx"),
 );
-import PullToRefresh from "./components/PullToRefresh.tsx";
+const PullToRefresh = lazy(() => import("./components/PullToRefresh.tsx"));
 const PushAskHost = lazy(() => import("./components/push/PushAskHost.tsx"));
+const PushAskBox = lazy(() =>
+  import("./redesign/shell/PushAskBox.tsx").then((m) => ({ default: m.PushAskBox })),
+);
 const RatingPrompt = lazy(
   () => import("./components/feedback/RatingPrompt.tsx"),
 );
@@ -53,7 +66,7 @@ import RedirectTo, {
   ProjectToShowcaseRedirect,
   SearchShortcutRedirect,
 } from "./components/RedirectTo.tsx";
-import VanityProfileRoute from "./components/profile/VanityProfileRoute.tsx";
+const VanityProfileRoute = lazy(() => import("./components/profile/VanityProfileRoute.tsx"));
 import RouteFallback from "./components/RouteFallback.tsx";
 import DemoModeBanner from "./components/DemoModeBanner.tsx";
 import AvatarPoolBootstrap from "./components/AvatarPoolBootstrap.tsx";
@@ -63,8 +76,9 @@ import { CreatorInviteAccountGuards } from "./components/invite/CreatorInviteAcc
 import { ScrollToTop } from "./components/ScrollToTop.tsx";
 import { OAuthErrorGate } from "./components/auth/OAuthErrorGate.tsx";
 import { ProductEventTracker } from "./components/ProductEventTracker.tsx";
-import LaunchMinimalGate from "./components/LaunchMinimalGate.tsx";
-import PageTransition from "./components/motion/PageTransition.tsx";
+// Frame of the old pages (framer-motion): the new design renders its pages without it.
+const LaunchMinimalGate = lazy(() => import("./components/LaunchMinimalGate.tsx"));
+const PageTransition = lazy(() => import("./components/motion/PageTransition.tsx"));
 
 // Only mounted content is the sign-in sheet; keep it out of the first-paint bundle.
 const AuthDialog = lazy(() => import("./components/AuthDialog.tsx"));
@@ -406,6 +420,49 @@ const BillingPreviewPage = lazy(
   () => import("./pages/dev/BillingPreviewPage.tsx"),
 );
 
+const RedesignShell = lazy(() => import("./redesign/shell/RedesignShell.tsx"));
+const RedesignNotFound = lazy(() => import("./redesign/pages/NotFound.tsx"));
+const RedesignMain = lazy(() => import("./redesign/pages/Main.tsx"));
+const RedesignWork = lazy(() => import("./redesign/pages/Work.tsx"));
+const RedesignProfile = lazy(() => import("./redesign/pages/Profile.tsx"));
+const RedesignEvent = lazy(() => import("./redesign/pages/Event.tsx"));
+const RedesignLogin = lazy(() => import("./redesign/pages/Login.tsx"));
+const RedesignSettings = lazy(() => import("./redesign/pages/Settings.tsx"));
+const RedesignMyProfile = lazy(() => import("./redesign/pages/MyProfile.tsx"));
+const RedesignUpload = lazy(() => import("./redesign/pages/Upload.tsx"));
+const RedesignMyStudio = lazy(() => import("./redesign/pages/MyStudio.tsx"));
+const RedesignEventPost = lazy(() => import("./redesign/pages/EventPost.tsx"));
+const RedesignExplore = lazy(() => import("./redesign/pages/Explore.tsx"));
+const RedesignSimilar = lazy(() => import("./redesign/pages/Similar.tsx"));
+const RedesignLocations = lazy(() => import("./redesign/pages/Locations.tsx"));
+const RedesignWorkOverlay = lazy(() =>
+  import("./redesign/pages/Work.tsx").then((m) => ({ default: m.WorkOverlay })),
+);
+const RedesignTerms = lazy(() => import("./redesign/pages/Terms.tsx"));
+const RedesignPrivacy = lazy(() => import("./redesign/pages/Privacy.tsx"));
+const RedesignHelp = lazy(() => import("./redesign/pages/Help.tsx"));
+const RedesignHelpCategory = lazy(() => import("./redesign/pages/HelpCategory.tsx"));
+const RedesignHelpArticle = lazy(() => import("./redesign/pages/HelpArticle.tsx"));
+const RedesignHttpError = lazy(() => import("./redesign/pages/HttpError.tsx"));
+const RedesignSetPassword = lazy(() => import("./redesign/pages/SetPassword.tsx"));
+const RedesignFeedback = lazy(() => import("./redesign/pages/Feedback.tsx"));
+const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"));
+const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
+const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
+const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
+
+/** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
+const LegacyChrome = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  return isRedesignEnabled() && isRedesignPath(pathname) ? null : <>{children}</>;
+};
+
+/** App-wide toasts, bars and popups: the new design's look on its pages, the old one everywhere else. */
+const ByLook = ({ next, old }: { next: ReactNode; old: ReactNode }) => {
+  const { pathname } = useLocation();
+  return <>{isRedesignEnabled() && isRedesignPath(pathname) ? next : old}</>;
+};
+
 /** Routes render the page underneath; a work opened with router state `backgroundLocation` sits on top as an overlay. */
 const BackgroundAwareRoutes = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
@@ -415,7 +472,18 @@ const BackgroundAwareRoutes = ({ children }: { children: ReactNode }) => {
       <Routes location={background ?? location}>{children}</Routes>
       {background ? (
         <Routes>
-          <Route path="/showcase/:id" element={<ProjectOverlay />} />
+          <Route
+            path="/showcase/:id"
+            element={
+              isRedesignEnabled() ? (
+                <Suspense fallback={null}>
+                  <RedesignWorkOverlay />
+                </Suspense>
+              ) : (
+                <ProjectOverlay />
+              )
+            }
+          />
           <Route path="*" element={null} />
         </Routes>
       ) : null}
@@ -440,12 +508,12 @@ const App = () => (
       <SensitiveActionReauthProvider>
         <ThemeProvider>
           <TooltipProvider>
-            <Sonner />
             {/* startTransition: keep the current page on screen while a lazy route chunk loads (no full-screen loader flash). */}
             <BrowserRouter
               future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
             >
               <ScrollToTop />
+              <ByLook next={<RedesignToaster />} old={<Sonner />} />
               <OAuthErrorGate />
               <ProductEventTracker />
               <ErrorBoundary>
@@ -454,12 +522,100 @@ const App = () => (
                 <AvatarPoolBootstrap />
                 <ReferralAttribution />
                 <CreatorInviteAccountGuards />
-                <DesktopTopNav />
+                <LegacyChrome>
+                  <Suspense fallback={null}>
+                    <DesktopTopNav />
+                  </Suspense>
+                </LegacyChrome>
                 <Suspense fallback={<RouteFallback />}>
                   <BackgroundAwareRoutes>
-                    <Route element={<LaunchMinimalGate />}>
+                    {/* New design (VITE_REDESIGN): its own frame, no old chrome, no PageTransition. */}
+                    {isRedesignEnabled() ? (
+                      <Route element={<RedesignShell />}>
+                        <Route path="/" element={<RedesignMain />} />
+                        <Route path="/showcase/:id" element={<RedesignWork />} />
+                        <Route path="/sc/shell" element={<RedesignNotFound />} />
+                        {/* Same paths as old pages below: on equal rank React Router takes the first route, so these win. */}
+                        <Route path="/legal/terms" element={<RedesignTerms />} />
+                        <Route path="/legal/privacy" element={<RedesignPrivacy />} />
+                        {/* Same nesting as the old /help, so the routes rank the same; topics and articles keep their old URLs. */}
+                        <Route path="/help">
+                          <Route index element={<RedesignHelp />} />
+                          <Route path=":categoryId" element={<RedesignHelpCategory />} />
+                          <Route path=":categoryId/:slug" element={<RedesignHelpArticle />} />
+                        </Route>
+                        {/* Open to everyone; sending asks to log in (the old page needed a login to open). */}
+                        <Route path="/me/feedback" element={<RedesignFeedback />} />
+                        {/* Unknown URLs still reach the old 404 (catch-all) until step 14; single-segment ones go to /error/404 (Profile). */}
+                        <Route path="/error/404" element={<RedesignNotFound />} />
+                        {/* The other error pages in the 404's look (the mock has a 404 only); ?kind=…&code=…&msg=… as before. */}
+                        <Route path="/error" element={<RedesignHttpError />} />
+                        <Route path="/error/400" element={<RedesignHttpError defaultKind="400" />} />
+                        <Route path="/error/403" element={<RedesignHttpError defaultKind="403" />} />
+                        <Route path="/error/405" element={<RedesignHttpError defaultKind="405" />} />
+                        <Route path="/error/500" element={<RedesignHttpError defaultKind="500" />} />
+                        <Route path="/error/502" element={<RedesignHttpError defaultKind="502" />} />
+                        <Route path="/error/503" element={<RedesignHttpError defaultKind="503" />} />
+                        <Route path="/learn">
+                          <Route index element={<RedesignGetInTouch />} />
+                        </Route>
+                        {/* Profile on its old URLs: /@handle reaches /:vanityHandle (React Router cannot match `/@:x`). */}
+                        {/* Login, sign-up and password pages on their old URLs (step 7). */}
+                        <Route path="/auth" element={<RedesignLogin />} />
+                        <Route path="/auth/forgot" element={<RedesignLogin />} />
+                        <Route path="/reset-password" element={<RedesignLogin />} />
+                        {/* Accounts the team created (creator invitations) set their own password first. */}
+                        <Route
+                          path="/account/set-password"
+                          element={
+                            <RequireAuth>
+                              <RedesignSetPassword />
+                            </RequireAuth>
+                          }
+                        />
+                        <Route path="/settings" element={<RedesignSettings />} />
+                        {/* My profile (step 8) on the old URLs; /portfolio/saved and /collections open Saved, /portfolio/followers Following. */}
+                        <Route path="/portfolio" element={<RedesignMyProfile />} />
+                        <Route path="/portfolio/saved" element={<RedesignMyProfile />} />
+                        <Route path="/portfolio/followers" element={<RedesignMyProfile />} />
+                        <Route path="/collections" element={<RedesignMyProfile />} />
+                        {/* Post or edit a work (step 9) on the old editor URLs; one element so the first save (new → :id/edit) keeps the page. */}
+                        <Route path="/portfolio/new" element={<RedesignUpload />} />
+                        <Route path="/portfolio/:id/edit" element={<RedesignUpload />} />
+                        {/* My Studio (step 10) on /dashboard; the old studio URLs open the matching tab. */}
+                        <Route path="/dashboard" element={<RedesignMyStudio />} />
+                        <Route path="/dashboard/projects" element={<RedesignMyStudio />} />
+                        <Route path="/dashboard/catalogs" element={<RedesignMyStudio />} />
+                        <Route path="/dashboard/insights" element={<RedesignMyStudio />} />
+                        <Route path="/dashboard/exhibition" element={<RedesignMyStudio />} />
+                        {/* Quotations / invoices / receipts came back (owner 2026-11-28): the Documents tab. */}
+                        <Route path="/dashboard/documents" element={<RedesignMyStudio />} />
+                        <Route path="/dashboard/billing" element={<RedesignMyStudio />} />
+                        <Route path="/portfolio/manage" element={<RedesignMyStudio />} />
+                        {/* Post or edit an event (step 11) on the old editor URLs; one element so the first save (new → :id/edit) keeps the page. */}
+                        <Route path="/dashboard/exhibition/new" element={<RedesignEventPost />} />
+                        <Route path="/dashboard/exhibition/:id/edit" element={<RedesignEventPost />} />
+                        {/* Works of one tag / one tool, and pictures like one picture: old URLs, new look (owner 2026-11-28; not in the mock). */}
+                        <Route path="/explore/tag/:value" element={<RedesignExplore />} />
+                        <Route path="/explore/tool/:value" element={<RedesignExplore />} />
+                        <Route path="/similar/:projectId" element={<RedesignSimilar />} />
+                        {/* Event or venue on its old URL (step 6). */}
+                        <Route path="/exhibition/:id" element={<RedesignEvent />} />
+                        <Route path="/exhibition/:id/locations" element={<RedesignLocations />} />
+                        {/* Chat (step 12) on the old URLs; the same page opens as the big popup of ChatDock. */}
+                        <Route path="/chat" element={<RedesignChat />} />
+                        <Route path="/chat/:id" element={<RedesignChat />} />
+                        {/* Notifications in the new look (owner 2026-11-29; was the old dark page). */}
+                        <Route path="/notifications" element={<RedesignNotifications />} />
+                        <Route path="/u/:userId" element={<RedesignProfile />} />
+                        <Route path="/:vanityHandle" element={<RedesignProfile />} />
+                      </Route>
+                    ) : null}
+                    {/* New design: cut old routes and unknown URLs (the `*` below) move to their new page
+                        or show the new 404 in the new frame; kept old pages go on (RouteGate, step 14). */}
+                    <Route element={isRedesignEnabled() ? <RedesignRouteGate /> : <LaunchMinimalGate />}>
                       <Route element={<PageTransition />}>
-                        <Route path="/" element={<Index />} />
+                        {isRedesignEnabled() ? null : <Route path="/" element={<Index />} />}
                         <Route path="/learn" element={<LearnShell />}>
                           <Route index element={<PlatformLandingPage />} />
                         </Route>
@@ -837,10 +993,12 @@ const App = () => (
                             </RequireAuth>
                           }
                         />
-                        <Route
-                          path="/showcase/:id"
-                          element={<ProjectDetailPage />}
-                        />
+                        {isRedesignEnabled() ? null : (
+                          <Route
+                            path="/showcase/:id"
+                            element={<ProjectDetailPage />}
+                          />
+                        )}
                         <Route
                           path="/project/:id"
                           element={<ProjectToShowcaseRedirect />}
@@ -1467,29 +1625,44 @@ const App = () => (
                     </Route>
                   </BackgroundAwareRoutes>
                 </Suspense>
-                <OfflineBanner />
-                <CookieConsent />
+                <ByLook next={<OfflineNote />} old={<OfflineBanner />} />
+                <LegacyChrome>
+                  <Suspense fallback={null}>
+                    <CookieConsent />
+                  </Suspense>
+                </LegacyChrome>
                 <GoogleAnalytics />
-                <PolicyReconsentGate />
-                <FloatingNav />
-                <AndroidAppBanner />
+                <Suspense fallback={null}>
+                  <ByLook next={<ReconsentBox />} old={<PolicyReconsentGate />} />
+                </Suspense>
+                <LegacyChrome>
+                  <Suspense fallback={null}>
+                    <FloatingNav />
+                    <AndroidAppBanner />
+                  </Suspense>
+                </LegacyChrome>
                 <Suspense fallback={null}>
                   <AuthDialog />
                 </Suspense>
                 <Suspense fallback={null}>
                   <FeedbackTicketHost />
                 </Suspense>
-                <PullToRefresh />
+                <LegacyChrome>
+                  <Suspense fallback={null}>
+                    <PullToRefresh />
+                    <RatingPrompt />
+                  </Suspense>
+                </LegacyChrome>
+                {/* Push opt-in asks: the new look's box on its pages, the old Dialog elsewhere (same usePushAsk). */}
                 <Suspense fallback={null}>
-                  <RatingPrompt />
-                </Suspense>
-                <Suspense fallback={null}>
-                  <PushAskHost />
+                  <ByLook next={<PushAskBox />} old={<PushAskHost />} />
                 </Suspense>
                 <CloudPrefsSync />
-                <Suspense fallback={null}>
-                  <InterestSurveyGate />
-                </Suspense>
+                <LegacyChrome>
+                  <Suspense fallback={null}>
+                    <InterestSurveyGate />
+                  </Suspense>
+                </LegacyChrome>
               </ErrorBoundary>
             </BrowserRouter>
           </TooltipProvider>

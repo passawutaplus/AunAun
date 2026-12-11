@@ -145,7 +145,8 @@ export function useCollabPlan(target: PlanTarget, enabled = true) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const conversationId = resolveConversationId(target);
-  const queryKey = ["collab-plan-doc", conversationId];
+  // One key per room: a new array each render would tear down and rebuild the realtime channel below every render.
+  const queryKey = useMemo(() => ["collab-plan-doc", conversationId], [conversationId]);
 
   const [draft, setDraft] = useState<CollabPlanPayload | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -224,7 +225,7 @@ export function useCollabPlan(target: PlanTarget, enabled = true) {
 
   const doc = planQuery.data?.doc ?? emptyCollabPlanDocument(conversationId || "");
   const planPersisted = planQuery.data?.persisted ?? false;
-  const memberIds = membersQuery.data ?? [];
+  const memberIds = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
   const payload = draft ?? doc.payload;
   const versions = versionsQuery.data ?? [];
 

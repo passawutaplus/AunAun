@@ -1,6 +1,10 @@
 /**
- * Edge middleware — serve server-rendered meta HTML to known crawlers / social bots.
- * Humans still get the Vite SPA. Uses rewrite (not redirect) so indexed URLs stay clean.
+ * Edge middleware.
+ * 1. New design (VITE_REDESIGN=true): old public URLs that moved get a real 308 here, so crawlers see the move
+ *    (the app's RouteGate only redirects after the page has loaded). Gated on the flag, unlike vercel.json
+ *    redirects, so the old site keeps its pages while the flag is off.
+ * 2. Known crawlers / social bots get server-rendered meta HTML (api/seo-preview); people get the Vite SPA.
+ *    Uses rewrite (not redirect) so indexed URLs stay clean.
  */
 export const config = {
   matcher: [
@@ -25,24 +29,87 @@ export const config = {
 const BOT_UA =
   /googlebot|google-inspectiontool|bingbot|yandex|baiduspider|twitterbot|facebookexternalhit|meta-externalfetcher|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|applebot|duckduckbot|semrushbot|ahrefsbot|bytespider|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-user|claude-searchbot|perplexity|pinterestbot|redditbot|kakaotalk-scrap|embedly|iframely|mastodon|skypeuripreview|line-poker/i;
 
-export default async function middleware(request) {
-  const ua = request.headers.get("user-agent") || "";
-  if (!BOT_UA.test(ua)) return;
+/** Event types of the home Event tab (`?type=`): same list as src/redesign/routes.ts EVENT_TYPE_IDS. */
+const EVENT_TYPE_IDS = ["open_call", "exhibition", "workshop", "talk_forum", "art_fair", "meetup"];
 
-  const { pathname } = new URL(request.url);
+/**
+ * Old public URLs the new design moved for good: same targets as REDIRECTS in src/redesign/routes.ts
+ * (tested against it). Pages behind a login (/dashboard/…, /series, /inspire) and the /search app shortcut
+ * stay client-side only: crawlers never see them, and a cut studio tab may come back.
+ */
+const REDESIGN_REDIRECTS = [
+  [/^\/exhibition\/?$/, () => "/?tab=event"],
+  // /exhibition/category/journal stays an old page (Journal).
+  [
+    /^\/exhibition\/category\/(?!journal\/?$)([^/]+)\/?$/,
+    (m) => {
+      const type = m[1].toLowerCase().replace(/-/g, "_");
+      return EVENT_TYPE_IDS.includes(type) ? `/?tab=event&type=${type}` : "/?tab=event";
+    },
+  ],
+  [/^\/u\/([^/]+)\/followers\/?$/, (m) => `/u/${m[1]}`],
+  [/^\/learn\/faq\/?$/, () => "/help"],
+  [/^\/learn\/[^/]+\/?$/, () => "/learn"],
+  [/^\/(me\/reports|reports|feedback|research\/feedback)\/?$/, () => "/me/feedback"],
+];
+
+/** Query of the old URL kept on the new one; the target's own params win (as src/lib/mergeRedirectTarget.ts). */
+function withQuery(target, search) {
+  const q = target.indexOf("?");
+  const params = new URLSearchParams(q >= 0 ? target.slice(q + 1) : "");
+  new URLSearchParams(search).forEach((value, key) => {
+    if (!params.has(key)) params.set(key, value);
+  });
+  const qs = params.toString();
+  const path = q >= 0 ? target.slice(0, q) : target;
+  return qs ? `${path}?${qs}` : path;
+}
+
+const envOf = () => (typeof process !== "undefined" && process.env) || {};
+
+/** New URL (path + query) of a moved old URL under the new design, or null. */
+export function redesignRedirectFor(pathname, search = "", env = envOf()) {
+  if (env.VITE_REDESIGN !== "true") return null;
+  for (const [re, to] of REDESIGN_REDIRECTS) {
+    const m = pathname.match(re);
+    if (m) return withQuery(to(m), search);
+  }
+  return null;
+}
+
+/** Whether a bot asking for this path gets the meta shell: app pages yes, files and APIs no. */
+export function wantsMetaShell(pathname) {
   if (
     pathname.startsWith("/assets/") ||
     pathname.startsWith("/api/") ||
     pathname.startsWith("/.well-known/") ||
     pathname === "/robots.txt" ||
-    pathname.startsWith("/sitemap") ||
-    /\.[a-z0-9]+$/i.test(pathname)
+    pathname.startsWith("/sitemap")
   ) {
-    return;
+    return false;
+  }
+  // A dot near the end means a file (/logo.png), except in a profile handle: /@john.doe is a page.
+  if (/^\/@[^/]+\/?$/.test(pathname)) return true;
+  return !/\.[a-z0-9]+$/i.test(pathname);
+}
+
+export default async function middleware(request) {
+  const url = new URL(request.url);
+  const moved = redesignRedirectFor(url.pathname, url.search);
+  if (moved) {
+    return new Response(null, {
+      status: 308,
+      // Browsers re-check after a day, so turning the flag off again is not stuck in their cache.
+      headers: { Location: new URL(moved, url).toString(), "Cache-Control": "public, max-age=86400" },
+    });
   }
 
+  const ua = request.headers.get("user-agent") || "";
+  if (!BOT_UA.test(ua)) return;
+  if (!wantsMetaShell(url.pathname)) return;
+
   const preview = new URL("/api/seo-preview", request.url);
-  preview.searchParams.set("path", pathname);
+  preview.searchParams.set("path", url.pathname);
   return fetch(preview, {
     headers: {
       Accept: "text/html",

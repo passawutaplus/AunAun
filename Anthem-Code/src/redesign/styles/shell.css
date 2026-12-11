@@ -1,0 +1,860 @@
+/* Shared frame of the new design: header, footer, mobile tab bar, account menu.
+   Values come from the mock (site/index.html, pages/NotFound.dc.html, pages/AccountMenu.dc.html). */
+
+/* ---------- header ---------- */
+/* QA 2026-12-05 (UI QA standard R4): the bar behind the logo and buttons is 85% page colour with full blur,
+   so a page scrolling under it no longer shows through the buttons (it was 10%, and on phones the fade
+   started at the top of the bar). The soft fade stays, but only in the space under the bar (--sc-hd-fl:
+   96px wide / 28px phones). It eases out fast, so where page tops rest (≥ half way down the fade) the tint
+   and blur are about what they were. */
+.sc-app .sc-hd {
+  --sc-hd-fl: 96px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  padding: 22px 8px var(--sc-hd-fl);
+  background: linear-gradient(to bottom, rgba(242, 242, 240, .85) calc(100% - var(--sc-hd-fl)), rgba(242, 242, 240, .1) calc(100% - var(--sc-hd-fl) * .7));
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  --sc-hd-fade: linear-gradient(to bottom, #000 calc(100% - var(--sc-hd-fl)), rgba(0, 0, 0, .85) calc(100% - var(--sc-hd-fl) * .9), rgba(0, 0, 0, .62) calc(100% - var(--sc-hd-fl) * .8), rgba(0, 0, 0, .4) calc(100% - var(--sc-hd-fl) * .7), rgba(0, 0, 0, .2) calc(100% - var(--sc-hd-fl) * .55), rgba(0, 0, 0, .12) calc(100% - var(--sc-hd-fl) * .45), rgba(0, 0, 0, .04) calc(100% - var(--sc-hd-fl) * .25), transparent 100%);
+  -webkit-mask-image: var(--sc-hd-fade);
+  mask-image: var(--sc-hd-fade);
+}
+
+.sc-app .sc-hd-in {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: auto;
+}
+
+.sc-app .sc-hd-logo {
+  display: flex;
+  align-items: center;
+}
+
+/* phone back arrow (mock Profile: .hd-back) — only on phones, where it replaces the logo */
+.sc-app .sc-hd-back {
+  display: none;
+}
+
+.sc-app .sc-hd-logo img {
+  height: 34px;
+  width: auto;
+  display: block;
+}
+
+.sc-app .sc-hd-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sc-app .sc-hd-text {
+  height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.sc-app .sc-ib {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app button.sc-ib {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sc-app button.sc-ib:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 3px;
+}
+
+/* Feedback: the label slides out on hover / keyboard focus */
+.sc-app .sc-hd-fb {
+  width: auto;
+  height: 44px;
+  padding: 0 13px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: #282929;
+}
+
+.sc-app .sc-hd-fb svg {
+  flex: none;
+  position: relative;
+  z-index: 1;
+}
+
+.sc-app .sc-hd-fb .sc-lb {
+  display: block;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+  opacity: 0;
+}
+
+.sc-app .sc-hd-fb:hover .sc-lb,
+.sc-app .sc-hd-fb:focus-visible .sc-lb {
+  max-width: 90px;
+  margin-left: 8px;
+  opacity: 1;
+}
+
+.sc-app .sc-hd-bd {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* chat: red like the tab bar and ChatDock */
+.sc-app .sc-hd-bd[data-k="chat"] {
+  background: #EE3D29;
+}
+
+.sc-app .sc-hd-acct {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding-left: 8px;
+}
+
+.sc-app .sc-hd-acct:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 3px;
+}
+
+.sc-app .sc-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #D9D9D6 center / cover no-repeat;
+  display: block;
+}
+
+.sc-app .sc-hd-acct[aria-expanded="true"] .sc-av {
+  box-shadow: 0 0 0 2px #F2F2F0, 0 0 0 3.5px #282929;
+}
+
+.sc-app .sc-hd-acct[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+/* Home header: the row may wrap on narrow desktop windows (the search button lives in the page there) */
+.sc-app[data-header="main"] .sc-hd-in {
+  flex-wrap: wrap;
+  gap: 16px 24px;
+}
+
+/* visually hidden, still read by screen readers */
+.sc-app .sc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Pages pull their <main> up under the header fade */
+.sc-app .sc-main {
+  margin-top: -96px;
+}
+
+/* keeps the footer at the bottom while a page chunk loads */
+.sc-app .sc-main-wait {
+  flex: 1;
+}
+
+/* ---------- footer ---------- */
+.sc-app .sc-ft {
+  border-top: 1px solid #E0E0DD;
+}
+
+.sc-app .sc-ft-in {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  font-size: 13px;
+  color: #4A4A4A;
+}
+
+.sc-app .sc-ft-in p {
+  margin: 0;
+}
+
+.sc-app .sc-ft-plain {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sc-app .sc-ft-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+/* ---------- mobile tab bar (shown ≤600px on top-level pages) ---------- */
+.sc-app .sc-tb {
+  display: none;
+}
+
+/* ---------- account menu ---------- */
+.sc-app .am-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+}
+
+.sc-app .am-box {
+  position: fixed;
+  top: 96px;
+  right: max(48px, calc((100% - 1360px) / 2 + 48px));
+  z-index: 40;
+  width: 288px;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(40, 41, 41, .06), 0 16px 48px rgba(40, 41, 41, .14);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-app .am-i {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #282929;
+  text-decoration: none;
+}
+
+.sc-app .am-i:hover,
+.sc-app .am-i:focus-visible,
+.sc-app .am-i[aria-current="page"] {
+  background: #F2F2F0;
+}
+
+.sc-app .am-i svg {
+  flex: none;
+}
+
+.sc-app .am-i.am-me {
+  height: 68px;
+  gap: 14px;
+}
+
+.sc-app .am-me-av {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #D9D9D6 center / cover no-repeat;
+  flex: none;
+}
+
+.sc-app .am-me-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .am-me-name {
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .am-me-sub {
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .am-grow {
+  flex: 1;
+}
+
+.sc-app .am-i[aria-expanded="true"] .am-arrow {
+  rotate: 180deg;
+}
+
+.sc-app .am-rule {
+  height: 1px;
+  background: #ECECEA;
+  margin: 6px 12px;
+}
+
+.sc-app .am-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.sc-app .am-sub {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #282929;
+  text-decoration: none;
+}
+
+.sc-app .am-sub svg {
+  flex: none;
+}
+
+.sc-app .am-sub:hover,
+.sc-app .am-sub:focus-visible {
+  background: #F2F2F0;
+}
+
+.sc-app .am-i.am-out {
+  color: #B8321F;
+}
+
+/* ---------- motion (design rules A6: only without reduced motion, scale/translate/rotate, end at none) ---------- */
+@keyframes sc-pv-drop {
+  from { opacity: 0; scale: .98; translate: 0 -8px; }
+  to { opacity: 1; scale: none; translate: none; }
+}
+
+@keyframes sc-pv-drop-out {
+  from { opacity: 1; translate: none; }
+  to { opacity: 0; translate: 0 -6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .sc-hd-fb svg {
+    transition: rotate .6s cubic-bezier(.34, 1.56, .64, 1), scale .6s cubic-bezier(.34, 1.56, .64, 1);
+  }
+
+  .sc-app .sc-hd-fb:hover svg,
+  .sc-app .sc-hd-fb:focus-visible svg {
+    rotate: -12deg;
+    scale: 1.1;
+  }
+
+  .sc-app .sc-hd-fb .sc-lb {
+    translate: -18px 0;
+    scale: .9;
+    transform-origin: left center;
+    transition:
+      max-width .5s var(--sc-ease),
+      margin .5s var(--sc-ease),
+      opacity .3s ease,
+      translate .6s cubic-bezier(.34, 1.56, .64, 1),
+      scale .6s cubic-bezier(.34, 1.56, .64, 1);
+  }
+
+  .sc-app .sc-hd-fb:hover .sc-lb,
+  .sc-app .sc-hd-fb:focus-visible .sc-lb {
+    translate: none;
+    scale: none;
+  }
+
+  .sc-app .sc-hd-acct svg,
+  .sc-app .am-arrow {
+    transition: rotate .25s ease;
+  }
+
+  .sc-app .pv-drop {
+    animation: sc-pv-drop .32s var(--sc-ease) both;
+    transform-origin: top right;
+  }
+
+  .sc-app .pv-drop[data-leaving] {
+    animation: sc-pv-drop-out .18s ease both;
+    pointer-events: none;
+  }
+}
+
+/* ---------- phone (≤600px): thin header + floating tab bar ---------- */
+@media (max-width: 600px) {
+  .sc-app .sc-hd {
+    --sc-hd-fl: 28px;
+    padding-top: 2px;
+  }
+
+  .sc-app .sc-hd-in,
+  .sc-app[data-header="main"] .sc-hd-in {
+    min-height: 44px; /* thin header stays 56px even when no button is shown (signed out) */
+    padding: 6px 8px 6px 16px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .sc-app .sc-hd-logo img {
+    height: 24px;
+  }
+
+  .sc-app .sc-hd-back {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    margin-left: -12px;
+    align-items: center;
+    justify-content: center;
+    color: #282929;
+  }
+
+  .sc-app .sc-hd-in:has(.sc-hd-back) .sc-hd-logo {
+    display: none;
+  }
+
+  .sc-app .sc-hd-nav {
+    gap: 0;
+  }
+
+  /* Get in Touch, Feedback and chat move to the account menu / tab bar */
+  .sc-app .sc-hd-text,
+  .sc-app .sc-hd-fb,
+  .sc-app .sc-hd-chat {
+    display: none;
+  }
+
+  /* signed out: "Log In" stays (nothing else is in the thin header then) */
+  .sc-app .sc-hd-text.sc-hd-login {
+    display: inline-flex;
+  }
+
+  /* the account menu opens from ☰ on My Profile only */
+  .sc-app .sc-hd-acct {
+    display: none;
+  }
+
+  .sc-app[data-page="my-profile"] .sc-hd-acct {
+    display: inline-flex;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23282929' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E") center / 20px no-repeat;
+  }
+
+  .sc-app[data-page="my-profile"] .sc-hd-acct > * {
+    display: none;
+  }
+
+  .sc-app:not([data-page="event"]) .sc-main {
+    margin-top: -28px;
+  }
+
+  .sc-app .sc-ft-nav {
+    row-gap: 10px;
+  }
+
+  .sc-app[data-tab="on"] {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sc-app[data-tab="on"] .sc-tb {
+    display: flex;
+  }
+
+  /* Owner 2026-11-28: a pill with Home / Event / Chat / Me (the current one = white capsule with its name)
+     and the "+" on its own as a red circle at the right. */
+  .sc-app .sc-tb {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)); /* iPhone home bar */
+    z-index: 40;
+    height: 64px;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none; /* the gap between the pill and "+" lets taps through */
+  }
+
+  .sc-app .sc-tb > * {
+    pointer-events: auto;
+  }
+
+  .sc-app .sc-tb-pill {
+    flex: 1;
+    min-width: 0;
+    height: 64px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .14);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sc-app .sc-tb a {
+    position: relative;
+    flex: none;
+    min-width: 48px;
+    height: 48px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--sc-ink-3-text, #6B6B68);
+    transition: background-color var(--sc-t-fast) var(--sc-ease), padding var(--sc-t-fast) var(--sc-ease);
+  }
+
+  .sc-app .sc-tb-pill a[aria-current="page"] {
+    padding: 0 16px 0 14px;
+    background: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(40, 41, 41, .12);
+  }
+
+  .sc-app .sc-tb-lb {
+    display: none;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .sc-app .sc-tb a[aria-current="page"] .sc-tb-lb {
+    display: inline;
+  }
+
+  .sc-app .sc-tb a svg {
+    stroke: #8A8A87;
+  }
+
+  .sc-app .sc-tb a[aria-current="page"] {
+    color: #282929;
+  }
+
+  .sc-app .sc-tb a[aria-current="page"] svg {
+    stroke: #282929;
+  }
+
+  .sc-app .sc-tb a[data-k="home"][aria-current="page"] svg {
+    fill: #282929;
+  }
+
+  .sc-app .sc-tb a[data-k="add"] {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border-radius: 50%;
+    background: #282929; /* owner 2026-11-28: dark grey, not red */
+    box-shadow: 0 6px 18px rgba(40, 41, 41, .28);
+  }
+
+  .sc-app .sc-tb a[data-k="add"] svg {
+    stroke: #FFFFFF;
+  }
+
+  .sc-app .sc-tb-av {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #D9D9D6 center / cover;
+  }
+
+  .sc-app .sc-tb a[aria-current="page"] .sc-tb-av {
+    box-shadow: 0 0 0 1.5px #FFFFFF, 0 0 0 3px #282929;
+  }
+
+  .sc-app .sc-tb-bd {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #EE3D29;
+    color: #FFFFFF;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ---------- short screens (≤500px tall: phones on their side, flip cover screens, a fold half-open) ----------
+   QA 2026-12-05 (UI QA standard R6): header + tab bar may take at most ~30% of the height. The header gets the
+   thin phone sizes, and on every page it slides up while scrolling down and comes back on any scroll up
+   (useAppHeaderChrome, as in the store apps); on narrow ones the tab bar is lower and slides away with it. */
+@media (max-height: 500px) {
+  .sc-app .sc-hd {
+    --sc-hd-fl: 28px;
+    padding-top: 2px;
+  }
+
+  .sc-app .sc-hd-in,
+  .sc-app[data-header="main"] .sc-hd-in {
+    min-height: 44px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .sc-app:not([data-page="event"]) .sc-main {
+    margin-top: -28px;
+  }
+
+  .sc-app .sc-hd[data-hide]:not(:focus-within) {
+    transform: translateY(-100%);
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  .sc-app .sc-hd-logo img {
+    height: 26px;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 600px) {
+  .sc-app[data-tab="on"] {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sc-app .sc-tb {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    height: 56px;
+  }
+
+  .sc-app .sc-tb-pill {
+    height: 56px;
+    padding: 0 6px;
+  }
+
+  .sc-app .sc-tb a {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .sc-app .sc-tb a[data-k="add"] {
+    width: 56px;
+    height: 56px;
+  }
+
+  .sc-app:has(.sc-hd[data-hide]:not(:focus-within)) .sc-tb {
+    transform: translateY(calc(100% + 8px + env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (max-height: 500px) and (prefers-reduced-motion: no-preference) {
+  .sc-app .sc-hd,
+  .sc-app .sc-tb {
+    transition: transform .3s var(--sc-ease);
+  }
+}
+
+/* Load error with a retry button (shell/LoadError.tsx) — used by every page and list. */
+.sc-app .sc-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--sc-ink-2);
+}
+.sc-app .sc-load-error p {
+  margin: 0;
+}
+.sc-app .sc-load-error-btn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--sc-ink);
+  border-radius: var(--sc-btn-round);
+  background: transparent;
+  color: var(--sc-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sc-app .sc-load-error-btn:focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+/* NotificationPanel: "ดูทั้งหมด" → the full list (/notifications) */
+.sc-app .nt-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 8px 8px;
+  border-top: 1px solid #ECECEA;
+  font-size: 13px;
+  color: #282929;
+  text-decoration: none;
+}
+
+.sc-app .nt-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sc-app .nt-more:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+/* R16 · keyboard focus and in-page links stop below the sticky header, not under it (WCAG 2.4.11). */
+html:has(.sc-app) {
+  scroll-padding-top: 110px;
+}
+@media (max-height: 500px) {
+  html:has(.sc-app) {
+    scroll-padding-top: 64px;
+  }
+}
+
+/* R6 · very short screens (Galaxy Z Flip cover 330px, phones in landscape): header + tab bar ≤ 30% even before
+   scrolling (QA C11: was ~37–43%). */
+@media (max-height: 400px) {
+  .sc-app .sc-hd {
+    --sc-hd-fl: 12px;
+    padding-top: 0;
+  }
+
+  .sc-app .sc-hd-in,
+  .sc-app[data-header="main"] .sc-hd-in {
+    min-height: 44px; /* the 44px buttons set the height; no extra padding */
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .sc-app:not([data-page="event"]) .sc-main {
+    margin-top: -12px;
+  }
+
+  .sc-app .sc-hd-logo img {
+    height: 22px;
+  }
+}
+
+/* R5 · landscape iPhones: keep content clear of the notch / Dynamic Island on the left and right
+   (index.html sets viewport-fit=cover; QA C20). The page background still runs to the edges.
+   Only the shell root (it always has data-tab); the inner .sc-app scopes (lightbox, CV sheet) are left alone. */
+.sc-app[data-tab] {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* ---------- language switch (shell/LangSwitch.tsx) ---------- */
+.sc-app .ls-row {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #F5F5F3;
+}
+
+.sc-app .ls-b {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #666666;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sc-app .ls-b[aria-pressed="true"],
+.sc-app .ls-b[aria-checked="true"] {
+  background: #FFFFFF;
+  color: #282929;
+  box-shadow: 0 1px 4px rgba(40, 41, 41, 0.12);
+}
+
+.sc-app .ls-b:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+.sc-app .sc-ft-lang {
+  display: flex;
+  justify-content: center;
+  padding: 0 40px 32px;
+}
+
+.sc-app .am-lang {
+  padding: 6px 12px 10px;
+}
+
+/* Home search in the header (owner 2026-12-11): phones only — on larger screens the home page keeps its own
+   search + colour buttons (main.css .mn-tools). Opens the full-screen search (AppSearch) via panels.openHomeSearch.
+   The store app has its own header search (AppHomeBar), so the app hides this one. */
+.sc-app button.sc-hd-home-search {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sc-app button.sc-hd-home-search {
+    display: inline-flex;
+  }
+}
+
+html[data-native-app] .sc-app button.sc-hd-home-search {
+  display: none;
+}

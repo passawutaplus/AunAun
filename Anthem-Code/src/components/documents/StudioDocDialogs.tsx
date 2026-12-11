@@ -41,10 +41,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useSendMessage } from "@/hooks/useChat";
 import { normalizePromptPayId } from "@/lib/payments/promptpayQr";
-import {
-  sharedStorage,
-  SHARED_MEDIA_BUCKET,
-} from "@/integrations/supabase/sharedStorageClient";
+import { chatMediaPath } from "@/lib/privateMediaRef";
+import { uploadPrivateMedia } from "@/server/mutations/privateMedia";
 
 const SLIP_ACCEPT = "image/jpeg,image/png,image/webp";
 const SLIP_MAX_BYTES = 8 * 1024 * 1024;
@@ -235,14 +233,11 @@ export function StudioDocViewDialog({
                             : slip.type === "image/webp"
                               ? "webp"
                               : "jpg";
-                        const path = `anthem/chat/${doc.conversation_id}/${crypto.randomUUID()}.${ext}`;
-                        const { error: upErr } = await sharedStorage.storage
-                          .from(SHARED_MEDIA_BUCKET)
-                          .upload(path, slip, {
-                            upsert: false,
-                            contentType: slip.type,
-                          });
-                        if (upErr) throw upErr;
+                        const path = await uploadPrivateMedia(
+                          chatMediaPath(doc.conversation_id, ext),
+                          slip,
+                          slip.type,
+                        );
                         await send.mutateAsync({
                           conversationId: doc.conversation_id,
                           content: `สลิปโอนเงิน ${doc.doc_number}`,
