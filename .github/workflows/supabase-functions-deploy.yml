@@ -80,6 +80,7 @@ jobs:
         run: |
           for fn in $FNS; do
             echo "::group::$fn"
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api
+            # --yes: the CLI asks for confirmation since 2026-12 and cannot in CI.
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api --yes
             echo "::endgroup::"
           done
