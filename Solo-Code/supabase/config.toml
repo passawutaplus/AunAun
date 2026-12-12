@@ -47,6 +47,9 @@ verify_jwt = false
 [functions.line-admin-notify]
 verify_jwt = false
 
+[functions.uptime-alert]
+verify_jwt = false
+
 [functions.picker-feedback-line]
 verify_jwt = false
 
