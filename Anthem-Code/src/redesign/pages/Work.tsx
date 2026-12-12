@@ -486,7 +486,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
   const tile = (w: ShowcaseRow, withArtist: boolean) => {
     const cover = w.cover_url || w.gallery_urls?.[0] || "";
-    const ratio = w.cover_width && w.cover_height ? w.cover_width / w.cover_height : null;
     return (
       <Link key={w.id} to={`/showcase/${w.id}`} state={linkState} replace={overlay} className="wk-mt">
         <img
@@ -498,7 +497,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           alt=""
           loading="lazy"
           decoding="async"
-          style={ratio ? { aspectRatio: String(ratio) } : { aspectRatio: "1", objectFit: "contain" }}
         />
         {withArtist ? (
           <span className="wk-mt-tx">
@@ -743,7 +741,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                       <span className="wk-cat-grid">
                         {catalogItems.map((w) => {
                           const cover = w.cover_url || w.gallery_urls?.[0] || "";
-                          const ratio = w.cover_width && w.cover_height ? w.cover_width / w.cover_height : null;
                           return (
                             <Link key={w.id} to={`/showcase/${w.id}`} state={linkState} replace={overlay} className="wk-cat-it">
                               <img
@@ -751,7 +748,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                                 src={proxiedImageUrl(cover, 384)}
                                 alt=""
                                 loading="lazy"
-                                style={ratio ? { aspectRatio: String(ratio) } : { aspectRatio: "1", objectFit: "contain" }}
                               />
                               {w.title?.trim()}
                             </Link>
@@ -811,10 +807,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               <path d="M4 5.5h16v11H9l-5 4z" />
             </svg>
           </button>
+          <MoreMenu items={menuItems} label={tw(isOwn ? "wkManage" : "wkMore")} place="rail" buttonClass="wk-rb" />
           <Link to={profHref} className="wk-rb" aria-label={tw("wkProfileOf", { name: handle })}>
             {avatar ? <img alt="" src={avatar} className="wk-av" style={{ width: 36, height: 36 }} /> : <span aria-hidden="true" className="wk-av" style={{ width: 36, height: 36 }} />}
           </Link>
-          <MoreMenu items={menuItems} label={tw(isOwn ? "wkManage" : "wkMore")} place="rail" buttonClass="wk-rb" />
         </nav>
       </div>
 
