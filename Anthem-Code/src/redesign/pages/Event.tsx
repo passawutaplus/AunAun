@@ -289,7 +289,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     ? mapsSearchUrl(mapsQuery(placeLinks[0]))
     : venueMap ?? (multi && venues.length ? mapsSearchUrl(e.title) : null);
   const showMoments = published && !!e.starts_on && e.starts_on <= isoDay(new Date());
-  const dockN = published ? 2 + Number(showMoments) : 0; // round buttons in the phone bar, Bookmark included
+  const dockN = published ? 2 : 0; // round buttons in the phone bar, Bookmark included
   const files = multi ? [] : (insights?.links ?? []).filter((l) => l.kind === "download" || l.kind === "rules").slice(0, 2);
   const closes = openCall ? closingDay(insights, e.ends_on, e.starts_on) : null;
   const closesLabel = closes ? deadlineLabel(closes, new Date()) : null;
@@ -708,27 +708,12 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         <EventLikeThis event={e} />
         {published ? (
           <div className="ev-dock">
-            {showMoments ? (
-              <button
-                type="button"
-                className="ev-dk"
-                aria-label={u("dkMoments")}
-                title={u("dkMoments")}
-                onClick={() => document.getElementById("moments")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              >
-                <DockIcon>
-                  <rect x="3.5" y="7" width="13" height="13" rx="2.5" />
-                  <path d="M7.5 4h10a3 3 0 0 1 3 3v10" />
-                  <path d="M3.5 16.5l3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.8 4.8" />
-                  <circle cx="12.3" cy="11" r="1.3" />
-                </DockIcon>
-              </button>
-            ) : null}
             <button type="button" className="ev-dk" aria-label={u("dkMore")} title={u("dkMore")} aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>
               <DockIcon>
-                <circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
-                <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-                <circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
               </DockIcon>
             </button>
           </div>
@@ -736,6 +721,29 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         {toolsOpen ? (
           <InfoSheet title={u("dkMore")} onClose={() => setToolsOpen(false)}>
             <div className="ev-tools">
+              {showMoments ? (
+                <button
+                  type="button"
+                  className="ev-tool"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    window.setTimeout(() => document.getElementById("moments")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+                  }}
+                >
+                  <span className="ev-tool-ic">
+                    <DockIcon>
+                      <rect x="3.5" y="7" width="13" height="13" rx="2.5" />
+                      <path d="M7.5 4h10a3 3 0 0 1 3 3v10" />
+                      <path d="M3.5 16.5l3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.8 4.8" />
+                      <circle cx="12.3" cy="11" r="1.3" />
+                    </DockIcon>
+                  </span>
+                  <span>
+                    <b lang="en">Moments</b>
+                    <small>{u("dkMomentsD")}</small>
+                  </span>
+                </button>
+              ) : null}
               {mapsHref ? (
                 <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="ev-tool" onClick={() => setToolsOpen(false)}>
                   <span className="ev-tool-ic">
