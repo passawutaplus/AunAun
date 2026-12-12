@@ -26,6 +26,8 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 import "../styles/my-profile.css";
+import "../styles/work.css";
+import SharePanel from "../work/SharePanel";
 
 type Tab = "works" | "saved" | "events" | "following" | "about";
 const TABS: ReadonlyArray<[Tab, ProfKey]> = [
@@ -121,14 +123,9 @@ function MyProfileView({ uid }: { uid: string }) {
   const avatar = proxiedImageUrl(p?.avatar_url, 256);
   const publicHref = profileHref({ user_id: uid, username: handle || null });
 
-  const share = async () => {
-    try {
-      await navigator.clipboard?.writeText(window.location.origin + publicHref);
-    } catch {
-      /* clipboard blocked: the toast still confirms like the mock */
-    }
-    say(tp("mpCopied"));
-  };
+  // Share profile (owner 2026-12-11): the same share sheet as works and events.
+  const [shareOpen, setShareOpen] = useState(false);
+  const share = () => setShareOpen(true);
 
   const toggleLock = (t: MyTile) => {
     lock.mutate({ id: t.id, locked: !t.locked });
@@ -168,7 +165,7 @@ function MyProfileView({ uid }: { uid: string }) {
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
               {tp("mpEdit")}
             </Link>
-            <button type="button" className="mp-share" onClick={() => void share()} aria-label={tp("mpShare")}>
+            <button type="button" className="mp-share" onClick={share} aria-label={tp("mpShare")}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" /></svg>
               <span>{tp("mpShare")}</span>
             </button>
@@ -277,6 +274,9 @@ function MyProfileView({ uid }: { uid: string }) {
         <div role="status" className="mp-toast">
           {toast}
         </div>
+      ) : null}
+      {shareOpen ? (
+        <SharePanel url={window.location.origin + publicHref} title={name} image={p?.avatar_url ?? ""} imageRatio={1} onClose={() => setShareOpen(false)} say={say} />
       ) : null}
     </main>
   );
