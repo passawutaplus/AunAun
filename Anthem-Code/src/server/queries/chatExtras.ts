@@ -135,6 +135,31 @@ export async function setMyLabel(uid: string, roomId: string, label: RoomLabel |
   if (error) throw new Error("ตั้งป้ายไม่สำเร็จ ลองอีกครั้ง");
 }
 
+/* ───────────── my private note on a chat (next to the label) ───────────── */
+
+export const NOTE_MAX = 500;
+
+/**
+ * My notes by room, or null when the database has no `note` column yet (migration 20261212150000 not run):
+ * the note box then stays hidden.
+ */
+export async function getMyNotes(uid: string): Promise<Record<string, string> | null> {
+  const { data, error } = await table("conversation_prefs").select("conversation_id, note").eq("user_id", uid).not("note", "is", null);
+  if (error) return null;
+  const out: Record<string, string> = {};
+  for (const r of (data ?? []) as Array<{ conversation_id: string; note: string | null }>) if (r.note) out[r.conversation_id] = r.note;
+  return out;
+}
+
+export async function setMyNote(uid: string, roomId: string, note: string): Promise<void> {
+  const clean = note.slice(0, NOTE_MAX);
+  const { error } = await table("conversation_prefs").upsert(
+    { conversation_id: roomId, user_id: uid, note: clean.trim() ? clean : null, updated_at: new Date().toISOString() },
+    { onConflict: "conversation_id,user_id" },
+  );
+  if (error) throw new Error("บันทึกโน้ตไม่สำเร็จ ลองอีกครั้ง");
+}
+
 /* ───────────── comments pinned on a picture ───────────── */
 
 export type Annotation = { id: string; message_id: string; user_id: string; x: number; y: number; body: string; resolved_at: string | null; created_at: string };

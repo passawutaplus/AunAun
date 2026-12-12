@@ -29,6 +29,7 @@ import {
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
 import { ForwardSheet, MessageSheet, ReactionChips, type MessageAction } from "../chat/MessageMenu";
+import { isTouchFirst, useLongPress } from "../chat/useLongPress";
 import {
   awayOn,
   canForward,
@@ -40,6 +41,7 @@ import {
   useQuickReplies,
   useReactions,
   useRoomLabels,
+  useRoomNotes,
   useTyping,
   whenWords,
 } from "../chat/useChatExtras";
@@ -52,6 +54,7 @@ import {
   EventPickSheet,
   LabelChips,
   LabelTag,
+  NoteBox,
   MeetCard,
   MeetupSheet,
   QuickMenu,
@@ -232,10 +235,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const typing = useTyping(cur && !cur.request && !cur.group ? cur.id : null, user?.id);
   /** The message whose "…" box is open, and the one being forwarded. */
   const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
+  // Touch screens and the store app (owner 2026-12-12): no buttons beside a bubble; a long-press opens its box.
+  // A mouse keeps the hover buttons.
+  const [touch] = useState(isTouchFirst);
+  const press = useLongPress<ChatMsg>((m) => {
+    if (m.pending || m.kind === "gone" || m.id.startsWith("tmp")) return;
+    navigator.vibrate?.(8);
+    setSel(null);
+    setMenuFor(m);
+  });
   const [fwd, setFwd] = useState<ChatMsg | null>(null);
   const plans = usePlans(cur?.id ?? null, user?.id);
   const notes = useAnnotations(cur?.id ?? null, user?.id);
   const labels = useRoomLabels(user?.id);
+  const roomNotes = useRoomNotes(user?.id);
   const [settings, setSettings] = useState(false);
   const quick = useQuickReplies(user?.id);
   const away = useAway(user?.id);
@@ -271,6 +284,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   }, [draft, cur?.id]);
 
   useEffect(() => (embedded && onClose ? onEscape(onClose) : undefined), [embedded, onClose]);
+
+  useEffect(() => {
+    setFind(false);
+    setFq("");
+  }, [cur?.id]);
 
   const go = (id: string | null) => {
     setDraft("");
@@ -397,7 +415,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   /** A tap on a message row (not on a link / button / a box drawn over the chat) shows its buttons. */
   const pickRow = (e: MouseEvent<HTMLDivElement>, m: ChatMsg) => {
     const t = e.target as HTMLElement;
-    if (!e.currentTarget.contains(t) || t.closest("a, button, input, textarea, label")) return;
+    if (touch || !e.currentTarget.contains(t) || t.closest("a, button, input, textarea, label")) return;
     setSel((v) => (v === m.id ? null : m.id));
   };
   const sendReport = (reason: Parameters<typeof actions.report>[1]) => {
@@ -444,11 +462,21 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       } else setReplyTo(null);
     }
   };
-  const toggleFind = () => {
-    const phone = window.matchMedia("(max-width: 600px)").matches;
-    setFind((v) => !v);
+  // Search in this chat (owner 2026-12-12): a header button opens the bar; × / Esc / another room closes it and
+  // takes the dimming off. The bar used to open from the side panel with no way to close it but that panel.
+  const closeFind = () => {
+    setFind(false);
     setFq("");
-    if (phone) setInfo(false);
+    setHl(null);
+  };
+  const toggleFind = () => {
+    if (find) {
+      closeFind();
+      return;
+    }
+    if (window.matchMedia("(max-width: 1100px)").matches) setInfo(false);
+    setFq("");
+    setFind(true);
     window.setTimeout(() => document.getElementById("ch-f")?.focus(), 30);
   };
   const closeX = (e: MouseEvent) => {
@@ -779,7 +807,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   // Reply (when I can write here) · Unsend (mine, 24 hours). On the outer side of the bubble.
   const canWrite = !!cur && !cur.request && !lock;
   const msgActs = (m: ChatMsg) =>
-    m.pending || m.kind === "gone" ? null : (
+    m.pending || m.kind === "gone" ? null : touch ? (
+      // Long-press opens the box; screen readers get a hidden button for it.
+      m.id.startsWith("tmp") ? null : (
+        <button type="button" className="sc-sr" aria-haspopup="dialog" onClick={() => setMenuFor(m)}>
+          {t("moreOptions")}
+        </button>
+      )
+    ) : (
       <span className="ch-macts" data-me={m.me || undefined}>
         {canWrite ? (
           <button type="button" className="ch-mact" aria-label={t("replyThis")} title={t("reply")} onClick={() => startReply(m)}>
@@ -935,6 +970,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             {whoInner}
           </Link>
         )}
+        <button
+          type="button"
+          className="ch-rb ch-srch"
+          aria-label={t("searchMessages")}
+          title={t("searchMessages")}
+          aria-pressed={find}
+          data-on={find || undefined}
+          onClick={toggleFind}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4 4" />
+          </svg>
+        </button>
         {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
         <ChatTools
           top
@@ -966,8 +1015,26 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       {find ? (
         <div className="ch-find">
           <label htmlFor="ch-f" className="sc-sr">{t("searchThisChat")}</label>
-          <input id="ch-f" type="search" value={fq} onChange={(e) => setFq(e.target.value)} placeholder={t("searchThisChat")} />
-          <span>{fqn ? (hits ? t("hitsN", { n: hits }) : t("notFound")) : ""}</span>
+          <input
+            id="ch-f"
+            type="search"
+            value={fq}
+            onChange={(e) => setFq(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+              // Only the bar closes (not the big chat popup around it).
+              e.preventDefault();
+              e.stopPropagation();
+              closeFind();
+            }}
+            placeholder={t("searchThisChat")}
+          />
+          <span role="status">{fqn ? (hits ? t("hitsN", { n: hits }) : t("notFound")) : ""}</span>
+          <button type="button" className="ch-rb ch-find-x" aria-label={t("closeSearch")} title={t("closeSearch")} onClick={closeFind}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       ) : null}
       {cur.kind === "collab" && !find ? <CollabBar room={cur} onPlan={() => setTool("plan")} /> : null}
@@ -1013,6 +1080,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         aria-live="polite"
         className="ch-log"
         ref={logRef}
+        data-touch={touch || undefined}
+        onScroll={touch ? press.cancel : undefined}
         data-collab={cur.kind === "collab" && !find ? "" : undefined}
         data-pin={hasPin && !find ? "" : undefined}
       >
@@ -1038,6 +1107,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               data-miss={hit ? undefined : ""}
               data-sel={sel === m.id || undefined}
               data-hl={hl === m.id || undefined}
+              {...(touch ? press.bind(m) : null)}
               onClick={(e) => pickRow(e, m)}
               onDoubleClick={(e) => {
                 // Double-tap a bubble → ❤️ (IG style).
@@ -1368,15 +1438,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </span>
               <span lang="en">{cur.muted ? "Unmute" : "Mute"}</span>
             </button>
-            <button type="button" className="ch-act" aria-pressed={find} onClick={toggleFind}>
-              <span className="ic">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path d="M16 16l4 4" />
-                </svg>
-              </span>
-              <span lang="en">Search</span>
-            </button>
             {cur.group && polls.ready ? (
               <button type="button" className="ch-act" aria-haspopup="dialog" onClick={() => setInviteOpen(true)}>
                 <span className="ic">
@@ -1399,6 +1460,10 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               value={myLabel}
               onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
             />
+          ) : null}
+          {/* Private note (owner 2026-12-12): hidden until the database has the note column. */}
+          {!cur.request && !cur.group && roomNotes.notes ? (
+            <NoteBox key={cur.id} value={roomNotes.notes[cur.id] ?? ""} onSave={(n) => roomNotes.set(cur.id, n)} />
           ) : null}
           <div className="ch-secs">
             <div className="ch-sw">

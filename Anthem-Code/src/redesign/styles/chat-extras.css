@@ -764,6 +764,42 @@
   margin: 0 0 2px;
 }
 
+/* private note under the label (only I see it) */
+.sc-app .cx-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.sc-app .cx-note textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 1px solid #E2E2DF;
+  border-radius: 14px;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  color: #282929;
+  outline: none;
+  resize: vertical;
+}
+
+.sc-app .cx-note textarea:focus {
+  border-color: #282929;
+}
+
+.sc-app .cx-note-s {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  min-height: 16px;
+  font-size: 11px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
 .sc-app .cx-ltag {
   flex: none;
   padding: 1px 8px;

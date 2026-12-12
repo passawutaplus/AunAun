@@ -15,6 +15,7 @@ import {
   getAnnotations,
   getAway,
   getMyLabels,
+  getMyNotes,
   getPinned,
   getPlans,
   getQuickReplies,
@@ -23,6 +24,7 @@ import {
   resolveAnnotation,
   saveAway,
   setMyLabel,
+  setMyNote,
   setPinned,
   setReaction,
   setRsvp,
@@ -249,6 +251,28 @@ export function useRoomLabels(uid: string | undefined) {
         void q.refetch();
         throw e;
       }
+    },
+  };
+}
+
+/* ───────────── private note per chat (only I see it) ───────────── */
+
+/** `notes` is null while loading or when the database has no note column yet (the note box stays hidden). */
+export function useRoomNotes(uid: string | undefined) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-notes", uid] as const;
+  const q = useQuery({ queryKey: key, enabled: !!uid, staleTime: 60_000, queryFn: () => getMyNotes(uid!) });
+  return {
+    notes: q.data ?? null,
+    set: async (roomId: string, note: string) => {
+      await setMyNote(uid!, roomId, note);
+      qc.setQueryData<Record<string, string> | null>(key, (m) => {
+        if (!m) return m;
+        const next = { ...m };
+        if (note.trim()) next[roomId] = note;
+        else delete next[roomId];
+        return next;
+      });
     },
   };
 }

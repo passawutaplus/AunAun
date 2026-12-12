@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { CHM } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
+import { useBackCloses } from "../shell/panels";
 import { REACTIONS, type Tally } from "./useChatExtras";
 import type { ChatRoom } from "./useChatStore";
 import "../styles/chat-extras.css";
@@ -24,6 +25,8 @@ export function MessageSheet({
   onClose: () => void;
 }) {
   const t = useT(CHM);
+  // Android Back / iOS edge swipe closes the box first (it also opens from a long-press on phones).
+  useBackCloses(true, onClose);
   return (
     <ChatSheet label={{ text: t("msgOptions") }} onClose={onClose}>
       {onReact ? (

@@ -95,6 +95,11 @@ export const CHM = {
   label_working: { th: "กำลังทำ", en: "Working", zh: "进行中" },
   label_awaiting_payment: { th: "รอจ่าย", en: "Awaiting payment", zh: "待付款" },
   label_done: { th: "เสร็จแล้ว", en: "Done", zh: "已完成" },
+  noteLabel: { th: "โน้ตส่วนตัว", en: "Private note", zh: "私人备注" },
+  notePlaceholder: { th: "จดเรื่องของคนนี้ไว้ เห็นแค่คุณคนเดียว", en: "Notes about this person, only you can see them", zh: "关于此人的备注，仅你可见" },
+  noteSaving: { th: "กำลังบันทึก…", en: "Saving…", zh: "正在保存…" },
+  noteSaved: { th: "บันทึกแล้ว", en: "Saved", zh: "已保存" },
+  noteFailed: { th: "บันทึกไม่สำเร็จ", en: "Could not save", zh: "保存失败" },
 
   // comments on a picture
   annotateSub: { th: "แตะจุดบนรูปเพื่อคอมเมนต์", en: "Tap a spot on the picture to comment.", zh: "点击图片上的位置即可评论。" },

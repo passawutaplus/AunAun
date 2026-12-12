@@ -3,11 +3,11 @@
  * quick replies, the away auto-reply, private room labels and comments pinned on a picture.
  * Styles: styles/chat-extras.css (.cx-*), boxes through ChatSheet (chat-sheet.css).
  */
-import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useSignedStorageUrl } from "@/hooks/useSignedStorageUrl";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatEventDates } from "@/lib/exhibitionEvents";
-import { ROOM_LABELS, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
+import { NOTE_MAX, ROOM_LABELS, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
 import { useT } from "@/lib/i18n";
 import { CHM, labelWord, type ChatMoreKey } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
@@ -532,6 +532,77 @@ export function LabelChips({ value, onChange }: { value: RoomLabel | null; onCha
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Private note about the chat partner (owner 2026-12-12), under the label: only I see it. Saves a moment after
+ * typing stops and when the box loses focus (also when the room changes: the parent keys this by room id).
+ */
+export function NoteBox({ value, onSave }: { value: string; onSave: (note: string) => Promise<void> }) {
+  const t = useT(CHM);
+  const [text, setText] = useState(value);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const saved = useRef(value);
+  const latest = useRef(value);
+  const timer = useRef<number | undefined>(undefined);
+  const live = useRef(true);
+  const saveRef = useRef(onSave);
+  saveRef.current = onSave;
+
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    const v = latest.current;
+    const before = saved.current;
+    if (v === before) return;
+    saved.current = v;
+    if (live.current) setState("saving");
+    saveRef.current(v).then(
+      () => {
+        if (live.current && latest.current === v) setState("saved");
+      },
+      () => {
+        if (saved.current === v) saved.current = before; // try again on the next change / blur
+        if (live.current) setState("failed");
+      },
+    );
+  };
+  useEffect(
+    () => () => {
+      live.current = false;
+      flush();
+    },
+    [],
+  );
+
+  return (
+    <div className="cx-note">
+      <label htmlFor="cx-note-t" className="cx-lbl">
+        {t("noteLabel")} · {t("labelPrivate")}
+      </label>
+      <textarea
+        id="cx-note-t"
+        rows={3}
+        maxLength={NOTE_MAX}
+        value={text}
+        placeholder={t("notePlaceholder")}
+        onChange={(e) => {
+          const v = e.target.value.slice(0, NOTE_MAX);
+          setText(v);
+          latest.current = v;
+          setState("idle");
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(flush, 900);
+        }}
+        onBlur={flush}
+      />
+      <p className="cx-note-s">
+        <span role="status">{state === "saving" ? t("noteSaving") : state === "saved" ? t("noteSaved") : state === "failed" ? t("noteFailed") : ""}</span>
+        <span aria-hidden="true">
+          {text.length}/{NOTE_MAX}
+        </span>
+      </p>
     </div>
   );
 }

@@ -73,6 +73,8 @@ export const CHAT = {
   searchThisChat: { th: "ค้นหาในแชทนี้", en: "Search this chat", zh: "在此聊天中搜索" },
   hitsN: { th: "{n} ข้อความ", en: "{n} messages", one: "1 message", zh: "{n} 条消息" },
   notFound: { th: "ไม่เจอ", en: "No results", zh: "未找到" },
+  searchMessages: { th: "ค้นหาข้อความ", en: "Search messages", zh: "搜索消息" },
+  closeSearch: { th: "ปิดการค้นหา", en: "Close search", zh: "关闭搜索" },
   pinnedMessage: { th: "ข้อความที่ปักหมุด: {text}", en: "Pinned message: {text}", zh: "置顶消息：{text}" },
   fromWork: { th: "ทักจากงาน · ส่งข้อความแรกแล้วเขาจะเห็นงานนี้ด้วยนะ", en: "About this work · they'll see it with your first message", zh: "来自作品 · 对方会随你的第一条消息看到它" },
   msgsLoadError: { th: "โหลดข้อความไม่ขึ้น ลองใหม่อีกทีนะ", en: "Couldn't load messages. Please try again.", zh: "消息加载失败，请重试" },
