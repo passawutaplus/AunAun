@@ -27,7 +27,7 @@ export const STUDIO = {
   stDelTitle: { th: "ลบ {title}?", en: "Delete {title}?", zh: "删除“{title}”？" },
   // My Studio page
   msTitle: { th: "My Studio", en: "My Studio", zh: "我的工作室" },
-  msNewWork: { th: "ลงงานใหม่", en: "New work", zh: "发布新作品" },
+  msNewWork: { th: "ลงผลงาน", en: "Post your work", zh: "发布作品" },
   msSections: { th: "ส่วนของ Studio", en: "Studio sections", zh: "工作室栏目" },
   msTabOverview: { th: "Overview", en: "Overview", zh: "概览" },
   msTabProfile: { th: "Profile", en: "Profile", zh: "主页" },

@@ -132,7 +132,7 @@
 }
 
 .sc-app .ms-cbtn {
-  width: 44px;
+  aspect-ratio: 1;
   height: 44px;
   flex: none;
   padding: 0;
@@ -1142,7 +1142,7 @@
 
 .sc-app .ms-av44 {
   display: block;
-  width: 44px;
+  aspect-ratio: 1;
   height: 44px;
   flex: none;
   border-radius: 50%;
@@ -1368,9 +1368,12 @@
     font-size: 28px;
   }
 
-  /* the tab bar's + already posts a work */
-  .sc-app .ms-new-work {
-    display: none;
+  /* Owner 2026-12-11: "Post your work" sits before "Post an event", side by side. */
+  .sc-app .ms-aside-btns {
+    width: 100%;
+    max-width: 420px;
+    margin: 24px auto 0;
+    grid-template-columns: 1fr 1fr;
   }
 
   .sc-app .ms-card {
@@ -1448,4 +1451,13 @@
   .sc-app .ms-toast {
     bottom: 100px;
   }
+}
+
+/* Reorder as an icon (owner 2026-12-11) */
+.sc-app .ms-pill.ms-pill-ic {
+  aspect-ratio: 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
