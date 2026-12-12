@@ -9,6 +9,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatDate, useLang } from "@/lib/i18n";
 import { t, type TextKey } from "../text/settings";
 import LangSwitch from "../shell/LangSwitch";
+import ThemeSwitch from "../shell/ThemeSwitch";
 import { PROFILE_PUBLIC_FIELDS, saveProfileVisibility, type ProfilePublicField } from "@/lib/profileVisibility";
 import {
   disablePush,
@@ -396,7 +397,10 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
     <>
       <div>
         <Row label={t("language")} info="language">
-          <LangSwitch />
+          <div className="ls-pair">
+            <LangSwitch />
+            <ThemeSwitch />
+          </div>
         </Row>
 
         <Row

@@ -28,6 +28,9 @@ export const SHELL = {
   help: { th: "ช่วยเหลือ", en: "Help", zh: "帮助" },
   terms: { th: "ข้อกำหนด", en: "Terms", zh: "服务条款" },
   privacy: { th: "ความเป็นส่วนตัว", en: "Privacy", zh: "隐私政策" },
+  theme: { th: "ธีม", en: "Theme", zh: "主题" },
+  themeLight: { th: "สว่าง", en: "Light", zh: "浅色" },
+  themeDark: { th: "มืด", en: "Dark", zh: "深色" },
   language: { th: "ภาษา · Language · 语言", en: "Language", zh: "语言" },
   // tab bar (phones)
   mainMenu: { th: "เมนูหลัก", en: "Main menu", zh: "主菜单" },

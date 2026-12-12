@@ -5,6 +5,7 @@ import { SC_LINKS } from "../routes";
 import { useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 
 type Props = {
   name: string;
@@ -137,8 +138,9 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           {t("settings")}
         </Link>
         <span aria-hidden="true" className="am-rule" />
-        <div className="am-lang">
+        <div className="am-lang ls-pair">
           <LangSwitch menu />
+          <ThemeSwitch menu />
         </div>
         <button type="button" role="menuitem" className="am-i am-out" onClick={onLogOut}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

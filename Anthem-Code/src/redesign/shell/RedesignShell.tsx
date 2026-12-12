@@ -40,6 +40,7 @@ import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };
 
@@ -439,8 +440,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               <Link to={SC_LINKS.privacy}>{t("privacy")}</Link>
             </nav>
           </div>
-          <div className="sc-ft-lang">
+          <div className="sc-ft-lang ls-pair">
             <LangSwitch />
+            <ThemeSwitch />
           </div>
         </footer>
       ) : null}

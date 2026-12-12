@@ -103,7 +103,9 @@ export function shellName(): "ios" | "android" | "pwa" | "web" {
 type SamecorShellBridge = { setSystemBarColor(hex: string, dark: boolean): void };
 
 function syncThemeColor(): void {
-  const dark = document.documentElement.classList.contains("dark");
+  const root = document.documentElement;
+  // New design: its own light / dark switch (redesign/lib/scTheme.ts) sets data-sc-theme.
+  const dark = root.classList.contains("dark") || root.getAttribute("data-sc-theme") === "dark";
   const color = dark ? THEME_COLOR.dark : THEME_COLOR.light;
   // WebView ignores theme-color, so paint the status / gesture bars through the shell.
   (window as Window & { SamecorShell?: SamecorShellBridge }).SamecorShell?.setSystemBarColor(color, dark);
@@ -133,7 +135,7 @@ export function installAppShell(): void {
   syncThemeColor();
   new MutationObserver(syncThemeColor).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-sc-theme"],
   });
 }
 

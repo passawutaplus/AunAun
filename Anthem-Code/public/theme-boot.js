@@ -9,6 +9,8 @@
     var root = document.documentElement;
     if (root.getAttribute("data-theme-lock") === "light") {
       root.classList.remove("dark");
+      // The new design's own switch (src/redesign/lib/scTheme.ts): light unless dark was picked.
+      if (localStorage.getItem("samecor-theme") === "dark") root.setAttribute("data-sc-theme", "dark");
       return;
     }
     var stored = localStorage.getItem("an1hem-theme");
