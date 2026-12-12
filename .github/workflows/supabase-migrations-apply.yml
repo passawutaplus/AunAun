@@ -1,0 +1,96 @@
+name: Apply Supabase migrations
+
+# Applies the migration files that a push to main ADDS under Solo-Code/supabase/migrations/,
+# oldest first, and records each one in supabase_migrations.schema_migrations.
+#
+# Why not `supabase db push`: many older migrations were run by hand under other timestamps, so
+# the recorded history and the folder do not match and db push would try to re-run hundreds of
+# files. Here only files new in the push are considered, and a version that is already recorded is
+# skipped, so running a file by hand first (then recording it) is safe.
+#
+# Needs the repository secret SUPABASE_DB_URL: the Postgres connection string of the production
+# project (Supabase → Connect → Session pooler, with the database password). Without the secret
+# the job only lists what it would apply, so nothing breaks before it is added.
+# Each file runs with ON_ERROR_STOP; a file should wrap itself in begin/commit when it needs to be
+# all-or-nothing. The first failure stops the job and later files are not applied.
+#
+# Manual run: Actions → "Apply Supabase migrations" → Run workflow, with file names to apply.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Solo-Code/supabase/migrations/*.sql"
+  workflow_dispatch:
+    inputs:
+      files:
+        description: "Migration file names to apply, separated by spaces (e.g. 20261212100000_project_awards.sql)"
+        required: true
+
+concurrency:
+  group: supabase-migrations-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the new migration files
+        id: list
+        env:
+          MANUAL: ${{ github.event.inputs.files }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          dir=Solo-Code/supabase/migrations
+          if [ -n "$MANUAL" ]; then
+            files=$(for f in $MANUAL; do echo "$dir/$(basename "$f")"; done)
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then BEFORE=HEAD~1; fi
+            files=$(git diff --name-only --diff-filter=A "$BEFORE" HEAD -- "$dir/*.sql")
+          fi
+          files=$(echo "$files" | grep -v '^$' | sort || true)
+          for f in $files; do [ -f "$f" ] || { echo "::error::$f not found"; exit 1; }; done
+          echo "Files: ${files:-none}"
+          { echo "files<<EOF"; echo "$files"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check the secret
+        id: secret
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set: nothing applied. Files above must be run by hand."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install psql
+        if: steps.secret.outputs.ok == 'true' && steps.list.outputs.files != ''
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+
+      - name: Apply
+        if: steps.secret.outputs.ok == 'true' && steps.list.outputs.files != ''
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          FILES: ${{ steps.list.outputs.files }}
+        run: |
+          set -euo pipefail
+          for f in $FILES; do
+            name=$(basename "$f" .sql)
+            version=${name%%_*}
+            label=${name#*_}
+            case "$version" in (*[!0-9]*|"") echo "::error::$name: name must start with a numeric version"; exit 1;; esac
+            case "$label" in (*\'*) echo "::error::$name: no quotes in file names"; exit 1;; esac
+            seen=$(psql "$DB" -tAX -c "select count(*) from supabase_migrations.schema_migrations where version = '$version'")
+            if [ "$seen" != "0" ]; then echo "skip $name (already recorded)"; continue; fi
+            echo "::group::apply $name"
+            psql "$DB" -X -v ON_ERROR_STOP=1 -f "$f"
+            psql "$DB" -X -v ON_ERROR_STOP=1 -c "insert into supabase_migrations.schema_migrations (version, name) values ('$version', '$label') on conflict (version) do nothing"
+            echo "::endgroup::"
+          done
+          psql "$DB" -X -c "notify pgrst, 'reload schema'"
