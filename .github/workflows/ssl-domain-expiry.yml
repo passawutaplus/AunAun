@@ -1,0 +1,64 @@
+name: SSL & domain expiry check
+
+# Daily check of the SSL certificate and domain registration of samecor.com and picker.samecor.com.
+# When either expires in fewer than WARN_DAYS days, posts to the uptime-alert edge function,
+# which forwards a message to the admin LINE group (Noti).
+# Needs the repository secret UPTIME_WEBHOOK_SECRET (same value as the Supabase secret).
+# Better Stack's free plan does not include SSL/domain expiry alerts, so this fills that gap.
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # 09:00 Bangkok
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test message to LINE even if nothing is close to expiry"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      WARN_DAYS: "14"
+      HOSTS: "samecor.com picker.samecor.com"
+      DOMAINS: "samecor.com"
+      ENDPOINT: "https://zkflkpbmbozrchqncpzi.supabase.co/functions/v1/uptime-alert"
+      KEY: ${{ secrets.UPTIME_WEBHOOK_SECRET }}
+      TEST: ${{ github.event.inputs.test || 'false' }}
+    steps:
+      - name: Check and alert
+        run: |
+          set -u
+          if [ -z "$KEY" ]; then echo "UPTIME_WEBHOOK_SECRET is not set; skipping."; exit 0; fi
+          now=$(date -u +%s)
+          send() { # $1 name, $2 url, $3 cause
+            body=$(jq -n --arg n "$1" --arg u "$2" --arg c "$3" \
+              '{data:{type:"expiry",attributes:{name:$n,url:$u,cause:$c,status:"started"}}}')
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$ENDPOINT?key=$KEY" \
+              -H 'Content-Type: application/json' --data "$body")
+            echo "sent '$1' -> HTTP $code"
+          }
+          for h in $HOSTS; do
+            end=$(echo | timeout 20 openssl s_client -servername "$h" -connect "$h:443" 2>/dev/null \
+              | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+            if [ -z "$end" ]; then send "SSL $h" "https://$h" "อ่านใบรับรอง SSL ไม่ได้"; continue; fi
+            days=$(( ($(date -u -d "$end" +%s) - now) / 86400 ))
+            echo "SSL $h: $days days ($end)"
+            if [ "$days" -lt "$WARN_DAYS" ] || [ "$TEST" = "true" ]; then
+              send "SSL $h" "https://$h" "ใบรับรอง SSL หมดอายุในอีก $days วัน ($(date -u -d "$end" +%F))"
+            fi
+          done
+          for d in $DOMAINS; do
+            exp=$(curl -s "https://rdap.verisign.com/com/v1/domain/$d" \
+              | jq -r '.events[]? | select(.eventAction=="expiration") | .eventDate' | head -1)
+            if [ -z "$exp" ]; then echo "domain $d: expiry unknown"; continue; fi
+            days=$(( ($(date -u -d "$exp" +%s) - now) / 86400 ))
+            echo "Domain $d: $days days ($exp)"
+            if [ "$days" -lt "30" ] || [ "$TEST" = "true" ]; then
+              send "Domain $d" "https://$d" "โดเมนหมดอายุในอีก $days วัน ($(date -u -d "$exp" +%F)) เช็กว่าตั้งต่ออายุอัตโนมัติไว้"
+            fi
+          done
