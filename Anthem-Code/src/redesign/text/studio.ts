@@ -63,6 +63,11 @@ export const STUDIO = {
   ovFollowsYou: { th: "ติดตามคุณ", en: "Follows you", zh: "关注了你" },
   ovSayHi: { th: "ทักทาย", en: "Say hi", zh: "打招呼" },
   ovUpcoming: { th: "Upcoming", en: "Upcoming", zh: "近期活动" },
+  ovSeeAll: { th: "ดูทั้งหมด", en: "See all", zh: "查看全部" },
+  // People page (/dashboard/people): everyone who follows me, newest first.
+  ppTitle: { th: "คนที่ติดตามคุณ", en: "People who follow you", zh: "关注你的人" },
+  ppNone: { th: "ยังไม่มีใครติดตามคุณ", en: "No one follows you yet.", zh: "还没有人关注你" },
+  ppLoadFailed: { th: "โหลดรายชื่อไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't load this list. Try again.", zh: "列表加载失败，请重试" },
   // Works
   swPublished: { th: "Published", en: "Published", zh: "已发布" },
   swPrivate: { th: "Private", en: "Private", zh: "私密" },

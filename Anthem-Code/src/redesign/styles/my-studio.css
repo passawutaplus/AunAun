@@ -1255,7 +1255,7 @@
 
 .sc-app .ms-ov3 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 40px;
   padding-top: 32px;
   border-top: 1px solid #ECECEA;
@@ -1282,6 +1282,70 @@
   letter-spacing: .08em;
   display: inline-flex;
   align-items: center;
+  flex: none;
+  white-space: nowrap;
+}
+
+/* People (owner 2026-12-12): its own full-width block above Open calls; up to 3 rows + "See all". */
+.sc-app .ms-ppl {
+  min-width: 0;
+  padding-top: 32px;
+  border-top: 1px solid #ECECEA;
+}
+
+.sc-app .ms-ppl-hd {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.sc-app .ms-ppl-hd .ms-h3 {
+  margin: 0;
+}
+
+.sc-app .ms-seeall {
+  flex: none;
+  padding: 10px 0;
+  font-size: 13px;
+  color: #282929;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Rows side by side while they fit (≥260px each), one per line on phones and on the People page. */
+.sc-app .ms-ppl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 40px;
+  border-top: 1px solid #ECECEA;
+}
+
+.sc-app .ms-ppl-list.ms-ppl-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sc-app .ms-ppl-list .ms-ppl-row {
+  min-width: 0;
+  border-top: 0;
+}
+
+.sc-app .ms-ppl-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sc-app .ms-ppl-who:hover .ms-inbox-t {
+  text-decoration: underline;
+}
+
+.sc-app :is(.ms-ppl-who, .ms-seeall):focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
 }
 
 .sc-app .ms-row14 {
@@ -1325,6 +1389,9 @@
 .sc-app .ms-oc-s {
   font-size: 12px;
   color: var(--sc-ink-3-text, #6B6B68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sc-app .ms-red {
@@ -1413,9 +1480,15 @@
     gap: 10px;
   }
 
-  .sc-app :is(.ms-nums, .ms-ov3, .ms-pf-three, .ms-cats) {
+  .sc-app :is(.ms-nums, .ms-pf-three, .ms-cats) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  /* Open calls and Upcoming one under the other (two columns squeezed names and dates). */
+  .sc-app .ms-ov3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
   }
 
   .sc-app :is(.ms-ov, .ms-pf-two) {

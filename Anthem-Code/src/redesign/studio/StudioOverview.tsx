@@ -5,9 +5,11 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { getOpenCalls, getRecentFollowers, getStudioComments, type StudioProfile, type StudioWork } from "@/server/queries/studio";
 import { useChatRooms } from "../chat/useChatStore";
 import { useMyEvents } from "../profile/useMyProfile";
+import { SC_LINKS } from "../routes";
 import { useGreet } from "../shell/panels";
 import { count } from "../profile/tiles";
 import { ts, type StudioKey } from "../text/studio";
+import PeopleRow from "./PeopleRow";
 import { coverOf, editHref, ratioOf } from "./StudioWorks";
 import { interestWords, rankOpenCalls } from "./forYou";
 import { splitPeriods, useInsights } from "./StudioInsights";
@@ -16,6 +18,8 @@ export type StudioTab = "overview" | "profile" | "works" | "event" | "catalogs" 
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const DONE_KEY = "sc-studio-inbox-done";
+/** People on the overview; "See all" opens the People page with the rest. */
+const PEOPLE_SHOWN = 3;
 /** The chat's own last-message labels (not a quote): shown as they are. */
 const CHAT_LABEL = /^(ส่งรูป|แชร์ผลงาน|รูปหมดอายุ|ไฟล์แนบ)/; // i18n-ok: matches the chat's Thai labels (chat is a later phase)
 const todayIso = () => {
@@ -86,6 +90,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
   const openCalls = useMemo(() => rankOpenCalls(calls.data ?? [], interests).slice(0, 3), [calls.data, interests]);
 
   const people = useQuery({ queryKey: ["sc-studio-followers", uid], queryFn: () => getRecentFollowers(uid), staleTime: 60_000 });
+  const peopleList = (people.data ?? []).slice(0, PEOPLE_SHOWN);
   // Small chat window (ChatDock) on larger screens, the chat page on phones.
   const greeting = useGreet();
 
@@ -227,6 +232,28 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
           ) : null}
         </div>
       </div>
+      {/* People on its own full-width block above Open calls (owner 2026-12-12: two columns were cramped on phones). */}
+      <section className="ms-ppl" aria-labelledby="ms-ppl-h">
+        <div className="ms-h3-row ms-ppl-hd">
+          <h3 id="ms-ppl-h" className="ms-h3">
+            {ts("ovPeople")}
+          </h3>
+          {peopleList.length ? (
+            <Link to={SC_LINKS.studioPeople} className="ms-seeall">
+              {ts("ovSeeAll")}
+            </Link>
+          ) : null}
+        </div>
+        {peopleList.length ? (
+          <div className="ms-ppl-list">
+            {peopleList.map((p) => (
+              <PeopleRow key={p.user_id} person={p} onGreet={(el) => greeting.greet({ otherId: p.user_id }, el)} />
+            ))}
+          </div>
+        ) : (
+          <p className="ms-dash">—</p>
+        )}
+      </section>
       <div className="ms-ov3">
         <div>
           <h3 className="ms-h3 ms-h3-row">
@@ -245,22 +272,6 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             );
           })}
           {openCalls.length ? null : <p className="ms-dash">—</p>}
-        </div>
-        <div>
-          <h3 className="ms-h3">{ts("ovPeople")}</h3>
-          {(people.data ?? []).map((p) => (
-            <div key={p.user_id} className="ms-evr ms-row12">
-              {p.avatar_url ? <img src={proxiedImageUrl(p.avatar_url, 80)} alt="" className="ms-av40" /> : <span aria-hidden="true" className="ms-av40" />}
-              <span className="ms-inbox-tx">
-                <span className="ms-oc-t">{p.username || p.display_name || "—"}</span>
-                <span className="ms-oc-s">{ts("ovFollowsYou")}</span>
-              </span>
-              <button type="button" className="ms-hb2 ms-hb2-xs" onClick={(e) => greeting.greet({ otherId: p.user_id }, e.currentTarget)}>
-                {ts("ovSayHi")}
-              </button>
-            </div>
-          ))}
-          {(people.data ?? []).length ? null : <p className="ms-dash">—</p>}
         </div>
         <div>
           <h3 className="ms-h3">{ts("ovUpcoming")}</h3>

@@ -449,6 +449,7 @@ const RedesignFeedback = lazy(() => import("./redesign/pages/Feedback.tsx"));
 const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"));
 const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
 const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
+const RedesignStudioPeople = lazy(() => import("./redesign/pages/StudioPeople.tsx"));
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -592,6 +593,8 @@ const App = () => (
                         <Route path="/dashboard/documents" element={<RedesignMyStudio />} />
                         <Route path="/dashboard/billing" element={<RedesignMyStudio />} />
                         <Route path="/portfolio/manage" element={<RedesignMyStudio />} />
+                        {/* My Studio → People → "See all" (owner 2026-12-12). */}
+                        <Route path="/dashboard/people" element={<RedesignStudioPeople />} />
                         {/* Post or edit an event (step 11) on the old editor URLs; one element so the first save (new → :id/edit) keeps the page. */}
                         <Route path="/dashboard/exhibition/new" element={<RedesignEventPost />} />
                         <Route path="/dashboard/exhibition/:id/edit" element={<RedesignEventPost />} />

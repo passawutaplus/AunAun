@@ -35,6 +35,8 @@ export const SC_LINKS = {
   myStudio: "/dashboard",
   /** Upload × / "กลับ My Studio" land on the Works tab (mock scStudioTab). */
   studioWorks: "/dashboard?tab=works",
+  /** My Studio → People → "See all": everyone who follows me (owner 2026-12-12). */
+  studioPeople: "/dashboard/people",
   settings: "/settings",
   login: "/auth",
   help: "/help",
@@ -69,6 +71,8 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/(portfolio|portfolio\/saved|portfolio\/followers|collections)\/?$/, page: { page: "my-profile", tabbar: true, tab: "me", footer: true } },
   // My Studio (step 10) on /dashboard and the old studio URLs (documents + billing → the Documents tab); "ฉัน" in the tab bar (mock).
   { match: /^\/(dashboard(\/(projects|catalogs|insights|exhibition|documents|billing))?|portfolio\/manage)\/?$/, page: { page: "my-studio", tabbar: true, tab: "me", footer: true } },
+  // My Studio → People → "See all" (owner 2026-12-12): its own ← on phones, "ฉัน" stays current.
+  { match: /^\/dashboard\/people\/?$/, page: { page: "studio-people", tabbar: true, tab: "me", footer: true } },
   // Post / edit an event (step 11): the page has its own header (logo · New Event · ×); no tab bar, no footer on phones (mock).
   { match: /^\/dashboard\/exhibition\/(new|[^/]+\/edit)\/?$/, page: { page: "event-post", tabbar: false, tab: "", footer: true, header: "none" } },
   // Works of one tag / one tool, and pictures like one picture (owner 2026-11-28; old URLs, not in the mock).

@@ -51,7 +51,7 @@ const bg = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)
  * plus the home's tag / similar-picture pages. Not on Chat, Feedback, Login, EventPost (none of them has it).
  */
 const DOCK_PAGES = new Set([
-  "main", "work", "profile", "my-profile", "my-studio", "account-settings", "upload", "event", "locations",
+  "main", "work", "profile", "my-profile", "my-studio", "studio-people", "account-settings", "upload", "event", "locations",
   "get-in-touch", "help", "terms", "privacy", "not-found", "explore", "similar",
 ]);
 
