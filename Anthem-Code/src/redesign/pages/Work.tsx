@@ -10,12 +10,14 @@ import { shareFromApp } from "@/lib/nativeShell";
 import { getBackgroundLocation } from "@/lib/projectOverlay";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ShowcaseRow } from "@/server/queries/showcase";
+import { getWork } from "@/server/queries/work";
 import { SC_LINKS } from "../routes";
 import { homeWorksQuery, profileHref } from "../main/useCreators";
 import { useFollows } from "../main/useFollows";
 import { useSaveFlow } from "../main/useSaveFlow";
 import { exploreHref, similarHref } from "../explore/explore";
 import { ensureTextFonts } from "../lib/textFonts";
+import { useAfterFirstPaint, useNearViewport } from "../lib/useNearViewport";
 import { isScContent } from "../work/workContent";
 import WorkBody, { bodyFromBlocks, bodyPictures, pictureOpenProps } from "../work/WorkBody";
 import WorkAssets from "../work/WorkAssets";
@@ -85,7 +87,12 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Signed out, an action that needs an account goes to Log In and back to this work.
   const toLogin = useCallback(() => navigate(loginHref()), [navigate]);
 
-  const likes = useImageLikes(id, media.find((m) => m.kind === "image")?.url);
+  // Speed: what does not show at the top waits. Likes (big view / held picture) load once the page has painted;
+  // the catalog, More from and Similar works load when they come near the screen (useNearViewport).
+  const painted = useAfterFirstPaint(1500, id, !!row);
+  const likes = useImageLikes(id, media.find((m) => m.kind === "image")?.url, painted);
+  const [infoRef, infoNear] = useNearViewport({ resetKey: id });
+  const [moreRef, moreNear] = useNearViewport({ resetKey: id });
   const firstAlt = artistName ? tw("wkAltBy", { title, name: artistName }) : title;
   const body = useMemo(() => (row && isScContent(row.content_blocks) ? bodyFromBlocks(row.content_blocks, row.media_sizes) : null), [row]);
   useEffect(() => {
@@ -173,10 +180,11 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const followed = !!ownerId && follows.ids.has(ownerId);
   const saves = useSaveFlow();
   const saved = saves.ids.has(id);
-  const { catalog, items: catalogItems } = useWorkCatalog(id);
-  const { data: moreRows = [] } = useOwnerWorks(ownerId, id);
+  const { catalog, items: catalogItems } = useWorkCatalog(id, infoNear);
+  const { data: moreRows = [] } = useOwnerWorks(ownerId, id, moreNear);
   const visible = useFeedProjectSelect();
-  const { data: home } = useQuery(homeWorksQuery);
+  // Similar works come from the home list: already cached when opened from home, else fetched near the end.
+  const { data: home } = useQuery({ ...homeWorksQuery, enabled: moreNear });
   const similar = useMemo(
     () => (row ? pickSimilar(visible(home?.works ?? []), { id, owner_id: row.owner_id, sc_category: row.sc_category }) : []),
     [row, home, visible, id],
@@ -667,7 +675,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               <WorkAssets projectId={id} assets={assets} isOwn={isOwn} say={say} />
             </div>
 
-            <dl className="wk-dl">
+            <dl ref={infoRef} className="wk-dl">
               {row.sc_category ? (
                 <div>
                   <dt>{tw("wkCategory")}</dt>
@@ -755,6 +763,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
           <WorkComments projectId={id} ownerId={ownerId} ownerHandle={handle} ask={row.ask_viewers} onToast={say} />
 
+          <div ref={moreRef} aria-hidden="true" />
           {moreRows.length ? (
             <section aria-labelledby="mf-h" className="wk-more">
               <div className="wk-more-hd">
@@ -882,7 +891,10 @@ export default function WorkPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const visible = useFeedProjectSelect();
-  const { data: home } = useQuery(homeWorksQuery);
+  // Speed: opened from a link, the ‹ › list (all home works: three requests) waits until the work has painted.
+  const { isSuccess: workLoaded } = useQuery({ queryKey: ["sc-work", id], queryFn: () => getWork(id), enabled: !!id, staleTime: 60_000 });
+  const listReady = useAfterFirstPaint(2500, id, workLoaded);
+  const { data: home } = useQuery({ ...homeWorksQuery, enabled: listReady });
   // Mock: on its own page ‹ › go round all public works (newest first).
   const list = useMemo(() => visible(home?.works ?? []).map((w) => w.id), [home, visible]);
 

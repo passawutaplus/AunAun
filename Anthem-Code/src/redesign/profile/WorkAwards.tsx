@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { isSchemaMismatchError } from "@/lib/supabaseErrors";
+import { isColumnMissing, noteMissingColumns } from "@/server/missingColumns";
 import { parseAwards, type AwardItem } from "../lib/awards";
 import { awt } from "../text/awards";
 import AwardList from "../work/AwardList";
@@ -9,10 +10,15 @@ type Row = { id: string; title: string | null; awards: unknown };
 
 /** Awards of one person's published works, newest year first (migration 20261212100000; none before it runs). */
 async function getProfileAwards(userId: string): Promise<Array<AwardItem & { note: string; href: string }>> {
+  // Known missing this session (getWork or an earlier profile found out): no request that can only fail.
+  if (isColumnMissing("projects", "awards")) return [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase.from("projects") as any).select("id, title, awards").eq("owner_id", userId).eq("status", "Published").limit(300);
   if (error) {
-    if (isSchemaMismatchError(error)) return [];
+    if (isSchemaMismatchError(error)) {
+      noteMissingColumns("projects", error, ["awards"]);
+      return [];
+    }
     throw error;
   }
   const out: Array<AwardItem & { note: string; href: string }> = [];

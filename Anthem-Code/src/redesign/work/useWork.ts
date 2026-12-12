@@ -16,6 +16,8 @@ import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { tw } from "../text/work";
 import { getShowcaseRows, type ShowcaseRow } from "@/server/queries/showcase";
+import { homeWorksQuery } from "../main/useCreators";
+import { useAfterFirstPaint } from "../lib/useNearViewport";
 import {
   blockPerson,
   recordWorkHistory,
@@ -37,13 +39,27 @@ import { workMedia, workText } from "./workContent";
 /** One work, its owner and what the page derives from it (pictures, words). */
 export function useWork(id: string | undefined, opts: { countView?: boolean } = {}) {
   const countView = opts.countView ?? true;
+  const qc = useQueryClient();
   const work = useQuery({ queryKey: ["sc-work", id], queryFn: () => getWork(id!), enabled: !!id, staleTime: 60_000 });
-  const ownerId = work.data?.owner_id ?? undefined;
+  // Speed: opened from the home grid, the owner is already known from its cache, so the owner's profile (the
+  // name and avatar at the top) loads alongside the work instead of after it, and shows the grid's copy meanwhile.
+  const fromHome = useMemo(() => {
+    const home = id ? qc.getQueryData<HomeWorks>(homeWorksQuery.queryKey) : undefined;
+    const ownerOf = home?.works.find((w) => w.id === id)?.owner_id ?? undefined;
+    return { ownerOf, profile: ownerOf ? home?.profiles.find((p) => p.user_id === ownerOf) : undefined };
+  }, [qc, id]);
+  const ownerId = work.data?.owner_id ?? fromHome.ownerOf;
   const owner = useQuery({
     queryKey: ["sc-work-owner", ownerId],
     queryFn: () => getWorkOwner(ownerId!),
     enabled: !!ownerId,
     staleTime: 5 * 60_000,
+    placeholderData: () => {
+      const p = fromHome.profile;
+      return p && p.user_id === ownerId
+        ? { user_id: p.user_id, display_name: p.display_name, username: p.username, avatar_url: p.avatar_url, instagram: null, website: null, contact_email: null, public_visibility: p.public_visibility }
+        : undefined;
+    },
   });
   const media = useMemo(() => (work.data ? workMedia(work.data) : []), [work.data]);
   const text = useMemo(() => (work.data ? workText(work.data) : ""), [work.data]);
@@ -55,35 +71,37 @@ export function useWork(id: string | undefined, opts: { countView?: boolean } = 
   const uid = user?.id;
   const loaded = !!work.data;
   const category = work.data?.category ?? work.data?.sc_category ?? null;
+  // Speed: the view count (a write) and the analytics wait until the page has painted, off the picture's way.
+  const painted = useAfterFirstPaint(1500, id, loaded);
   useEffect(() => {
-    if (!countView || !id || !loaded) return;
+    if (!countView || !id || !loaded || !painted) return;
     void recordWorkView(id).catch(() => undefined);
     if (!isCategoryAllowed("analytics")) return;
     void trackProductEvent("project_view", { project_id: id }, { debounceMs: 5_000 });
     recordProjectViewAffinity({ category });
-  }, [countView, id, loaded, category]);
+  }, [countView, id, loaded, painted, category]);
   useEffect(() => {
-    if (countView && id && loaded && uid && isCategoryAllowed("analytics")) void recordWorkHistory(uid, id).catch(() => undefined);
-  }, [countView, id, loaded, uid]);
+    if (countView && id && loaded && painted && uid && isCategoryAllowed("analytics")) void recordWorkHistory(uid, id).catch(() => undefined);
+  }, [countView, id, loaded, painted, uid]);
 
   return { work, owner, media, text };
 }
 
-/** Other works of the same person, newest first (More from). */
-export function useOwnerWorks(ownerId: string | null | undefined, excludeId: string | undefined) {
+/** Other works of the same person, newest first (More from). `enabled`: the section is near the screen. */
+export function useOwnerWorks(ownerId: string | null | undefined, excludeId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: ["sc-owner-works", ownerId, excludeId],
-    enabled: !!ownerId && !!excludeId,
+    enabled: enabled && !!ownerId && !!excludeId,
     staleTime: 5 * 60_000,
     queryFn: (): Promise<ShowcaseRow[]> => getShowcaseRows({ ownerIds: [ownerId!], excludeIds: [excludeId!] }, 0, 3),
   });
 }
 
-/** The public catalog that holds the work, and the covers of its other works. */
-export function useWorkCatalog(projectId: string | undefined) {
+/** The public catalog that holds the work, and the covers of its other works. `enabled`: near the screen. */
+export function useWorkCatalog(projectId: string | undefined, enabled = true) {
   const catalog = useQuery({
     queryKey: ["sc-work-catalog", projectId],
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     staleTime: 5 * 60_000,
     queryFn: () => getWorkCatalog(projectId!),
   });
@@ -100,6 +118,8 @@ export function useWorkCatalog(projectId: string | undefined) {
   return { catalog: catalog.data ?? null, items: items.data ?? [] };
 }
 
+type HomeWorks = Awaited<ReturnType<typeof homeWorksQuery.queryFn>>;
+
 type LikeMap = Record<string, { likes: number; liked: boolean }>;
 type LikeState = { perImage: boolean; map: LikeMap };
 
@@ -107,7 +127,7 @@ type LikeState = { perImage: boolean; map: LikeMap };
  * Likes on the pictures of a work. Before the per-picture table exists (owner SQL not run yet),
  * the work's own like shows on its first picture only.
  */
-export function useImageLikes(projectId: string | undefined, firstUrl: string | undefined) {
+export function useImageLikes(projectId: string | undefined, firstUrl: string | undefined, enabled = true) {
   const { user } = useAuth();
   const uid = user?.id;
   const qc = useQueryClient();
@@ -116,7 +136,7 @@ export function useImageLikes(projectId: string | undefined, firstUrl: string | 
   const { data } = useQuery({
     queryKey: key,
     // the first picture carries the work's own like in the fallback mode, so wait for it
-    enabled: !!projectId && !!firstUrl,
+    enabled: enabled && !!projectId && !!firstUrl,
     queryFn: async (): Promise<LikeState> => {
       const rows = await getWorkImageLikes(projectId!);
       if (rows) return { perImage: true, map: Object.fromEntries(rows.map((r) => [r.image_url, { likes: r.likes, liked: r.liked }])) };
@@ -157,7 +177,9 @@ export function useImageLikes(projectId: string | undefined, firstUrl: string | 
 
   const toggle = useCallback(
     (url: string) => {
-      if (!uid || !data) return false;
+      if (!uid) return false;
+      // Signed in but the likes are still loading: nothing to do yet (not "go and log in").
+      if (!data) return true;
       const cur = data.map[url];
       mutate({ url, like: !cur?.liked, perImage: data.perImage });
       return true;
@@ -169,7 +191,7 @@ export function useImageLikes(projectId: string | undefined, firstUrl: string | 
 }
 
 /** Smiles on comments: which ones the signed-in person smiled at. `available` is false before the table exists. */
-export function useCommentSmiles(projectId: string | undefined, commentIds: readonly string[]) {
+export function useCommentSmiles(projectId: string | undefined, commentIds: readonly string[], enabled = true) {
   const { user } = useAuth();
   const uid = user?.id;
   const qc = useQueryClient();
@@ -178,7 +200,7 @@ export function useCommentSmiles(projectId: string | undefined, commentIds: read
 
   const { data } = useQuery({
     queryKey: key,
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: () => getCommentSmiles(commentIds),
   });
 
