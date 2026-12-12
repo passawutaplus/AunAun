@@ -227,6 +227,11 @@
     bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Event page: sit above its own bottom bar (Bookmark · Actions · main button), never over it (QA 12 Dec). */
+  .sc-app[data-page="event"] .ck-bar {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
   /* Two rows only (owner 2026-11-28): one line of text, then ตั้งค่า + both buttons on one row. */
   .sc-app .ck-bar .ck-btns {
     gap: 6px;

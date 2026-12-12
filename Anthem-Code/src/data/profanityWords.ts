@@ -104,3 +104,31 @@ export const PROFANITY_WORDS: string[] = [
 ];
 
 export const PROFANITY_ALLOWLIST: string[] = ["damn"];
+
+/**
+ * Everyday Thai words that contain a short banned term (Thai has no spaces, so "กู" sits inside "กูเกิล").
+ * They are blanked out before the Thai substring check. Longer words first.
+ */
+export const THAI_SAFE_WORDS: string[] = [
+  "กูเกิ้ล",
+  "กูเกิล",
+  "กู้",
+  "หีบห่อ",
+  "หีบเพลง",
+  "หีบศพ",
+  "หีบใส่",
+  "ห่าง",
+  "ห่าน",
+  "ห่าม",
+  "ห่าฝน",
+  "สัสดี",
+  "แม่งาน",
+  "โป๊ะ",
+  "ควายธนู",
+  "เลี้ยงควาย",
+  "ฝูงควาย",
+  "จู๋จี๋",
+];
+
+/** Short English terms that are also the start of everyday words (cocktail, Dickens, Scunthorpe); matched only as whole words. */
+export const LATIN_WHOLE_WORD_ONLY: string[] = ["cock", "dick", "fag", "kys", "cunt", "twat", "ass"];

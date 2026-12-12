@@ -642,7 +642,7 @@ export default function ExhibitionEditorPage({ team = false }: { team?: boolean 
                 ผลงานที่จะแสดงในงาน <span className="text-muted-foreground">(ไม่บังคับ, สูงสุด {EVENT_LIMITS.projects} ชิ้น)</span>
               </p>
               {myWorks.length === 0 ? (
-                <p className="text-xs text-muted-foreground">ยังไม่มีผลงานที่เผยแพร่ — ต้องมีอย่างน้อย 1 ชิ้นก่อนส่งตรวจ</p>
+                <p className="text-xs text-muted-foreground">ยังไม่มีผลงานที่เผยแพร่ — ส่งงานได้เลย ใส่ผลงานภายหลังได้</p>
               ) : (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {myWorks.map((w) => {

@@ -2,6 +2,8 @@ import {
   PROFANITY_CATEGORIES,
   PROFANITY_WORDS,
   PROFANITY_ALLOWLIST,
+  THAI_SAFE_WORDS,
+  LATIN_WHOLE_WORD_ONLY,
   type ProfanityCategory,
 } from "@/data/profanityWords";
 import {
@@ -53,6 +55,17 @@ const patterns = PROFANITY_WORDS.map((word) => {
   return { word, re: new RegExp(`(?:^|[^\\p{L}\\p{N}])${spaced}(?:[^\\p{L}\\p{N}]|$)`, "iu") };
 });
 
+const latinCache = new Map<string, RegExp>();
+function latinWord(w: string): RegExp {
+  let re = latinCache.get(w);
+  if (!re) {
+    const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    re = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i");
+    latinCache.set(w, re);
+  }
+  return re;
+}
+
 export interface ProfanityMatch {
   term: string;
   category: ProfanityCategory | "unknown";
@@ -68,22 +81,47 @@ function categorize(term: string): ProfanityCategory | "unknown" {
   return wordToCategory.get(term.toLowerCase()) ?? "unknown";
 }
 
+const THAI = /[\u0E00-\u0E7F]/;
+const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const SAFE_THAI_RE = new RegExp(
+  `(${[...THAI_SAFE_WORDS].sort((a, b) => b.length - a.length).map(escapeRe).join("|")})`,
+  "gu",
+);
+const WHOLE_WORD_ONLY = new Set(LATIN_WHOLE_WORD_ONLY);
+
+/**
+ * Blanks out everyday Thai words that contain a banned term (กูเกิล, หีบห่อ, สัสดี…).
+ * Done on the text as typed, before the spaces between Thai words are removed,
+ * so "ไอ้ห่า งาน" is not mistaken for "ห่าง".
+ */
+function withoutSafeThai(text: string): string {
+  return text.normalize("NFKC").replace(SAFE_THAI_RE, " | ");
+}
+
 export function detectProfanity(text: string): ProfanityResult {
   const trimmed = text.trim();
   if (!trimmed) return { hasProfanity: false, matches: [], detailed: [] };
 
   const normalized = normalizeForMatch(trimmed);
+  const thaiText = normalizeForMatch(withoutSafeThai(trimmed));
   const matchSet = new Set<string>();
 
+  // Thai has no spaces between words, so Thai terms match inside the text (after the safe words are blanked).
+  // Latin terms match only as whole words ("cock" is not in "cocktail"), also after the leetspeak clean-up.
   for (const word of PROFANITY_WORDS) {
     if (PROFANITY_ALLOWLIST.includes(word)) continue;
     const w = normalizeForMatch(word);
     if (w.length < 2) continue;
-    if (normalized.includes(w)) matchSet.add(word);
+    if (THAI.test(w)) {
+      // "ไอ้…" insults are never part of an everyday word, so they also count before the safe words are blanked.
+      if (thaiText.includes(w) || (w.startsWith("ไอ้") && normalized.includes(w))) matchSet.add(word);
+    } else if (WHOLE_WORD_ONLY.has(w) ? latinWord(w).test(normalized) : normalized.includes(w)) {
+      matchSet.add(word);
+    }
   }
 
   for (const { word, re } of patterns) {
-    if (PROFANITY_ALLOWLIST.includes(word)) continue;
+    if (PROFANITY_ALLOWLIST.includes(word) || THAI.test(word)) continue;
     const m = trimmed.match(re);
     if (m) {
       const hit = m[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").trim();
@@ -122,14 +160,25 @@ export function detectProfanityInFields(
   };
 }
 
+/** Masks banned terms; everyday Thai words (กูเกิล…) and longer Latin words (cocktail) stay as written. */
 export function maskProfanity(text: string): string {
-  let result = text;
   const sorted = [...PROFANITY_WORDS].sort((a, b) => b.length - a.length);
-  for (const word of sorted) {
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    result = result.replace(new RegExp(escaped, "giu"), MASK);
-  }
-  return result;
+  const maskPart = (part: string) => {
+    let result = part;
+    for (const word of sorted) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = WHOLE_WORD_ONLY.has(word)
+        ? new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "gi")
+        : new RegExp(escaped, "giu");
+      result = result.replace(re, MASK);
+    }
+    return result;
+  };
+  // Odd pieces of the split are the safe words themselves.
+  return text
+    .split(SAFE_THAI_RE)
+    .map((part, i) => (i % 2 === 1 ? part : maskPart(part)))
+    .join("");
 }
 
 const SPAM_PATTERNS = [

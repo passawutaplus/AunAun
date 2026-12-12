@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import ProfileSkeleton from "../profile/ProfileSkeleton";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowState } from "@/hooks/useFollow";
@@ -48,7 +49,7 @@ const tabOfPath = (path: string): Tab => (/^\/(portfolio\/saved|collections)\/?$
 export default function MyProfilePage() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="pf-wait" aria-busy="true" />;
+  if (loading) return <ProfileSkeleton />;
   if (!user) return <Navigate to={`${SC_LINKS.login}?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <MyProfileView uid={user.id} />;
 }
@@ -107,7 +108,7 @@ function MyProfileView({ uid }: { uid: string }) {
   // Declared before the early returns so hooks run in the same order every render.
   const [shareOpen, setShareOpen] = useState(false);
 
-  if (profile.isPending) return <div className="pf-wait" aria-busy="true" />;
+  if (profile.isPending) return <ProfileSkeleton />;
   if (profile.isError && !p) {
     return (
       <main className="sc-main pf-m mp-m">

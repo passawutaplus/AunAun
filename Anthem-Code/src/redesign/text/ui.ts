@@ -455,6 +455,8 @@ export const UI = {
   mmCancel: { th: "Cancel", en: "Cancel", zh: "取消" },
   mmPost: { th: "Post moment", en: "Post moment", zh: "发布瞬间" },
   mmTooLong: { th: "วิดีโอยาวเกิน {n} วินาที", en: "The video is longer than {n} seconds", zh: "视频超过 {n} 秒" },
+  // event post: end date before the start (QA 12 Dec)
+  efEndBefore: { th: "วันจบต้องไม่อยู่ก่อนวันเริ่ม", en: "The end date must be on or after the start date", zh: "结束日期不能早于开始日期" },
 } satisfies Dict;
 
 export type UIKey = keyof typeof UI;

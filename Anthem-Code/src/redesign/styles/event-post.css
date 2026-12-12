@@ -1191,3 +1191,11 @@
   opacity: .6;
   cursor: progress;
 }
+
+/* QA 12 Dec: why Publish is greyed when the end date is before the start */
+.sc-app .ep-err {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c4321f;
+}

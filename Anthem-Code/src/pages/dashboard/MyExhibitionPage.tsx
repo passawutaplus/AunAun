@@ -11,7 +11,6 @@ import { Switch } from "@/components/ui/switch";
 import {
   useDeleteEvent,
   useMyEvents,
-  useMyPublishedProjects,
   useSetEventSwitches,
   useWithdrawEvent,
 } from "@/hooks/useExhibitionEvents";
@@ -116,7 +115,6 @@ function EventRow({ event, onDelete }: { event: ExhibitionEvent; onDelete: (e: E
 
 export default function MyExhibitionPage() {
   const { data = [], isLoading, isError, refetch } = useMyEvents();
-  const { data: works = [], isLoading: worksLoading } = useMyPublishedProjects();
   const remove = useDeleteEvent();
   const [toDelete, setToDelete] = useState<ExhibitionEvent | null>(null);
   const counts = data.reduce<Record<string, number>>((acc, e) => {
@@ -138,18 +136,6 @@ export default function MyExhibitionPage() {
       <p className="mb-4 max-w-xl text-sm text-muted-foreground">
         ลงนิทรรศการ เวิร์กช็อป หรืออีเวนต์ของคุณให้ชุมชน SAMECOR เห็น ทีมงานตรวจทุกงานก่อนเผยแพร่ภายใน 1–3 วันทำการ
       </p>
-
-      {!worksLoading && works.length === 0 ? (
-        <div className="mb-6 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-          <p className="font-medium text-foreground">ต้องมีผลงานที่เผยแพร่แล้วอย่างน้อย 1 ชิ้นก่อนส่งตรวจ</p>
-          <p className="mt-1 text-muted-foreground">
-            ผู้ชมจะดูผลงานของคุณได้จากหน้า Exhibition — เขียนร่างไว้ก่อนได้
-          </p>
-          <Button asChild size="sm" variant="outline" className="mt-3 rounded-full">
-            <Link to="/portfolio/new">ลงผลงานแรก</Link>
-          </Button>
-        </div>
-      ) : null}
 
       {data.length ? (
         <p className="mb-2 text-xs text-muted-foreground">

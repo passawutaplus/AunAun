@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import ProfileSkeleton from "../profile/ProfileSkeleton";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 import { useAuth } from "@/hooks/useAuth";
@@ -136,7 +137,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
   const hostedN = events.list.filter((e) => e.hosted).length;
   const shownEvents = events.list.filter((e) => evFilter === "all" || (evFilter === "host" ? e.hosted : !e.hosted));
 
-  if (profile.isPending) return <div className="pf-wait" aria-busy="true" />;
+  if (profile.isPending) return <ProfileSkeleton />;
   // A network or server error is not "no such person": the 404 only when the profile really is not there.
   if (profile.isError && !p) {
     return (
