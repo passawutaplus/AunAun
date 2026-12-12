@@ -319,7 +319,6 @@ function SavedPin({ tiles, selecting, picked, onPick }: { tiles: SavedTile[]; se
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
               {...imageLoadingProps(i < 6 ? "eager" : "lazy")}
-              style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
