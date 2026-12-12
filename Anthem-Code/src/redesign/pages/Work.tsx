@@ -807,10 +807,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               <path d="M4 5.5h16v11H9l-5 4z" />
             </svg>
           </button>
+          <MoreMenu items={menuItems} label={tw(isOwn ? "wkManage" : "wkMore")} place="rail" buttonClass="wk-rb" />
           <Link to={profHref} className="wk-rb" aria-label={tw("wkProfileOf", { name: handle })}>
             {avatar ? <img alt="" src={avatar} className="wk-av" style={{ width: 36, height: 36 }} /> : <span aria-hidden="true" className="wk-av" style={{ width: 36, height: 36 }} />}
           </Link>
-          <MoreMenu items={menuItems} label={tw(isOwn ? "wkManage" : "wkMore")} place="rail" buttonClass="wk-rb" />
         </nav>
       </div>
 

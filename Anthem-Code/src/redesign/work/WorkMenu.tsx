@@ -30,6 +30,40 @@ function useEscape(on: boolean, close: () => void) {
   }, [on]);
 }
 
+const ic = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+/** Icon in front of each menu item, by its key. */
+const ICONS: Record<string, ReactNode> = {
+  edit: (
+    <svg {...ic}>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
+  ),
+  delete: (
+    <svg {...ic}>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+    </svg>
+  ),
+  hide: (
+    <svg {...ic}>
+      <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M4 4l16 16" />
+    </svg>
+  ),
+  block: (
+    <svg {...ic}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M6 6l12 12" />
+    </svg>
+  ),
+  report: (
+    <svg {...ic}>
+      <path d="M5 21V4M5 4h12l-2 4 2 4H5" />
+    </svg>
+  ),
+};
+
 const dots = (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
     <circle cx="5.5" cy="12" r="1.5" />
@@ -97,8 +131,11 @@ export function MoreMenu({ items, label, place, buttonClass }: { items: MenuItem
                 it.onSelect();
               }}
             >
-              <span>{it.label}</span>
-              {it.hint ? <span className="wk-mn-hint">{it.hint}</span> : null}
+              {ICONS[it.key] ? <span className="wk-mn-ic">{ICONS[it.key]}</span> : null}
+              <span className="wk-mn-tx">
+                <span>{it.label}</span>
+                {it.hint ? <span className="wk-mn-hint">{it.hint}</span> : null}
+              </span>
             </button>
           ))}
         </div>
