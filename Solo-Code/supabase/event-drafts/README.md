@@ -15,8 +15,14 @@ venue, a source you could not fully confirm): that creates a **draft** for the t
 poster / key visual **taken from the organiser's or the venue's own page** (usually its
 `og:image`). The apply workflow stores a copy in our storage and sets the cover; nothing is
 hot-linked. Only the event's own official artwork — never a photo of an artist's work or a
-picture from a media site. No suitable picture? Leave the key out; the event is published
-without a cover. Never set `cover_url` yourself.
+picture from a media site. Never set `cover_url` yourself.
+
+**No picture, no event (owner rule 2026-12-12).** Every event shown on the platform must have a real
+picture. A good event is worth the time: look on the organiser's site, Facebook / Instagram post,
+the venue's page or the ticket page for the official poster or key visual. Logos, avatars and
+generic site banners do not count. Still nothing? Leave the event out of the batch. As a safety net
+the apply workflow turns a `scout_event_publish` whose pictures all failed into a
+`scout_event_draft` (the team sees it in `/admin/events`), and the site hides any event without one.
 
 **More pictures (the slider on the event page).** Add `"gallery_source_urls"`: up to 5 direct
 `https://` links (JPEG / PNG / WebP) of pictures **published on that same organiser or venue page for

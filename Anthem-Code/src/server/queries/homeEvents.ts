@@ -35,9 +35,9 @@ export async function getHomeEvents(): Promise<HomeEventRow[]> {
     .order("starts_on", { ascending: true })
     .limit(500);
   if (error) throw error;
-  // No cover: the first gallery picture stands in (as on the old site), so the card is not blank.
-  return ((data ?? []) as Array<HomeEventRow & { gallery_urls?: string[] | null }>).map(({ gallery_urls, ...e }) => ({
-    ...e,
-    cover_url: e.cover_url?.trim() || gallery_urls?.find((u) => !!u?.trim()) || null,
-  }));
+  // No cover: the first gallery picture stands in (as on the old site). Owner rule 2026-12-12: an event
+  // with no picture at all is not shown on the platform.
+  return ((data ?? []) as Array<HomeEventRow & { gallery_urls?: string[] | null }>)
+    .map(({ gallery_urls, ...e }) => ({ ...e, cover_url: e.cover_url?.trim() || gallery_urls?.find((u) => !!u?.trim()) || null }))
+    .filter((e) => !!e.cover_url);
 }
