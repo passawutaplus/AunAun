@@ -891,18 +891,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           ),
       });
     }
-    if (m.canEdit && canWrite)
-      out.push({
-        key: "edit",
-        label: t("editMessage"),
-        icon: ic("M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"),
-        run: () => {
-          setReplyTo(null);
-          setEditing({ id: m.id, text: m.text, before: draft });
-          setDraft(m.text);
-          window.setTimeout(() => inRef.current?.focus(), 30);
-        },
-      });
+    // "Edit message" removed from the menu (owner 2026-12-12: not used).
     if (m.kind === "img" && m.path)
       out.push({
         key: "annot",

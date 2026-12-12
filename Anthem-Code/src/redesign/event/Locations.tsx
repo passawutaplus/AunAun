@@ -12,6 +12,7 @@ import type { EventPageVenue } from "@/server/queries/eventPage";
 import { SC_LINKS } from "../routes";
 import { locationsMapsUrl, routeNote } from "./locationsRoute";
 import { thaiHours, venueStatus } from "./venueText";
+import RouteInfo from "./RouteInfo";
 import "../styles/locations.css";
 import { u } from "../text/ui";
 
@@ -200,7 +201,10 @@ export default function Locations({ event, venues, onToast }: Props) {
         <div className="lc-side">
           <div className="lc-start">
             <div className="lc-start-row" ref={startRef}>
-              {u("loStartFrom")}
+              <span className="lc-start-lb">
+                {u("loStartFrom")}
+                <RouteInfo />
+              </span>
               <button type="button" className="lc-start-btn" aria-haspopup="listbox" aria-expanded={startOpen} onClick={() => setStartOpen((o) => !o)}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EE3D29" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
@@ -239,7 +243,10 @@ export default function Locations({ event, venues, onToast }: Props) {
                 </div>
               ) : null}
             </div>
-            <p role="status">{routeNote(picked.length, path.map((v) => v.pin))}</p>
+            {/* The "pick 2 or more" hint moved into the (i) sheet (owner 2026-12-12); the line shows once something is picked. */}
+            <p role="status" className={picked.length ? undefined : "lc-sr"}>
+              {routeNote(picked.length, path.map((v) => v.pin))}
+            </p>
           </div>
 
           {split ? (

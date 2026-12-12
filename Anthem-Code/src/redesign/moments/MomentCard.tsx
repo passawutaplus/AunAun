@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { DOUBLE_TAP_MS, PEEK_HOLD_MS } from "../main/peekStore";
 import type { EventMoment } from "@/server/queries/eventMoments";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
 import { u } from "../text/ui";
@@ -51,15 +53,99 @@ export function MomentThumb({ m, width = 640, sizes }: { m: EventMoment; width?:
   );
 }
 
-type Props = { m: EventMoment; person: ChatPersonRow | undefined; onOpen: () => void };
+export const Heart = ({ size = 64 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+  </svg>
+);
 
-/** Wall card: the picture, then the name (+ Attended tick) with the ♡ count and one line of the person's words. */
-export default function MomentCard({ m, person, onOpen }: Props) {
+type Props = {
+  m: EventMoment;
+  person: ChatPersonRow | undefined;
+  onOpen: () => void;
+  /** Phones: two quick taps (heart burst). Only adds ♡, never takes it away. */
+  onLike?: () => boolean;
+  /** Phones: press and hold = big picture, swipe there for the other moments. */
+  onPeek?: () => void;
+};
+
+/**
+ * Wall card: the picture, then the name (+ Attended tick) with the ♡ count and one line of the person's words.
+ * On touch (owner 2026-12-12, like the works grid): tap = open, two taps = ♡, press and hold = quick view.
+ */
+export default function MomentCard({ m, person, onOpen, onLike, onPeek }: Props) {
   const name = personName(person);
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const lastTap = useRef(0);
+  const tapTimer = useRef(0);
+  const [burst, setBurst] = useState(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(hold.current?.timer);
+      window.clearTimeout(tapTimer.current);
+    },
+    [],
+  );
+  const cancelHold = () => {
+    window.clearTimeout(hold.current?.timer);
+    hold.current = null;
+  };
+  const touch = onPeek
+    ? {
+        onPointerDown: (e: ReactPointerEvent) => {
+          if (e.pointerType !== "touch") return;
+          held.current = false;
+          const timer = window.setTimeout(() => {
+            hold.current = null;
+            held.current = true;
+            lastTap.current = 0;
+            navigator.vibrate?.(8);
+            onPeek();
+          }, PEEK_HOLD_MS);
+          hold.current = { timer, x: e.clientX, y: e.clientY };
+        },
+        onPointerMove: (e: ReactPointerEvent) => {
+          const h = hold.current;
+          if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) cancelHold();
+        },
+        onPointerUp: cancelHold,
+        onPointerCancel: cancelHold,
+        onContextMenu: (e: ReactMouseEvent) => {
+          if (held.current || hold.current) e.preventDefault();
+        },
+      }
+    : {};
+  const click = (e: ReactMouseEvent) => {
+    if (held.current) {
+      held.current = false;
+      return;
+    }
+    if (!onLike || (e.nativeEvent as PointerEvent).pointerType !== "touch") return onOpen();
+    const now = Date.now();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      window.clearTimeout(tapTimer.current);
+      if (onLike()) setBurst((n) => n + 1);
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = window.setTimeout(() => {
+      if (lastTap.current === now) {
+        lastTap.current = 0;
+        onOpen();
+      }
+    }, DOUBLE_TAP_MS);
+  };
   return (
-    <button type="button" className="mo-card" onClick={onOpen} aria-label={`${name}: ${m.line}${m.venue_title ? ` · ${u("moAtVenue", { name: m.venue_title })}` : ""}`}>
+    <button type="button" className="mo-card" onClick={click} {...touch} aria-label={`${name}: ${m.line}${m.venue_title ? ` · ${u("moAtVenue", { name: m.venue_title })}` : ""}`}>
       <span className="mo-img" style={{ aspectRatio: String(cardRatio(m)) }}>
         <MomentThumb m={m} />
+        {burst ? (
+          <span key={burst} className="mn-heart">
+            <Heart />
+          </span>
+        ) : null}
         {m.venue_title ? (
           <span className="mo-venue">
             <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

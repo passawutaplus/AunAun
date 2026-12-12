@@ -716,3 +716,40 @@
 .sc-app .mo-venue svg {
   flex: none;
 }
+
+/* numbers under the title (owner 2026-12-12: replaces the lead line and the stats box) */
+.sc-app .mo-hd p.mo-sum b {
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+/* viewer: swipe the picture = this moment's photos; n/N corner count (owner 2026-12-12) */
+.sc-app .mo-mat {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.sc-app .mo-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(40, 41, 41, .72);
+  color: #fff;
+  font: 500 12px var(--sc-font);
+  pointer-events: none;
+}
+
+.sc-app .mo-step button {
+  padding: 0 14px;
+  border: 1px solid var(--sc-line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.sc-app .mo-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

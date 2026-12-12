@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
 import type { EventMoment } from "@/server/queries/eventMoments";
-import { Check, personName } from "./MomentCard";
+import { Check, Heart, personName } from "./MomentCard";
+import { DOUBLE_TAP_MS } from "../main/peekStore";
 import { enLang, u } from "../text/ui";
 import { formatShortDate, getLang } from "@/lib/i18n";
 
@@ -27,7 +28,8 @@ const day = (iso: string) =>
 
 /**
  * One moment as a gallery plate (owner 2026-12-06: not a review card): the picture in a white mat, the person's line as
- * the title, a small label (Seen by / Posted / Verified), then Appreciate · Report. Swipe or ← → for the next one.
+ * the title, a small label (Seen by / Posted / Verified), then Appreciate · Report. Swiping the picture moves between the
+ * photos of this moment only (owner 2026-12-12); the Previous / Next moment buttons move between moments.
  */
 export default function MomentViewer({ items, index, people, total, userId, canRemoveAny, onIndex, onClose, onAppreciate, onReport, onRemove }: Props) {
   const m = items[index];
@@ -35,6 +37,8 @@ export default function MomentViewer({ items, index, people, total, userId, canR
   const shotRef = useRef(0);
   shotRef.current = shot;
   const start = useRef<number | null>(null);
+  const lastTap = useRef(0);
+  const [burst, setBurst] = useState(0);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => setShot(0), [m?.id]);
@@ -78,14 +82,6 @@ export default function MomentViewer({ items, index, people, total, userId, canR
         aria-modal="true"
         aria-label={`Moment ${index + 1}`}
         className="mo-plate"
-        onTouchStart={(e) => (start.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (start.current == null) return;
-          const dx = e.changedTouches[0].clientX - start.current;
-          start.current = null;
-          if (dx < -60 && index < items.length - 1) onIndex(index + 1);
-          if (dx > 60 && index > 0) onIndex(index - 1);
-        }}
       >
         <div className="mo-bar">
           <button type="button" className="mo-back" onClick={onClose}>
@@ -96,11 +92,40 @@ export default function MomentViewer({ items, index, people, total, userId, canR
           </span>
         </div>
 
-        <div className="mo-mat">
+        <div
+          className="mo-mat"
+          onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (start.current == null) return;
+            const dx = e.changedTouches[0].clientX - start.current;
+            start.current = null;
+            const n = m.media.length;
+            if (dx < -50 && shot < n - 1) setShot(shot + 1);
+            if (dx > 50 && shot > 0) setShot(shot - 1);
+            if (Math.abs(dx) > 10) return;
+            // Two quick taps on the picture = ♡ (only adds, never takes it away).
+            const now = Date.now();
+            if (now - lastTap.current < DOUBLE_TAP_MS) {
+              lastTap.current = 0;
+              if (userId) setBurst((b) => b + 1);
+              if (!m.appreciated) onAppreciate(m);
+            } else lastTap.current = now;
+          }}
+        >
           {f?.kind === "video" ? (
             <video key={f.url} src={f.url} poster={f.poster ? proxiedImageUrl(f.poster, 1080) : undefined} controls playsInline preload="none" />
           ) : f ? (
             <img src={proxiedImageUrl(f.url, 1080)} alt={m.line} decoding="async" />
+          ) : null}
+          {burst ? (
+            <span key={burst} className="mn-heart">
+              <Heart />
+            </span>
+          ) : null}
+          {m.media.length > 1 ? (
+            <span className="mo-count" lang="en" aria-hidden="true">
+              {shot + 1}/{m.media.length}
+            </span>
           ) : null}
         </div>
         {m.media.length > 1 ? (
@@ -163,10 +188,10 @@ export default function MomentViewer({ items, index, people, total, userId, canR
 
         <div className="mo-step" lang="en">
           <button type="button" disabled={index === 0} onClick={() => onIndex(index - 1)}>
-            ← {index > 0 ? two(index) : ""}
+            ← <span lang={enLang()}>{u("mvPrevMo")}</span>
           </button>
           <button type="button" disabled={index >= items.length - 1} onClick={() => onIndex(index + 1)}>
-            {index < items.length - 1 ? two(index + 2) : ""} →
+            <span lang={enLang()}>{u("mvNextMo")}</span> →
           </button>
         </div>
       </div>
