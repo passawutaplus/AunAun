@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import SeoHead from "@/components/SeoHead";
 import { useAuth } from "@/hooks/useAuth";
+import { isNativeApp } from "@/lib/appShell";
 import { formatCount } from "@/lib/i18n";
 import { useEventStats, useMyEventInterests } from "@/hooks/useExhibitionEvents";
 import { eventJsonLd } from "@/lib/eventJsonLd";
@@ -123,6 +124,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   const lastDay = e.ends_on ?? e.starts_on;
   const over = !!lastDay && lastDay < isoDay(new Date());
   const venue = !!e.parent_id;
+  const inApp = useMemo(() => isNativeApp(), []);
 
   const [toast, setToast] = useState("");
   const toastTimer = useRef<number | undefined>(undefined);
@@ -680,7 +682,11 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
             <Locations event={e} venues={venues} onToast={say} />
           </div>
         ) : null}
-        {published && !venue && !multi && e.starts_on && e.starts_on <= isoDay(new Date()) ? <EventMoments eventId={e.id} isOwner={isOwner} say={say} /> : null}
+        {/* Moments: single events everywhere; in the store apps also on a multi-venue event (its wall gathers the venues'
+            moments, each labelled) and on each venue page (owner 2026-12-12). Before, a multi-venue event hid the wall. */}
+        {published && e.starts_on && e.starts_on <= isoDay(new Date()) && ((!venue && !multi) || inApp) ? (
+          <EventMoments eventId={e.id} isOwner={isOwner} say={say} />
+        ) : null}
         <EventWorks projectIds={e.project_ids} />
         <EventLikeThis event={e} />
       </main>

@@ -80,6 +80,7 @@ export const UI = {
   loStartPoint: { th: "จุดเริ่มต้น", en: "Starting point", zh: "起点" },
   loAreas: { th: "พื้นที่", en: "Areas", zh: "区域" },
   loPicked: { th: "เลือกแล้ว {n}", en: "{n} picked", zh: "已选 {n}" },
+  mvVenue: { th: "Venue", en: "Venue", zh: "场地" },
   moAtVenue: { th: "ที่ {name}", en: "At {name}", zh: "在 {name}" },
   loOther: { th: "อื่นๆ", en: "Other", zh: "其他" },
   pdLeave: { th: "ออกจากหน้านี้?", en: "Leave this page?", zh: "离开此页面？" },

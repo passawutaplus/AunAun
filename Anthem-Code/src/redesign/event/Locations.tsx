@@ -45,9 +45,25 @@ export default function Locations({ event, venues, onToast }: Props) {
   const [start, setStart] = useState<string>("me");
   const [startOpen, setStartOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  // In the store apps the long list becomes two columns: areas on the left, that area's venues on the right.
+  // In the store apps (owner 2026-12-12, design B): pick an area in a dropdown, its venues show below at full width.
   const split = useMemo(() => isNativeApp(), []) && groups.length > 1;
   const [areaIx, setAreaIx] = useState(0);
+  const [areaOpen, setAreaOpen] = useState(false);
+  const areaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!areaOpen) return;
+    const off = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !areaRef.current?.contains(e.target as Node)) setAreaOpen(false);
+    };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", off);
+    return () => {
+      document.removeEventListener("pointerdown", off);
+      document.removeEventListener("keydown", off);
+    };
+  }, [areaOpen]);
+  const cur = groups[Math.min(areaIx, groups.length - 1)];
+  const curPicked = cur ? cur.venues.filter((v) => sel.includes(v.id)).length : 0;
   const startRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -227,28 +243,46 @@ export default function Locations({ event, venues, onToast }: Props) {
           </div>
 
           {split ? (
-            <div className="lc-split">
-              <nav className="lc-areas" aria-label={u("loAreas")}>
-                {groups.map((g, gi) => {
-                  const n = g.venues.filter((v) => sel.includes(v.id)).length;
-                  return (
-                    <button key={g.area ?? `g${gi}`} type="button" className="lc-area" aria-pressed={gi === areaIx} onClick={() => setAreaIx(gi)}>
-                      <span className="lc-area-nm">{g.area ?? u("loOther")}</span>
-                      <span className="lc-area-n">
-                        {g.venues.length}
-                        {n ? <i aria-label={u("loPicked", { n })}>{n}</i> : null}
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
-              <div className="lc-pane" role="region" aria-live="polite" aria-label={groups[areaIx]?.area ?? u("loOther")}>
-                <p className="lc-group-hd">
-                  <span>{groups[areaIx]?.area ?? u("loOther")}</span>
-                  <span>{u("loVenuesN", { n: groups[areaIx]?.venues.length ?? 0 })}</span>
-                </p>
-                <ol>{(groups[areaIx]?.venues ?? []).map(renderRow)}</ol>
+            <div className="lc-area-pick">
+              <div className="lc-dd" ref={areaRef}>
+                <button type="button" className="lc-dd-btn" aria-haspopup="listbox" aria-expanded={areaOpen} onClick={() => setAreaOpen((o) => !o)}>
+                  <span className="lc-dd-nm">{cur?.area ?? u("loOther")}</span>
+                  <span className="lc-dd-n">
+                    {u("loVenuesN", { n: cur?.venues.length ?? 0 })}
+                    {curPicked ? ` · ${u("loPicked", { n: curPicked })}` : ""}
+                  </span>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 9.5l6 6 6-6" />
+                  </svg>
+                </button>
+                {areaOpen ? (
+                  <div role="listbox" aria-label={u("loAreas")} className="lc-dd-list">
+                    {groups.map((g, gi) => {
+                      const n = g.venues.filter((v) => sel.includes(v.id)).length;
+                      return (
+                        <button
+                          key={g.area ?? `g${gi}`}
+                          type="button"
+                          role="option"
+                          aria-selected={gi === areaIx}
+                          className="lc-dd-opt"
+                          onClick={() => {
+                            setAreaIx(gi);
+                            setAreaOpen(false);
+                          }}
+                        >
+                          <span>{g.area ?? u("loOther")}</span>
+                          <span className="lc-dd-c">
+                            {n ? <i aria-label={u("loPicked", { n })}>{n}</i> : null}
+                            {g.venues.length}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
+              <ol>{(cur?.venues ?? []).map(renderRow)}</ol>
             </div>
           ) : (
           <div>
