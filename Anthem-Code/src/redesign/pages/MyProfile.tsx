@@ -103,6 +103,10 @@ function MyProfileView({ uid }: { uid: string }) {
     return current.projectIds.map((id) => byId.get(id)).filter((t): t is MyTile => !!t);
   }, [works, current]);
 
+  // Share profile (owner 2026-12-11): the same share sheet as works and events.
+  // Declared before the early returns so hooks run in the same order every render.
+  const [shareOpen, setShareOpen] = useState(false);
+
   if (profile.isPending) return <div className="pf-wait" aria-busy="true" />;
   if (profile.isError && !p) {
     return (
@@ -123,8 +127,6 @@ function MyProfileView({ uid }: { uid: string }) {
   const avatar = proxiedImageUrl(p?.avatar_url, 256);
   const publicHref = profileHref({ user_id: uid, username: handle || null });
 
-  // Share profile (owner 2026-12-11): the same share sheet as works and events.
-  const [shareOpen, setShareOpen] = useState(false);
   const share = () => setShareOpen(true);
 
   const toggleLock = (t: MyTile) => {

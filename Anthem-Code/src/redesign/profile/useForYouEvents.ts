@@ -33,7 +33,7 @@ export function useForYouEvents(uid: string, mine: readonly MyEvent[], open: boo
   const week = weekKey();
   const events = useQuery({ queryKey: ["sc-for-you-events", today], queryFn: () => getUpcomingEvents(today), enabled: open, staleTime: 30 * 60_000 });
   const { data: profile } = useMyProfile(open ? uid : undefined);
-  const { data: works } = useMyWorks(open ? uid : undefined);
+  const { data: works } = useMyWorks(open ? uid : undefined).q;
 
   const list = useMemo<MyEvent[]>(() => {
     const all = events.data ?? [];
