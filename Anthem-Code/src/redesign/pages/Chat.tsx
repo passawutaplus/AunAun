@@ -491,13 +491,16 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           type="button"
           className="ch-rb cx-gear"
           aria-label={t("newGroup")}
-          title="New group"
+          title={t("newGroup")}
           aria-haspopup="dialog"
           onClick={() => setNewGroup(true)}
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="9" cy="9" r="3" />
-            <path d="M3.5 19a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6" />
+            {/* Three people and a + (owner 2026-12-11) */}
+            <circle cx="9" cy="8" r="2.6" />
+            <circle cx="4.6" cy="10" r="1.9" />
+            <circle cx="13.4" cy="10" r="1.9" />
+            <path d="M4.5 19.5a4.5 4.5 0 0 1 9 0M1.5 17a3.2 3.2 0 0 1 3-3.2M16.5 17a3.2 3.2 0 0 0-3-3.2M19.5 4.5v5M17 7h5" />
           </svg>
         </button>
         <button
