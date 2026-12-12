@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CropBox } from "./CropBox";
 import { useSubscription } from "@/core/subscription";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { isSchemaMismatchError } from "@/lib/supabaseErrors";
 import { assertImageWithinUploadLimit, uploadProjectImage } from "@/lib/uploadImage";
 import { saveStudioProfile, type StudioProfilePatch } from "@/server/mutations/studio";
@@ -163,7 +163,11 @@ export default function StudioCover({
   const phoneSrc = hasPhone ? proxiedImageUrl(phone!.trim(), 256) : src;
   const wideBox = (
     <div className={src ? "sc-cov" : "sc-cov sc-cov-none"} aria-busy={busy}>
-      {src ? <img alt={ts("coAlt")} src={src} decoding="async" /> : <span>{ts("coNone")}</span>}
+      {src ? (
+        <img alt={ts("coAlt")} src={src} srcSet={proxiedImageSrcSet(cover!.trim(), [640, 828, 1200]) || undefined} sizes="(max-width: 600px) calc(100vw - 150px), 640px" decoding="async" />
+      ) : (
+        <span>{ts("coNone")}</span>
+      )}
     </div>
   );
   return (

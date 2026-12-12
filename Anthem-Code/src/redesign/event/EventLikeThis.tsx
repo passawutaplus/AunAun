@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { eventPath } from "@/lib/exhibitionEvents";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { EVENT_KIND, isoDay, lastDay, shortDate, useHomeEvents } from "../main/useHomeEvents";
 import { enLang, u } from "../text/ui";
 
@@ -50,7 +50,7 @@ export default function EventLikeThis({ event }: Props) {
           return (
             <Link key={e.id} to={eventPath(e)} className="ev-work">
               <span className="ev-work-img">
-                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 480)} alt="" loading="lazy" decoding="async" /> : null}
+                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 640)} srcSet={proxiedImageSrcSet(e.cover_url, [256, 384, 640]) || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1100px) 25vw, 200px" alt="" loading="lazy" decoding="async" /> : null}
               </span>
               <span className="ev-work-k" lang={enLang()}>
                 {EVENT_KIND[e.category] ?? EVENT_KIND.other}

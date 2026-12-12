@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowState } from "@/hooks/useFollow";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { displayProfileAddress } from "@/lib/profileAddress";
 import { SC_LINKS } from "../routes";
 import { instagramHandle, instagramUrl, mailUrl, websiteLabel, websiteUrl } from "../lib/contactLinks";
@@ -143,7 +143,7 @@ function MyProfileView({ uid }: { uid: string }) {
       <ProfileCover url={p?.cover_url} phoneUrl={p?.cover_phone_url} />
       <div className="pf-grid">
         <aside aria-label={tp("mpAside")} className="pf-aside">
-          {avatar ? <img alt="" src={avatar} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
+          {avatar ? <img alt="" src={avatar} width={112} height={112} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
           <h1 className="pf-name">{name}</h1>
           {handle ? <span className="pf-handle">@{handle}</span> : null}
           {meta ? <p className="pf-meta">{meta}</p> : null}
@@ -302,8 +302,7 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
               srcSet={proxiedImageSrcSet(t.cover, [384, 640, 828, 1080]) || undefined}
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
-              loading={i < 6 ? "eager" : "lazy"}
-              decoding="async"
+              {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />

@@ -158,7 +158,7 @@ export default function CalendarPanel({ leaving, onClose }: Props) {
                 return (
                   <Link key={e.id} to={eventPath(e)} className="cal-ev" aria-label={e.title} onClick={() => onClose(false)}>
                     {e.cover_url ? (
-                      <img alt="" src={proxiedImageUrl(e.cover_url, 160)} loading="lazy" decoding="async" />
+                      <img alt="" src={proxiedImageUrl(e.cover_url, 128)} width={72} height={72} loading="lazy" decoding="async" />
                     ) : (
                       <span aria-hidden="true" className="cal-noimg" />
                     )}

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ScCategory } from "../lib/categories";
 import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
@@ -11,11 +11,20 @@ import { useCreators, type Creator, type CreatorView } from "./useCreators";
 import { useFollows } from "./useFollows";
 import { enLang, u } from "../text/ui";
 
+/** Four square works under a new creator (two cards per row on desktop). */
+const TH4_SIZES = "(max-width: 900px) 22vw, 130px";
+/** One to three works across an "All" card (three cards per row on desktop, two below 900 px). */
+const th3Sizes = (count: number) => {
+  const n = Math.min(3, Math.max(1, count));
+  return `(max-width: 900px) calc((50vw - 40px) / ${n}), (min-width: 1520px) ${Math.round(400 / n)}px, calc((33vw - 100px) / ${n})`;
+};
+
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 const Avatar = ({ src, size }: { src: string; size: 44 | 72 }) =>
   src ? (
-    <img alt="" src={proxiedImageUrl(src, 256)} className={`cr-av cr-av-${size}`} loading="lazy" decoding="async" />
+    // 2× the drawn size: 44 px → 128 w, 72 px → 256 w.
+    <img alt="" src={proxiedImageUrl(src, size * 2)} width={size} height={size} className={`cr-av cr-av-${size}`} loading="lazy" decoding="async" />
   ) : (
     <span aria-hidden="true" className={`cr-av cr-av-${size}`} />
   );
@@ -153,7 +162,7 @@ function NewCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
       </div>
       <Link to={c.href} className="cr-th cr-th4" aria-label={u("crWorksOf", { name: c.name })}>
         {c.covers.slice(0, 4).map((src) => (
-          <img key={src} alt="" src={proxiedImageUrl(src, 256)} loading="lazy" decoding="async" />
+          <img key={src} alt="" src={proxiedImageUrl(src, 256)} srcSet={proxiedImageSrcSet(src, [128, 256, 384]) || undefined} sizes={TH4_SIZES} loading="lazy" decoding="async" />
         ))}
       </Link>
     </div>
@@ -166,7 +175,7 @@ function AllCard({ creator: c, followed, onToggle, onGreet, self }: FollowProps 
       {/* One or two works fill the row instead of leaving empty space (owner 2026-11-28). */}
       <Link to={c.href} className="cr-th cr-th3" data-n={Math.min(3, Math.max(1, c.covers.length))} aria-label={u("crWorksOf", { name: c.name })}>
         {c.covers.slice(0, 3).map((src) => (
-          <img key={src} alt="" src={proxiedImageUrl(src, 384)} loading="lazy" decoding="async" />
+          <img key={src} alt="" src={proxiedImageUrl(src, 384)} srcSet={proxiedImageSrcSet(src, [256, 384, 640, 828]) || undefined} sizes={th3Sizes(c.covers.length)} loading="lazy" decoding="async" />
         ))}
       </Link>
       <div className="cr-row">

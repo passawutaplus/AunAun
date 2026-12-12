@@ -1021,6 +1021,23 @@
   background: #E6E6E3 center / cover no-repeat;
 }
 
+/* The highlight picture is an <img> (srcset + fetchpriority), cropped like the old background. */
+.sc-app .mn-ev-pic {
+  overflow: hidden;
+}
+
+.sc-app .mn-ev-pic picture {
+  display: block;
+  height: 100%;
+}
+
+.sc-app .mn-ev-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .sc-app .mn-ev-info {
   display: flex;
   flex-direction: column;

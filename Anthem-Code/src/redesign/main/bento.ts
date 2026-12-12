@@ -16,7 +16,8 @@ const TRACK = 1168;
 const GAP = 20;
 
 export type BentoCell<T> = { item: T; ratio: number; isNew: boolean };
-export type BentoBlock<T> = { cols: Array<{ width: string; delay: number; cells: BentoCell<T>[] }> };
+/** `fraction` × (card inner width − `gaps`) is the column's width; WorkTile turns it into `sizes`. */
+export type BentoBlock<T> = { cols: Array<{ width: string; fraction: number; gaps: number; delay: number; cells: BentoCell<T>[] }> };
 
 export function bentoBlocks<T>(items: readonly T[], ratioOf: (item: T) => number): BentoBlock<T>[] {
   const blocks: BentoBlock<T>[] = [];
@@ -50,11 +51,10 @@ export function bentoBlocks<T>(items: readonly T[], ratioOf: (item: T) => number
     const avail = TRACK - gaps;
 
     blocks.push({
-      cols: cols.map((cells, i) => ({
-        cells,
-        delay: i * 0.08,
-        width: `calc((100% - ${gaps}px) * ${(((height - (cells.length - 1) * GAP) / sums[i]) / avail).toFixed(5)})`,
-      })),
+      cols: cols.map((cells, i) => {
+        const fraction = (height - (cells.length - 1) * GAP) / sums[i] / avail;
+        return { cells, delay: i * 0.08, fraction, gaps, width: `calc((100% - ${gaps}px) * ${fraction.toFixed(5)})` };
+      }),
     });
   }
   return blocks;
@@ -64,6 +64,20 @@ export function bentoBlocks<T>(items: readonly T[], ratioOf: (item: T) => number
  * One category: masonry on a 10px row grid. Wide landscape works (ratio ≥ 1.55) span two columns.
  * Rows are rounded up and the picture frame keeps its exact ratio inside the cell, so nothing is cropped.
  */
+/**
+ * `sizes` for a bento tile: two CSS columns on phones, the solved column width elsewhere. Card inner
+ * width = viewport − 120 px (≤ 900) or min(viewport, 1520) − 272 px (main.css .mn / .mn-card padding).
+ */
+export function bentoTileSizes(fraction: number, gaps: number): string {
+  const f = fraction.toFixed(4);
+  return [
+    "(max-width: 600px) calc(50vw - 24px)",
+    `(max-width: 900px) calc((100vw - ${120 + gaps}px) * ${f})`,
+    `(min-width: 1520px) ${Math.round((1248 - gaps) * fraction)}px`,
+    `calc((100vw - ${272 + gaps}px) * ${f})`,
+  ].join(", ");
+}
+
 export const MASONRY_ROW = 10;
 export const MASONRY_GAP = 20;
 

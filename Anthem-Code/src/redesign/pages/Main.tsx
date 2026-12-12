@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
@@ -13,10 +13,8 @@ import { loginHref } from "../lib/loginHref";
 import { seedSiteSearch } from "../lib/useSiteSearch";
 import { usePageSeo, type PageSeo } from "../lib/usePageSeo";
 import { absoluteUrl } from "@/lib/seo";
-import { BENTO_FIRST, BENTO_STEP, bentoBlocks } from "../main/bento";
+import { BENTO_FIRST, BENTO_STEP, bentoBlocks, bentoTileSizes } from "../main/bento";
 import ColorSearch from "../main/ColorSearch";
-import Creators from "../main/Creators";
-import Events from "../main/Events";
 import EmptyNote from "../main/EmptyNote";
 import { FIND_PARAM } from "../main/homeFind";
 import ScLoader from "../main/ScLoader";
@@ -33,6 +31,30 @@ import AppHomeBar, { AppActiveFilters, type ActiveFilter } from "../main/AppHome
 import AppSearch, { type AppFilterRow } from "../main/AppSearch";
 import { u } from "../text/ui";
 import "../styles/main.css";
+import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+
+// The Creators and Event tabs load when first shown (the home opens on Showcase), and in the background once the
+// page is idle so a tab switch is instant.
+const loadCreators = () => import("../main/Creators");
+const loadEvents = () => import("../main/Events");
+const Creators = lazy(loadCreators);
+const Events = lazy(loadEvents);
+let tabsPrefetched = false;
+function prefetchTabs() {
+  if (tabsPrefetched) return;
+  tabsPrefetched = true;
+  const run = () => {
+    void loadCreators().catch(() => undefined);
+    void loadEvents().catch(() => undefined);
+  };
+  const idle = () => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 5000 });
+    else window.setTimeout(run, 2000);
+  };
+  if (document.readyState === "complete") idle();
+  else window.addEventListener("load", idle, { once: true });
+}
 
 /** Mode keys; the labels are read in the reader's language when the page draws (Showcase stays English). */
 const MODES = ["showcase", "creators", "event"] as const;
@@ -351,6 +373,7 @@ export default function Main() {
   useEffect(() => {
     if (mode !== "showcase") releaseBoot();
   }, [mode]);
+  useEffect(prefetchTabs, []);
 
   // Event filters: When + Type. On the website they sit over the card; in the store app they are part of the
   // header (owner 2026-11-28), so they hide and come back with it while scrolling.
@@ -468,6 +491,7 @@ export default function Main() {
             </button>
           </div>
         ) : null}
+        <Suspense fallback={<ScLoader label={u("crLoading")} />}>
         {mode === "showcase" ? (
           <Showcase
             key={`${view}:${category ?? "all"}:${colors.join(",")}:${find}`}
@@ -485,6 +509,7 @@ export default function Main() {
         ) : (
           <Events view={evView} type={evType} q={params.get("q") ?? ""} onQuery={setQuery} />
         )}
+        </Suspense>
       </div>
       {saves.element}
       {appSlot
@@ -776,7 +801,8 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
                       linkState={linkState}
                       isNew={cell.isNew}
                       delay={col.delay}
-                      eager={b === 0}
+                      priority={b === 0 ? (c === 0 ? "high" : "eager") : "lazy"}
+                      sizes={bentoTileSizes(col.fraction, col.gaps)}
                       peekList={visible}
                     />
                   ))}

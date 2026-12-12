@@ -13,7 +13,7 @@ export default function PeopleRow({ person, onGreet }: { person: PersonRow; onGr
   return (
     <div className="ms-evr ms-row12 ms-ppl-row">
       <Link to={profileHref(person)} className="ms-ppl-who">
-        {person.avatar_url ? <img src={proxiedImageUrl(person.avatar_url, 80)} alt="" className="ms-av40" /> : <span aria-hidden="true" className="ms-av40" />}
+        {person.avatar_url ? <img src={proxiedImageUrl(person.avatar_url, 80)} alt="" className="ms-av40" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av40" />}
         <span className="ms-inbox-tx">
           <span className="ms-inbox-t">{name}</span>
           <span className="ms-oc-s">{ts("ovFollowsYou")}</span>

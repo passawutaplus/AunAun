@@ -129,7 +129,7 @@ export default function WorkPeek() {
           <img
             key={work.id}
             src={proxiedImageUrl(work.cover, 1080)}
-            srcSet={proxiedImageSrcSet(work.cover, [640, 1080, 1440]) || undefined}
+            srcSet={proxiedImageSrcSet(work.cover, [640, 828, 1080, 1200, 1920]) || undefined}
             sizes="100vw"
             alt={work.title}
             draggable={false}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { Socials } from "./socials";
 import "../styles/profile-extras.css";
 
@@ -13,13 +13,22 @@ export function ProfileCover({ url, phoneUrl }: { url: string | null | undefined
   const src = url?.trim();
   if (!isHttp(src)) return null;
   const phone = phoneUrl?.trim();
-  const set = proxiedImageSrcSet(src, [800, 1600, 1920]);
-  const phoneSet = isHttp(phone) ? proxiedImageSrcSet(phone, [640, 1080, 1440]) || phone : proxiedImageUrl(src, 1920, 85);
+  const set = proxiedImageSrcSet(src, [828, 1080, 1200, 1920]);
+  // Phone crop: 4:3 at the screen width. Without one, the 40:9 wide crop is drawn 4:3 high, so it is
+  // about 3.3× the screen width (only its middle shows): a srcset still lets data saver cap it.
+  const phoneCrop = isHttp(phone);
+  const phoneSet = phoneCrop ? proxiedImageSrcSet(phone, [640, 828, 1080, 1200]) || phone : set || proxiedImageUrl(src, 1920, 85);
   return (
     <div className="pf-cover">
       <picture>
-        <source media="(max-width: 600px)" srcSet={phoneSet} sizes="100vw" />
-        <img alt="" src={proxiedImageUrl(src, 1600)} srcSet={set || undefined} sizes="1360px" decoding="async" />
+        <source media="(max-width: 600px)" srcSet={phoneSet} sizes={phoneCrop ? "100vw" : "330vw"} />
+        <img
+          alt=""
+          src={proxiedImageUrl(src, 1920)}
+          srcSet={set || undefined}
+          sizes="(min-width: 1520px) 1360px, 94vw"
+          {...imageLoadingProps("high")}
+        />
       </picture>
     </div>
   );

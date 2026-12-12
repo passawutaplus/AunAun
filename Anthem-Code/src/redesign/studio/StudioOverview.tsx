@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { getOpenCalls, getRecentFollowers, getStudioComments, type StudioProfile, type StudioWork } from "@/server/queries/studio";
 import { useChatRooms } from "../chat/useChatStore";
 import { useMyEvents } from "../profile/useMyProfile";
@@ -111,7 +111,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
         {latest ? (
           <Link to={`/showcase/${latest.id}`} className="pf-tile ms-tile ms-latest" style={{ aspectRatio: "4 / 5" }} aria-label={ts("stOpen", { title: latest.title ?? "" })}>
             {coverOf(latest) ? (
-              <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
+              <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} srcSet={proxiedImageSrcSet(coverOf(latest), [384, 640, 828]) || undefined} sizes="(max-width: 900px) 100vw, 480px" {...imageLoadingProps("high")} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
             ) : null}
             <span className="pf-art pf-shade" aria-hidden="true" />
             <span className="ms-stc ms-stc-latest">{ts("ovLatest")}</span>
@@ -155,7 +155,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             </h3>
             {inboxChats.map((r) => (
               <div key={r.id} className="ms-evr ms-inbox">
-                {r.other.avatar ? <img src={r.other.avatar} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
+                {r.other.avatar ? <img src={r.other.avatar} alt="" className="ms-av44" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">{r.other.name}</span>
                   <span className="ms-inbox-s">{CHAT_LABEL.test(r.last) ? r.last : `“${r.last}”`}</span>
@@ -167,7 +167,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             ))}
             {inboxComments.map((c) => (
               <div key={c.id} className="ms-evr ms-inbox">
-                {c.who?.avatar_url ? <img src={proxiedImageUrl(c.who.avatar_url, 96)} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
+                {c.who?.avatar_url ? <img src={proxiedImageUrl(c.who.avatar_url, 96)} alt="" className="ms-av44" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">
                     {c.who?.username || c.who?.display_name || "—"} · {c.work_title || ts("stUntitled")}
@@ -188,7 +188,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             ))}
             {drafts.map((w) => (
               <div key={w.id} className="ms-evr ms-inbox">
-                {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 96)} alt="" className="ms-av44 ms-av44-sq" /> : <span aria-hidden="true" className="ms-av44 ms-av44-sq" />}
+                {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 96)} alt="" className="ms-av44 ms-av44-sq" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44 ms-av44-sq" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">{w.title?.trim() || ts("stUntitled")}</span>
                   <span className="ms-inbox-s">{ts("stDraft")}</span>
@@ -263,7 +263,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             const left = daysLeft(today, e.ends_on ?? today);
             return (
               <Link key={e.id} to={`/exhibition/${e.id}`} className="ms-evr ms-row14">
-                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 160)} alt="" className="ms-th64" /> : <span aria-hidden="true" className="ms-th64" />}
+                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 160)} alt="" className="ms-th64" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-th64" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-oc-t">{e.title}</span>
                   <span className={left <= 7 ? "ms-oc-s ms-red" : "ms-oc-s"}>{left > 0 ? ts("ovClosesIn", { n: left }) : ts("ovClosesToday")}</span>
