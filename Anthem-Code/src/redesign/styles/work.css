@@ -185,37 +185,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   background: #ECECEA;
 }
 
-/*
- * The buttons on each picture: ♡ like · ภาพคล้าย · share (owner 2026-11-28, the mock's like pill style).
- * Computers: they appear while the mouse is on the picture; "ภาพคล้าย" is an icon whose word slides in
- * on hover. Phones: always shown, icons only.
- */
-.sc-app .wk-ptools {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  right: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  pointer-events: none;
-  transition: opacity .25s ease;
-}
-
-.sc-app .wk-ptools > * {
-  pointer-events: auto;
-}
-
-@media (hover: hover) {
-  .sc-app .wk-ptools {
-    opacity: 0;
-  }
-
-  .sc-app :is(.wk-pic, .sc-wb-img, .sc-wb-cell):is(:hover, :focus-within) .wk-ptools {
-    opacity: 1;
-  }
-}
-
+/* The like / Similar / Share pills, now in the big view only (.wk-lb-acts, owner 2026-12-12). */
 .sc-app .wk-lk {
   text-decoration: none;
   height: 40px;
@@ -2426,4 +2396,151 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .sh-gs {
   font-size: 12px;
   color: var(--sc-ink-3-text, #6B6B68);
+}
+
+/*
+ * Pictures of the page (owner 2026-12-12): tap = big view, double tap = like, hold = round buttons. No double-tap
+ * zoom, no OS picture menu (iOS callout) and no text selection while a finger rests on them.
+ */
+.sc-app .wk-body [data-gesture] {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The heart that pops where a picture was double-tapped */
+.sc-app .wk-pop {
+  position: fixed;
+  z-index: 60;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, .35));
+  animation: wk-pop .85s cubic-bezier(.2, .9, .3, 1.2) forwards;
+}
+
+@keyframes wk-pop {
+  0% { opacity: 0; transform: scale(.3); }
+  18% { opacity: 1; transform: scale(1.12); }
+  32% { transform: scale(.95); }
+  45% { transform: scale(1); }
+  75% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-36px) scale(.9); }
+}
+
+/* A held picture: the page dimmed, dark round buttons on an arc around the finger (like Pinterest) */
+.sc-app.wk-hold {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, .45);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  animation: wk-hold-dim .18s ease-out;
+}
+
+@keyframes wk-hold-dim {
+  from { background: rgba(0, 0, 0, 0); }
+}
+
+.sc-app .wk-hold-dot {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sc-app .wk-hold-b {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #1d1d1f;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+  transition: transform .12s ease, background-color .12s ease;
+  animation: wk-hold-in .22s cubic-bezier(.2, .9, .3, 1.3) backwards;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-app .wk-hold-b[data-on] {
+  color: #ff5a6a;
+}
+
+.sc-app .wk-hold-b:is([data-over], :focus-visible) {
+  background: #000;
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.sc-app .wk-hold-b:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes wk-hold-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+}
+
+/* The word of the button under the finger, above it (below when the arc opens downwards) */
+.sc-app .wk-hold-lbl {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1d1d1f;
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+
+.sc-app .wk-hold-lbl[data-below] {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+.sc-app .wk-hold-b:is([data-over], :focus-visible) .wk-hold-lbl {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .wk-pop {
+    animation: wk-pop-calm .7s linear forwards;
+  }
+
+  @keyframes wk-pop-calm {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .sc-app.wk-hold,
+  .sc-app .wk-hold-b {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Awards (lib/awards, AwardList), under Made with */
+.sc-app .wk-awards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
