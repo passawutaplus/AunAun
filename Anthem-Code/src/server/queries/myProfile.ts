@@ -6,11 +6,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { profilesPublicFrom } from "@/lib/profileAccess";
 import { isOptionalQueryError } from "@/lib/supabaseErrors";
-import { PROFILE_PAGE_SELECT, PROFILE_WORK_SELECT, type ProfilePageRow, type ProfileWorkRow } from "./profilePage";
+import { PROFILE_WORK_SELECT, selectWithPhoneCover, type ProfilePageRow, type ProfileWorkRow } from "./profilePage";
 
 /** The own profile row: every field, also the ones hidden from others by public_visibility. */
 export async function getMyProfile(userId: string): Promise<ProfilePageRow | null> {
-  const { data, error } = await supabase.from("profiles").select(PROFILE_PAGE_SELECT as "*").eq("user_id", userId).maybeSingle();
+  const { data, error } = await selectWithPhoneCover((cols) => supabase.from("profiles").select(cols as "*").eq("user_id", userId).maybeSingle());
   if (error) throw error;
   return (data as unknown as ProfilePageRow | null) ?? null;
 }

@@ -3,14 +3,24 @@ import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { Socials } from "./socials";
 import "../styles/profile-extras.css";
 
-/** The profile cover (32:9 crop from My Studio › Profile), above the profile on Profile and My Profile. */
-export function ProfileCover({ url }: { url: string | null | undefined }) {
+const isHttp = (v: string | null | undefined): v is string => !!v && /^https?:\/\//i.test(v);
+
+/**
+ * The profile cover above the profile on Profile and My Profile: the wide crop on desktop, the 4:3 phone crop
+ * (cover_phone_url) on phones. Without a phone crop, phones show the middle of the wide one at its largest size.
+ */
+export function ProfileCover({ url, phoneUrl }: { url: string | null | undefined; phoneUrl?: string | null }) {
   const src = url?.trim();
-  if (!src || !/^https?:\/\//i.test(src)) return null;
+  if (!isHttp(src)) return null;
+  const phone = phoneUrl?.trim();
   const set = proxiedImageSrcSet(src, [800, 1600, 1920]);
+  const phoneSet = isHttp(phone) ? proxiedImageSrcSet(phone, [640, 1080, 1440]) || phone : proxiedImageUrl(src, 1920, 85);
   return (
     <div className="pf-cover">
-      <img alt="" src={proxiedImageUrl(src, 1600)} srcSet={set || undefined} sizes="(max-width: 600px) 100vw, 1360px" decoding="async" />
+      <picture>
+        <source media="(max-width: 600px)" srcSet={phoneSet} sizes="100vw" />
+        <img alt="" src={proxiedImageUrl(src, 1600)} srcSet={set || undefined} sizes="1360px" decoding="async" />
+      </picture>
     </div>
   );
 }

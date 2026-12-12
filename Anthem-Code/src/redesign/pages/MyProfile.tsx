@@ -140,7 +140,7 @@ function MyProfileView({ uid }: { uid: string }) {
 
   return (
     <main className="sc-main pf-m mp-m">
-      <ProfileCover url={p?.cover_url} />
+      <ProfileCover url={p?.cover_url} phoneUrl={p?.cover_phone_url} />
       <div className="pf-grid">
         <aside aria-label={tp("mpAside")} className="pf-aside">
           {avatar ? <img alt="" src={avatar} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}

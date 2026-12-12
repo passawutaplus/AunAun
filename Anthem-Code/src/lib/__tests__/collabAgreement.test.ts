@@ -47,7 +47,7 @@ describe("collab agreement", () => {
     const doc = normalizeCollabPlanDocument("c1", { payload, acks: {}, status: "draft", current_step: "align" });
     expect(agreementFromPayload(doc.payload)).toEqual(base);
     expect(doc.payload.align.idea).toBe("ปกอัลบั้ม\nโทนอบอุ่น");
-    expect(doc.payload.align.rights).toBe(rightsLabel(base));
+    expect(doc.payload.align.rights).toBe(rightsLabel(base, "th")); // stored in Thai
   });
 
   it("only roles and rights need re-confirmation", () => {

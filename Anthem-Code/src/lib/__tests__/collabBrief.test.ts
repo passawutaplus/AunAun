@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   collabInviteDisplay,
   formatCollabBriefChatText,
   isCollabBriefChatMessage,
   parseCollabChatEnvelope,
 } from "@/lib/collabBrief";
+import { setLang } from "@/lib/i18n";
 
 describe("collabBrief", () => {
+  beforeEach(() => setLang("th")); // display labels follow the UI language
   it("formats invite brief with popup fields + contact", () => {
     const text = formatCollabBriefChatText({
       project_title: "Journey Unknown",

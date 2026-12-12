@@ -5,14 +5,24 @@
  */
 import type { CollabPlanDocument, CollabPlanPayload } from "@/lib/collabPlanDoc";
 import { emptyPlanPayload } from "@/lib/collabPlanDoc";
+import { getLang, tr, type Dict, type Lang } from "@/lib/i18n";
 
 export const COLLAB_AGREEMENT_PREFIX = "🤝 แผนคอลแลป";
 
+/** Rights preset names (th / en / zh). The Thai wording is also stored in the legacy `align.rights` field and read back. */
+const RIGHTS_L = {
+  portfolio_credit: { th: "ทุกคนลงพอร์ตได้ และให้เครดิตกัน", en: "Everyone can show it in their portfolio, with credit", zh: "所有人都可放入作品集，并互相署名" },
+  after_launch: { th: "ลงพอร์ตได้หลังเปิดตัวงาน", en: "Portfolio use after the launch", zh: "作品发布后可放入作品集" },
+  non_commercial: { th: "ห้ามใช้เชิงพาณิชย์", en: "No commercial use", zh: "禁止商业用途" },
+  custom: { th: "กำหนดเอง", en: "Custom", zh: "自定义" },
+} satisfies Dict;
+
+/** `label` follows the UI language; `id` is the stored code. */
 export const COLLAB_RIGHTS_PRESETS = [
-  { id: "portfolio_credit", label: "ทุกคนลงพอร์ตได้ และให้เครดิตกัน" },
-  { id: "after_launch", label: "ลงพอร์ตได้หลังเปิดตัวงาน" },
-  { id: "non_commercial", label: "ห้ามใช้เชิงพาณิชย์" },
-  { id: "custom", label: "กำหนดเอง" },
+  { id: "portfolio_credit", get label() { return tr(RIGHTS_L.portfolio_credit); } },
+  { id: "after_launch", get label() { return tr(RIGHTS_L.after_launch); } },
+  { id: "non_commercial", get label() { return tr(RIGHTS_L.non_commercial); } },
+  { id: "custom", get label() { return tr(RIGHTS_L.custom); } },
 ] as const;
 
 export type CollabRightsPreset = (typeof COLLAB_RIGHTS_PRESETS)[number]["id"];
@@ -66,7 +76,7 @@ const presetIds = COLLAB_RIGHTS_PRESETS.map((p) => p.id) as string[];
 function presetFromText(text: string): { preset: CollabRightsPreset; note: string } {
   const t = text.trim();
   if (!t) return { preset: "portfolio_credit", note: "" };
-  const hit = COLLAB_RIGHTS_PRESETS.find((p) => p.id !== "custom" && p.label === t);
+  const hit = COLLAB_RIGHTS_PRESETS.find((p) => p.id !== "custom" && RIGHTS_L[p.id].th === t);
   return hit ? { preset: hit.id, note: "" } : { preset: "custom", note: t };
 }
 
@@ -114,9 +124,9 @@ export function agreementFromPayload(payload: CollabPlanPayload | null | undefin
   };
 }
 
-export function rightsLabel(a: Pick<CollabAgreement, "rightsPreset" | "rightsNote">): string {
-  if (a.rightsPreset === "custom") return a.rightsNote.trim() || "กำหนดเอง";
-  return COLLAB_RIGHTS_PRESETS.find((p) => p.id === a.rightsPreset)?.label ?? "";
+export function rightsLabel(a: Pick<CollabAgreement, "rightsPreset" | "rightsNote">, lang: Lang = getLang()): string {
+  if (a.rightsPreset === "custom") return a.rightsNote.trim() || tr(RIGHTS_L.custom, undefined, lang);
+  return a.rightsPreset in RIGHTS_L ? tr(RIGHTS_L[a.rightsPreset], undefined, lang) : "";
 }
 
 /** Write the agreement back, keeping the legacy fields filled for older readers. */
@@ -132,7 +142,7 @@ export function payloadWithAgreement(prev: CollabPlanPayload | null | undefined,
     idea: [a.what, a.brief].filter((s) => s.trim()).join("\n"),
     brief: a.brief,
     dueAt: a.dueAt,
-    rights: rightsLabel(a),
+    rights: rightsLabel(a, "th"), // stored, read back by presetFromText: keep Thai
     referenceLinks: a.links,
     deliverableItems: a.deliverables,
     deliverables: a.deliverables.join("\n"),

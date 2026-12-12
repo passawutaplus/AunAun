@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   COLLAB_REJECT_REASONS,
+  collabRejectReasonLabel,
   type CollabRejectReasonId,
 } from "@/lib/collabBrief";
 
@@ -77,7 +78,7 @@ const CollabRejectDialog = ({ open, onOpenChange, request, busy, onConfirm }: Pr
     const resolvedNote =
       reason === "other" || action === "busy_chat"
         ? note.trim()
-        : (COLLAB_REJECT_REASONS.find((r) => r.id === reason)?.label ?? note.trim());
+        : (collabRejectReasonLabel(reason, "th") || note.trim()); // stored note stays Thai
     await onConfirm({
       action,
       reason: reasonId,

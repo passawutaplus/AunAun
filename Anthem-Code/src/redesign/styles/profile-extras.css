@@ -1,4 +1,4 @@
-/* Profile cover (ProfileExtras.tsx): the 32:9 crop from My Studio › Profile, above the profile grid. */
+/* Profile cover (ProfileExtras.tsx): the wide crop from My Studio › Profile above the profile grid; 4:3 on phones. */
 
 .sc-app .pf-cover {
   position: relative;
@@ -23,8 +23,9 @@
 }
 
 @media (max-width: 600px) {
+  /* Owner 2026-12-12: 4:3 landscape on phones (the phone crop, or the middle of the wide one). */
   .sc-app .pf-cover {
-    aspect-ratio: 32 / 9;
+    aspect-ratio: 4 / 3;
     margin: 0 0 8px;
     border-radius: 20px;
   }
@@ -53,6 +54,25 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* Wide cover next to its 4:3 phone crop. */
+.sc-app .sc-cov-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+  align-items: end;
+}
+
+.sc-app .sc-cov-phone {
+  aspect-ratio: 4 / 3;
+}
+
+.sc-app .sc-cov-cap {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
 }
 
 .sc-app .sc-cov-none {

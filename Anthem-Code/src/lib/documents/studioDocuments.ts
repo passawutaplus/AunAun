@@ -10,6 +10,7 @@ import {
 } from "@/lib/chatOffer";
 import type { BusinessDocument } from "@/lib/documents/documentPayload";
 import { satangToThb } from "@/lib/payments/fees";
+import { tr, type Dict, type Entry, type Lang } from "@/lib/i18n";
 
 export { satangToThb };
 
@@ -52,25 +53,54 @@ export type StudioDocumentRow = {
   updated_at: string;
 };
 
+/** Display words (th / en / zh). Thai is also what goes into stored text (chat card line, PDF snapshot). */
+const L = {
+  quotation: { th: "ใบเสนอราคา", en: "Quotation", zh: "报价单" },
+  invoice: { th: "ใบแจ้งหนี้", en: "Invoice", zh: "发票" },
+  receipt: { th: "ใบเสร็จรับเงิน", en: "Receipt", zh: "收据" },
+  bank_transfer: { th: "โอนเงินผ่านธนาคาร", en: "Bank transfer", zh: "银行转账" },
+  promptpay: { th: "พร้อมเพย์", en: "PromptPay", zh: "PromptPay" },
+  cash: { th: "เงินสด", en: "Cash", zh: "现金" },
+  cheque: { th: "เช็ค", en: "Cheque", zh: "支票" },
+  other: { th: "อื่น ๆ", en: "Other", zh: "其他" },
+  void: { th: "ยกเลิกแล้ว", en: "Cancelled", zh: "已作废" },
+  draft: { th: "ร่าง", en: "Draft", zh: "草稿" },
+  accepted: { th: "ลูกค้าตกลงแล้ว", en: "Client accepted", zh: "客户已接受" },
+  declined: { th: "ลูกค้าปฏิเสธ", en: "Client declined", zh: "客户已拒绝" },
+  awaitingClient: { th: "รอลูกค้าตอบ", en: "Awaiting client", zh: "等待客户回复" },
+  received: { th: "รับเงินแล้ว", en: "Payment received", zh: "已收款" },
+  paid: { th: "ชำระแล้ว", en: "Paid", zh: "已付款" },
+  clientMarked: { th: "ลูกค้าแจ้งโอนแล้ว", en: "Client says paid", zh: "客户已告知付款" },
+  overdue: { th: "เกินกำหนด", en: "Overdue", zh: "已逾期" },
+  awaitingPayment: { th: "รอชำระ", en: "Awaiting payment", zh: "待付款" },
+  notInvoiced: { th: "ยังไม่แจ้งหนี้", en: "Not invoiced yet", zh: "尚未开票" },
+  receiptIssued: { th: "ออกใบเสร็จ {number} แล้ว", en: "Issued receipt {number}", zh: "已开具收据 {number}" },
+  sentDoc: { th: "ส่ง{kind} {number}", en: "Sent {kind} {number}", zh: "已发送{kind} {number}" },
+} satisfies Dict;
+
+/** Doc kind names in the UI language (read at access time, so old callers indexing it keep working). */
 export const STUDIO_DOC_KIND_LABEL: Record<StudioDocKind, string> = {
-  quotation: "ใบเสนอราคา",
-  invoice: "ใบแจ้งหนี้",
-  receipt: "ใบเสร็จรับเงิน",
+  get quotation() { return tr(L.quotation); },
+  get invoice() { return tr(L.invoice); },
+  get receipt() { return tr(L.receipt); },
 };
 
+/** `label` follows the UI language; `id` is the stored code. */
 export const PAYMENT_METHODS = [
-  { id: "bank_transfer", label: "โอนเงินผ่านธนาคาร" },
-  { id: "promptpay", label: "พร้อมเพย์" },
-  { id: "cash", label: "เงินสด" },
-  { id: "cheque", label: "เช็ค" },
-  { id: "other", label: "อื่น ๆ" },
+  { id: "bank_transfer", get label() { return tr(L.bank_transfer); } },
+  { id: "promptpay", get label() { return tr(L.promptpay); } },
+  { id: "cash", get label() { return tr(L.cash); } },
+  { id: "cheque", get label() { return tr(L.cheque); } },
+  { id: "other", get label() { return tr(L.other); } },
 ] as const;
 
+/** Label for a payment code. Defaults to Thai: it is written into the stored document snapshot (Thai PDF). */
 export function paymentMethodLabel(
   id: string | null | undefined,
+  lang: Lang = "th",
 ): string | null {
   if (!id) return null;
-  return PAYMENT_METHODS.find((m) => m.id === id)?.label ?? id;
+  return PAYMENT_METHODS.some((m) => m.id === id) ? tr(L[id as (typeof PAYMENT_METHODS)[number]["id"]], undefined, lang) : id;
 }
 
 // ---------------------------------------------------------------------------
@@ -108,21 +138,22 @@ export type DocDisplayStatus = {
 };
 
 export function docDisplayStatus(row: StudioDocumentRow): DocDisplayStatus {
-  if (row.status === "void") return { label: "ยกเลิกแล้ว", tone: "neutral" };
-  if (row.status === "draft") return { label: "ร่าง", tone: "neutral" };
+  if (row.status === "void") return st(L.void, "neutral");
+  if (row.status === "draft") return st(L.draft, "neutral");
   if (row.kind === "quotation") {
-    if (row.status === "accepted")
-      return { label: "ลูกค้าตกลงแล้ว", tone: "success" };
-    if (row.status === "declined")
-      return { label: "ลูกค้าปฏิเสธ", tone: "danger" };
-    return { label: "รอลูกค้าตอบ", tone: "info" };
+    if (row.status === "accepted") return st(L.accepted, "success");
+    if (row.status === "declined") return st(L.declined, "danger");
+    return st(L.awaitingClient, "info");
   }
-  if (row.kind === "receipt") return { label: "รับเงินแล้ว", tone: "success" };
-  if (row.status === "paid") return { label: "ชำระแล้ว", tone: "success" };
-  if (row.client_marked_paid_at)
-    return { label: "ลูกค้าแจ้งโอนแล้ว", tone: "warning" };
-  if (isOverdue(row)) return { label: "เกินกำหนด", tone: "danger" };
-  return { label: "รอชำระ", tone: "info" };
+  if (row.kind === "receipt") return st(L.received, "success");
+  if (row.status === "paid") return st(L.paid, "success");
+  if (row.client_marked_paid_at) return st(L.clientMarked, "warning");
+  if (isOverdue(row)) return st(L.overdue, "danger");
+  return st(L.awaitingPayment, "info");
+}
+
+function st(entry: Entry, tone: DocDisplayStatus["tone"]): DocDisplayStatus {
+  return { label: tr(entry), tone };
 }
 
 export const STATUS_TONE_CLASS: Record<DocDisplayStatus["tone"], string> = {
@@ -180,11 +211,11 @@ export const INSTALLMENT_STATE_LABEL: Record<
   InstallmentState,
   DocDisplayStatus
 > = {
-  pending: { label: "ยังไม่แจ้งหนี้", tone: "neutral" },
-  invoiced: { label: "รอชำระ", tone: "info" },
-  client_marked: { label: "ลูกค้าแจ้งโอนแล้ว", tone: "warning" },
-  overdue: { label: "เกินกำหนด", tone: "danger" },
-  paid: { label: "รับเงินแล้ว", tone: "success" },
+  get pending() { return st(L.notInvoiced, "neutral"); },
+  get invoiced() { return st(L.awaitingPayment, "info"); },
+  get client_marked() { return st(L.clientMarked, "warning"); },
+  get overdue() { return st(L.overdue, "danger"); },
+  get paid() { return st(L.received, "success"); },
 };
 
 // ---------------------------------------------------------------------------
@@ -207,10 +238,11 @@ export type StudioDocChatCard = {
 };
 
 export function encodeStudioDocCard(card: StudioDocChatCard): string {
+  // Stored message text: always Thai, whatever the sender's UI language.
   const human =
     card.kind === "receipt"
-      ? `ออกใบเสร็จ ${card.number} แล้ว`
-      : `ส่ง${STUDIO_DOC_KIND_LABEL[card.kind]} ${card.number}`;
+      ? tr(L.receiptIssued, { number: card.number }, "th")
+      : tr(L.sentDoc, { kind: tr(L[card.kind], undefined, "th"), number: card.number }, "th");
   return `${STUDIO_DOC_PREFIX}${JSON.stringify(card)}\n${human}`;
 }
 

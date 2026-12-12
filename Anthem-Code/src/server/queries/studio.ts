@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { profilesPublicFrom } from "@/lib/profileAccess";
 import { isOptionalQueryError } from "@/lib/supabaseErrors";
-import { PROFILE_PAGE_SELECT, PROFILE_WORK_SELECT, type ProfilePageRow, type ProfileWorkRow } from "./profilePage";
+import { PROFILE_PAGE_SELECT, PROFILE_WORK_SELECT, selectWithPhoneCover, type ProfilePageRow, type ProfileWorkRow } from "./profilePage";
 
 export type StudioWork = ProfileWorkRow & { status: string | null; views: number | null; created_at: string };
 
@@ -133,11 +133,10 @@ export type StudioProfile = ProfilePageRow & {
 
 /** My profile row with what the Profile tab needs to know about the name lock (30 days, DB trigger). */
 export async function getStudioProfile(userId: string): Promise<StudioProfile | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(`${PROFILE_PAGE_SELECT}, display_name_changed_at, profile_onboarding_at, cover_original_url` as "*")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const { data, error } = await selectWithPhoneCover(
+    (cols) => supabase.from("profiles").select(cols as "*").eq("user_id", userId).maybeSingle(),
+    `${PROFILE_PAGE_SELECT}, display_name_changed_at, profile_onboarding_at, cover_original_url`,
+  );
   if (error) throw error;
   return (data as unknown as StudioProfile | null) ?? null;
 }

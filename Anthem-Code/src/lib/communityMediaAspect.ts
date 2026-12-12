@@ -6,7 +6,9 @@ export type CommunityMediaAspect =
   | "landscape54"
   | "landscape43"
   /** Profile cover banner — half the height of 16:9 (32:9). */
-  | "coverBanner";
+  | "coverBanner"
+  /** Profile cover on phones (redesign) — 4:3 landscape, stored as profiles.cover_phone_url. */
+  | "coverPhone";
 
 export const DEFAULT_COMMUNITY_MEDIA_ASPECT: CommunityMediaAspect = "square";
 
@@ -84,6 +86,15 @@ export const COMMUNITY_MEDIA_ASPECTS: Record<CommunityMediaAspect, CommunityMedi
     tailwind: "aspect-[32/9]",
     cropFrameClass: "aspect-[32/9]",
   },
+  coverPhone: {
+    label: "ภาพปกมือถือ",
+    ratioLabel: "4:3",
+    ratio: 4 / 3,
+    exportW: 1440,
+    exportH: 1080,
+    tailwind: "aspect-[4/3]",
+    cropFrameClass: "aspect-[4/3]",
+  },
 };
 
 export const COMMUNITY_MEDIA_ASPECT_ORDER: CommunityMediaAspect[] = [
@@ -131,5 +142,6 @@ export function communityMediaStripThumbClass(aspect: CommunityMediaAspect | und
   if (key === "landscape43") return "w-[4.5rem] h-[3.375rem]";
   if (key === "landscape") return "w-[4.5rem] h-[2.55rem]";
   if (key === "coverBanner") return "w-[5rem] h-[1.4rem]";
+  if (key === "coverPhone") return "w-[4.5rem] h-[3.375rem]";
   return "w-20 h-20";
 }
