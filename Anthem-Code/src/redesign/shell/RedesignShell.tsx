@@ -36,6 +36,7 @@ import "../styles/calendar.css";
 import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
+import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
@@ -71,6 +72,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  useWarmWorkOnPress(queryClient);
   const cfg = shellPageFor(pathname) ?? FALLBACK;
   // On the home page the Event tab of the page is the Event button of the tab bar.
   const tab = cfg.page === "main" && new URLSearchParams(search).get("tab") === "event" ? "event" : cfg.tab;

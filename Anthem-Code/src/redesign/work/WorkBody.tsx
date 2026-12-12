@@ -54,7 +54,8 @@ export function bodyPictures(items: readonly BodyItem[]): string[] {
   return out;
 }
 
-const IMG_WIDTHS = [640, 1080, 1920] as const;
+// 1200 between 1080 and 1920: a ~1080px phone screen no longer jumps to the 1920 file (owner 2026-12-12: slow).
+const IMG_WIDTHS = [640, 828, 1080, 1200, 1920] as const;
 
 type ImgProps = { src: string; local?: boolean; sizes: string; alt?: string; eager?: boolean; style?: CSSProperties; className?: string; onOpen?: () => void; extra?: PictureProps };
 
@@ -89,6 +90,7 @@ function Img({ src, local, sizes, alt = "", eager, style, className, onOpen, ext
       sizes={srcSet ? sizes : undefined}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      {...(eager ? { fetchpriority: "high" } : {})} /* React 18 knows no fetchPriority prop; lowercase passes through */
       decoding="async"
       className={className}
       style={style}

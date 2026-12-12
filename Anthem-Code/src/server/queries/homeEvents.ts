@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 const HOME_EVENT_SELECT =
-  "id, title, category, starts_on, ends_on, time_note, location_name, area, fee_type, cover_url, origin, owner_id, is_featured, featured_until, parent_id, sort_order, slug";
+  "id, title, category, starts_on, ends_on, time_note, location_name, area, fee_type, cover_url, origin, owner_id, is_featured, featured_until, parent_id, sort_order, slug, gallery_urls";
 
 export type HomeEventRow = {
   id: string;
@@ -35,5 +35,9 @@ export async function getHomeEvents(): Promise<HomeEventRow[]> {
     .order("starts_on", { ascending: true })
     .limit(500);
   if (error) throw error;
-  return (data ?? []) as HomeEventRow[];
+  // No cover: the first gallery picture stands in (as on the old site), so the card is not blank.
+  return ((data ?? []) as Array<HomeEventRow & { gallery_urls?: string[] | null }>).map(({ gallery_urls, ...e }) => ({
+    ...e,
+    cover_url: e.cover_url?.trim() || gallery_urls?.find((u) => !!u?.trim()) || null,
+  }));
 }
