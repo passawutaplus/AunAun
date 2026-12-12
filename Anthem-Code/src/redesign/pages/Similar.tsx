@@ -93,7 +93,7 @@ export default function SimilarPage() {
           ) : null}
           {source ? (
             <span className="ex-src" style={{ aspectRatio: String(srcRatio ?? 1) }}>
-              <img src={proxiedImageUrl(source, 640)} alt="" style={srcRatio ? undefined : { objectFit: "contain" }} />
+              <img src={proxiedImageUrl(source, 640)} alt="" />
             </span>
           ) : null}
           {pictures.length > 1 ? (

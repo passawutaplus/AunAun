@@ -395,7 +395,6 @@ function Pin({ tiles, saved, onSave }: { tiles: Tile[]; saved: ReadonlySet<strin
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
               {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
-              style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpenWork", { title: t.title })} className="pf-open" />

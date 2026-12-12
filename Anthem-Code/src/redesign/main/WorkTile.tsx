@@ -148,7 +148,6 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         sizes={sizes}
         alt=""
         {...imageLoadingProps(priority)}
-        style={work.ratio ? undefined : { objectFit: "contain" }}
       />
       <span className="mn-shade" aria-hidden="true" />
       <Link to={`/showcase/${work.id}`} state={linkState} aria-label={u("wtOpen", { label })} className="mn-open" onClick={onOpen} />

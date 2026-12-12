@@ -305,7 +305,6 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
               {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
-              style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
