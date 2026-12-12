@@ -82,6 +82,18 @@ export const useProjectComments = (projectId: string | undefined, enabled = true
         { event: "*", schema: "anthem", table: "project_comments", filter: `project_id=eq.${projectId}` },
         () => qc.invalidateQueries({ queryKey: ["project-comments", projectId] }),
       )
+      // Realtime cannot filter DELETE events and they carry only the id, so listen to all deletes
+      // and refresh when the deleted comment is one shown here.
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "anthem", table: "project_comments" },
+        (payload) => {
+          const id = (payload.old as { id?: string } | null)?.id;
+          if (!id) return;
+          const shown = JSON.stringify(qc.getQueryData(["project-comments", projectId]) ?? []);
+          if (shown.includes(`"${id}"`)) qc.invalidateQueries({ queryKey: ["project-comments", projectId] });
+        },
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
