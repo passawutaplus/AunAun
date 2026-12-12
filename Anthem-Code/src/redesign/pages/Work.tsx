@@ -159,8 +159,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
         </Link>
         <button type="button" className="wk-lk wk-lk-ic" aria-label={tw("wkShare")} title={tw("wkShare")} onClick={() => share(url)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M13.5 5.5L20 12l-6.5 6.5" />
-            <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
+            <circle cx="18" cy="5.5" r="2.5" />
+            <circle cx="6" cy="12" r="2.5" />
+            <circle cx="18" cy="18.5" r="2.5" />
+            <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
           </svg>
         </button>
         {ownerId && ownerId !== user?.id ? (
@@ -356,8 +358,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
         label: tw("wkShare"),
         icon: icon(
           <>
-            <path d="M13.5 5.5L20 12l-6.5 6.5" />
-            <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
+            <circle cx="18" cy="5.5" r="2.5" />
+            <circle cx="6" cy="12" r="2.5" />
+            <circle cx="18" cy="18.5" r="2.5" />
+            <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
           </>,
         ),
         run: () => share(url),
@@ -796,7 +800,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           </button>
           <button type="button" className="wk-rb" aria-label={tw("wkShare")} title={tw("wkShare")} onClick={() => share()}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5" />
+              <circle cx="18" cy="5.5" r="2.5" />
+              <circle cx="6" cy="12" r="2.5" />
+              <circle cx="18" cy="18.5" r="2.5" />
+              <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
             </svg>
           </button>
           <button type="button" className="wk-rb" aria-label={tw("wkToComments")} onClick={toComments}>

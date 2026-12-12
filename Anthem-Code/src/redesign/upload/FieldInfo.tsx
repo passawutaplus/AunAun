@@ -34,7 +34,7 @@ export function FieldInfo({ title, children }: { title: string; children: ReactN
   );
 }
 
-function InfoSheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function InfoSheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const id = useId();
   const xRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
