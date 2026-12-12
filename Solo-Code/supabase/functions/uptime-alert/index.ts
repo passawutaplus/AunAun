@@ -3,6 +3,8 @@
 // when a monitor goes down / is acknowledged / recovers, or an SSL/domain expiry warning fires.
 // No user data is read or sent. Secrets: UPTIME_WEBHOOK_SECRET (new) + the two LINE secrets reused from line-admin-notify.
 
+import { type FlexMessage, uptimeFlex } from "../_shared/uptime-flex.ts";
+
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
@@ -40,29 +42,43 @@ function bkk(iso?: string) {
 // older/custom payloads may be flat. Read both defensively.
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untrusted webhook JSON, read defensively
-function build(p: any): string {
+function build(p: any): FlexMessage {
   const a = p?.data?.attributes ?? p?.attributes ?? p ?? {};
   const name = clip(a.name ?? a.monitor_name ?? a.pronounceable_name ?? "monitor", 80);
-  const url = clip(a.url ?? a.monitor_url ?? "", 120);
+  const rawUrl = clip(a.url ?? a.monitor_url ?? "", 200);
+  const url = /^https:\/\//.test(rawUrl) ? rawUrl : "https://samecor.com";
+  const host = (() => {
+    try {
+      return new URL(url).host;
+    } catch {
+      return name;
+    }
+  })();
   const cause = clip(a.cause ?? a.reason ?? "", 160);
   const status = String(a.status ?? p?.status ?? "").toLowerCase();
   const type = String(p?.data?.type ?? p?.type ?? "").toLowerCase();
   const resolved = status.includes("resolved") || (!!a.resolved_at && status !== "started");
   const acked = status.includes("acknowledged");
-  const expiry = /ssl|certificate|domain|expir/.test(`${name} ${cause} ${type}`.toLowerCase());
+  const lower = `${name} ${cause} ${type}`.toLowerCase();
+  const expiry = /ssl|certificate|domain|expir/.test(lower);
+  const when = bkk(resolved ? a.resolved_at : a.started_at) || bkk();
 
-  let head: string;
-  if (expiry && !resolved) head = "⚠️ ใบรับรอง/โดเมนใกล้หมดอายุ";
-  else if (resolved) head = "✅ กลับมาใช้ได้แล้ว";
-  else if (acked) head = "👀 รับทราบปัญหาแล้ว";
-  else head = "🔴 เว็บล่ม / เข้าไม่ได้";
+  const rows: [string, string][] = [];
+  if (name && name !== host) rows.push(["รายการ", name]);
+  if (cause) rows.push([expiry ? "รายละเอียด" : "สาเหตุ", cause]);
+  rows.push(["เวลา", when]);
 
-  const lines = [head, name];
-  if (url && url !== name) lines.push(url);
-  if (cause) lines.push(`สาเหตุ: ${cause}`);
-  const when = resolved ? a.resolved_at : a.started_at;
-  lines.push(`เวลา: ${bkk(when) || bkk()}`);
-  return lines.join("\n");
+  if (expiry && !resolved)
+    return uptimeFlex(
+      "expiry",
+      host,
+      url,
+      rows,
+      /domain|โดเมน/.test(lower) ? "โดเมนใกล้หมดอายุ" : "SSL ใกล้หมดอายุ",
+    );
+  if (resolved) return uptimeFlex("up", host, url, rows);
+  if (acked) return uptimeFlex("ack", host, url, rows);
+  return uptimeFlex("down", host, url, rows);
 }
 
 Deno.serve(async (req) => {
@@ -88,7 +104,7 @@ Deno.serve(async (req) => {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({
       to: groupId,
-      messages: [{ type: "text", text: build(payload).slice(0, 5000) }],
+      messages: [build(payload)],
     }),
   });
   if (!res.ok) {

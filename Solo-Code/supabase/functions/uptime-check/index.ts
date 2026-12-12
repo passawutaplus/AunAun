@@ -5,6 +5,7 @@
 // it only re-checks the same fixed URLs.
 // Secrets reused from line-admin-notify: LINE_SAMECOR_ADMIN_ACCESS_TOKEN, LINE_SAMECOR_ADMIN_GROUP_ID.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { type FlexMessage, bkkTime, uptimeFlex } from "../_shared/uptime-flex.ts";
 
 const TARGETS = ["https://samecor.com/", "https://picker.samecor.com/"];
 const FAILS_TO_ALERT = 2;
@@ -14,17 +15,6 @@ type State = { url: string; is_up: boolean; fails: number; since: string };
 
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
-
-function bkk(d: Date) {
-  return new Intl.DateTimeFormat("th-TH", {
-    timeZone: "Asia/Bangkok",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
-}
 
 function minutes(fromIso: string, to: Date) {
   const m = Math.max(1, Math.round((to.getTime() - new Date(fromIso).getTime()) / 60000));
@@ -48,14 +38,14 @@ async function probe(url: string): Promise<{ ok: boolean; why: string }> {
   }
 }
 
-async function pushLine(text: string) {
+async function pushLine(message: FlexMessage) {
   const token = Deno.env.get("LINE_SAMECOR_ADMIN_ACCESS_TOKEN");
   const to = Deno.env.get("LINE_SAMECOR_ADMIN_GROUP_ID");
   if (!token || !to) return false;
   const res = await fetch("https://api.line.me/v2/bot/message/push", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
+    body: JSON.stringify({ to, messages: [message] }),
   });
   if (!res.ok) console.error("[uptime-check] LINE push", res.status);
   return res.ok;
@@ -82,14 +72,24 @@ Deno.serve(async (req) => {
     if (r.ok) {
       if (!p.is_up) {
         await pushLine(
-          `✅ กลับมาใช้ได้แล้ว\n${host}\nล่มไปประมาณ ${minutes(p.since, now)}\nเวลา: ${bkk(now)}`,
+          uptimeFlex("up", host, r.url, [
+            ["ล่มไป", `ประมาณ ${minutes(p.since, now)}`],
+            ["เริ่มล่ม", bkkTime(new Date(p.since))],
+            ["กลับมา", bkkTime(now)],
+          ]),
         );
         next = { url: r.url, is_up: true, fails: 0, since: now.toISOString() };
       } else next = { ...p, fails: 0 };
     } else {
       const fails = p.fails + 1;
       if (p.is_up && fails >= FAILS_TO_ALERT) {
-        await pushLine(`🔴 เว็บล่ม / เข้าไม่ได้\n${host}\nสาเหตุ: ${r.why}\nเวลา: ${bkk(now)}`);
+        await pushLine(
+          uptimeFlex("down", host, r.url, [
+            ["สาเหตุ", r.why],
+            ["เวลา", bkkTime(now)],
+            ["เช็กซ้ำ", "ทุก 5 นาที จะแจ้งเมื่อกลับมา"],
+          ]),
+        );
         next = { url: r.url, is_up: false, fails, since: now.toISOString() };
       } else next = { ...p, fails };
     }
