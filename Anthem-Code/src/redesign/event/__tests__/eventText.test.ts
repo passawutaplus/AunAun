@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseEventInsights } from "@/lib/exhibitionEvents";
 import { setLang } from "@/lib/i18n";
-import { feeLabel, mainAction, paragraphs, siteLabel, summaryRows } from "../eventSummary";
+import { feeLabel, mainAction, paragraphs, siteLabel, summaryRows, uniqueLines } from "../eventSummary";
 import { thaiHours, venueStatus } from "../venueText";
 import { routeNote } from "../locationsRoute";
 
@@ -9,15 +9,26 @@ import { routeNote } from "../locationsRoute";
 beforeEach(() => setLang("th"));
 
 describe("summaryRows", () => {
-  it("keeps the mock's open-call headings first and drops empty rows", () => {
-    const ins = parseEventInsights({ steps: ["a", "b"], eligibility: ["x"], benefits: ["p"], who_for: ["w"], links: [] });
-    const rows = summaryRows(ins, "open_call");
-    expect(rows.map((r) => r.title)).toEqual(["How to apply", "Who can apply", "Prizes", "Who it's for"]);
-    expect(rows[0].numbered).toBe(true);
+  it("folds every heading into What it is / Who it's for / Conditions, steps numbered on top", () => {
+    const ins = parseEventInsights({ steps: ["a", "b"], eligibility: ["x"], benefits: ["p"], who_for: ["w"], know_before: ["k"], links: [] });
+    const rows = summaryRows(ins);
+    expect(rows.map((r) => r.title)).toEqual(["What it is", "Who it's for", "Conditions"]);
+    expect(rows[2].items).toEqual(["a", "b", "x", "k"]);
+    expect(rows[2].numbered).toBe(2);
+    expect(rows[0].numbered).toBe(0);
+  });
+
+  it("drops lines that repeat another one and keeps the fuller wording", () => {
+    expect(uniqueLines(["มีเวิร์กช็อปทำผ้า", "มีเวิร์กช็อปทำผ้า.", "นิทรรศการผ้าทอจากภาคเหนือ", "นิทรรศการผ้าทอจากภาคเหนือ และงานคราฟต์ร่วมสมัย"])).toEqual([
+      "มีเวิร์กช็อปทำผ้า",
+      "นิทรรศการผ้าทอจากภาคเหนือ และงานคราฟต์ร่วมสมัย",
+    ]);
+    const ins = parseEventInsights({ takeaways: ["ได้ไอเดียต่อยอดงานออกแบบ"], highlights: ["ได้ไอเดียต่อยอดงานออกแบบ"], links: [] });
+    expect(summaryRows(ins)[0].items).toEqual(["ได้ไอเดียต่อยอดงานออกแบบ"]);
   });
 
   it("is empty without insights", () => {
-    expect(summaryRows(null, "exhibition")).toEqual([]);
+    expect(summaryRows(null)).toEqual([]);
   });
 });
 

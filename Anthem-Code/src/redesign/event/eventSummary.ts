@@ -1,33 +1,60 @@
 import type { EventInsights } from "@/lib/exhibitionEvents";
-import { u, type UIKey } from "../text/ui";
+import { u } from "../text/ui";
 
-export type SummaryRow = { key: string; title: string; items: string[]; numbered: boolean };
+/** `numbered`: how many items at the top are numbered steps (0 = plain bullets). */
+export type SummaryRow = { key: string; title: string; items: string[]; numbered: number };
 
-/** "How to apply" for an open call; the same steps are a booking or a registration for other kinds. */
-const STEPS_TITLE: Record<string, UIKey> = {
-  open_call: "smHowApply",
-  workshop: "smHowBook",
-  talk_forum: "smHowRegister",
-};
+/** Comparable form of a line: no spaces, punctuation or case, so near-copies of one fact are seen as one. */
+const norm = (t: string) => t.toLowerCase().replace(/[\s.,:;!?'"“”‘’()\-–—·•/]+/g, "");
 
 /**
- * Rows of "Summary by SAMECOR". The mock has How to apply / Who can apply / Prizes (an open call); the other
- * headings are provisional English ones in the same style (owner 2026-11-28), waiting for Beam's wording.
+ * Lines of one heading, in order, without repeats: an exact copy is dropped, and so is a short line whose whole text
+ * already sits inside a longer one (the AI summary often says the same fact under two old headings); the fuller
+ * wording is kept in the first one's place.
  */
-export function summaryRows(insights: EventInsights | null, category: string): SummaryRow[] {
+export function uniqueLines(lines: string[]): string[] {
+  const out: string[] = [];
+  const keys: string[] = [];
+  for (const raw of lines) {
+    const t = raw.trim();
+    const k = norm(t);
+    if (!k) continue;
+    const dup = keys.findIndex((o) => o === k || (o.length >= 12 && k.length >= 12 && (o.includes(k) || k.includes(o))));
+    if (dup < 0) {
+      out.push(t);
+      keys.push(k);
+    } else if (k.length > keys[dup].length) {
+      out[dup] = t;
+      keys[dup] = k;
+    }
+  }
+  return out;
+}
+
+/**
+ * "Summary by SAMECOR" in three headings (owner 2026-12-12: six or more was too many; repeats merged):
+ * 1. What it is: highlights, what you get / prizes, speakers, schedule
+ * 2. Who it's for
+ * 3. Conditions: the steps to join (numbered, on top), who can apply, places, what to bring, good to know
+ */
+export function summaryRows(insights: EventInsights | null): SummaryRow[] {
   if (!insights) return [];
+  const speakers = insights.speakers.length ? [`${u("smSpeakers")}: ${insights.speakers.join(", ")}`] : [];
+  const about = uniqueLines([...insights.highlights, ...insights.takeaways, ...insights.benefits, ...speakers, ...insights.schedule]);
+  const steps = uniqueLines(insights.steps);
+  const rest = uniqueLines([
+    ...insights.eligibility,
+    ...(insights.capacity ? [`${u("smCapacity")}: ${insights.capacity}`] : []),
+    ...insights.bring,
+    ...insights.know_before,
+  ]);
+  // a later line that only repeats a step is dropped; the steps stay numbered on top
+  const stepKeys = steps.map(norm);
+  const rules = [...steps, ...rest.filter((t) => !stepKeys.some((k) => { const n = norm(t); return k === n || (n.length >= 12 && k.includes(n)); }))];
   const rows: SummaryRow[] = [
-    { key: "steps", title: u(STEPS_TITLE[category] ?? "smHowJoin"), items: insights.steps, numbered: true },
-    { key: "eligibility", title: u("smWhoApply"), items: insights.eligibility, numbered: false },
-    { key: "benefits", title: u(category === "open_call" ? "smPrizes" : "smWhatGet"), items: insights.benefits, numbered: false },
-    { key: "who_for", title: u("smWhoFor"), items: insights.who_for, numbered: false },
-    { key: "takeaways", title: u("smTakeaways"), items: insights.takeaways, numbered: false },
-    { key: "highlights", title: u("smHighlights"), items: insights.highlights, numbered: false },
-    { key: "speakers", title: u("smSpeakers"), items: insights.speakers, numbered: false },
-    { key: "schedule", title: u("smSchedule"), items: insights.schedule, numbered: false },
-    { key: "bring", title: u("smBring"), items: insights.bring, numbered: false },
-    { key: "capacity", title: u("smCapacity"), items: insights.capacity ? [insights.capacity] : [], numbered: false },
-    { key: "know_before", title: u("smGoodToKnow"), items: insights.know_before, numbered: false },
+    { key: "about", title: u("smWhatItIs"), items: about, numbered: 0 },
+    { key: "who_for", title: u("smWhoFor"), items: uniqueLines(insights.who_for), numbered: 0 },
+    { key: "rules", title: u("smConditions"), items: rules, numbered: steps.length },
   ];
   return rows.filter((r) => r.items.length > 0);
 }

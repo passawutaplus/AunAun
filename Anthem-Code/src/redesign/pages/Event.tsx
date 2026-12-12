@@ -22,6 +22,7 @@ import { useCountEventView, useEventPage, useEventVenues, useParentEvent } from 
 import EventPictures from "../event/EventPictures";
 import EventWorks from "../event/EventWorks";
 import EventMoments from "../moments/EventMoments";
+import { InfoSheet } from "../upload/FieldInfo";
 import EventLikeThis from "../event/EventLikeThis";
 import Locations from "../event/Locations";
 import SponsorOffer from "../event/SponsorOffer";
@@ -116,7 +117,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
   const panels = useShellPanels();
   const insights = useMemo(() => parseEventInsights(e.insights), [e.insights]);
   const multi = venues.length > 0;
-  const rows = multi ? [] : summaryRows(insights, e.category);
+  const rows = multi ? [] : summaryRows(insights);
   const about = paragraphs(e.description);
   const openCall = e.category === "open_call";
   const poster = usePosterLabel(e.origin, e.owner_id);
@@ -173,6 +174,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
 
   // Share: the Work page's panel (preview, link + Copy, apps), so a blocked clipboard still leaves the link to copy.
   const [shareOpen, setShareOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState(false);
   const [groupBusy, setGroupBusy] = useState(false);
   const chatActions = useChatActions();
@@ -287,7 +289,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     ? mapsSearchUrl(mapsQuery(placeLinks[0]))
     : venueMap ?? (multi && venues.length ? mapsSearchUrl(e.title) : null);
   const showMoments = published && !!e.starts_on && e.starts_on <= isoDay(new Date());
-  const dockN = published ? 1 + Number(showMoments) + Number(!!mapsHref) + Number(!!gcal) : 0;
+  const dockN = published ? 2 + Number(showMoments) : 0; // round buttons in the phone bar, Bookmark included
   const files = multi ? [] : (insights?.links ?? []).filter((l) => l.kind === "download" || l.kind === "rules").slice(0, 2);
   const closes = openCall ? closingDay(insights, e.ends_on, e.starts_on) : null;
   const closesLabel = closes ? deadlineLabel(closes, new Date()) : null;
@@ -403,10 +405,10 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                   {rows.map((r) => (
                     <div key={r.key}>
                       <h3 lang={enLang()}>{r.title}</h3>
-                      <ul data-numbered={r.numbered ? "" : undefined}>
+                      <ul>
                         {r.items.map((it, i) => (
-                          <li key={i}>
-                            <span aria-hidden={r.numbered ? undefined : "true"}>{r.numbered ? i + 1 : null}</span>
+                          <li key={i} data-n={i < r.numbered ? "" : undefined}>
+                            <span aria-hidden={i < r.numbered ? undefined : "true"}>{i < r.numbered ? i + 1 : null}</span>
                             <span>{it}</span>
                           </li>
                         ))}
@@ -705,7 +707,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         <EventWorks projectIds={e.project_ids} />
         <EventLikeThis event={e} />
         {published ? (
-          <div className="ev-dock" data-cta={action?.kind === "go" ? "" : undefined}>
+          <div className="ev-dock">
             {showMoments ? (
               <button
                 type="button"
@@ -722,29 +724,69 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 </DockIcon>
               </button>
             ) : null}
-            {mapsHref ? (
-              <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="ev-dk" aria-label={u("dkMaps")} title={u("dkMaps")}>
-                <DockIcon>
-                  <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
-                  <circle cx="12" cy="10" r="2.3" />
-                </DockIcon>
-              </a>
-            ) : null}
-            {gcal ? (
-              <a href={gcal} target="_blank" rel="noopener noreferrer" className="ev-dk" aria-label={u("dkCal")} title={u("dkCal")}>
-                <DockIcon>
-                  <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
-                  <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 13v4.5M9.75 15.25h4.5" />
-                </DockIcon>
-              </a>
-            ) : null}
-            <button type="button" className="ev-dk" aria-label={u("etShare")} title={u("etShare")} aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+            <button type="button" className="ev-dk" aria-label={u("dkMore")} title={u("dkMore")} aria-haspopup="dialog" onClick={() => setToolsOpen(true)}>
               <DockIcon>
-                <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
-                <path d="M7 11.5H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1" />
+                <circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                <circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
               </DockIcon>
             </button>
           </div>
+        ) : null}
+        {toolsOpen ? (
+          <InfoSheet title={u("dkMore")} onClose={() => setToolsOpen(false)}>
+            <div className="ev-tools">
+              {mapsHref ? (
+                <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="ev-tool" onClick={() => setToolsOpen(false)}>
+                  <span className="ev-tool-ic">
+                    <DockIcon>
+                      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+                      <circle cx="12" cy="10" r="2.3" />
+                    </DockIcon>
+                  </span>
+                  <span>
+                    <b lang="en">Google Maps</b>
+                    <small>{u("dkMapsD")}</small>
+                  </span>
+                </a>
+              ) : null}
+              {gcal ? (
+                <a href={gcal} target="_blank" rel="noopener noreferrer" className="ev-tool" onClick={() => setToolsOpen(false)}>
+                  <span className="ev-tool-ic">
+                    <DockIcon>
+                      <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+                      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 13v4.5M9.75 15.25h4.5" />
+                    </DockIcon>
+                  </span>
+                  <span>
+                    <b lang="en">Google Calendar</b>
+                    <small>{u("dkCalD")}</small>
+                  </span>
+                </a>
+              ) : null}
+              <button
+                type="button"
+                className="ev-tool"
+                onClick={() => {
+                  setToolsOpen(false);
+                  setShareOpen(true);
+                }}
+              >
+                <span className="ev-tool-ic">
+                  <DockIcon>
+                    <circle cx="18" cy="5.5" r="2.5" />
+                    <circle cx="6" cy="12" r="2.5" />
+                    <circle cx="18" cy="18.5" r="2.5" />
+                    <path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" />
+                  </DockIcon>
+                </span>
+                <span>
+                  <b lang={enLang()}>{u("etShare")}</b>
+                  <small>{u("dkShareD")}</small>
+                </span>
+              </button>
+            </div>
+          </InfoSheet>
         ) : null}
       </main>
       {sponsorOpen && user ? (

@@ -48,7 +48,7 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
   const insights = parseEventInsights({ ...(d.insights as object), links: [] });
   const category = String(d.category);
   const openCall = category === "open_call";
-  const rows = summaryRows(insights, category);
+  const rows = summaryRows(insights);
   const about = paragraphs(String(d.description));
   const poster = usePosterLabel("community", ownerId);
   const start = (d.starts_on as string | null) ?? null;
@@ -118,10 +118,10 @@ export default function EventPostPreview({ form: f, media, ownerId, pubLabel, re
                   {rows.map((r) => (
                     <div key={r.key}>
                       <h3 lang={enLang()}>{r.title}</h3>
-                      <ul data-numbered={r.numbered ? "" : undefined}>
+                      <ul>
                         {r.items.map((it, i) => (
-                          <li key={i}>
-                            <span aria-hidden={r.numbered ? undefined : "true"}>{r.numbered ? i + 1 : null}</span>
+                          <li key={i} data-n={i < r.numbered ? "" : undefined}>
+                            <span aria-hidden={i < r.numbered ? undefined : "true"}>{i < r.numbered ? i + 1 : null}</span>
                             <span>{it}</span>
                           </li>
                         ))}
