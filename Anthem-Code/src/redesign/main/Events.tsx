@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useMyEventInterests } from "@/hooks/useExhibitionEvents";
 import { eventPath } from "@/lib/exhibitionEvents";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, isLightData, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { toggleEventInterest } from "@/server/mutations/eventInterest";
 import type { HomeEventRow } from "@/server/queries/homeEvents";
 import { usePosterLabel } from "../event/usePosterLabel";
@@ -111,6 +111,26 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
     setVenuesOpen(false);
   };
 
+  // Swipe left / right to the next / previous highlight (owner 2026-12-12). Vertical scrolling stays the page's.
+  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const swiped = useRef(false);
+  const onTouchStart = (ev: ReactTouchEvent) => {
+    const t = ev.touches[0];
+    swipe.current = t && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY, moved: false } : null;
+  };
+  const onTouchEnd = (ev: ReactTouchEvent) => {
+    const s0 = swipe.current;
+    swipe.current = null;
+    const t = ev.changedTouches[0];
+    if (!s0 || !t || events.length < 2) return;
+    const dx = t.clientX - s0.x;
+    const dy = t.clientY - s0.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swiped.current = true;
+    window.setTimeout(() => (swiped.current = false), 400);
+    go(dx < 0 ? 1 : -1);
+  };
+
   const share = async () => {
     try {
       await navigator.clipboard.writeText(window.location.origin + eventPath(e));
@@ -143,13 +163,27 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
           </div>
         ) : null}
       </div>
-      <div className="mn-ev-wrap" key={e.id} data-dir={dir || undefined}>
+      <div
+        className="mn-ev-wrap"
+        key={e.id}
+        data-dir={dir || undefined}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClickCapture={(ev) => {
+          // The tap that ends a swipe must not open the event.
+          if (swiped.current) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }}
+      >
         <Link
           to={eventPath(e)}
           aria-label={u("evOpenAria", { title: e.title })}
           className="mn-ev-pic"
-          style={e.cover_url ? { backgroundImage: `url(${JSON.stringify(proxiedImageUrl(e.cover_url, 1200))})` } : undefined}
-        />
+        >
+          {e.cover_url ? <HighlightPicture src={e.cover_url} /> : null}
+        </Link>
         <div className="mn-ev-info">
           <p className="mn-ev-kind">
             <span>{EVENT_KIND[e.category] ?? EVENT_KIND.other}</span>
@@ -336,6 +370,34 @@ function SearchResults({ search }: { search: Search }) {
   );
 }
 
+/**
+ * The highlight picture (16:9, the largest thing on the Event tab): phones and tablets get at most
+ * 828 w — the width of a phone screen at 2× — desktops up to 1200 w for the 1.5fr column.
+ */
+function HighlightPicture({ src }: { src: string }) {
+  // Data saver / slow network: one 640 w file on phones (the srcset helper already caps desktops at 828 w).
+  const phone = proxiedImageSrcSet(src, isLightData() ? [640] : [640, 828]);
+  const wide = proxiedImageSrcSet(src, [640, 828, 1080, 1200]);
+  return (
+    <picture>
+      {phone ? <source media="(max-width: 900px)" srcSet={phone} sizes="100vw" /> : null}
+      <img
+        alt=""
+        src={proxiedImageUrl(src, 1200)}
+        srcSet={wide || undefined}
+        sizes="(min-width: 1520px) 740px, calc((100vw - 292px) * .6)"
+        width={16}
+        height={9}
+        {...imageLoadingProps("high")}
+      />
+    </picture>
+  );
+}
+
+/** Event cards: 3 columns on desktop, one full-width card on tablets and phones (640 w ≈ 1.8× a phone card is plenty). */
+const ITEM_WIDTHS = [256, 384, 640] as const;
+const ITEM_SIZES = "(max-width: 900px) calc(100vw - 56px), (min-width: 1520px) 390px, calc((100vw - 352px) / 3)";
+
 function EventItem({ event: e, untilEnd }: { event: HomeEventRow; untilEnd: boolean }) {
   const poster = usePosterLabel(e.origin, e.owner_id);
   const openCall = e.category === "open_call";
@@ -349,7 +411,7 @@ function EventItem({ event: e, untilEnd }: { event: HomeEventRow; untilEnd: bool
   return (
     <Link to={eventPath(e)} className="mn-ev-item">
       {e.cover_url ? (
-        <img alt="" src={proxiedImageUrl(e.cover_url, 640)} loading="lazy" decoding="async" />
+        <img alt="" src={proxiedImageUrl(e.cover_url, 640)} srcSet={proxiedImageSrcSet(e.cover_url, ITEM_WIDTHS) || undefined} sizes={ITEM_SIZES} loading="lazy" decoding="async" />
       ) : (
         <span aria-hidden="true" className="mn-ev-noimg" />
       )}

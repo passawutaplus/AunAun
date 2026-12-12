@@ -4,18 +4,17 @@ import { onEscape, useBackCloses } from "../shell/panels";
 import { usePresence } from "../lib/usePresence";
 import { u } from "../text/ui";
 
-/** Mock hsl2hex: the picked hue at saturation 62 %, lightness 46 %. */
-function hueHex(h: number): string {
-  const s = 0.62;
-  const l = 0.46;
-  const a = s * Math.min(l, 1 - l);
+/** HSV → "#RRGGBB": the hue slider plus the spot in the shade box (x = saturation, y = brightness). */
+function hsvHex(h: number, s: number, v: number): string {
   const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const v = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
-    return Math.round(v * 255).toString(16).padStart(2, "0");
+    const k = (n + h / 60) % 6;
+    const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+    return Math.round(c * 255).toString(16).padStart(2, "0");
   };
-  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+  return `#${f(5)}${f(3)}${f(1)}`.toUpperCase();
 }
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 type Props = {
   /** Colours in use ("#2E4A6B" …), from the URL. */
@@ -34,7 +33,13 @@ export default function ColorSearch({ colors, onApply }: Props) {
   const [picked, setPicked] = useState<string[]>(colors);
   const btnRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const hex = hueHex(hue);
+  // Owner 2026-12-11: the shade box can be dragged (it was a picture only).
+  const [sv, setSv] = useState({ s: 0.76, v: 0.74 });
+  const hex = hsvHex(hue, sv.s, sv.v);
+  const pickAt = (el: HTMLElement, x: number, y: number) => {
+    const r = el.getBoundingClientRect();
+    setSv({ s: clamp01((x - r.left) / r.width), v: clamp01(1 - (y - r.top) / r.height) });
+  };
   const { close } = panel;
 
   const closeToButton = () => {
@@ -91,8 +96,33 @@ export default function ColorSearch({ colors, onApply }: Props) {
         <>
           <div className="cs-catch" aria-hidden="true" onClick={closeToButton} />
           <div ref={boxRef} className="cs-box pv-drop" role="dialog" aria-label={u("csTitle")} data-leaving={panel.leaving ? "" : undefined}>
-            <div aria-hidden="true" className="cs-sat" style={{ ["--cs-hue" as string]: String(hue) }}>
-              <span className="cs-mark" />
+            <div
+              className="cs-sat"
+              role="slider"
+              tabIndex={0}
+              aria-label={u("csShade")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(sv.s * 100)}
+              aria-valuetext={hex}
+              style={{ ["--cs-hue" as string]: String(hue) }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                pickAt(e.currentTarget, e.clientX, e.clientY);
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) pickAt(e.currentTarget, e.clientX, e.clientY);
+              }}
+              onKeyDown={(e) => {
+                const d = e.shiftKey ? 0.1 : 0.02;
+                const step: Record<string, [number, number]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] };
+                const m = step[e.key];
+                if (!m) return;
+                e.preventDefault();
+                setSv((p) => ({ s: clamp01(p.s + m[0]), v: clamp01(p.v + m[1]) }));
+              }}
+            >
+              <span className="cs-mark" style={{ left: `${sv.s * 100}%`, top: `${(1 - sv.v) * 100}%`, background: hex }} />
             </div>
             <label className="sc-sr" htmlFor="sc-cs-hue">
               {u("csShade")}

@@ -2615,3 +2615,9 @@ html [data-feed-sheet] [data-feed-catalog-head] .gap-y-1 {
 @media (prefers-reduced-motion: reduce) {
   .invite-drift { animation: none; }
 }
+
+/* Visually hidden text (skip link, labels) is still "rendered", so it would pull a whole web font
+   (IBM Plex Sans, ~45 kB) on pages that never show that face. Use the system face until it is focused. */
+.sr-only:not(:focus):not(:focus-within) {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}

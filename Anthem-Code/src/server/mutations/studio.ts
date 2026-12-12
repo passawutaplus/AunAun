@@ -21,6 +21,8 @@ export type StudioProfilePatch = Partial<{
   social_links: { id: string; title: string; url: string }[];
   cover_url: string | null;
   cover_original_url: string | null;
+  /** 4:3 phone crop; needs migration 20261212160000_profile_cover_phone. */
+  cover_phone_url: string | null;
 }>;
 
 export async function saveStudioProfile(userId: string, patch: StudioProfilePatch): Promise<void> {

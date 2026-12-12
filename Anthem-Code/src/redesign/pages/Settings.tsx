@@ -9,6 +9,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatDate, useLang } from "@/lib/i18n";
 import { t, type TextKey } from "../text/settings";
 import LangSwitch from "../shell/LangSwitch";
+import ThemeSwitch from "../shell/ThemeSwitch";
 import { PROFILE_PUBLIC_FIELDS, saveProfileVisibility, type ProfilePublicField } from "@/lib/profileVisibility";
 import {
   disablePush,
@@ -55,6 +56,8 @@ import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/settings.css";
+import { FieldInfo } from "../upload/FieldInfo";
+import { infoSteps, type InfoKey } from "../text/settingsInfo";
 
 const TABS = ["Account", "Notifications", "Privacy"] as const;
 type Tab = (typeof TABS)[number];
@@ -228,14 +231,47 @@ function SettingsView() {
   );
 }
 
-function Row({ label, sub, subBad, htmlFor, children }: { label: string; sub?: ReactNode; subBad?: boolean; htmlFor?: string; children?: ReactNode }) {
+/** The (i) beside a row title: the explanation as numbered points in a sheet (owner 2026-12-11). */
+function Info({ k, title }: { k: InfoKey; title: string }) {
+  return (
+    <FieldInfo title={title}>
+      <ol className="up-info-steps">
+        {infoSteps(k).map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ol>
+    </FieldInfo>
+  );
+}
+
+function Row({
+  label,
+  sub,
+  subBad,
+  htmlFor,
+  info,
+  children,
+}: {
+  label: string;
+  /** Only state now (an error, a count, a link) — explanations go in `info`. */
+  sub?: ReactNode;
+  subBad?: boolean;
+  htmlFor?: string;
+  info?: InfoKey;
+  children?: ReactNode;
+}) {
   const Label = htmlFor ? "label" : "span";
   return (
     <div className="st-row">
-      <Label className="st-rl" {...(htmlFor ? { htmlFor } : {})}>
-        <b>{label}</b>
+      <div className="st-rl">
+        <span className="st-rt">
+          <Label {...(htmlFor ? { htmlFor } : {})}>
+            <b>{label}</b>
+          </Label>
+          {info ? <Info k={info} title={label} /> : null}
+        </span>
         {sub ? <span data-bad={subBad ? "" : undefined}>{sub}</span> : null}
-      </Label>
+      </div>
       {children}
     </div>
   );
@@ -360,12 +396,16 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
   return (
     <>
       <div>
-        <Row label={t("language")} sub={t("languageSub")}>
-          <LangSwitch />
+        <Row label={t("language")} info="language">
+          <div className="ls-pair">
+            <LangSwitch />
+            <ThemeSwitch />
+          </div>
         </Row>
 
         <Row
           label={t("handle")}
+          info="handle"
           htmlFor={locked ? undefined : "st-handle"}
           sub={hShownErr || (locked && lockEnds ? t("handleLockUntil", { base: `samecor.com/@${savedHandle}`, date: thDate(lockEnds) }) : `samecor.com/@${locked ? savedHandle : hClean || savedHandle}`)}
           subBad={!!hShownErr}
@@ -393,7 +433,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
           )}
         </Row>
 
-        <Row label={t("email")} htmlFor="st-mail" sub={mailErr || t("emailSub")} subBad={!!mailErr}>
+        <Row label={t("email")} htmlFor="st-mail" sub={mailErr || undefined} subBad={!!mailErr} info="email">
           <input
             id="st-mail"
             className="st-inp"
@@ -430,6 +470,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
 
         <Row
           label={t("password")}
+          info="password"
           sub={
             !email
               ? t("pwNoEmail")
@@ -461,6 +502,7 @@ function AccountTab({ handle: savedHandle, changedAt, say }: { handle: string; c
 
         <Row
           label={t("devices")}
+          info="devices"
           sub={outDone ? t("devicesOut") : sessions.data ? t("devicesN", { n: sessions.data }) : t("thisDevice")}
         >
           <button type="button" className="st-ln" aria-expanded={outOpen} onClick={() => setOutOpen((v) => !v)}>
@@ -691,19 +733,20 @@ function NotificationsTab({ say }: { say: Say }) {
       {pushShown ? (
         <Row
           label={t("pushDevice")}
-          sub={push.state === "denied" ? pushBlockedMessage() : t("pushDeviceSub")}
+          sub={push.state === "denied" ? pushBlockedMessage() : undefined}
+          info="push"
           subBad={push.state === "denied"}
         >
           <Switch label={t("pushDevice")} on={push.state === "on"} disabled={push.busy || push.state === "denied"} onToggle={() => void push.set(push.state !== "on")} />
         </Row>
       ) : null}
       {pushShown && recs.on !== null ? (
-        <Row label={t("recs")} sub={t("recsSub")}>
+        <Row label={t("recs")} info="recs">
           <Switch label={t("recs")} on={recs.on} disabled={recs.busy} onToggle={() => void recs.set(!recs.on)} />
         </Row>
       ) : null}
-      {NOTI_ROWS.filter(([k]) => (k !== "weekly" || settings.weeklyReady) && (k !== "moment" || ("momentReady" in settings && settings.momentReady))).map(([k, label, sub]) => (
-        <Row key={k} label={t(label)} sub={t(sub)}>
+      {NOTI_ROWS.filter(([k]) => (k !== "weekly" || settings.weeklyReady) && (k !== "moment" || ("momentReady" in settings && settings.momentReady))).map(([k, label]) => (
+        <Row key={k} label={t(label)} info={k}>
           <Switch label={t(label)} on={settings[k]} onToggle={() => void set(k, !settings[k])} />
         </Row>
       ))}
@@ -824,7 +867,7 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
   const people = blocked.data ?? [];
   return (
     <div>
-      <Row label={t("greetWho")} sub={t("greetSub")}>
+      <Row label={t("greetWho")} info="greet">
         <div className="st-seg" role="group" aria-label={t("greetWho")}>
           {GREET_OPTIONS.map(([v, label]) => (
             <button key={v} type="button" aria-pressed={settings.greet_from === v} onClick={() => void set("greet_from", v)}>
@@ -833,13 +876,13 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
           ))}
         </div>
       </Row>
-      <Row label={t("showCreators")} sub={t("showCreatorsSub")}>
+      <Row label={t("showCreators")} info="showCreators">
         <Switch label={t("showCreators")} on={isOn("creators")} onToggle={() => void toggleVis("creators")} />
       </Row>
-      <Row label={t("googleFind")} sub={t("googleFindSub")}>
+      <Row label={t("googleFind")} info="googleFind">
         <Switch label={t("googleFind")} on={isOn("search")} onToggle={() => void toggleVis("search")} />
       </Row>
-      <Row label={t("blocked")} sub={t(people.length === 1 ? "blockedN1" : "blockedN", { n: people.length })}>
+      <Row label={t("blocked")} sub={t(people.length === 1 ? "blockedN1" : "blockedN", { n: people.length })} info="blocked">
         <button type="button" className="st-ln" aria-expanded={blockOpen} disabled={!people.length} onClick={() => setBlockOpen((v) => !v)}>
           {blockOpen ? t("hide") : t("showList")}
         </button>
@@ -857,7 +900,7 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
             </div>
           ))
         : null}
-      <Row label={t("exportData")} sub={t("exportDataSub")}>
+      <Row label={t("exportData")} info="exportData">
         <button type="button" className="st-ln" aria-expanded={dl.open} aria-busy={dl.busy && !dl.open} onClick={dl.start}>
           {t("download")}
         </button>
@@ -885,7 +928,7 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
         </div>
       ) : null}
       {/* Store app: no "cookie" wording (owner 2026-11-28) — same choices, asked once on first open. */}
-      <Row label={isNativeApp() ? t("statsRow") : t("cookies")} sub={isNativeApp() ? t("statsRowSub") : t("cookiesSub")}>
+      <Row label={isNativeApp() ? t("statsRow") : t("cookies")} info={isNativeApp() ? "stats" : "cookies"}>
         <button type="button" className="st-ln" aria-haspopup="dialog" onClick={() => requestOpenCookiePreferences()}>
           {isNativeApp() ? t("settingsLabel") : t("cookieSettings")}
         </button>
@@ -893,7 +936,10 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
 
       {/* Old ProfileVisibilitySection: the same public_visibility keys, which the profile pages respect. */}
       <div className="st-group">
-        <h2>{t("whoSees")}</h2>
+        <h2 className="st-h-info">
+          {t("whoSees")}
+          <Info k="whoSees" title={t("whoSees")} />
+        </h2>
         <Link to={handle ? `/@${handle}` : `/u/${uid}`} target="_blank" rel="noopener" className="st-group-ln">
           {t("viewAsOthers")}
         </Link>

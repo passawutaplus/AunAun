@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import EmptyNote from "../main/EmptyNote";
 import ScLoader from "../main/ScLoader";
 import { SC_LINKS } from "../routes";
@@ -318,8 +318,7 @@ function SavedPin({ tiles, selecting, picked, onPick }: { tiles: SavedTile[]; se
               srcSet={proxiedImageSrcSet(t.cover, [384, 640, 828, 1080]) || undefined}
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
-              loading={i < 6 ? "eager" : "lazy"}
-              decoding="async"
+              {...imageLoadingProps(i < 6 ? "eager" : "lazy")}
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />

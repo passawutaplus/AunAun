@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { profilesPublicFrom } from "@/lib/profileAccess";
 import { isOptionalQueryError, isSchemaMismatchError } from "@/lib/supabaseErrors";
+import { isColumnMissing, noteMissingColumns } from "@/server/missingColumns";
 
 /** Columns of the Work page. The redesign columns (migration 20261127100000) are not in the generated types yet. */
 const WORK_SELECT =
@@ -30,6 +31,8 @@ export type WorkRow = {
   /** Upload YEAR / ASK VIEWERS (migration 20261129110000); undefined until it runs. */
   made_year?: number | null;
   ask_viewers?: string | null;
+  /** Awards (migration 20261212100000); undefined until it runs. */
+  awards?: unknown;
   /** Credits (old ProjectSidePanel / ProjectCreditsBlock): made together with, team credits, the studio. */
   collab_user_ids?: string[] | null;
   credited_user_ids?: string[] | null;
@@ -42,19 +45,34 @@ export type WorkRow = {
 /** Credits and attachments, the same columns the old page read. */
 const WORK_EXTRA_SELECT = "collab_user_ids, credited_user_ids, studio_id, project_assets, external_links";
 
+/** Columns that newer migrations add, newest first; each group is left out when one of its columns is missing. */
+const WORK_OPTIONAL_GROUPS: ReadonlyArray<readonly string[]> = [
+  // migration 20261212100000
+  ["awards"],
+  // migration 20261129110000
+  ["made_year", "ask_viewers"],
+  WORK_EXTRA_SELECT.split(", "),
+];
+
 /** One work for the Work page (RLS decides who may read an unpublished one). */
 export async function getWork(id: string): Promise<WorkRow | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const read = (cols: string) => (supabase.from("projects") as any).select(cols).eq("id", id).maybeSingle();
-  // Widest first; a column that does not exist (yet) drops that group rather than the page.
-  let { data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}, made_year, ask_viewers`);
-  // Before migration 20261129110000 the two columns do not exist yet.
-  if (error && isSchemaMismatchError(error)) ({ data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}`));
-  if (error && isSchemaMismatchError(error)) ({ data, error } = await read(WORK_SELECT));
-  // Not a work id at all (/showcase/abc): no such work — the 404, not "try again".
-  if (error && String((error as { code?: unknown }).code) === "22P02") return null;
-  if (error) throw error;
-  return (data as WorkRow | null) ?? null;
+  // Widest first; a column that does not exist (yet) drops its group rather than the page. A column found
+  // missing is remembered for the session (missingColumns), so later opens ask once with the right columns.
+  const dropped = new Set<number>();
+  const groups = WORK_OPTIONAL_GROUPS;
+  const live = () => groups.map((g, i) => (dropped.has(i) || g.some((c) => isColumnMissing("projects", c)) ? null : g)).filter((g): g is readonly string[] => !!g);
+  for (;;) {
+    const cols = [WORK_SELECT, ...live().map((g) => g.join(", "))].join(", ");
+    const { data, error } = await read(cols);
+    // Not a work id at all (/showcase/abc): no such work — the 404, not "try again".
+    if (error && String((error as { code?: unknown }).code) === "22P02") return null;
+    if (!error) return (data as WorkRow | null) ?? null;
+    if (!isSchemaMismatchError(error) || !live().length) throw error;
+    // The error names the column: remember it. Otherwise drop the newest group still asked for (this read only).
+    if (!noteMissingColumns("projects", error, live().flat()).length) dropped.add(groups.indexOf(live()[0]));
+  }
 }
 
 export type WorkOwner = {

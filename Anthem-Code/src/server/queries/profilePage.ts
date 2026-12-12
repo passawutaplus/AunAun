@@ -5,7 +5,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { profilesPublicFrom } from "@/lib/profileAccess";
 import { isUuid } from "@/lib/profileRoutes";
-import { isOptionalQueryError } from "@/lib/supabaseErrors";
+import { isOptionalQueryError, isSchemaMismatchError } from "@/lib/supabaseErrors";
 
 export const PROFILE_PAGE_SELECT =
   "user_id, username, display_name, avatar_url, bio, skills, location, profile_address, instagram, website, contact_email, sc_categories, public_visibility, cover_url, facebook, line_id, social_links";
@@ -29,12 +29,35 @@ export type ProfilePageRow = {
   facebook: string | null;
   line_id: string | null;
   social_links: unknown;
+  /** Phone cover (4:3 crop); missing until migration 20261212160000_profile_cover_phone is applied. */
+  cover_phone_url?: string | null;
 };
+
+/** Set once a select with cover_phone_url failed because the column is not there yet (migration not applied). */
+let phoneCoverMissing = false;
+
+/**
+ * Run a profile select with `cover_phone_url` added; if the column does not exist yet (42703 / schema mismatch),
+ * run it again without it and stop asking for it for the rest of the session.
+ */
+export async function selectWithPhoneCover<R extends { error: { message?: string; code?: string } | null }>(
+  run: (columns: string) => PromiseLike<R>,
+  columns: string = PROFILE_PAGE_SELECT,
+): Promise<R> {
+  if (!phoneCoverMissing) {
+    const res = await run(`${columns}, cover_phone_url`);
+    if (!res.error || !isSchemaMismatchError(res.error)) return res;
+    phoneCoverMissing = true;
+  }
+  return run(columns);
+}
 
 /** A public profile by handle (without @) or by user id. */
 export async function getProfilePage(slug: string): Promise<ProfilePageRow | null> {
-  const query = profilesPublicFrom().select(PROFILE_PAGE_SELECT as "*");
-  const { data, error } = await (isUuid(slug) ? query.eq("user_id", slug) : query.eq("username", slug.toLowerCase())).maybeSingle();
+  const { data, error } = await selectWithPhoneCover((cols) => {
+    const query = profilesPublicFrom().select(cols as "*");
+    return (isUuid(slug) ? query.eq("user_id", slug) : query.eq("username", slug.toLowerCase())).maybeSingle();
+  });
   if (error) throw error;
   return (data as unknown as ProfilePageRow | null) ?? null;
 }
@@ -208,4 +231,21 @@ export async function getFollowerIds(userId: string, limit = 200): Promise<strin
     .limit(limit);
   if (error) throw error;
   return (data ?? []).map((r) => r.follower_id as string);
+}
+
+
+export type RankableEventRow = ProfileEventRow & { description: string | null; insights: unknown };
+
+/** Published events that have not ended (For you, owner 2026-12-11): up to 300, soonest first. */
+export async function getUpcomingEvents(todayIso: string): Promise<RankableEventRow[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.from("events" as never) as any)
+    .select(`${PROFILE_EVENT_SELECT}, description, insights`)
+    .eq("status", "published")
+    .is("parent_id", null)
+    .or(`ends_on.gte.${todayIso},and(ends_on.is.null,starts_on.gte.${todayIso})`)
+    .order("starts_on", { ascending: true })
+    .limit(300);
+  if (error) throw error;
+  return (data ?? []) as RankableEventRow[];
 }

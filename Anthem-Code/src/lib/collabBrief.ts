@@ -1,49 +1,54 @@
-import { DEFAULT_COLLAB_MESSAGE } from "@/lib/chatContext";
+import { DEFAULT_COLLAB_MESSAGE_TH, localizeDefaultCollabMessage } from "@/lib/chatContext";
 import {
   appendAttachmentsToMessage,
   formatHireDeadlineLabel,
   parseAttachmentUrlsFromMessage,
   stripAttachmentBlock,
 } from "@/lib/hireBrief";
+import { getLang, tr, type Dict, type Lang } from "@/lib/i18n";
 import { isUuid } from "@/lib/uuid";
 
-const COLLAB_TYPE_LABELS: Record<string, string> = {
-  chat: "พูดคุย",
-  "joint-project": "ร่วมโปรเจกต์",
-  "skill-swap": "แลกเปลี่ยนสกิล",
-  studio: "Studio/ทีม",
-  experiment: "งานทดลอง",
-  content: "คอนเทนต์",
-  other: "อื่นๆ",
-};
+/** Collab type names (th / en / zh); keys are the stored codes. */
+const COLLAB_TYPE_LABELS = {
+  chat: { th: "พูดคุย", en: "Chat", zh: "交流" },
+  "joint-project": { th: "ร่วมโปรเจกต์", en: "Joint project", zh: "合作项目" },
+  "skill-swap": { th: "แลกเปลี่ยนสกิล", en: "Skill swap", zh: "技能交换" },
+  studio: { th: "Studio/ทีม", en: "Studio/team", zh: "工作室/团队" },
+  experiment: { th: "งานทดลอง", en: "Experiment", zh: "实验作品" },
+  content: { th: "คอนเทนต์", en: "Content", zh: "内容创作" },
+  other: { th: "อื่นๆ", en: "Other", zh: "其他" },
+} satisfies Dict;
 
-/** Soft decline reasons for collab — no forward / money paths. */
+/** Collab decline reasons (th / en / zh). Thai is what goes into the stored decline message. */
+const REJECT_L = {
+  busy_now: { th: "ตอนนี้โฟกัสงานอื่นอยู่ ยังไม่พร้อมร่วมงาน", en: "Focused on other work right now, not ready to collaborate", zh: "目前专注于其他工作，暂时无法合作" },
+  style_mismatch: { th: "ทิศทางหรือสไตล์ยังไม่ตรงกัน", en: "Our direction or style doesn't match yet", zh: "方向或风格还不太契合" },
+  not_ready: { th: "ยังไม่พร้อมลงมือจริงตอนนี้", en: "Not ready to start for real yet", zh: "暂时还没准备好真正开始" },
+  solo_focus: { th: "ช่วงนี้โฟกัสทำคนเดียว / ยังไม่รับคอลแลป", en: "Working solo for now / not taking collabs", zh: "近期专注独立创作 / 暂不接受合作" },
+  other: { th: "อื่นๆ", en: "Other", zh: "其他" },
+  busy_but_chat: { th: "ตอนนี้ยังไม่พร้อมร่วมงานจริงจัง แต่ยินดีคุยไอเดียต่อ", en: "Not ready for a real collab yet, but happy to keep sharing ideas", zh: "暂时还不能正式合作，但很乐意继续交流想法" },
+} satisfies Dict;
+
+/** Soft decline reasons for collab — no forward / money paths. `label` follows the UI language; `id` is stored. */
 export const COLLAB_REJECT_REASONS = [
-  {
-    id: "busy_now",
-    label: "ตอนนี้โฟกัสงานอื่นอยู่ ยังไม่พร้อมร่วมงาน",
-  },
-  {
-    id: "style_mismatch",
-    label: "ทิศทางหรือสไตล์ยังไม่ตรงกัน",
-  },
-  {
-    id: "not_ready",
-    label: "ยังไม่พร้อมลงมือจริงตอนนี้",
-  },
-  {
-    id: "solo_focus",
-    label: "ช่วงนี้โฟกัสทำคนเดียว / ยังไม่รับคอลแลป",
-  },
-  { id: "other", label: "อื่นๆ" },
+  { id: "busy_now", get label() { return tr(REJECT_L.busy_now); } },
+  { id: "style_mismatch", get label() { return tr(REJECT_L.style_mismatch); } },
+  { id: "not_ready", get label() { return tr(REJECT_L.not_ready); } },
+  { id: "solo_focus", get label() { return tr(REJECT_L.solo_focus); } },
+  { id: "other", get label() { return tr(REJECT_L.other); } },
 ] as const;
 
 export type CollabRejectReasonId = (typeof COLLAB_REJECT_REASONS)[number]["id"];
 
-export function collabRejectReasonLabel(id: string | null | undefined): string {
+export function collabRejectReasonLabel(id: string | null | undefined, lang: Lang = getLang()): string {
   if (!id) return "";
-  if (id === "busy_but_chat") return "ตอนนี้ยังไม่พร้อมร่วมงานจริงจัง แต่ยินดีคุยไอเดียต่อ";
-  return COLLAB_REJECT_REASONS.find((r) => r.id === id)?.label ?? id;
+  return id in REJECT_L ? tr(REJECT_L[id as keyof typeof REJECT_L], undefined, lang) : id;
+}
+
+/** A reason label in any app language → its Thai wording (the decline message is stored in Thai). */
+function reasonToThai(label: string): string {
+  const hit = Object.values(REJECT_L).find((e) => e.th === label || e.en === label || e.zh === label);
+  return hit ? hit.th : label;
 }
 
 /** Chat message prefix / tag for declined collab invites. */
@@ -67,7 +72,7 @@ export function buildCollabDeclineChatMessage(opts: {
   /** Reserved — soft/hard decline share the same polite chat copy. */
   keepChat?: boolean;
 }): string {
-  const reason = (opts.reasonLabel ?? "").trim() || "เหตุผลส่วนตัวในช่วงนี้";
+  const reason = reasonToThai((opts.reasonLabel ?? "").trim()) || "เหตุผลส่วนตัวในช่วงนี้";
 
   return [
     COLLAB_DECLINE_PREFIX,
@@ -99,10 +104,11 @@ export type CollabBriefSource = {
 export function formatCollabTypesLabel(
   types: string[] | null | undefined,
   otherNote?: string | null,
+  lang: Lang = getLang(),
 ): string | null {
   const labels = (types ?? [])
     .map((t) => {
-      const name = COLLAB_TYPE_LABELS[t] ?? t;
+      const name = t in COLLAB_TYPE_LABELS ? tr(COLLAB_TYPE_LABELS[t as keyof typeof COLLAB_TYPE_LABELS], undefined, lang) : t;
       return t === "other" && otherNote?.trim() ? `${name}: ${otherNote.trim()}` : name;
     })
     .filter(Boolean);
@@ -124,8 +130,9 @@ function formatCollabContactLine(collab: CollabBriefSource): string | null {
 }
 
 export function formatCollabBriefChatText(collab: CollabBriefSource): string {
-  const body = stripAttachmentBlock(collab.message)?.trim() || DEFAULT_COLLAB_MESSAGE;
-  const types = formatCollabTypesLabel(collab.collab_types, collab.other_type_note);
+  // Stored chat text: Thai labels whatever the sender's UI language (parsed back by parseCollabChatEnvelope).
+  const body = stripAttachmentBlock(collab.message)?.trim() || DEFAULT_COLLAB_MESSAGE_TH;
+  const types = formatCollabTypesLabel(collab.collab_types, collab.other_type_note, "th");
   const timeline = formatCollabTimelineLabel(collab.timeline);
   const contact = formatCollabContactLine(collab);
   const links = (collab.reference_links ?? []).map((u) => u.trim()).filter(Boolean);
@@ -292,6 +299,6 @@ export function collabInviteDisplay(opts: {
     collabTypesLabel: fromColumn || parsed.collabTypesLabel,
     links: fromCols.length ? fromCols : parsed.links,
     attachments: overlayAtt.length ? overlayAtt : parsed.attachments,
-    personalMessage: personalFromRow,
+    personalMessage: localizeDefaultCollabMessage(personalFromRow),
   };
 }

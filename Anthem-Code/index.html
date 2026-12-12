@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -39,6 +39,10 @@
     <meta name="robots" content="index, follow, noai, noimageai" />
     <link rel="canonical" href="https://samecor.com/" />
     <!-- Brand + editor fonts load async (see loadBrandFonts / loadProjectTextFonts) — avoid render-blocking. -->
+    <!-- Above-the-fold heading/UI face (Latin). Same URL as src/redesign/styles/fonts.css. -->
+    <link rel="preload" href="/fonts/sc/elms-sans-var.woff2?v=2" as="font" type="font/woff2" crossorigin />
+    <!-- Supabase API (fetch is CORS, so the warmed connection needs crossorigin to be reused) -->
+    <link rel="preconnect" href="https://zkflkpbmbozrchqncpzi.supabase.co" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" />

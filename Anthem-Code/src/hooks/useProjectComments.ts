@@ -24,12 +24,13 @@ export interface CommentWithProfile {
 
 export type CommentTree = CommentNode<CommentWithProfile>;
 
-export const useProjectComments = (projectId: string | undefined) => {
+/** `enabled` false (the comments are still far below the screen): no request and no live channel yet. */
+export const useProjectComments = (projectId: string | undefined, enabled = true) => {
   const qc = useQueryClient();
 
   const query = useQuery({
     queryKey: ["project-comments", projectId],
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
     queryFn: async (): Promise<CommentTree[]> => {
       const fullSelect =
         "id, project_id, user_id, content, created_at, parent_id, depth";
@@ -57,9 +58,10 @@ export const useProjectComments = (projectId: string | undefined) => {
       }
       const rows = (data ?? []) as CommentWithProfile[];
       const ids = Array.from(new Set(rows.map((r) => r.user_id)));
-      const { data: profs } = await profilesPublicFrom()
-        .select("user_id, display_name, avatar_url, username")
-        .in("user_id", ids);
+      // No comments: no profiles to ask for.
+      const { data: profs } = ids.length
+        ? await profilesPublicFrom().select("user_id, display_name, avatar_url, username").in("user_id", ids)
+        : { data: [] as Array<{ user_id: string; display_name: string; avatar_url: string | null; username: string | null }> };
       const map = new Map((profs ?? []).map((p) => [p.user_id, p]));
       const enriched = rows.map((r) => ({
         ...r,
@@ -72,7 +74,7 @@ export const useProjectComments = (projectId: string | undefined) => {
   });
 
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId || !enabled) return;
     const ch = supabase
       .channel(`comments-${projectId}`)
       .on(
@@ -84,7 +86,7 @@ export const useProjectComments = (projectId: string | undefined) => {
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [projectId, qc]);
+  }, [projectId, enabled, qc]);
 
   return query;
 };

@@ -126,9 +126,25 @@ jobs:
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
 
+      # Tests this pull request's own build (the new design, as samecor.com ships it), not a live
+      # site: a live site shows what is already deployed, so its result says nothing about the change.
+      - name: Build (new design)
+        run: npx vite build
+        env:
+          VITE_REDESIGN: "true"
+          VITE_SITE_URL: https://samecor.com
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci_publishable_key
+
+      - name: Serve the build
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:4173/ && exit 0; sleep 1; done
+          cat /tmp/preview.log; exit 1
+
       - name: SEO e2e (Playwright)
-        run: npm run e2e:seo
+        run: npm run e2e:seo -- --trace off
         env:
           CI: true
           E2E_NO_SERVER: "1"
-          E2E_BASE_URL: https://aplus1-demo.vercel.app
+          E2E_BASE_URL: http://127.0.0.1:4173

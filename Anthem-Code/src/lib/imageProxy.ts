@@ -60,6 +60,80 @@ export function buildProxyImageUrl(src: string, width: number, quality = 75, ori
   return `${origin}${PROXY_ENDPOINT}?url=${encodeURIComponent(src)}&w=${w}&q=${q}`;
 }
 
+/* ---------- data saver / slow network ---------- */
+
+/** Largest width sent when the visitor is on data saver or a slow connection. */
+export const LIGHT_DATA_MAX_WIDTH = 828;
+/** Largest width for full-bleed background pictures (event highlight, covers) in that mode. */
+export const LIGHT_DATA_BACKGROUND_WIDTH = 640;
+export const LIGHT_DATA_QUALITY = 70;
+
+type NetworkInformationLike = {
+  saveData?: boolean;
+  effectiveType?: string;
+  addEventListener?: (type: "change", listener: () => void) => void;
+};
+
+const SLOW_CONNECTIONS = new Set(["slow-2g", "2g", "3g"]);
+let lightDataCache: boolean | null = null;
+let lightDataListening = false;
+
+function networkInformation(): NetworkInformationLike | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  return (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+}
+
+/**
+ * True when the visitor asked to save data (Chrome / Android "Lite mode", Save-Data) or the
+ * connection is 3G or slower. iOS Safari / WKWebView have no `navigator.connection`, so it is
+ * false there. Read once, then kept until the connection reports a change.
+ */
+export function isLightData(): boolean {
+  if (lightDataCache !== null) return lightDataCache;
+  const conn = networkInformation();
+  lightDataCache = !!conn && (conn.saveData === true || SLOW_CONNECTIONS.has(conn.effectiveType ?? ""));
+  if (conn && !lightDataListening && typeof conn.addEventListener === "function") {
+    lightDataListening = true;
+    conn.addEventListener("change", () => {
+      lightDataCache = null;
+    });
+  }
+  return lightDataCache;
+}
+
+/** Test hook: forget the cached connection state. */
+export function resetLightDataCache(): void {
+  lightDataCache = null;
+  lightDataListening = false;
+}
+
+/**
+ * Optimizer width for a picture drawn `cssWidth` px wide (e.g. a CSS background, which cannot use
+ * srcset): × device pixel ratio (at most 2), no larger than `max`, and smaller on light data.
+ */
+export function fitImageWidth(cssWidth: number, max = 1920): number {
+  const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+  const cap = isLightData() ? Math.min(max, LIGHT_DATA_BACKGROUND_WIDTH) : max;
+  return snapProxyWidth(Math.min(Math.ceil(cssWidth * dpr), cap));
+}
+
+export type ImagePriority = "high" | "eager" | "lazy";
+
+/**
+ * `loading` / `decoding` / `fetchpriority` for an <img>: "high" for the one or two pictures that
+ * are the largest thing above the fold, "eager" for the rest of the first screen, "lazy" for
+ * everything below. React 18 has no `fetchPriority` prop, so the lowercase attribute is spread.
+ */
+export function imageLoadingProps(priority: ImagePriority): {
+  loading: "eager" | "lazy";
+  decoding?: "async";
+  fetchpriority?: "high" | "low";
+} {
+  if (priority === "high") return { loading: "eager", fetchpriority: "high" };
+  if (priority === "eager") return { loading: "eager", decoding: "async" };
+  return { loading: "lazy", decoding: "async" };
+}
+
 function proxyEnabled(): boolean {
   if (!import.meta.env.PROD) return false; // vite dev server has no /_vercel/image
   return import.meta.env.VITE_IMAGE_PROXY !== "off"; // self-hosted (nginx) builds can opt out
@@ -73,6 +147,7 @@ export function proxiedImageUrl(
 ): string {
   const trimmed = src?.trim() ?? "";
   if (!trimmed || !proxyEnabled() || !isProxyableImageUrl(trimmed)) return trimmed;
+  if (isLightData()) return buildProxyImageUrl(trimmed, Math.min(width, LIGHT_DATA_MAX_WIDTH), LIGHT_DATA_QUALITY);
   return buildProxyImageUrl(trimmed, width, quality);
 }
 
@@ -84,8 +159,12 @@ export function proxiedImageSrcSet(
 ): string {
   const trimmed = src?.trim() ?? "";
   if (!trimmed || !proxyEnabled() || !isProxyableImageUrl(trimmed)) return "";
-  const snapped = [...new Set(widths.map(snapProxyWidth))].sort((a, b) => a - b);
-  return snapped.map((w) => `${buildProxyImageUrl(trimmed, w, quality)} ${w}w`).join(", ");
+  // Light data: nothing above 828 w is offered, so the browser cannot pick a larger file.
+  const light = isLightData();
+  const capped = light ? widths.map((w) => Math.min(snapProxyWidth(w), LIGHT_DATA_MAX_WIDTH)) : widths;
+  const q = light ? LIGHT_DATA_QUALITY : quality;
+  const snapped = [...new Set(capped.map(snapProxyWidth))].sort((a, b) => a - b);
+  return snapped.map((w) => `${buildProxyImageUrl(trimmed, w, q)} ${w}w`).join(", ");
 }
 
 /**

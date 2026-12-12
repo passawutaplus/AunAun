@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { useT } from "@/lib/i18n";
+import { CHM } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
+import { useBackCloses } from "../shell/panels";
 import { REACTIONS, type Tally } from "./useChatExtras";
 import type { ChatRoom } from "./useChatStore";
 import "../styles/chat-extras.css";
@@ -21,10 +24,13 @@ export function MessageSheet({
   actions: MessageAction[];
   onClose: () => void;
 }) {
+  const t = useT(CHM);
+  // Android Back / iOS edge swipe closes the box first (it also opens from a long-press on phones).
+  useBackCloses(true, onClose);
   return (
-    <ChatSheet label={{ text: "ตัวเลือกข้อความ" }} onClose={onClose}>
+    <ChatSheet label={{ text: t("msgOptions") }} onClose={onClose}>
       {onReact ? (
-        <div role="group" aria-label="ส่งอีโมจิ" className="cx-emo">
+        <div role="group" aria-label={t("sendEmoji")} className="cx-emo">
           {REACTIONS.map((e) => {
             const on = tallies.some((t) => t.emoji === e && t.mine);
             return (
@@ -32,7 +38,7 @@ export function MessageSheet({
                 key={e}
                 type="button"
                 aria-pressed={on}
-                aria-label={on ? `เอา ${e} ออก` : `ส่ง ${e}`}
+                aria-label={on ? t("emojiRemove", { e }) : t("emojiSend", { e })}
                 onClick={() => {
                   onReact(e);
                   onClose();
@@ -81,6 +87,7 @@ export function ForwardSheet({
   onPick: (room: ChatRoom) => void;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
   const list = rooms.filter((r) => r.id !== currentId && !r.request && (!query || r.other.name.toLowerCase().includes(query)));
@@ -91,9 +98,9 @@ export function ForwardSheet({
       </p>
       <p className="cs-sub cx-prev">{preview}</p>
       <label htmlFor="cx-fw-q" className="sc-sr">
-        ค้นหาคน
+        {t("searchPeople")}
       </label>
-      <input id="cx-fw-q" type="search" className="cx-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาคน" />
+      <input id="cx-fw-q" type="search" className="cx-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPeople")} />
       <div className="cx-rooms">
         {list.map((r) => (
           <button key={r.id} type="button" className="cr-opt" onClick={() => onPick(r)}>
@@ -104,11 +111,11 @@ export function ForwardSheet({
             </span>
           </button>
         ))}
-        {!list.length ? <p className="cs-state">{query ? "ไม่มีแชทที่ตรงกัน" : "ยังไม่มีแชทอื่นให้ส่งต่อ"}</p> : null}
+        {!list.length ? <p className="cs-state">{query ? t("noChatMatch") : t("noChatToForward")}</p> : null}
       </div>
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {t("cancel")}
         </button>
       </div>
     </ChatSheet>
@@ -117,6 +124,7 @@ export function ForwardSheet({
 
 /** Emoji under a bubble: tap one to add / take back mine. */
 export function ReactionChips({ tallies, me, onToggle }: { tallies: Tally[]; me: boolean; onToggle: ((emoji: string) => void) | null }) {
+  const tx = useT(CHM);
   if (!tallies.length) return null;
   return (
     <span className="cx-chips" data-me={me || undefined}>
@@ -126,7 +134,7 @@ export function ReactionChips({ tallies, me, onToggle }: { tallies: Tally[]; me:
           type="button"
           className="cx-chip"
           aria-pressed={t.mine}
-          aria-label={`${t.emoji} ${t.count}${t.mine ? " รวมของคุณ" : ""}`}
+          aria-label={`${t.emoji} ${t.count}${t.mine ? tx("chipMine") : ""}`}
           disabled={!onToggle}
           onClick={() => onToggle?.(t.emoji)}
         >

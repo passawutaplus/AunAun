@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { CHAT_REPORT_REASONS, type ChatReportReason } from "@/server/mutations/chatRooms";
+import { useT } from "@/lib/i18n";
+import { CHM, type ChatMoreKey } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
 
-const LABEL: Record<ChatReportReason, string> = {
-  spam: "สแปม / โฆษณา",
-  harassment: "คุกคาม / พูดจาไม่ดี",
-  scam: "หลอกลวง / Scam",
-  nsfw: "เนื้อหา 18+ / ไม่เหมาะสม",
-  impersonation: "ปลอมเป็นคนอื่น",
-  other: "อื่นๆ",
+const LABEL: Record<ChatReportReason, ChatMoreKey> = {
+  spam: "reportSpam",
+  harassment: "reportHarassment",
+  scam: "reportScam",
+  nsfw: "reportNsfw",
+  impersonation: "reportImpersonation",
+  other: "reportOther",
 };
 
 /**
@@ -26,27 +28,28 @@ export default function ReportPicker({
   onSend: (reason: ChatReportReason) => void;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   const [reason, setReason] = useState<ChatReportReason | null>(null);
   return (
     <ChatSheet label={{ id: "cr-h" }} onClose={onClose}>
       <p id="cr-h" className="cs-h">
-        รายงาน {name}
+        {t("reportTitle", { name })}
       </p>
-      <p className="cs-sub">เกิดอะไรขึ้น บอกเราหน่อยนะ ทีมงานจะตรวจสอบให้</p>
+      <p className="cs-sub">{t("reportSub")}</p>
       <div role="radiogroup" aria-labelledby="cr-h" className="cr-opts">
         {CHAT_REPORT_REASONS.map((k) => (
           <label key={k} className="cr-opt" data-on={reason === k || undefined}>
             <input type="radio" name="cr-reason" value={k} checked={reason === k} onChange={() => setReason(k)} />
-            <span>{LABEL[k]}</span>
+            <span>{t(LABEL[k])}</span>
           </label>
         ))}
       </div>
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {t("cancel")}
         </button>
         <button type="button" className="cr-send" disabled={!reason || busy} onClick={() => reason && onSend(reason)}>
-          ส่งรายงาน
+          {t("reportSend")}
         </button>
       </div>
     </ChatSheet>

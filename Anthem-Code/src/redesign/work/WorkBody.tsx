@@ -54,9 +54,13 @@ export function bodyPictures(items: readonly BodyItem[]): string[] {
   return out;
 }
 
-const IMG_WIDTHS = [640, 1080, 1920] as const;
+// 1200 between 1080 and 1920: a ~1080px phone screen no longer jumps to the 1920 file (owner 2026-12-12: slow).
+const IMG_WIDTHS = [640, 828, 1080, 1200, 1920] as const;
 
-type ImgProps = { src: string; local?: boolean; sizes: string; alt?: string; eager?: boolean; style?: CSSProperties; className?: string; onOpen?: () => void };
+type ImgProps = { src: string; local?: boolean; sizes: string; alt?: string; eager?: boolean; style?: CSSProperties; className?: string; onOpen?: () => void; extra?: PictureProps };
+
+/** Extra handlers on a picture (the Work page's tap / double tap / hold, usePictureGestures). */
+export type PictureProps = Record<string, unknown>;
 
 /** Tap / click / Enter on a picture that can open full screen. */
 export const pictureOpenProps = (onOpen: (() => void) | undefined) =>
@@ -76,8 +80,8 @@ export const pictureOpenProps = (onOpen: (() => void) | undefined) =>
       }
     : {};
 
-function Img({ src, local, sizes, alt = "", eager, style, className, onOpen }: ImgProps) {
-  if (local) return <img src={src} alt={alt} className={className} style={style} {...pictureOpenProps(onOpen)} />;
+function Img({ src, local, sizes, alt = "", eager, style, className, onOpen, extra }: ImgProps) {
+  if (local) return <img src={src} alt={alt} className={className} style={style} {...pictureOpenProps(onOpen)} {...extra} />;
   const srcSet = proxiedImageSrcSet(src, IMG_WIDTHS);
   return (
     <img
@@ -86,10 +90,12 @@ function Img({ src, local, sizes, alt = "", eager, style, className, onOpen }: I
       sizes={srcSet ? sizes : undefined}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      {...(eager ? { fetchpriority: "high" } : {})} /* React 18 knows no fetchPriority prop; lowercase passes through */
       decoding="async"
       className={className}
       style={style}
       {...pictureOpenProps(onOpen)}
+      {...extra}
     />
   );
 }
@@ -104,6 +110,7 @@ export default function WorkBody({
   firstAlt = "",
   imageExtra,
   onOpen,
+  pictureProps,
 }: {
   items: readonly BodyItem[];
   sizes?: string;
@@ -113,6 +120,8 @@ export default function WorkBody({
   imageExtra?: (src: string, index: number) => ReactNode;
   /** Opens a picture full screen (the Work page's lightbox), by its index in `bodyPictures`. */
   onOpen?: (index: number) => void;
+  /** Extra handlers on each picture, by the same index (they override `onOpen`'s click). */
+  pictureProps?: (src: string, index: number) => PictureProps;
 }) {
   let n = 0;
   const pic = () => n++;
@@ -123,7 +132,7 @@ export default function WorkBody({
           const i = pic();
           return (
             <div key={it.key} className="sc-wb-img" style={{ aspectRatio: String(it.ratio ?? 4 / 3) }}>
-              <Img src={it.src} local={it.local} sizes={sizes} alt={i === 0 ? firstAlt : ""} eager={i < 2} onOpen={onOpen ? () => onOpen(i) : undefined} />
+              <Img src={it.src} local={it.local} sizes={sizes} alt={i === 0 ? firstAlt : ""} eager={i < 2} onOpen={onOpen ? () => onOpen(i) : undefined} extra={pictureProps?.(it.src, i)} />
               {imageExtra?.(it.src, i)}
             </div>
           );
@@ -156,7 +165,7 @@ export default function WorkBody({
               const k = pic();
               return (
                 <div key={i} className={c.fit ? "sc-wb-cell sc-wb-fit" : "sc-wb-cell"} style={place}>
-                  <Img src={c.image} local={c.local} sizes={sizes} alt={k === 0 ? firstAlt : ""} eager={k < 2} onOpen={onOpen ? () => onOpen(k) : undefined} />
+                  <Img src={c.image} local={c.local} sizes={sizes} alt={k === 0 ? firstAlt : ""} eager={k < 2} onOpen={onOpen ? () => onOpen(k) : undefined} extra={pictureProps?.(c.image, k)} />
                   {imageExtra?.(c.image, k)}
                 </div>
               );

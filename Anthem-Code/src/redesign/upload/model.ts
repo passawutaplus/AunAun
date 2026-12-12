@@ -8,6 +8,7 @@
  *   layout  { id, type: "sc_layout", layout, cells: (SlotImage | SlotTextCell | null)[] } — Template mode, one per row
  * A work whose blocks carry `scStyle` or `sc_layout` was made in this editor: the Work page shows it like the Preview.
  */
+import { cleanAwards, parseAwards, type AwardItem } from "../lib/awards";
 import type { CSSProperties } from "react";
 import { isAiUseLevel, parseAiUseLevel, serializeAiUseLevel, type AiUseLevel } from "@/lib/aiDisclosure";
 import { isLicenseType, type LicenseType } from "@/lib/licenses";
@@ -211,6 +212,8 @@ export type Draft = {
   /** More: YEAR (the year the work was made) and ASK VIEWERS (owner 2026-11-28; migration 20261129110000). */
   year: string;
   ask: string;
+  /** AWARDS (owner 2026-12-11; anthem.projects.awards, migration 20261212100000). */
+  awards: AwardItem[];
 };
 
 export const slotKey = (rowId: string, i: number) => `${rowId}:${i}`;
@@ -235,6 +238,7 @@ export function emptyDraft(firstRowId: string): Draft {
     assets: [],
     year: String(new Date().getFullYear()),
     ask: "",
+    awards: [],
   };
 }
 
@@ -375,6 +379,7 @@ export type WorkFields = {
   video_urls: string[];
   made_year: number | null;
   ask_viewers: string | null;
+  awards: AwardItem[];
   tools: string[];
   license_type: LicenseType;
   license_note: string;
@@ -447,6 +452,7 @@ export function toWorkFields(mode: Mode, d: Draft, media: Record<string, Media>)
     video_urls: videos,
     made_year: parseYear(d.year),
     ask_viewers: d.ask.trim() || null,
+    awards: cleanAwards(d.awards),
     tools: d.tools.map((t) => t.trim()).filter(Boolean),
     license_type: d.license,
     license_note: d.license === "custom" ? d.licenseNote.trim() : "",
@@ -474,6 +480,7 @@ export type StoredWork = {
   media_sizes: Record<string, [number, number]> | null;
   made_year?: number | null;
   ask_viewers?: string | null;
+  awards?: unknown;
   tools?: string[] | null;
   license_type?: string | null;
   license_note?: string | null;
@@ -612,6 +619,7 @@ export function fromWork(row: StoredWork, newId: () => string): { mode: Mode; dr
     assets: parseProjectAssets(row.project_assets, row.external_links),
     year: row.made_year ? String(row.made_year) : "",
     ask: row.ask_viewers ?? "",
+    awards: parseAwards(row.awards),
   };
   return { mode, draft, media };
 }

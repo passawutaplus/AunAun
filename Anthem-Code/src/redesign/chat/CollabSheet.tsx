@@ -5,6 +5,8 @@ import { formatCollabTypesLabel, parseCollabReferenceLinks } from "@/lib/collabB
 import ChatSheet from "./ChatSheet";
 import { useCollabActions } from "./useCollab";
 import { usePersonWorks, type ChatRoom } from "./useChatStore";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 /** The old collab types, in the order creators picked them most. */
@@ -26,6 +28,7 @@ export default function CollabSheet({
   /** The new collab room (the chat goes there). */
   onOpened: (roomId: string) => void;
 }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const works = usePersonWorks(user?.id);
   const collab = useCollabActions();
@@ -40,7 +43,7 @@ export default function CollabSheet({
   const send = async () => {
     if (busy) return;
     if (type === "other" && !otherNote.trim()) {
-      setErr("บอกหน่อยว่าอยากร่วมงานแบบไหนนะ");
+      setErr(tx("needType"));
       return;
     }
     setBusy(true);
@@ -55,11 +58,11 @@ export default function CollabSheet({
         work: w ? { id: w.id, title: w.title } : null,
         links: parseCollabReferenceLinks(links).slice(0, 5),
       });
-      say(`ชวน ${room.other.name} คอลแลปแล้ว`);
+      say(tx("invitedName", { name: room.other.name }));
       onOpened(id);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "ชวนไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(e instanceof Error && e.message ? e.message : tx("inviteFailed"));
     } finally {
       setBusy(false);
     }
@@ -70,11 +73,11 @@ export default function CollabSheet({
       <div className="cs-doc-hd">
         <div>
           <p id="ct-c-h" className="cs-h">
-            ชวน {room.other.name} คอลแลป
+            {tx("inviteTitle", { name: room.other.name })}
           </p>
-          <p className="cs-sub">จะเปิดห้องคอลแลปกับเขาแยกไว้ให้นะ เขาตกลงแล้วค่อยวางแผนกันในนั้น</p>
+          <p className="cs-sub">{tx("inviteSub")}</p>
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={tx("close")} title={tx("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -82,7 +85,7 @@ export default function CollabSheet({
       </div>
       <div className="ct-form">
         <fieldset className="ct-f">
-          <legend>อยากร่วมงานแบบไหน</legend>
+          <legend>{tx("howWork")}</legend>
           <div className="ct-chips">
             {TYPES.map((t) => (
               <button key={t} type="button" className="ct-chip" aria-pressed={type === t} onClick={() => setType(t)}>
@@ -93,17 +96,17 @@ export default function CollabSheet({
         </fieldset>
         {type === "other" ? (
           <label className="ct-f">
-            <span>แบบไหนดี</span>
-            <input value={otherNote} maxLength={200} onChange={(e) => setOtherNote(e.target.value)} placeholder="เช่น ทำซีนร่วมกัน" />
+            <span>{tx("whichWay")}</span>
+            <input value={otherNote} maxLength={200} onChange={(e) => setOtherNote(e.target.value)} placeholder={tx("whichWayPh")} />
           </label>
         ) : null}
         <label className="ct-f">
-          <span>บอก {room.other.name} สั้นๆ</span>
+          <span>{tx("tellShort", { name: room.other.name })}</span>
           <textarea rows={3} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={DEFAULT_COLLAB_MESSAGE} />
         </label>
         {works.data?.length ? (
           <fieldset className="ct-f">
-            <legend>งานของคุณที่อยากให้เขาดู (ถ้ามี)</legend>
+            <legend>{tx("yourWorkOpt")}</legend>
             <div className="ct-works">
               {works.data.slice(0, 12).map((w) => (
                 <button
@@ -121,7 +124,7 @@ export default function CollabSheet({
           </fieldset>
         ) : null}
         <label className="ct-f">
-          <span>ลิงก์อ้างอิง (ถ้ามี)</span>
+          <span>{tx("refLinksOpt")}</span>
           <input value={links} maxLength={600} onChange={(e) => setLinks(e.target.value)} placeholder="https://" inputMode="url" />
         </label>
       </div>
@@ -132,10 +135,10 @@ export default function CollabSheet({
       ) : null}
       <div className="cs-acts ct-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {tx("cancel")}
         </button>
         <button type="button" className="ct-go" disabled={busy} onClick={() => void send()}>
-          {busy ? "กำลังส่ง…" : "ส่งคำชวน"}
+          {busy ? tx("sending") : tx("sendInvite")}
         </button>
       </div>
     </ChatSheet>

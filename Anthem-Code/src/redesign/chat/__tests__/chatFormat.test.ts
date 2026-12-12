@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLang } from "@/lib/i18n";
 import { collabOf, dayWord, docOf, eventOf, listTime, msgKind, msgLabel, newDay, objectOf, offerOf, quoteText, textOf } from "../chatFormat";
 import { encodeChatOffer, offerInstallmentAmounts, planFromPreset } from "@/lib/chatOffer";
 import { buildCollabInviteChatMessage } from "@/lib/collabBrief";
+
+beforeEach(() => setLang("th"));
 
 const now = new Date(2026, 10, 29, 10, 0);
 const at = (d: number, h = 9, mo = 10, y = 2026) => new Date(y, mo, d, h, 5).toISOString();
@@ -151,5 +154,15 @@ describe("chat time words", () => {
     expect(newDay(null, at(29))).toBe(true);
     expect(newDay(at(29, 8), at(29, 9))).toBe(false);
     expect(newDay(at(28, 23), at(29, 1))).toBe(true);
+  });
+});
+
+describe("chat words follow the app language", () => {
+  it("labels in English and Chinese", () => {
+    setLang("en");
+    expect(msgLabel(msg({ message_type: "image" }), now)).toBe("Sent a photo");
+    expect(msgLabel(msg({ deleted_at: at(29) }), now)).toBe("Message unsent");
+    setLang("zh");
+    expect(quoteText(msg({ message_type: "image" }), now)).toBe("图片");
   });
 });

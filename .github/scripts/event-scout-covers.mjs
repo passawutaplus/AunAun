@@ -14,8 +14,10 @@
  * "gallery_source_urls": ["https://…", …] (pictures of the event from the organiser's own page, at
  * most 8) are stored the same way and become gallery_urls + media_sizes ({ url: [width, height] }).
  *
- * A picture is optional: any failure (no ticket, download error, wrong type) is logged and the
- * event goes on without it. The batch itself never fails because of a picture.
+ * A failed picture (no ticket, download error, wrong type) is logged; the batch itself never fails
+ * because of one. But no event is published without a picture (owner rule 2026-12-12): when neither
+ * the cover nor any extra picture could be stored, the first one stands in for the cover, and with
+ * none at all a scout_event_publish(...) call is turned into scout_event_draft(...) for the team.
  *
  * Env: SCOUT_COVER_TICKET — one-time ticket the workflow gets from public.scout_cover_ticket() with
  *      the database secret it already has (no other password or key is involved);
@@ -117,6 +119,20 @@ for (const m of blocks) {
     }
   } else if (extra.length) {
     console.log(`no extra pictures (no ticket): ${event.title}`);
+  }
+  if (!event.cover_url && Array.isArray(event.gallery_urls) && event.gallery_urls.length) {
+    const [first] = event.gallery_urls;
+    const size = event.media_sizes?.[first];
+    event.cover_url = first;
+    if (Array.isArray(size)) [event.cover_width, event.cover_height] = size;
+    console.log(`first extra picture used as the cover: ${event.title}`);
+  }
+  if (!event.cover_url) {
+    const at = out.lastIndexOf("scout_event_publish(");
+    if (at >= 0 && !out.slice(at).includes("$j$")) {
+      out = out.slice(0, at) + "scout_event_draft(" + out.slice(at + "scout_event_publish(".length);
+      console.log(`no picture → kept as a draft, not published: ${event.title}`);
+    }
   }
   const body = JSON.stringify(event, null, 2);
   if (body.includes("$j$")) throw new Error("event text must not contain $j$");

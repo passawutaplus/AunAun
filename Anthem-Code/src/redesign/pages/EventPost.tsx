@@ -22,6 +22,7 @@ import { enLang, u } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
+import { looksLikeMapsLink, placeFromAnyMapsLink } from "../lib/mapsPlace";
 import "../styles/upload.css";
 import "../styles/event.css";
 import "../styles/event-post.css";
@@ -641,7 +642,17 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                         value={v.val}
                         maxLength={EP_LIMITS.place}
                         aria-invalid={(i === 0 && miss("place")) || undefined}
-                        onChange={(e) => setForm((f) => ({ ...f, venues: f.venues.map((x) => (x.id === v.id ? { ...x, val: e.target.value } : x)) }))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const put = (next: string) => setForm((f) => ({ ...f, venues: f.venues.map((x) => (x.id === v.id ? { ...x, val: next } : x)) }));
+                          put(val);
+                          // A pasted Google Maps link becomes the place's name (owner 2026-12-11).
+                          if (looksLikeMapsLink(val)) {
+                            void placeFromAnyMapsLink(val).then((name) => {
+                              if (name) setForm((f) => ({ ...f, venues: f.venues.map((x) => (x.id === v.id && x.val === val ? { ...x, val: name.slice(0, EP_LIMITS.place) } : x)) }));
+                            });
+                          }
+                        }}
                       />
                       {/* Looks the place up on Google Maps in a new tab (owner 2026-11-28: no search inside the site). */}
                       {v.val.trim() ? (

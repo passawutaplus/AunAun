@@ -6,6 +6,8 @@ import ChatSheet from "./ChatSheet";
 import type { CollabCard } from "./chatFormat";
 import { useCollabActions, useCollabRoom } from "./useCollab";
 import type { ChatRoom } from "./useChatStore";
+import { tr, useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 const PlanSheet = lazy(() => import("./PlanSheet"));
@@ -23,13 +25,14 @@ const PeopleIcon = () => (
   </span>
 );
 
-const err = (e: unknown) => (e instanceof Error && e.message ? e.message : "ทำไม่สำเร็จ ลองอีกครั้งนะ");
+const err = (e: unknown) => (e instanceof Error && e.message ? e.message : tr(CHS.failed));
 
 /**
  * Collab invite in a chat (old CollabInviteCard): how they want to work together, their words, the work it is about.
  * In its collab room the invited person answers here (ตกลงร่วมงาน / ยังไม่สะดวก); the one who invited can take it back.
  */
 export function CollabInviteCard({ card, room, mine, say, onClose }: { card: CollabCard; room: Room; mine: boolean; say: Say; onClose?: () => void }) {
+  const tx = useT(CHS);
   const { requestId, state } = useCollabRoom(room);
   const collab = useCollabActions();
   const [busy, setBusy] = useState(false);
@@ -56,7 +59,7 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
         <PeopleIcon />
         <span className="ch-wt">
           <span lang="en">Collab</span>
-          <span>{mine ? `คุณชวน ${room.other.name} คอลแลป` : `${room.other.name} ชวนคุณคอลแลป`}</span>
+          <span>{mine ? tx("youInvited", { name: room.other.name }) : tx("invitedYou", { name: room.other.name })}</span>
           {card.type ? <span className="ch-cs">{card.type}</span> : null}
         </span>
       </span>
@@ -64,10 +67,10 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
       {card.work ? (
         card.work.id ? (
           <Link to={`/showcase/${card.work.id}`} className="ct-collab-ref" onClick={onClose}>
-            งานอ้างอิง · {card.work.title}
+            {tx("refWork", { title: card.work.title })}
           </Link>
         ) : (
-          <span className="ct-collab-ref">งานอ้างอิง · {card.work.title}</span>
+          <span className="ct-collab-ref">{tx("refWork", { title: card.work.title })}</span>
         )
       ) : null}
       {state?.label ? (
@@ -79,30 +82,30 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
       ) : null}
       {state?.canAnswer ? (
         <span className="ct-collab-acts">
-          <button type="button" className="ch-docc-btn" disabled={busy} onClick={() => void run(() => collab.accept(requestId!, room.id), "ตกลงแล้ว มาวางแผนกันเลย")}>
-            ตกลงร่วมงาน
+          <button type="button" className="ch-docc-btn" disabled={busy} onClick={() => void run(() => collab.accept(requestId!, room.id), tx("acceptedPlan"))}>
+            {tx("acceptCollab")}
           </button>
           <button type="button" className="ct-line" disabled={busy} aria-haspopup="dialog" onClick={() => setDeclining(true)}>
-            ยังไม่สะดวก
+            {tx("notNow")}
           </button>
         </span>
       ) : state?.canWithdraw ? (
-        <button type="button" className="ct-line" disabled={busy} onClick={() => void run(() => collab.withdraw(requestId!, room.id), "ยกเลิกคำชวนแล้ว")}>
-          ยกเลิกคำชวน
+        <button type="button" className="ct-line" disabled={busy} onClick={() => void run(() => collab.withdraw(requestId!, room.id), tx("inviteWithdrawn"))}>
+          {tx("withdrawInvite")}
         </button>
       ) : state?.started ? (
         <button type="button" className="ch-docc-btn" aria-haspopup="dialog" onClick={() => setPlanOpen(true)}>
-          ดูแผนคอลแลป
+          {tx("viewCollabPlan")}
         </button>
       ) : null}
 
       {declining ? (
         <ChatSheet label={{ id: "ct-dc-h" }} onClose={() => setDeclining(false)}>
           <p id="ct-dc-h" className="cs-h">
-            ยังไม่สะดวกเพราะ
+            {tx("notNowBecause")}
           </p>
-          <p className="cs-sub">เขาจะเห็นข้อความสุภาพในแชท คุยกันต่อได้ตามปกตินะ</p>
-          <div className="cr-opts" role="radiogroup" aria-label="เหตุผล">
+          <p className="cs-sub">{tx("politeNote")}</p>
+          <div className="cr-opts" role="radiogroup" aria-label={tx("reason")}>
             {COLLAB_REJECT_REASONS.map((r) => (
               <label key={r.id} className="cr-opt" data-on={reason === r.id || undefined}>
                 <input type="radio" name="ct-cdec" checked={reason === r.id} onChange={() => setReason(r.id)} />
@@ -112,7 +115,7 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
           </div>
           <div className="cs-acts">
             <button type="button" className="cs-cancel" onClick={() => setDeclining(false)}>
-              กลับ
+              {tx("back")}
             </button>
             <button
               type="button"
@@ -122,10 +125,10 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
                 void run(async () => {
                   await collab.decline(requestId!, room.id, reason);
                   setDeclining(false);
-                }, "ส่งคำตอบแล้ว")
+                }, tx("replySent"))
               }
             >
-              ส่งคำตอบ
+              {tx("sendReply")}
             </button>
           </div>
         </ChatSheet>
@@ -141,9 +144,10 @@ export function CollabInviteCard({ card, room, mine, say, onClose }: { card: Col
 
 /** "🤝 แผนคอลแลป" posted when a plan is sent or changed: what it is and who confirmed; opens the plan. */
 export function PlanCard({ room, say, compact = false }: { room: Room; say: Say; compact?: boolean }) {
+  const tx = useT(CHS);
   const plan = useCollabAgreement(room.id);
   const [open, setOpen] = useState(false);
-  const word = plan.status === "agreed" ? "ตกลงกันแล้ว" : plan.status === "pending" ? `รอยืนยัน ${plan.ackCount}/${plan.memberIds.length || 2}` : "";
+  const word = plan.status === "agreed" ? tx("agreed") : plan.status === "pending" ? tx("awaitingAcks", { n: plan.ackCount, total: plan.memberIds.length || 2 }) : "";
   const sheet = open ? (
     <Suspense fallback={null}>
       <PlanSheet room={room} onClose={() => setOpen(false)} say={say} />
@@ -153,7 +157,7 @@ export function PlanCard({ room, say, compact = false }: { room: Room; say: Say;
     return (
       <>
         <button type="button" className="cd-bub cd-bub-link cd-doc" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {`แผนคอลแลป${plan.agreement.what ? ` · ${plan.agreement.what}` : ""}${word ? ` · ${word}` : ""}`}
+          {`${tx("collabPlan")}${plan.agreement.what ? ` · ${plan.agreement.what}` : ""}${word ? ` · ${word}` : ""}`}
         </button>
         {sheet}
       </>
@@ -164,7 +168,7 @@ export function PlanCard({ room, say, compact = false }: { room: Room; say: Say;
         <PeopleIcon />
         <span className="ch-wt">
           <span lang="en">Collab plan</span>
-          <span>{plan.agreement.what || "แผนคอลแลป"}</span>
+          <span>{plan.agreement.what || tx("collabPlan")}</span>
         </span>
       </span>
       {word ? (
@@ -175,7 +179,7 @@ export function PlanCard({ room, say, compact = false }: { room: Room; say: Say;
         </span>
       ) : null}
       <button type="button" className="ch-docc-btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {plan.status === "pending" && !plan.myAcked ? "ดูและยืนยันแผน" : "ดูแผน"}
+        {plan.status === "pending" && !plan.myAcked ? tx("viewAndConfirmPlan") : tx("viewPlan")}
       </button>
       {sheet}
     </span>
@@ -184,6 +188,7 @@ export function PlanCard({ room, say, compact = false }: { room: Room; say: Say;
 
 /** Top of a collab room: where the collab is, and the plan one tap away (old collab plan sidebar, short). */
 export function CollabBar({ room, onPlan }: { room: Room; onPlan: () => void }) {
+  const tx = useT(CHS);
   const { state } = useCollabRoom(room);
   if (!state) return null;
   return (
@@ -194,7 +199,7 @@ export function CollabBar({ room, onPlan }: { room: Room; onPlan: () => void }) 
       <span className="ct-bar-t">{state.label}</span>
       {state.started ? (
         <button type="button" className="ct-bar-btn" aria-haspopup="dialog" onClick={onPlan}>
-          แผนคอลแลป
+          {tx("collabPlan")}
         </button>
       ) : null}
     </div>

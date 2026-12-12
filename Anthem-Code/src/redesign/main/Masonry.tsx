@@ -37,7 +37,15 @@ export default function Masonry({ works, label, savedIds, onToggleSave, linkStat
         const span = masonrySpan(w.ratio ?? 1, grid.columnWidth, grid.columns);
         return (
           <div className="mn-cell" key={w.id} style={{ gridColumn: `span ${span.cols}`, gridRow: `span ${span.rows}` }}>
-            <WorkTile work={w} saved={savedIds.has(w.id)} onToggleSave={onToggleSave} linkState={linkState} eager={i < 4} peekList={works} />
+            <WorkTile
+              work={w}
+              saved={savedIds.has(w.id)}
+              onToggleSave={onToggleSave}
+              linkState={linkState}
+              priority={i < 2 ? "high" : i < grid.columns * 2 ? "eager" : "lazy"}
+              sizes={`${Math.ceil(span.cols * grid.columnWidth + (span.cols - 1) * MASONRY_GAP)}px`}
+              peekList={works}
+            />
           </div>
         );
       })}

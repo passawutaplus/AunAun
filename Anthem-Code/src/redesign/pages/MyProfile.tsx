@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowState } from "@/hooks/useFollow";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { displayProfileAddress } from "@/lib/profileAddress";
 import { SC_LINKS } from "../routes";
 import { instagramHandle, instagramUrl, mailUrl, websiteLabel, websiteUrl } from "../lib/contactLinks";
@@ -26,6 +26,8 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 import "../styles/my-profile.css";
+import "../styles/work.css";
+import SharePanel from "../work/SharePanel";
 
 type Tab = "works" | "saved" | "events" | "following" | "about";
 const TABS: ReadonlyArray<[Tab, ProfKey]> = [
@@ -101,6 +103,10 @@ function MyProfileView({ uid }: { uid: string }) {
     return current.projectIds.map((id) => byId.get(id)).filter((t): t is MyTile => !!t);
   }, [works, current]);
 
+  // Share profile (owner 2026-12-11): the same share sheet as works and events.
+  // Declared before the early returns so hooks run in the same order every render.
+  const [shareOpen, setShareOpen] = useState(false);
+
   if (profile.isPending) return <div className="pf-wait" aria-busy="true" />;
   if (profile.isError && !p) {
     return (
@@ -121,14 +127,7 @@ function MyProfileView({ uid }: { uid: string }) {
   const avatar = proxiedImageUrl(p?.avatar_url, 256);
   const publicHref = profileHref({ user_id: uid, username: handle || null });
 
-  const share = async () => {
-    try {
-      await navigator.clipboard?.writeText(window.location.origin + publicHref);
-    } catch {
-      /* clipboard blocked: the toast still confirms like the mock */
-    }
-    say(tp("mpCopied"));
-  };
+  const share = () => setShareOpen(true);
 
   const toggleLock = (t: MyTile) => {
     lock.mutate({ id: t.id, locked: !t.locked });
@@ -143,10 +142,10 @@ function MyProfileView({ uid }: { uid: string }) {
 
   return (
     <main className="sc-main pf-m mp-m">
-      <ProfileCover url={p?.cover_url} />
+      <ProfileCover url={p?.cover_url} phoneUrl={p?.cover_phone_url} />
       <div className="pf-grid">
         <aside aria-label={tp("mpAside")} className="pf-aside">
-          {avatar ? <img alt="" src={avatar} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
+          {avatar ? <img alt="" src={avatar} width={112} height={112} className="pf-av" /> : <span aria-hidden="true" className="pf-av" />}
           <h1 className="pf-name">{name}</h1>
           {handle ? <span className="pf-handle">@{handle}</span> : null}
           {meta ? <p className="pf-meta">{meta}</p> : null}
@@ -168,7 +167,7 @@ function MyProfileView({ uid }: { uid: string }) {
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
               {tp("mpEdit")}
             </Link>
-            <button type="button" className="mp-share" onClick={() => void share()} aria-label={tp("mpShare")}>
+            <button type="button" className="mp-share" onClick={share} aria-label={tp("mpShare")}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" /></svg>
               <span>{tp("mpShare")}</span>
             </button>
@@ -278,6 +277,9 @@ function MyProfileView({ uid }: { uid: string }) {
           {toast}
         </div>
       ) : null}
+      {shareOpen ? (
+        <SharePanel url={window.location.origin + publicHref} title={name} image={p?.avatar_url ?? ""} imageRatio={1} onClose={() => setShareOpen(false)} say={say} />
+      ) : null}
     </main>
   );
 }
@@ -302,8 +304,7 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
               srcSet={proxiedImageSrcSet(t.cover, [384, 640, 828, 1080]) || undefined}
               sizes="(max-width: 600px) 50vw, 30vw"
               alt=""
-              loading={i < 6 ? "eager" : "lazy"}
-              decoding="async"
+              {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
               style={t.ratio ? undefined : { objectFit: "contain" }}
             />
             <span className="pf-art pf-shade" aria-hidden="true" />

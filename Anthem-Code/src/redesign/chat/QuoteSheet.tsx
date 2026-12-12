@@ -22,6 +22,8 @@ import { getChatPeople } from "@/server/queries/chatRooms";
 import ChatSheet from "./ChatSheet";
 import { baht } from "./chatFormat";
 import { useChatActions, type ChatRoom } from "./useChatStore";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 const Paper = lazy(() => import("@/components/documents/DocumentPaper").then((m) => ({ default: m.PrintableDocumentPaper })));
@@ -41,6 +43,7 @@ const num = (v: string) => {
  * other directly (free launch, no platform payment).
  */
 export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom, "id" | "other">; onClose: () => void; say: (t: string) => void }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const uid = user?.id;
   const actions = useChatActions();
@@ -106,7 +109,7 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
   };
   // One formula for every installment (also used by the invoice and receipt later).
   const rows = offerInstallmentAmounts(payload);
-  const missing = !payload.title ? "ใส่ชื่องานก่อนนะ" : !lines.length ? "ใส่รายการกับราคาอย่างน้อย 1 รายการนะ" : !clientName ? "ใส่ชื่อลูกค้าก่อนนะ" : "";
+  const missing = !payload.title ? tx("needTitle") : !lines.length ? tx("needLine") : !clientName ? tx("needClient") : "";
 
   const setItem = (id: string, patch: Partial<Item>) => setItems((list) => list.map((it) => (it.id === id ? { ...it, ...patch } : it)));
 
@@ -126,10 +129,10 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
         setMade(doc);
       }
       await actions.sendCard(room.id, encodeChatOffer({ ...(doc.offer ?? payload), number: doc.doc_number, docId: doc.id }));
-      say("ส่งใบเสนอราคาแล้ว");
+      say(tx("quoteSent"));
       onClose();
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "ส่งไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(e instanceof Error && e.message ? e.message : tx("sendFailed"));
     } finally {
       setBusy(false);
     }
@@ -140,11 +143,11 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
       <div className="cs-doc-hd">
         <div>
           <p id="ct-q-h" className="cs-h">
-            ทำใบเสนอราคา
+            {tx("makeQuote")}
           </p>
-          <p className="cs-sub">ส่งให้ {room.other.name} ในแชทนี้ เขากดตกลงได้เลย แล้วค่อยออกใบแจ้งหนี้ทีละงวด</p>
+          <p className="cs-sub">{tx("quoteSub", { name: room.other.name })}</p>
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={tx("close")} title={tx("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -153,7 +156,7 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
 
       {preview ? (
         <div className="ct-preview">
-          <Suspense fallback={<p className="cs-state">กำลังเปิด…</p>}>
+          <Suspense fallback={<p className="cs-state">{tx("opening")}</p>}>
             <Paper doc={offerToQuotationDocument({ ...payload, number: made?.doc_number }, { draft: !made })} />
           </Suspense>
         </div>
@@ -162,28 +165,28 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
           <section className="ct-grp" aria-labelledby="ct-q-g1">
           <p id="ct-q-g1" className="ct-grp-h">Work</p>
           <label className="ct-f">
-            <span>ชื่องาน</span>
-            <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น โปสเตอร์งานนิทรรศการ" />
+            <span>{tx("jobTitle")}</span>
+            <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={tx("jobTitlePh")} />
           </label>
 
           <fieldset className="ct-f ct-items">
-            <legend>รายการ</legend>
+            <legend>{tx("items")}</legend>
             {items.map((it, k) => (
               <div key={it.id} className="ct-item">
                 <label className="ct-item-name">
-                  <span className="sc-sr">รายการที่ {k + 1}</span>
-                  <input value={it.name} maxLength={120} onChange={(e) => setItem(it.id, { name: e.target.value })} placeholder="รายการ" />
+                  <span className="sc-sr">{tx("itemNo", { n: k + 1 })}</span>
+                  <input value={it.name} maxLength={120} onChange={(e) => setItem(it.id, { name: e.target.value })} placeholder={tx("itemPh")} />
                 </label>
                 <label className="ct-item-qty">
-                  <span className="sc-sr">จำนวน</span>
-                  <input inputMode="decimal" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} aria-label={`จำนวน รายการที่ ${k + 1}`} />
+                  <span className="sc-sr">{tx("qty")}</span>
+                  <input inputMode="decimal" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} aria-label={tx("qtyOf", { n: k + 1 })} />
                 </label>
                 <label className="ct-item-price">
-                  <span className="sc-sr">ราคาต่อหน่วย (บาท)</span>
-                  <input inputMode="decimal" value={it.price} onChange={(e) => setItem(it.id, { price: e.target.value })} placeholder="ราคา" aria-label={`ราคา รายการที่ ${k + 1}`} />
+                  <span className="sc-sr">{tx("unitPrice")}</span>
+                  <input inputMode="decimal" value={it.price} onChange={(e) => setItem(it.id, { price: e.target.value })} placeholder={tx("pricePh")} aria-label={tx("priceOf", { n: k + 1 })} />
                 </label>
                 {items.length > 1 ? (
-                  <button type="button" className="ct-ib" aria-label={`ลบรายการที่ ${k + 1}`} title="ลบรายการ" onClick={() => setItems((list) => list.filter((x) => x.id !== it.id))}>
+                  <button type="button" className="ct-ib" aria-label={tx("removeItemNo", { n: k + 1 })} title={tx("removeItem")} onClick={() => setItems((list) => list.filter((x) => x.id !== it.id))}>
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                       <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
@@ -193,12 +196,12 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
             ))}
             {items.length < 20 ? (
               <button type="button" className="ct-add" onClick={() => setItems((list) => [...list, newItem()])}>
-                + เพิ่มรายการ
+                {tx("addItem")}
               </button>
             ) : null}
           </fieldset>
           <label className="ct-f">
-            <span>ส่งงานภายใน (ถ้ามี)</span>
+            <span>{tx("deliverBy")}</span>
             <input type="date" value={endDate} min={todayBangkok()} onChange={(e) => setEndDate(e.target.value)} />
           </label>
           </section>
@@ -206,27 +209,27 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
           <section className="ct-grp" aria-labelledby="ct-q-g2">
           <p id="ct-q-g2" className="ct-grp-h">Client</p>
           <label className="ct-f">
-            <span>ชื่อลูกค้าบนเอกสาร</span>
+            <span>{tx("clientName")}</span>
             <input value={client} maxLength={120} onChange={(e) => setClient(e.target.value)} />
           </label>
           <label className="ct-f">
-            <span>ที่อยู่ (ถ้ามี)</span>
-            <textarea rows={2} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="ที่อยู่สำหรับออกเอกสาร" />
+            <span>{tx("addressOpt")}</span>
+            <textarea rows={2} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} placeholder={tx("addressPh")} />
           </label>
           <label className="ct-f">
-            <span>เลขประจำตัวผู้เสียภาษี (ถ้ามี)</span>
-            <input inputMode="numeric" maxLength={17} value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder="13 หลัก" />
+            <span>{tx("taxIdOpt")}</span>
+            <input inputMode="numeric" maxLength={17} value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder={tx("taxIdPh")} />
           </label>
           <label className="ct-check">
             <input type="checkbox" checked={corp} onChange={(e) => setCorp(e.target.checked)} />
-            <span>ลูกค้าเป็นบริษัท · หัก ณ ที่จ่าย 3%</span>
+            <span>{tx("companyWht")}</span>
           </label>
           </section>
 
           <section className="ct-grp" aria-labelledby="ct-q-g3">
           <p id="ct-q-g3" className="ct-grp-h">Payment</p>
           <fieldset className="ct-f">
-            <legend>แบ่งจ่าย</legend>
+            <legend>{tx("payInParts")}</legend>
             <div className="ct-chips">
               {PAYMENT_PLAN_PRESETS.map((p) => (
                 <button key={p.id} type="button" className="ct-chip" aria-pressed={preset === p.id} onClick={() => setPreset(p.id)}>
@@ -240,7 +243,7 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
           <section className="ct-grp" aria-labelledby="ct-q-g4">
           <p id="ct-q-g4" className="ct-grp-h">Note</p>
           <label className="ct-f">
-            <span>หมายเหตุถึงลูกค้า (ถ้ามี)</span>
+            <span>{tx("clientNoteOpt")}</span>
             <textarea rows={2} maxLength={800} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
           </section>
@@ -249,12 +252,12 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
 
       <div className="ct-sum" aria-live="polite">
         <div className="ct-sum-row">
-          <span>รวม</span>
+          <span>{tx("total")}</span>
           <span>{baht(amount)}</span>
         </div>
         {wht ? (
           <div className="ct-sum-row ct-sum-sub">
-            <span>หัก ณ ที่จ่าย 3%</span>
+            <span>{tx("wht")}</span>
             <span>−{baht(wht)}</span>
           </div>
         ) : null}
@@ -262,13 +265,13 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
           ? rows.map((r) => (
               <div key={r.no} className="ct-sum-row ct-sum-sub">
                 <span>
-                  งวด {r.no} · {r.installment.label} ({r.installment.percent}%)
+                  {tx("part", { n: r.no })} · {r.installment.label} ({r.installment.percent}%)
                 </span>
                 <span>{baht(r.net)}</span>
               </div>
             ))
           : null}
-        <p className="ct-note">โอนกันเองโดยตรงนะ SAMECOR ไม่ได้รับเงินแทน</p>
+        <p className="ct-note">{tx("directPay")}</p>
       </div>
 
       {err ? (
@@ -278,10 +281,10 @@ export default function QuoteSheet({ room, onClose, say }: { room: Pick<ChatRoom
       ) : null}
       <div className="cs-acts ct-acts">
         <button type="button" className="cs-cancel" onClick={() => setPreview((v) => !v)} aria-pressed={preview}>
-          {preview ? "กลับไปแก้" : "ดูตัวอย่าง"}
+          {preview ? tx("backToEdit") : tx("preview")}
         </button>
         <button type="button" className="ct-go" disabled={busy} onClick={() => void send()}>
-          {busy ? "กำลังส่ง…" : "ส่งใบเสนอราคา"}
+          {busy ? tx("sending") : tx("sendQuote")}
         </button>
       </div>
     </ChatSheet>

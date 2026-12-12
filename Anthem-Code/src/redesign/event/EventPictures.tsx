@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { u } from "../text/ui";
 
 type Props = {
@@ -80,14 +80,13 @@ export default function EventPictures({ pictures, title, size }: Props) {
               aria-label={count > 1 ? u("epOf", { i: i + 1, count }) : undefined}
             >
               <img
-                src={proxiedImageUrl(src, 1600)}
-                srcSet={proxiedImageSrcSet(src, [640, 1080, 1600, 2048]) || undefined}
+                src={proxiedImageUrl(src, 1200)}
+                srcSet={proxiedImageSrcSet(src, [640, 828, 1080, 1200, 1920]) || undefined}
                 sizes="(max-width: 600px) 100vw, (max-width: 1440px) calc(100vw - 536px), 904px"
                 alt={i === 0 ? title : u("epDetailAlt", { i })}
                 width={s?.[0]}
                 height={s?.[1]}
-                loading={i === 0 ? undefined : "lazy"}
-                decoding="async"
+                {...imageLoadingProps(i === 0 ? "high" : "lazy")}
               />
             </div>
           );

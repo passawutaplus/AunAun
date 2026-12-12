@@ -54,7 +54,8 @@ if (typeof document !== "undefined") {
       const card = cardFor(e.target);
       lastOrigin = card ? { rect: card.getBoundingClientRect(), at: Date.now() } : null;
       // Warm the work page chunk while the finger is still down, so the zoom does not wait on it.
-      if (card) {
+      // Not in the new design: it has its own work page, and these old chunks were ~200 files per tap.
+      if (card && import.meta.env.VITE_REDESIGN !== "true") {
         void import("@/components/project/ProjectOverlay");
         void import("@/pages/ProjectDetailPage");
       }

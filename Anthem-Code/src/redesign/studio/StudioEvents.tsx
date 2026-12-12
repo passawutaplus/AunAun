@@ -141,7 +141,7 @@ export default function StudioEvents({ events }: { events: StudioEvent[] }) {
                   <span>{d ?? "—"}</span>
                   <span>{m ? MONTHS[Number(m) - 1] : ""}</span>
                 </span>
-                {cover ? <img src={cover} alt="" className="ms-evimg" /> : <span aria-hidden="true" className="ms-evimg" />}
+                {cover ? <img src={cover} alt="" className="ms-evimg" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-evimg" />}
                 <span className="ms-evtx">
                   <span className={e.category === "open_call" ? "ms-evk ms-evk-oc" : "ms-evk"}>{KIND[e.category] ?? e.category.toUpperCase()}</span>
                   <span className="ms-evt">{e.title}</span>

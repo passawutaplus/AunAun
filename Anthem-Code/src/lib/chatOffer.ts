@@ -1,4 +1,5 @@
 import { clampStr } from "@/lib/format";
+import { getLang, tr, type Dict, type Lang } from "@/lib/i18n";
 /** Lightweight chat offer — Solo-inspired quotation payload in message content. */
 
 export const CHAT_OFFER_PREFIX = "__APLUS1_OFFER__:";
@@ -493,19 +494,31 @@ export function offerDeclineMessage(offer: ChatOfferPayload): string {
   return `ยังไม่รับข้อเสนอ «${offer.title}» · ${formatOfferAmount(offer.amount)} — คุยรายละเอียดเพิ่มก่อนนะ`;
 }
 
+const DECLINE_L = {
+  revise_details: { th: "ขอแก้ไขรายละเอียด / ราคา", en: "Change details / price", zh: "需修改细节 / 价格" },
+  scope_change: { th: "ขอปรับเปลี่ยนสโคปงาน", en: "Change the scope", zh: "需调整工作范围" },
+  timeline: { th: "ระยะเวลาไม่ตรงกัน", en: "Timeline doesn't fit", zh: "时间安排不合适" },
+  budget: { th: "งบไม่ตรงกัน", en: "Budget doesn't fit", zh: "预算不合适" },
+  not_ready: { th: "ยังไม่สะดวกจ้างตอนนี้", en: "Not ready to hire yet", zh: "暂时不方便委托" },
+  other: { th: "อื่น ๆ", en: "Other", zh: "其他" },
+  fallback: { th: "ปฏิเสธใบเสนอราคา", en: "Quotation declined", zh: "已拒绝报价单" },
+} satisfies Dict;
+
+/** `label` follows the UI language; `id` is the stored code. */
 export const QUOTE_DECLINE_REASONS = [
-  { id: "revise_details", label: "ขอแก้ไขรายละเอียด / ราคา" },
-  { id: "scope_change", label: "ขอปรับเปลี่ยนสโคปงาน" },
-  { id: "timeline", label: "ระยะเวลาไม่ตรงกัน" },
-  { id: "budget", label: "งบไม่ตรงกัน" },
-  { id: "not_ready", label: "ยังไม่สะดวกจ้างตอนนี้" },
-  { id: "other", label: "อื่น ๆ" },
+  { id: "revise_details", get label() { return tr(DECLINE_L.revise_details); } },
+  { id: "scope_change", get label() { return tr(DECLINE_L.scope_change); } },
+  { id: "timeline", get label() { return tr(DECLINE_L.timeline); } },
+  { id: "budget", get label() { return tr(DECLINE_L.budget); } },
+  { id: "not_ready", get label() { return tr(DECLINE_L.not_ready); } },
+  { id: "other", get label() { return tr(DECLINE_L.other); } },
 ] as const;
 
 export type QuoteDeclineReasonId = (typeof QUOTE_DECLINE_REASONS)[number]["id"];
 
-export function quoteDeclineReasonLabel(id: string | null | undefined): string {
-  return QUOTE_DECLINE_REASONS.find((r) => r.id === id)?.label || "ปฏิเสธใบเสนอราคา";
+export function quoteDeclineReasonLabel(id: string | null | undefined, lang: Lang = getLang()): string {
+  const known = QUOTE_DECLINE_REASONS.some((r) => r.id === id);
+  return tr(known ? DECLINE_L[id as QuoteDeclineReasonId] : DECLINE_L.fallback, undefined, lang);
 }
 
 export function offerDeclineWithReasonMessage(
@@ -513,7 +526,7 @@ export function offerDeclineWithReasonMessage(
   reasonId: QuoteDeclineReasonId,
   note?: string | null,
 ): string {
-  const label = quoteDeclineReasonLabel(reasonId);
+  const label = quoteDeclineReasonLabel(reasonId, "th"); // stored message text stays Thai
   const extra = note?.trim() ? ` — ${note.trim()}` : "";
   return `ปฏิเสธใบเสนอราคา «${offer.title}» · ${formatOfferAmount(offer.amount)} — ${label}${extra}`;
 }

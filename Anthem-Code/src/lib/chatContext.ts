@@ -1,3 +1,6 @@
+import { tr, type Entry } from "@/lib/i18n";
+import { LOCALE_CHANGE_EVENT } from "@/lib/localePrefs";
+
 export type ChatEntrySource = "project" | "profile" | "service";
 
 export type HireContextInput = {
@@ -54,8 +57,33 @@ export function buildCollabContextMessage(input: CollabContextInput): string {
   return lines.join("\n");
 }
 
-/** Default collab message when user skips the form (DB requires non-empty message). */
-export const DEFAULT_COLLAB_MESSAGE = "สนใจร่วมงาน — อยากคุยรายละเอียดเพิ่ม";
+const COLLAB_DEFAULT: Entry = {
+  th: "สนใจร่วมงาน — อยากคุยรายละเอียดเพิ่ม",
+  en: "Keen to collaborate. Let's talk about the details.",
+  zh: "有兴趣合作，想进一步聊聊细节",
+};
+
+/** Thai default collab message (fixed): for text that is stored or matched. */
+export const DEFAULT_COLLAB_MESSAGE_TH = COLLAB_DEFAULT.th;
+
+/**
+ * Default collab message when user skips the form (DB requires non-empty message), in the UI language.
+ * A live binding: re-set when the language changes, so importers reading it at render time get the current language.
+ */
+export let DEFAULT_COLLAB_MESSAGE = tr(COLLAB_DEFAULT);
+if (typeof window !== "undefined") {
+  const sync = () => {
+    DEFAULT_COLLAB_MESSAGE = tr(COLLAB_DEFAULT);
+  };
+  window.addEventListener(LOCALE_CHANGE_EVENT, sync);
+  window.addEventListener("storage", sync);
+}
+
+/** A stored default collab message (any language) shown in the reader's language; other text unchanged. */
+export function localizeDefaultCollabMessage<T extends string | null | undefined>(text: T): T | string {
+  const t = text?.trim();
+  return t && (Object.values(COLLAB_DEFAULT) as string[]).includes(t) ? tr(COLLAB_DEFAULT) : text;
+}
 
 /** Default hire message for instant chat when the brief form is empty. */
 export const DEFAULT_HIRE_MESSAGE = "สนใจจ้าง — อยากคุยรายละเอียดในแชท";

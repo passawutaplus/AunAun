@@ -13,18 +13,14 @@ import { loginHref } from "../lib/loginHref";
 import { usePresence } from "../lib/usePresence";
 import { isShownNotification, type NotificationRow } from "../lib/notificationRows";
 import { useNotificationRows } from "../lib/useNotificationRows";
-import { useOpenChatWith, useUnreadRooms } from "../chat/useChatStore";
+import { useOpenChatWith, useUnreadRooms } from "../chat/chatShell";
 import { SC_LINKS, shellPageFor, type ShellPage } from "../routes";
-import AccountMenu from "./AccountMenu";
-import CalendarPanel from "./CalendarPanel";
-import ChatDock, { type ChatDockHandle } from "./ChatDock";
+import type { ChatDockHandle } from "./ChatDock";
 import CookieBanner from "./CookieBanner";
-import WelcomePanel from "./WelcomePanel";
-import WorkPeek from "../main/WorkPeek";
 import TabBarGlass from "./TabBarGlass";
-import NewChooser from "./NewChooser";
-import NotificationPanel from "./NotificationPanel";
 import SearchPanel from "./SearchPanel";
+import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { usePeek } from "../main/peekStore";
 import { AppBellContext, openHomeSearch, setChatHost, ShellPanelsContext, type ShellPanels } from "./panels";
 import logoUrl from "../assets/logo.svg";
 import "../styles/fonts.css";
@@ -36,12 +32,64 @@ import "../styles/calendar.css";
 import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
+import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
+import ThemeSwitch from "./ThemeSwitch";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };
+
+/*
+ * Parts of the frame that only show after a tap, for signed-in members or once a work is held: loaded when first
+ * shown, so a guest's first page does not download the chat store, the account menu, the calendar … The small
+ * tap-opened panels are fetched in the background once the page is idle, so they open at once.
+ * (SearchPanel stays in the frame: it focuses its field on open, and a phone shows the keyboard only when that
+ * happens inside the tap.)
+ */
+const loadAccountMenu = () => import("./AccountMenu");
+const loadNewChooser = () => import("./NewChooser");
+const loadCalendarPanel = () => import("./CalendarPanel");
+const loadNotificationPanel = () => import("./NotificationPanel");
+const AccountMenu = lazy(loadAccountMenu);
+const NewChooser = lazy(loadNewChooser);
+const CalendarPanel = lazy(loadCalendarPanel);
+const NotificationPanel = lazy(loadNotificationPanel);
+const ChatDock = lazy(() => import("./ChatDock"));
+const WelcomePanel = lazy(() => import("./WelcomePanel"));
+const WorkPeek = lazy(() => import("../main/WorkPeek"));
+
+const prefetched = new Set<() => Promise<unknown>>();
+/** Fetch the tap-opened panels after the page has loaded and the main thread is idle (no effect on first paint). */
+function prefetchPanels(signedIn: boolean) {
+  const loads = (signedIn ? [loadCalendarPanel, loadAccountMenu, loadNewChooser, loadNotificationPanel] : [loadCalendarPanel])
+    .filter((load) => !prefetched.has(load));
+  if (!loads.length) return;
+  loads.forEach((load) => prefetched.add(load));
+  const run = () => {
+    for (const load of loads) void load().catch(() => undefined);
+  };
+  const idle = () => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 4000 });
+    else window.setTimeout(run, 1500);
+  };
+  if (document.readyState === "complete") idle();
+  else window.addEventListener("load", idle, { once: true });
+}
+
+/** Quick view of a held work: its code loads the first time a work is held, then stays mounted. */
+function WorkPeekHost() {
+  const open = usePeek((s) => s.index !== null);
+  const [on, setOn] = useState(false);
+  if (open && !on) setOn(true);
+  return on ? (
+    <Suspense fallback={null}>
+      <WorkPeek />
+    </Suspense>
+  ) : null;
+}
 
 const bg = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
@@ -51,7 +99,7 @@ const bg = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)
  * plus the home's tag / similar-picture pages. Not on Chat, Feedback, Login, EventPost (none of them has it).
  */
 const DOCK_PAGES = new Set([
-  "main", "work", "profile", "my-profile", "my-studio", "account-settings", "upload", "event", "locations",
+  "main", "work", "profile", "my-profile", "my-studio", "studio-people", "account-settings", "upload", "event", "locations",
   "get-in-touch", "help", "terms", "privacy", "not-found", "explore", "similar",
 ]);
 
@@ -70,6 +118,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  useWarmWorkOnPress(queryClient);
   const cfg = shellPageFor(pathname) ?? FALLBACK;
   // On the home page the Event tab of the page is the Event button of the tab bar.
   const tab = cfg.page === "main" && new URLSearchParams(search).get("tab") === "event" ? "event" : cfg.tab;
@@ -258,6 +307,10 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
     return () => setChatHost(null);
   }, [panels.openChat]);
 
+  useEffect(() => {
+    if (!loading) prefetchPanels(!!user);
+  }, [loading, user]);
+
   // Page background outside .sc-app (overscroll, short pages), while the new frame is on screen.
   useEffect(() => {
     const root = document.documentElement;
@@ -421,7 +474,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         </AppBellContext.Provider>
       </ShellPanelsContext.Provider>
 
-      {cfg.footer ? (
+      {cfg.footer && !isNativeApp() ? (
         <footer className="sc-ft">
           <div className="sc-ft-in">
             <div>
@@ -439,8 +492,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               <Link to={SC_LINKS.privacy}>{t("privacy")}</Link>
             </nav>
           </div>
-          <div className="sc-ft-lang">
+          <div className="sc-ft-lang ls-pair">
             <LangSwitch />
+            <ThemeSwitch />
           </div>
         </footer>
       ) : null}
@@ -526,6 +580,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
       </nav>
 
       {user && menu.mounted ? (
+        <Suspense fallback={null}>
         <AccountMenu
           name={name}
           handle={handle}
@@ -536,24 +591,40 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           onLogOut={() => void logOut()}
           fromTab={menuFromTab}
         />
+        </Suspense>
       ) : null}
 
       {spotlight.mounted ? <SearchPanel top={spot.top} centred={spot.centred} leaving={spotlight.leaving} onClose={closePanel} /> : null}
-      {user && chooser.mounted ? <NewChooser leaving={chooser.leaving} onClose={closePanel} /> : null}
-      {calendar.mounted ? <CalendarPanel leaving={calendar.leaving} onClose={closePanel} /> : null}
+      {user && chooser.mounted ? (
+        <Suspense fallback={null}>
+          <NewChooser leaving={chooser.leaving} onClose={closePanel} />
+        </Suspense>
+      ) : null}
+      {calendar.mounted ? (
+        <Suspense fallback={null}>
+          <CalendarPanel leaving={calendar.leaving} onClose={closePanel} />
+        </Suspense>
+      ) : null}
       {needsWelcome ? (
+        <Suspense fallback={null}>
         <WelcomePanel
           userId={user!.id}
           initialName={onboarding?.display_name && onboarding.display_name !== user?.email?.split("@")[0] ? onboarding.display_name : ""}
           onClose={() => setWelcomeHidden(true)}
         />
+        </Suspense>
       ) : null}
-      {dockOn ? <ChatDock ref={dockRef} /> : null}
+      {dockOn ? (
+        <Suspense fallback={null}>
+          <ChatDock ref={dockRef} />
+        </Suspense>
+      ) : null}
       <ShellPanelsContext.Provider value={panels}>
-        <WorkPeek />
+        <WorkPeekHost />
       </ShellPanelsContext.Provider>
       <CookieBanner />
       {user && noti.mounted ? (
+        <Suspense fallback={null}>
         <NotificationPanel
           rows={notiRows}
           loading={inboxLoading}
@@ -564,6 +635,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           onReadAll={() => void markAllRead().catch(() => undefined)}
           onClose={closePanel}
         />
+        </Suspense>
       ) : null}
     </div>
   );

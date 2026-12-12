@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef } from "react";
+import { useT } from "@/lib/i18n";
+import { CHM } from "../text/chatMore";
 import "../styles/chat-tools.css";
 
 /**
@@ -7,6 +9,7 @@ import "../styles/chat-tools.css";
  */
 export default function UnsendConfirm({ onYes, onClose }: { onYes: () => void; onClose: () => void }) {
   const id = useId();
+  const t = useT(CHM);
   const keepRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -27,11 +30,11 @@ export default function UnsendConfirm({ onYes, onClose }: { onYes: () => void; o
   return (
     <div className="uc-veil" onClick={onClose}>
       <div className="uc-box" role="alertdialog" aria-modal="true" aria-labelledby={id} onClick={(e) => e.stopPropagation()}>
-        <h2 id={id}>ยกเลิกการส่งข้อความนี้?</h2>
-        <p>อีกฝ่ายจะไม่เห็นข้อความนี้แล้วนะ</p>
+        <h2 id={id}>{t("unsendAsk")}</h2>
+        <p>{t("unsendSub")}</p>
         <div className="uc-row">
           <button ref={keepRef} type="button" className="uc-keep" onClick={onClose}>
-            เก็บไว้
+            {t("keep")}
           </button>
           <button
             type="button"
@@ -41,7 +44,7 @@ export default function UnsendConfirm({ onYes, onClose }: { onYes: () => void; o
               onClose();
             }}
           >
-            ยกเลิกส่ง
+            {t("unsend")}
           </button>
         </div>
       </div>

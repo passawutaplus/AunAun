@@ -11,6 +11,7 @@ import { enqueueProjectAssetScan } from "@/lib/triggerProjectAssetScan";
 import { uploadProjectAssetFile } from "@/lib/uploadProjectAsset";
 import { uploadAnthemMedia } from "@/lib/sharedMediaUpload";
 import { isSchemaMismatchError } from "@/lib/supabaseErrors";
+import { isColumnMissing, noteMissingColumns } from "@/server/missingColumns";
 import { isGifFile, uploadProjectGif } from "@/lib/uploadProjectGif";
 import { uploadProjectImage } from "@/lib/uploadImage";
 import { UPLOAD_STAGE, type UploadStageReporter } from "@/lib/uploadProgress";
@@ -102,6 +103,8 @@ export type WorkWrite = {
   /** Upload YEAR / ASK VIEWERS (migration 20261129110000). */
   made_year?: number | null;
   ask_viewers?: string | null;
+  /** AWARDS (migration 20261212100000). */
+  awards?: unknown[];
   /** TOOLS, LICENSE, AI — the old editor's columns, written the same way. */
   tools: string[];
   license_type: string;
@@ -129,9 +132,19 @@ export async function saveWork(id: string, ownerId: string, fields: WorkWrite, o
   const projects = supabase.from("projects") as any;
   const write = (r: Record<string, unknown>) =>
     opts.insert ? projects.insert({ id, owner_id: ownerId, ...r }) : projects.update(r).eq("id", id).eq("owner_id", ownerId);
+  // Columns already found missing this session are left out at once (no failed write first).
+  const OPTIONAL = ["awards", "made_year", "ask_viewers"] as const;
+  for (const c of OPTIONAL) if (c in row && isColumnMissing("projects", c)) delete row[c];
   let { error } = await write(row);
+  // Before migration 20261212100000 there is no awards column: save the rest.
+  if (error && isSchemaMismatchError(error) && "awards" in row) {
+    noteMissingColumns("projects", error, OPTIONAL);
+    delete row.awards;
+    ({ error } = await write(row));
+  }
   // Before migration 20261129110000 the YEAR / ASK VIEWERS columns do not exist: save the rest.
   if (error && isSchemaMismatchError(error) && ("made_year" in row || "ask_viewers" in row)) {
+    noteMissingColumns("projects", error, OPTIONAL);
     const { made_year: _y, ask_viewers: _a, ...rest } = row;
     ({ error } = await write(rest));
   }

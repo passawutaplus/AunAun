@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
+import { CHM } from "../text/chatMore";
 import type { ChatRoom } from "./useChatStore";
 import "../styles/chat-tools.css";
 
@@ -52,6 +54,7 @@ function ChatToolsInner({
   open: openTool = null,
   onOpenChange,
   top = false,
+  extra = [],
 }: {
   room: Pick<ChatRoom, "id" | "other" | "kind" | "group">;
   say: (t: string) => void;
@@ -63,7 +66,10 @@ function ChatToolsInner({
   onOpenChange?: (t: ChatTool | null) => void;
   /** In the room header (owner 2026-11-29): a handshake button, the menu opens downward. */
   top?: boolean;
+  /** More items under the built-in ones (the composer's "+" items in 1:1 rooms, owner 2026-12-11). */
+  extra?: ReadonlyArray<{ key: string; label: string; d: string; onPick: () => void }>;
 }) {
+  const tx = useT(CHM);
   const [menu, setMenu] = useState(false);
   const [own, setOwn] = useState<ChatTool | null>(null);
   const tool = openTool ?? own;
@@ -94,8 +100,8 @@ function ChatToolsInner({
   // Owner 2026-11-29: two ways to start — invite to collab, or a quotation. Invoices and receipts follow from the
   // quotation (its document: ออกใบแจ้งหนี้ / บันทึกรับเงิน); the collab plan from the collab card.
   const items: ReadonlyArray<readonly [ChatTool, string]> = [
-    ["collab", "ชวนคอลแลป"],
-    ["quote", "ทำใบเสนอราคา"],
+    ["collab", tx("toolCollab")],
+    ["quote", tx("toolQuote")],
   ];
   const pick = (t: ChatTool) => {
     setMenu(false);
@@ -108,8 +114,8 @@ function ChatToolsInner({
       <button
         type="button"
         className={small ? "cd-ib ct-plus" : "ch-rb ct-plus"}
-        aria-label="ชวนทำงานด้วยกัน: ชวนคอลแลป หรือ ทำใบเสนอราคา"
-        title="ชวนทำงานด้วยกัน"
+        aria-label={tx("toolsLabel")}
+        title={tx("toolsTitle")}
         aria-haspopup="menu"
         aria-expanded={menu}
         data-on={menu || undefined}
@@ -131,13 +137,32 @@ function ChatToolsInner({
         )}
       </button>
       {menu ? (
-        <span role="menu" className="ct-menu" aria-label="เครื่องมือ">
+        <span role="menu" className="ct-menu" aria-label={tx("tools")}>
           {items.map(([k, label]) => (
             <button key={k} type="button" role="menuitem" className="ct-mi" onClick={() => pick(k)}>
               <span className="ct-mi-ic">
                 <Icon k={k} />
               </span>
               {label}
+            </button>
+          ))}
+          {extra.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              role="menuitem"
+              className="ct-mi"
+              onClick={() => {
+                setMenu(false);
+                x.onPick();
+              }}
+            >
+              <span className="ct-mi-ic">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={x.d} />
+                </svg>
+              </span>
+              {x.label}
             </button>
           ))}
         </span>

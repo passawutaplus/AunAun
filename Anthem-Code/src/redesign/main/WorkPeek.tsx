@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
@@ -30,6 +30,7 @@ export default function WorkPeek() {
   const work = index === null ? null : list[index] ?? null;
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
   const saves = useSaveFlow();
   const { openChat } = useShellPanels();
@@ -82,7 +83,7 @@ export default function WorkPeek() {
   };
   const openWork = () => {
     close();
-    navigate(`/showcase/${work.id}`, { state: { backgroundLocation: window.location, scList: list.map((w) => w.id) } });
+    navigate(`/showcase/${work.id}`, { state: { backgroundLocation: location, scList: list.map((w) => w.id) } });
   };
   const chat = (el: HTMLElement) => {
     if (!user) {
@@ -128,7 +129,7 @@ export default function WorkPeek() {
           <img
             key={work.id}
             src={proxiedImageUrl(work.cover, 1080)}
-            srcSet={proxiedImageSrcSet(work.cover, [640, 1080, 1440]) || undefined}
+            srcSet={proxiedImageSrcSet(work.cover, [640, 828, 1080, 1200, 1920]) || undefined}
             sizes="100vw"
             alt={work.title}
             draggable={false}

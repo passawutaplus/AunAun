@@ -8,9 +8,10 @@ import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
 import { dayOf, EVENT_KIND, isoDay, monthCaps } from "../main/useHomeEvents";
 import { useInterestedSwitch, useMyEvents, type MyEvent } from "./useMyProfile";
+import { useForYouEvents } from "./useForYouEvents";
 import { tp } from "../text/profile";
 
-type Filter = "all" | "host" | "int";
+type Filter = "all" | "host" | "int" | "fy";
 
 const Globe = () => (
   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></svg>
@@ -41,15 +42,20 @@ function rowState(e: MyEvent, today: string) {
 
 /** Events: what I host (everyone sees) and what I marked "สนใจ" (one switch decides who sees those). */
 export default function MyEvents({ uid, say }: { uid: string; say: (t: string) => void }) {
-  const { list, pending, failed, retry, toggle } = useMyEvents(uid, true);
-  const shown = useInterestedSwitch(uid);
+  const mine = useMyEvents(uid, true);
+  const { toggle } = mine;
   const [filter, setFilter] = useState<Filter>("all");
-  const [past, setPast] = useState(false);
+  // For you (owner 2026-12-11): picked weekly from my works and the kinds of events I mark Interested.
+  const fy = useForYouEvents(uid, mine.list, filter === "fy");
+  const { list, pending, failed, retry } = filter === "fy" ? fy : mine;
+  const shown = useInterestedSwitch(uid);
+  const [pastPick, setPast] = useState(false);
+  const past = filter === "fy" ? false : pastPick;
   // Un-marked here: the row stays (outline) until the next visit, so a mistake can be undone (mock).
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const today = isoDay(new Date());
 
-  const inFilter = list.filter((e) => filter === "all" || (filter === "host" ? e.hosted : !e.hosted));
+  const inFilter = list.filter((e) => filter === "all" || filter === "fy" || (filter === "host" ? e.hosted : !e.hosted));
   const rows = inFilter
     .map((e) => ({ e, st: rowState(e, today) }))
     .filter(({ st }) => st.past === past);
@@ -57,7 +63,8 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
   const flipInterest = (ev: MouseEvent, e: MyEvent) => {
     ev.preventDefault();
     ev.stopPropagation();
-    const was = off.has(e.id);
+    // In For you nothing is marked yet, so a toggled row is a marked one.
+    const was = filter === "fy" ? !off.has(e.id) : off.has(e.id);
     setOff((old) => {
       const next = new Set(old);
       if (was) next.delete(e.id);
@@ -81,6 +88,7 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
             ["all", "pfAll"],
             ["host", "pfHosted"],
             ["int", "pfInterested"],
+            ["fy", "pfForYou"],
           ] as const
         ).map(([k, label]) => (
           <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
@@ -100,6 +108,9 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
           {shown.on ? tp("meIntEveryone") : tp("meIntOnlyYou")}
         </button>
       </div>
+      {filter === "fy" ? (
+        <p className="mp-empty">{tp("meForYouNote")}</p>
+      ) : (
       <div role="group" aria-label={tp("meWhen")} className="mp-seg">
         <button type="button" aria-pressed={!past} onClick={() => setPast(false)}>
           {tp("meSoon")}
@@ -108,10 +119,11 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
           {tp("mePast")}
         </button>
       </div>
+      )}
       {rows.length ? (
         <div>
           {rows.map(({ e, st }) => {
-            const isOff = off.has(e.id);
+            const isOff = filter === "fy" ? !off.has(e.id) : off.has(e.id);
             return (
               // A row is a block with one covering link, so the buttons in it are not inside a link.
               <div key={e.id} className="pf-evr mp-evr">
@@ -148,9 +160,13 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
                   </>
                 ) : (
                   <>
-                    <span className="mp-sv2" data-dim={shown.on ? undefined : ""} title={shown.on ? tp("meShownProfile") : tp("pfOnlyYou")}>
-                      {shown.on ? <Globe /> : <Lock />}
-                    </span>
+                    {filter === "fy" ? (
+                      <span className="mp-sv2" aria-hidden="true" />
+                    ) : (
+                      <span className="mp-sv2" data-dim={shown.on ? undefined : ""} title={shown.on ? tp("meShownProfile") : tp("pfOnlyYou")}>
+                        {shown.on ? <Globe /> : <Lock />}
+                      </span>
+                    )}
                     <button type="button" className="mp-sv2" aria-label={isOff ? tp("meMark") : tp("meUnmark")} aria-pressed={!isOff} onClick={(ev) => flipInterest(ev, e)}>
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill={isOff ? "none" : "#282929"} stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
                     </button>
@@ -166,6 +182,8 @@ export default function MyEvents({ uid, say }: { uid: string; say: (t: string) =
         <p className="mp-empty">{tp("mePastNote")}</p>
       ) : inFilter.length ? (
         <EmptyNote text={tp("meNoUpcoming")} action={{ label: tp("meBrowse"), to: SC_LINKS.events }} />
+      ) : filter === "fy" ? (
+        <EmptyNote text={tp("meNoForYou")} action={{ label: tp("meBrowse"), to: SC_LINKS.events }} />
       ) : filter === "host" ? (
         <EmptyNote text={tp("meNoHosted")} action={{ label: tp("mePost"), to: SC_LINKS.eventNew }} />
       ) : (

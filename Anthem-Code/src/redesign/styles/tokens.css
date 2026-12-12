@@ -40,3 +40,41 @@
 
   color-scheme: light;
 }
+
+/* Owner 2026-12-11: form controls don't inherit fonts by default (a textarea fell back to the phone's looped Thai
+   face). Every control in the new design uses the app's faces: Elms Sans + loopless IBM Plex Sans Thai. */
+.sc-app :is(input, textarea, select, button),
+.sc-pop :is(input, textarea, select, button),
+[role="dialog"] :is(input, textarea, select, button) {
+  font-family: "Elms Sans", "IBM Plex Sans Thai", sans-serif;
+}
+
+/* Dark mode (owner 2026-12-12: black, white and grey). The design is greys on light, so the whole page is
+   inverted at the root (the root is the one element whose filter keeps position: fixed working) and the
+   pictures are inverted back. hue-rotate keeps the red close to the brand red. Switch: shell/ThemeSwitch. */
+html[data-sc-theme="dark"] {
+  filter: invert(1) hue-rotate(180deg);
+  background: #F2F2F0;
+  color-scheme: light;
+}
+html[data-sc-theme="dark"] :is(img, video, canvas, iframe, [style*="background-image"], .sc-keep-colour) {
+  filter: invert(1) hue-rotate(180deg);
+}
+html[data-sc-theme="dark"] :is([style*="background-image"], .sc-keep-colour) :is(img, video, canvas) {
+  filter: none;
+}
+
+/* Language + theme side by side (account menu, settings, footer). */
+.sc-app .ls-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sc-app .th-b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 10px;
+}

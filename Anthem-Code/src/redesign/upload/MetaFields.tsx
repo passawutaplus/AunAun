@@ -2,10 +2,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useToolSuggestions";
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
 import { getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
+import { resolveToolIconSlug } from "@/lib/toolIcons";
 import { tu } from "../text/upload";
 import { FieldInfo } from "./FieldInfo";
 import { UpSelect } from "./UpSelect";
 import { LICENSE_NOTE_MAX, TOOLS_MAX } from "./model";
+import { TOOL_GLYPHS } from "./toolGlyphs";
+
+/** Flat one-colour brand mark before a tool's name (owner 2026-12-11); unknown tools get a plain square. */
+function ToolGlyph({ name }: { name: string }) {
+  const slug = resolveToolIconSlug(name);
+  const d = slug ? TOOL_GLYPHS[slug] ?? TOOL_GLYPHS[slug.replace(/-?3d$/, "")] : undefined;
+  return (
+    <svg className="up-tool-ic" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24">
+      {d ? <path d={d} fill="currentColor" /> : <rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" strokeWidth="2" />}
+    </svg>
+  );
+}
 
 /**
  * Upload's TOOLS, LICENSE, AI and CATALOG fields: the old editor's ToolPicker, LicensePicker,
@@ -43,6 +56,7 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
         <ul className="up-tools" aria-label={tu("mfToolsList")}>
           {tools.map((t, i) => (
             <li key={`${t}-${i}`} className="up-tool">
+              <ToolGlyph name={t} />
               {t}
               <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name: t })} onClick={() => onChange(tools.filter((_, k) => k !== i))}>
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -83,7 +97,8 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
           {shown.map((s) => (
             // mousedown: pick before the field's blur adds what was typed
             <button key={s} type="button" className="up-tool-s" onMouseDown={(e) => e.preventDefault()} onClick={() => add(s)}>
-              + {s}
+              + <ToolGlyph name={s} />
+              {s}
             </button>
           ))}
         </div>

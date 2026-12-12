@@ -1007,6 +1007,7 @@
 }
 
 .sc-app .mn-ev-wrap {
+  touch-action: pan-y;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 48px;
@@ -1018,6 +1019,23 @@
   aspect-ratio: 16 / 9;
   border-radius: 20px;
   background: #E6E6E3 center / cover no-repeat;
+}
+
+/* The highlight picture is an <img> (srcset + fetchpriority), cropped like the old background. */
+.sc-app .mn-ev-pic {
+  overflow: hidden;
+}
+
+.sc-app .mn-ev-pic picture {
+  display: block;
+  height: 100%;
+}
+
+.sc-app .mn-ev-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .sc-app .mn-ev-info {
@@ -1539,6 +1557,13 @@
   background:
     linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
     linear-gradient(to right, #FFF, hsl(calc(var(--cs-hue) * 1deg) 100% 50%));
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sc-app .cs-sat:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
 }
 
 .sc-app .cs-mark {

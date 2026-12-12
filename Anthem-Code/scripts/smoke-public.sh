@@ -78,10 +78,7 @@ check_sitemap_xml() {
     echo "FAIL /sitemap.xml missing /legal/community"
     seo_fail=1
   fi
-  if ! grep -q '/forum</loc>' "$body_file" && ! grep -q 'samecor.com/forum</loc>' "$body_file"; then
-    echo "FAIL /sitemap.xml missing /forum"
-    seo_fail=1
-  fi
+  # /forum is no longer required: the new design (2026-12-11 cutover) has no forum.
   if grep -qE '<loc>[^<]*/forum/admin</loc>|<loc>[^<]*/forum/new</loc>' "$body_file"; then
     echo "FAIL /sitemap.xml contains private forum route"
     seo_fail=1

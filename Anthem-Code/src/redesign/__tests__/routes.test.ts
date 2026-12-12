@@ -65,6 +65,7 @@ const TABLE: Record<string, string> = {
   "/dashboard/exhibition": "page:my-studio",
   "/dashboard/documents": "page:my-studio",
   "/dashboard/billing": "page:my-studio",
+  "/dashboard/people": "page:studio-people",
   "/portfolio/manage": "page:my-studio",
   "/dashboard/exhibition/new": "page:event-post",
   "/dashboard/exhibition/x/edit": "page:event-post",

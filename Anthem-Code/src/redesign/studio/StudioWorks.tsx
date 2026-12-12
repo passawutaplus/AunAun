@@ -118,8 +118,10 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
     return (
       <>
         <div className="ms-bar">
-          <button type="button" className="ms-pill ms-pill-on" aria-pressed="true" onClick={stopOrdering}>
-            {ts("swArrange")}
+          <button type="button" className="ms-pill ms-pill-on ms-pill-ic" aria-pressed="true" aria-label={ts("swArrangeAria")} title={ts("swArrange")} onClick={stopOrdering}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5" />
+            </svg>
           </button>
         </div>
         <div className="pf-pin">
@@ -172,8 +174,10 @@ export default function StudioWorks({ uid, works, onDelete, say }: { uid: string
           </button>
         ))}
         {works.length > 1 ? (
-          <button type="button" className="ms-pill" aria-pressed="false" onClick={startOrdering}>
-            {ts("swArrange")}
+          <button type="button" className="ms-pill ms-pill-ic" aria-pressed="false" aria-label={ts("swArrangeAria")} title={ts("swArrange")} onClick={startOrdering}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 4v16M4.5 7.5 8 4l3.5 3.5M16 20V4M12.5 16.5 16 20l3.5-3.5" />
+            </svg>
           </button>
         ) : null}
         <span className="ms-grow" />

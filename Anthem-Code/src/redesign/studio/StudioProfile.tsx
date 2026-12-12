@@ -180,7 +180,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
         />
       </div>
       <div className="ms-pf-r">
-        <StudioCover uid={uid} cover={profile?.cover_url} original={profile?.cover_original_url} say={say} />
+        <StudioCover uid={uid} cover={profile?.cover_url} original={profile?.cover_original_url} phone={profile?.cover_phone_url} say={say} />
         <div className="ms-pfr">
           <label className="ms-pfl" htmlFor="pf-name">
             {ts("pfName")}

@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { getOpenCalls, getRecentFollowers, getStudioComments, type StudioProfile, type StudioWork } from "@/server/queries/studio";
 import { useChatRooms } from "../chat/useChatStore";
 import { useMyEvents } from "../profile/useMyProfile";
+import { SC_LINKS } from "../routes";
 import { useGreet } from "../shell/panels";
 import { count } from "../profile/tiles";
 import { ts, type StudioKey } from "../text/studio";
+import PeopleRow from "./PeopleRow";
 import { coverOf, editHref, ratioOf } from "./StudioWorks";
 import { interestWords, rankOpenCalls } from "./forYou";
 import { splitPeriods, useInsights } from "./StudioInsights";
@@ -16,6 +18,8 @@ export type StudioTab = "overview" | "profile" | "works" | "event" | "catalogs" 
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const DONE_KEY = "sc-studio-inbox-done";
+/** People on the overview; "See all" opens the People page with the rest. */
+const PEOPLE_SHOWN = 3;
 /** The chat's own last-message labels (not a quote): shown as they are. */
 const CHAT_LABEL = /^(ส่งรูป|แชร์ผลงาน|รูปหมดอายุ|ไฟล์แนบ)/; // i18n-ok: matches the chat's Thai labels (chat is a later phase)
 const todayIso = () => {
@@ -86,6 +90,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
   const openCalls = useMemo(() => rankOpenCalls(calls.data ?? [], interests).slice(0, 3), [calls.data, interests]);
 
   const people = useQuery({ queryKey: ["sc-studio-followers", uid], queryFn: () => getRecentFollowers(uid), staleTime: 60_000 });
+  const peopleList = (people.data ?? []).slice(0, PEOPLE_SHOWN);
   // Small chat window (ChatDock) on larger screens, the chat page on phones.
   const greeting = useGreet();
 
@@ -106,7 +111,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
         {latest ? (
           <Link to={`/showcase/${latest.id}`} className="pf-tile ms-tile ms-latest" style={{ aspectRatio: "4 / 5" }} aria-label={ts("stOpen", { title: latest.title ?? "" })}>
             {coverOf(latest) ? (
-              <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
+              <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} srcSet={proxiedImageSrcSet(coverOf(latest), [384, 640, 828]) || undefined} sizes="(max-width: 900px) 100vw, 480px" {...imageLoadingProps("high")} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
             ) : null}
             <span className="pf-art pf-shade" aria-hidden="true" />
             <span className="ms-stc ms-stc-latest">{ts("ovLatest")}</span>
@@ -150,7 +155,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             </h3>
             {inboxChats.map((r) => (
               <div key={r.id} className="ms-evr ms-inbox">
-                {r.other.avatar ? <img src={r.other.avatar} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
+                {r.other.avatar ? <img src={r.other.avatar} alt="" className="ms-av44" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">{r.other.name}</span>
                   <span className="ms-inbox-s">{CHAT_LABEL.test(r.last) ? r.last : `“${r.last}”`}</span>
@@ -162,7 +167,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             ))}
             {inboxComments.map((c) => (
               <div key={c.id} className="ms-evr ms-inbox">
-                {c.who?.avatar_url ? <img src={proxiedImageUrl(c.who.avatar_url, 96)} alt="" className="ms-av44" /> : <span aria-hidden="true" className="ms-av44" />}
+                {c.who?.avatar_url ? <img src={proxiedImageUrl(c.who.avatar_url, 96)} alt="" className="ms-av44" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">
                     {c.who?.username || c.who?.display_name || "—"} · {c.work_title || ts("stUntitled")}
@@ -183,7 +188,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             ))}
             {drafts.map((w) => (
               <div key={w.id} className="ms-evr ms-inbox">
-                {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 96)} alt="" className="ms-av44 ms-av44-sq" /> : <span aria-hidden="true" className="ms-av44 ms-av44-sq" />}
+                {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 96)} alt="" className="ms-av44 ms-av44-sq" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-av44 ms-av44-sq" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-inbox-t">{w.title?.trim() || ts("stUntitled")}</span>
                   <span className="ms-inbox-s">{ts("stDraft")}</span>
@@ -227,6 +232,28 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
           ) : null}
         </div>
       </div>
+      {/* People on its own full-width block above Open calls (owner 2026-12-12: two columns were cramped on phones). */}
+      <section className="ms-ppl" aria-labelledby="ms-ppl-h">
+        <div className="ms-h3-row ms-ppl-hd">
+          <h3 id="ms-ppl-h" className="ms-h3">
+            {ts("ovPeople")}
+          </h3>
+          {peopleList.length ? (
+            <Link to={SC_LINKS.studioPeople} className="ms-seeall">
+              {ts("ovSeeAll")}
+            </Link>
+          ) : null}
+        </div>
+        {peopleList.length ? (
+          <div className="ms-ppl-list">
+            {peopleList.map((p) => (
+              <PeopleRow key={p.user_id} person={p} onGreet={(el) => greeting.greet({ otherId: p.user_id }, el)} />
+            ))}
+          </div>
+        ) : (
+          <p className="ms-dash">—</p>
+        )}
+      </section>
       <div className="ms-ov3">
         <div>
           <h3 className="ms-h3 ms-h3-row">
@@ -236,7 +263,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             const left = daysLeft(today, e.ends_on ?? today);
             return (
               <Link key={e.id} to={`/exhibition/${e.id}`} className="ms-evr ms-row14">
-                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 160)} alt="" className="ms-th64" /> : <span aria-hidden="true" className="ms-th64" />}
+                {e.cover_url ? <img src={proxiedImageUrl(e.cover_url, 160)} alt="" className="ms-th64" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-th64" />}
                 <span className="ms-inbox-tx">
                   <span className="ms-oc-t">{e.title}</span>
                   <span className={left <= 7 ? "ms-oc-s ms-red" : "ms-oc-s"}>{left > 0 ? ts("ovClosesIn", { n: left }) : ts("ovClosesToday")}</span>
@@ -245,22 +272,6 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             );
           })}
           {openCalls.length ? null : <p className="ms-dash">—</p>}
-        </div>
-        <div>
-          <h3 className="ms-h3">{ts("ovPeople")}</h3>
-          {(people.data ?? []).map((p) => (
-            <div key={p.user_id} className="ms-evr ms-row12">
-              {p.avatar_url ? <img src={proxiedImageUrl(p.avatar_url, 80)} alt="" className="ms-av40" /> : <span aria-hidden="true" className="ms-av40" />}
-              <span className="ms-inbox-tx">
-                <span className="ms-oc-t">{p.username || p.display_name || "—"}</span>
-                <span className="ms-oc-s">{ts("ovFollowsYou")}</span>
-              </span>
-              <button type="button" className="ms-hb2 ms-hb2-xs" onClick={(e) => greeting.greet({ otherId: p.user_id }, e.currentTarget)}>
-                {ts("ovSayHi")}
-              </button>
-            </div>
-          ))}
-          {(people.data ?? []).length ? null : <p className="ms-dash">—</p>}
         </div>
         <div>
           <h3 className="ms-h3">{ts("ovUpcoming")}</h3>

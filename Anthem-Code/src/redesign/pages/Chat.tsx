@@ -29,6 +29,7 @@ import {
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
 import { ForwardSheet, MessageSheet, ReactionChips, type MessageAction } from "../chat/MessageMenu";
+import { isTouchFirst, useLongPress } from "../chat/useLongPress";
 import {
   awayOn,
   canForward,
@@ -40,18 +41,20 @@ import {
   useQuickReplies,
   useReactions,
   useRoomLabels,
+  useRoomNotes,
   useTyping,
   whenWords,
-  LABEL_WORDS,
 } from "../chat/useChatExtras";
 import {
   AnnotateSheet,
   ChatSettingsSheet,
   ComposerMoreMenu,
+  MORE_ITEMS,
   EventExtras,
   EventPickSheet,
   LabelChips,
   LabelTag,
+  NoteBox,
   MeetCard,
   MeetupSheet,
   QuickMenu,
@@ -59,6 +62,8 @@ import {
 } from "../chat/ChatMore";
 import { MEET_PREFIX } from "../chat/chatFormat";
 import type { RoomLabel } from "@/server/queries/chatExtras";
+import { tr, useT } from "@/lib/i18n";
+import { CHAT } from "../text/chat";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -75,7 +80,6 @@ type Props = {
 };
 
 const CREATORS = `${SC_LINKS.home}?tab=creators`;
-const REPORTED = "ส่งรายงานแล้ว ทีมงานจะตรวจสอบให้นะ";
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
 /** "@name" of a group member in bold (longest names first, so "@ton" does not cut "@tonkla"). */
@@ -102,23 +106,25 @@ function Avatar({ room, size, hidden, who }: { room: ChatRoom; size: number; hid
 
 function Picture({ path }: { path: string }) {
   const url = useSignedStorageUrl(path);
+  const t = useT(CHAT);
   return url ? (
-    <a href={url} target="_blank" rel="noreferrer" className="ch-img" aria-label="รูปที่ส่งมา" style={bg(url)} />
+    <a href={url} target="_blank" rel="noreferrer" className="ch-img" aria-label={t("sentPicture")} style={bg(url)} />
   ) : (
-    <span role="img" aria-label="รูปที่ส่งมา" className="ch-img" />
+    <span role="img" aria-label={t("sentPicture")} className="ch-img" />
   );
 }
 
 /** A picture on its way up: the preview from this device (if any) under a spinner, until the stored one replaces it. */
 const Uploading = ({ url }: { url: string | null }) => (
-  <span role="img" aria-label="กำลังส่งรูป" className="ch-img ch-up" style={bg(url)}>
+  <span role="img" aria-label={tr(CHAT.sendingPicture)} className="ch-img ch-up" style={bg(url)}>
     <span aria-hidden="true" className="ch-spin" />
   </span>
 );
 
 function MediaThumb({ path }: { path: string }) {
   const url = useSignedStorageUrl(path);
-  return <span role="img" aria-label="รูปในแชท" className="ch-th" style={bg(url)} />;
+  const t = useT(CHAT);
+  return <span role="img" aria-label={t("chatPicture")} className="ch-th" style={bg(url)} />;
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -135,6 +141,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
+  const t = useT(CHAT);
   const params = useParams<{ id?: string }>();
   const { rooms, loading, error: listError, refetch: refetchList } = useChatRooms(true);
   const actions = useChatActions();
@@ -228,10 +235,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const typing = useTyping(cur && !cur.request && !cur.group ? cur.id : null, user?.id);
   /** The message whose "…" box is open, and the one being forwarded. */
   const [menuFor, setMenuFor] = useState<ChatMsg | null>(null);
+  // Touch screens and the store app (owner 2026-12-12): no buttons beside a bubble; a long-press opens its box.
+  // A mouse keeps the hover buttons.
+  const [touch] = useState(isTouchFirst);
+  const press = useLongPress<ChatMsg>((m) => {
+    if (m.pending || m.kind === "gone" || m.id.startsWith("tmp")) return;
+    navigator.vibrate?.(8);
+    setSel(null);
+    setMenuFor(m);
+  });
   const [fwd, setFwd] = useState<ChatMsg | null>(null);
   const plans = usePlans(cur?.id ?? null, user?.id);
   const notes = useAnnotations(cur?.id ?? null, user?.id);
   const labels = useRoomLabels(user?.id);
+  const roomNotes = useRoomNotes(user?.id);
   const [settings, setSettings] = useState(false);
   const quick = useQuickReplies(user?.id);
   const away = useAway(user?.id);
@@ -267,6 +284,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   }, [draft, cur?.id]);
 
   useEffect(() => (embedded && onClose ? onEscape(onClose) : undefined), [embedded, onClose]);
+
+  useEffect(() => {
+    setFind(false);
+    setFq("");
+  }, [cur?.id]);
 
   const go = (id: string | null) => {
     setDraft("");
@@ -310,7 +332,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       await fn();
       if (done) say(done);
     } catch (e) {
-      say(e instanceof Error && e.message ? e.message : "ทำไม่สำเร็จ ลองอีกครั้ง");
+      say(e instanceof Error && e.message ? e.message : t("failedRetry"));
     } finally {
       setBusy(false);
     }
@@ -344,8 +366,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       setDraft(e.before);
       if (text === e.text) return;
       void actions.editText(cur.id, e.id, text).then(
-        () => say("แก้ไขแล้ว"),
-        (err: unknown) => say(err instanceof Error ? err.message : "แก้ไขไม่สำเร็จ"),
+        () => say(t("edited")),
+        (err: unknown) => say(err instanceof Error ? err.message : t("editFailed")),
       );
       return;
     }
@@ -362,7 +384,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       (e: unknown) => {
         setDraft((d) => d || text);
         setReplyTo((r) => r ?? answer);
-        say(e instanceof Error ? e.message : "ส่งไม่สำเร็จ");
+        say(e instanceof Error ? e.message : t("sendFailed"));
       },
     );
   };
@@ -377,13 +399,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (!cur) return;
     setSel(null);
     if (replyTo?.id === m.id) setReplyTo(null);
-    void actions.unsend(cur.id, m).catch((e: unknown) => say(e instanceof Error ? e.message : "ยกเลิกไม่สำเร็จ"));
+    void actions.unsend(cur.id, m).catch((e: unknown) => say(e instanceof Error ? e.message : t("unsendFailed")));
   };
   /** Tap a quote → the message it answers (when it is among the loaded ones), lit for a moment. */
   const jump = (id: string) => {
     const el = logRef.current?.querySelector<HTMLElement>(`[data-mid="${id}"]`);
     if (!el) {
-      say("ข้อความนี้เก่าไปหน่อย เลื่อนไปไม่ถึงนะ");
+      say(t("tooOld"));
       return;
     }
     el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -393,7 +415,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   /** A tap on a message row (not on a link / button / a box drawn over the chat) shows its buttons. */
   const pickRow = (e: MouseEvent<HTMLDivElement>, m: ChatMsg) => {
     const t = e.target as HTMLElement;
-    if (!e.currentTarget.contains(t) || t.closest("a, button, input, textarea, label")) return;
+    if (touch || !e.currentTarget.contains(t) || t.closest("a, button, input, textarea, label")) return;
     setSel((v) => (v === m.id ? null : m.id));
   };
   const sendReport = (reason: Parameters<typeof actions.report>[1]) => {
@@ -401,18 +423,18 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     removeCur(async () => {
       await actions.report(cur, reason);
       setReporting(false);
-    }, REPORTED);
+    }, t("reported"));
   };
   const sendWork = (w: ChatWork) => {
     if (!cur) return;
     setShare(false);
-    void actions.sendWork(cur.id, w).catch((e: unknown) => say(e instanceof Error ? e.message : "ส่งไม่สำเร็จ"));
+    void actions.sendWork(cur.id, w).catch((e: unknown) => say(e instanceof Error ? e.message : t("sendFailed")));
   };
   const pickImg = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f || !cur || lock) return;
-    void actions.sendImage(cur.id, f).catch((err: unknown) => say(err instanceof Error ? err.message : "ส่งรูปไม่สำเร็จ"));
+    void actions.sendImage(cur.id, f).catch((err: unknown) => say(err instanceof Error ? err.message : t("sendPictureFailed")));
   };
   // Enter sends, Shift+Enter is a new line (not while a Thai / IME word is being composed).
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -440,11 +462,21 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       } else setReplyTo(null);
     }
   };
-  const toggleFind = () => {
-    const phone = window.matchMedia("(max-width: 600px)").matches;
-    setFind((v) => !v);
+  // Search in this chat (owner 2026-12-12): a header button opens the bar; × / Esc / another room closes it and
+  // takes the dimming off. The bar used to open from the side panel with no way to close it but that panel.
+  const closeFind = () => {
+    setFind(false);
     setFq("");
-    if (phone) setInfo(false);
+    setHl(null);
+  };
+  const toggleFind = () => {
+    if (find) {
+      closeFind();
+      return;
+    }
+    if (window.matchMedia("(max-width: 1100px)").matches) setInfo(false);
+    setFq("");
+    setFind(true);
     window.setTimeout(() => document.getElementById("ch-f")?.focus(), 30);
   };
   const closeX = (e: MouseEvent) => {
@@ -480,27 +512,30 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const chv = (embedded ? "e" : "") + (cur || activeId ? "conv" : "list");
 
   const roomList = (
-    <aside className="ch-list" aria-label="รายการแชท">
+    <aside className="ch-list" aria-label={t("chatList")}>
       <div className="ch-lh">
         <h1 lang="en">Chat</h1>
         <button
           type="button"
           className="ch-rb cx-gear"
-          aria-label="สร้างกลุ่มใหม่"
-          title="New group"
+          aria-label={t("newGroup")}
+          title={t("newGroup")}
           aria-haspopup="dialog"
           onClick={() => setNewGroup(true)}
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="9" cy="9" r="3" />
-            <path d="M3.5 19a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6" />
+            {/* Three people and a + (owner 2026-12-11) */}
+            <circle cx="9" cy="8" r="2.6" />
+            <circle cx="4.6" cy="10" r="1.9" />
+            <circle cx="13.4" cy="10" r="1.9" />
+            <path d="M4.5 19.5a4.5 4.5 0 0 1 9 0M1.5 17a3.2 3.2 0 0 1 3-3.2M16.5 17a3.2 3.2 0 0 0-3-3.2M19.5 4.5v5M17 7h5" />
           </svg>
         </button>
         <button
           type="button"
           className="ch-rb cx-gear"
-          aria-label="ตั้งค่าแชท: ข้อความสำเร็จรูป และตอบกลับอัตโนมัติ"
-          title="ตั้งค่าแชท"
+          aria-label={t("chatSettingsLabel")}
+          title={t("chatSettings")}
           aria-haspopup="dialog"
           data-on={awayOn(away.away) || undefined}
           onClick={() => setSettings(true)}
@@ -514,20 +549,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       </div>
       {awayOn(away.away) ? (
         <button type="button" className="cx-away" onClick={() => setSettings(true)}>
-          <span lang="en">Away</span> เปิดตอบกลับอัตโนมัติอยู่{away.away?.until ? ` ถึง ${whenWords(away.away.until)}` : ""}
+          <span lang="en">Away</span> {t("awayOn")}{away.away?.until ? t("awayUntil", { when: whenWords(away.away.until) }) : ""}
         </button>
       ) : null}
       <div className="ch-q">
-        <label htmlFor="ch-q" className="sc-sr">ค้นหาคน</label>
+        <label htmlFor="ch-q" className="sc-sr">{t("searchPeople")}</label>
         <div>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
           </svg>
-          <input id="ch-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาคน" />
+          <input id="ch-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPeople")} />
         </div>
       </div>
-      <div role="group" aria-label="กรองแชท" lang="en" className="ch-filters">
+      <div role="group" aria-label={t("filterChats")} lang="en" className="ch-filters">
         {(
           [
             ["all", "Messages"],
@@ -550,12 +585,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         {!onReq
           ? usedLabels.map((l) => (
               <button key={l} type="button" className="ch-chip" data-label={l} aria-pressed={labelF === l} onClick={() => setLabelF((v) => (v === l ? null : l))}>
-                {LABEL_WORDS[l].th}
+                {t(LABEL_KEY[l])}
               </button>
             ))
           : null}
       </div>
-      {onReq && reqN > 0 ? <p className="ch-hint">ข้อความจากคนที่คุณยังไม่ได้ติดตาม เขาจะไม่รู้ว่าคุณอ่านแล้ว จนกว่าจะกด Accept</p> : null}
+      {onReq && reqN > 0 ? <p className="ch-hint">{t("requestsHint")}</p> : null}
       {notice && !cur ? (
         <p role="status" className="ch-notice">
           {notice}
@@ -568,7 +603,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             type="button"
             className="ch-row"
             aria-current={r.id === activeId ? "true" : undefined}
-            aria-label={r.other.name + (r.unread ? " ยังไม่อ่าน" : "")}
+            aria-label={r.other.name + (r.unread ? t("unread") : "")}
             onClick={() => go(r.id)}
           >
             <Avatar room={r} size={52} />
@@ -584,7 +619,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 ) : null}
                 {labels.labels[r.id] ? <LabelTag label={labels.labels[r.id]} /> : null}
                 {r.muted ? (
-                  <svg role="img" aria-label="ปิดเสียงแล้ว" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="ch-mut">
+                  <svg role="img" aria-label={t("muted")} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="ch-mut">
                     <path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8" />
                     <path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16" />
                   </svg>
@@ -593,20 +628,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </span>
               <span className="ch-r2">
                 <span className="ch-last" data-unread={r.unread ? "" : undefined}>
-                  {(r.lastMine && r.last ? "คุณ: " : "") + r.last}
+                  {(r.lastMine && r.last ? t("youPrefix") : "") + r.last}
                 </span>
                 {r.unread ? <span aria-hidden="true" className="ch-dot" /> : null}
               </span>
             </span>
           </button>
         ))}
-        {listError && !rooms.length ? <LoadError label="โหลดแชทไม่ขึ้น ลองใหม่อีกทีนะ" onRetry={() => void refetchList()} /> : null}
+        {listError && !rooms.length ? <LoadError label={t("listLoadError")} onRetry={() => void refetchList()} /> : null}
         {!loading && !listError && !list.length ? (
           <div className="ch-empty">
-            <p>{query ? "ไม่มีแชทที่ตรงกัน" : onReq ? "ไม่มีคำขอใหม่" : "ยังไม่มีแชท ลองทักทายครีเอเตอร์ที่ชอบดูสิ"}</p>
+            <p>{query ? t("noMatch") : onReq ? t("noRequests") : t("noChats")}</p>
             {!query && !onReq ? (
               <Link to={CREATORS} onClick={toProfile}>
-                ไปดูครีเอเตอร์ในหน้าแรก
+                {t("browseCreators")}
               </Link>
             ) : null}
           </div>
@@ -624,7 +659,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         <span className="cx-picw">
           <Picture path={m.path} />
           {all ? (
-            <button type="button" className="cx-picn" aria-label={`ดูคอมเมนต์บนรูป ${all} รายการ`} onClick={() => setAnnot(m)}>
+            <button type="button" className="cx-picn" aria-label={t("pictureNotes", { n: all })} onClick={() => setAnnot(m)}>
               <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 5h14v10H9l-4 4z" />
               </svg>
@@ -661,9 +696,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           canVote={canWrite}
           onVote={(i) => {
             const p = polls.byId.get(m.poll!.id);
-            if (p) void polls.vote(p, i).catch((e: unknown) => say(e instanceof Error ? e.message : "โหวตไม่สำเร็จ"));
+            if (p) void polls.vote(p, i).catch((e: unknown) => say(e instanceof Error ? e.message : t("voteFailed")));
           }}
-          onClose={() => void polls.close(m.poll!.id).then(() => say("ปิดโหวตแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+          onClose={() => void polls.close(m.poll!.id).then(() => say(t("pollClosed")), (e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
         />
       );
     if (m.kind === "meet" && m.meet && cur)
@@ -676,8 +711,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           otherName={cur.other.name}
           people={cur.group?.members}
           canAnswer={canWrite}
-          onRsvp={(st) => void plans.rsvp(m.meet!.id, st).catch((e: unknown) => say(e instanceof Error ? e.message : "ตอบไม่สำเร็จ"))}
-          onCancel={() => void plans.cancel(m.meet!.id).then(() => say("ยกเลิกนัดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+          onRsvp={(st) => void plans.rsvp(m.meet!.id, st).catch((e: unknown) => say(e instanceof Error ? e.message : t("rsvpFailed")))}
+          onCancel={() => void plans.cancel(m.meet!.id).then(() => say(t("meetCancelled")), (e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
         />
       );
     if (m.kind === "gone")
@@ -692,7 +727,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         <>
           {o.cover ? <span aria-hidden="true" className="ch-wth" style={bg(o.cover)} /> : null}
           <span className="ch-wt">
-            <span>สินค้า</span>
+            <span>{t("product")}</span>
             <span>{o.title}</span>
             {o.price || o.note ? <span className="ch-cs">{[o.price ? baht(o.price) : "", o.note].filter(Boolean).join(" · ")}</span> : null}
           </span>
@@ -713,7 +748,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <circle cx="12" cy="12" r="8.5" />
             <path d="M12 7.5V12l3 2" />
           </svg>
-          รูปนี้หมดอายุแล้ว
+          {t("pictureExpired")}
         </span>
       );
     if (m.kind === "work" && m.work)
@@ -732,8 +767,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       m.text || q ? (
         <span className="ch-bub" data-me={m.me || undefined}>
           {q ? (
-            <button type="button" className="ch-quote" aria-label={`ไปที่ข้อความที่ตอบ: ${q.text}`} onClick={() => jump(q.id)}>
-              <span>{q.mine ? "คุณ" : cur?.other.name}</span>
+            <button type="button" className="ch-quote" aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
+              <span>{q.mine ? t("you") : cur?.other.name}</span>
               <span>{q.text}</span>
             </button>
           ) : null}
@@ -772,10 +807,17 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   // Reply (when I can write here) · Unsend (mine, 24 hours). On the outer side of the bubble.
   const canWrite = !!cur && !cur.request && !lock;
   const msgActs = (m: ChatMsg) =>
-    m.pending || m.kind === "gone" ? null : (
+    m.pending || m.kind === "gone" ? null : touch ? (
+      // Long-press opens the box; screen readers get a hidden button for it.
+      m.id.startsWith("tmp") ? null : (
+        <button type="button" className="sc-sr" aria-haspopup="dialog" onClick={() => setMenuFor(m)}>
+          {t("moreOptions")}
+        </button>
+      )
+    ) : (
       <span className="ch-macts" data-me={m.me || undefined}>
         {canWrite ? (
-          <button type="button" className="ch-mact" aria-label="ตอบกลับข้อความนี้" title="ตอบกลับ" onClick={() => startReply(m)}>
+          <button type="button" className="ch-mact" aria-label={t("replyThis")} title={t("reply")} onClick={() => startReply(m)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9.5 7L4.5 12l5 5" />
               <path d="M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5V19" />
@@ -783,7 +825,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </button>
         ) : null}
         {m.id.startsWith("tmp") ? null : (
-          <button type="button" className="ch-mact" aria-label="ตัวเลือกเพิ่มเติม อีโมจิ ปักหมุด ส่งต่อ" title="เพิ่มเติม" aria-haspopup="dialog" onClick={() => setMenuFor(m)}>
+          <button type="button" className="ch-mact" aria-label={t("moreOptions")} title={t("more")} aria-haspopup="dialog" onClick={() => setMenuFor(m)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="5.5" cy="12" r="1.4" />
               <circle cx="12" cy="12" r="1.4" />
@@ -792,7 +834,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </button>
         )}
         {m.canUnsend ? (
-          <button type="button" className="ch-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => setAskUnsend(m)}>
+          <button type="button" className="ch-mact" aria-label={t("unsendThis")} title={t("unsend")} onClick={() => setAskUnsend(m)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
             </svg>
@@ -811,16 +853,16 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     const out: MessageAction[] = [];
     const text = forwardText(m);
     const quote = chatMsgQuote(m);
-    if (canWrite) out.push({ key: "reply", label: "ตอบกลับ", icon: ic("M9.5 7L4.5 12l5 5M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5V19"), run: () => startReply(m) });
+    if (canWrite) out.push({ key: "reply", label: t("reply"), icon: ic("M9.5 7L4.5 12l5 5M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5V19"), run: () => startReply(m) });
     if (text)
       out.push({
         key: "copy",
-        label: "คัดลอก",
+        label: t("copy"),
         icon: ic("M9 9h10v10H9zM5 15V5h10"),
         run: () =>
           void navigator.clipboard?.writeText(text).then(
-            () => say("คัดลอกแล้ว"),
-            () => say("คัดลอกไม่ได้ ลองกดค้างที่ข้อความแทนนะ"),
+            () => say(t("copied")),
+            () => say(t("copyFailed")),
           ),
       });
     if (canWrite && quote && multiPin) {
@@ -828,31 +870,31 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       if (pinned || !gpins.full)
         out.push({
           key: "pin",
-          label: pinned ? "เลิกปักหมุด" : "ปักหมุด",
+          label: pinned ? t("unpin") : t("pin"),
           icon: ic("M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"),
           run: () =>
             void (pinned ? gpins.unpin(m.id) : gpins.pin(m.id, quote)).then(
-              () => say(pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว ทุกคนในกลุ่มเห็นด้านบน"),
-              (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"),
+              () => say(pinned ? t("unpinned") : t("pinnedGroup")),
+              (e: unknown) => say(e instanceof Error ? e.message : t("failed")),
             ),
         });
     } else if (canWrite && quote) {
       const pinned = pin.pinned?.messageId === m.id;
       out.push({
         key: "pin",
-        label: pinned ? "เลิกปักหมุด" : "ปักหมุดไว้บนสุด",
+        label: pinned ? t("unpin") : t("pinTop"),
         icon: ic("M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"),
         run: () =>
           void (pinned ? pin.unpin() : pin.pin(m, quote)).then(
-            () => say(pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว ทั้งสองคนจะเห็นข้อความนี้บนสุด"),
-            (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"),
+            () => say(pinned ? t("unpinned") : t("pinnedPair")),
+            (e: unknown) => say(e instanceof Error ? e.message : t("failed")),
           ),
       });
     }
     if (m.canEdit && canWrite)
       out.push({
         key: "edit",
-        label: "แก้ไขข้อความ",
+        label: t("editMessage"),
         icon: ic("M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"),
         run: () => {
           setReplyTo(null);
@@ -864,19 +906,19 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (m.kind === "img" && m.path)
       out.push({
         key: "annot",
-        label: (notes.byMsg[m.id]?.length ?? 0) ? `คอมเมนต์บนรูป (${notes.byMsg[m.id].length})` : "คอมเมนต์บนรูป",
+        label: (notes.byMsg[m.id]?.length ?? 0) ? t("pictureCommentsN", { n: notes.byMsg[m.id].length }) : t("pictureComments"),
         icon: ic("M5 5h14v10H9l-4 4zM12 8.5v3M10.5 10h3"),
         run: () => setAnnot(m),
       });
-    if (canForward(m)) out.push({ key: "fwd", label: "ส่งต่อ", icon: ic("M14.5 7l5 5-5 5M19.5 12H10a5.5 5.5 0 0 0-5.5 5.5V19"), run: () => setFwd(m) });
+    if (canForward(m)) out.push({ key: "fwd", label: t("forward"), icon: ic("M14.5 7l5 5-5 5M19.5 12H10a5.5 5.5 0 0 0-5.5 5.5V19"), run: () => setFwd(m) });
     if (text && !m.me)
       out.push({
         key: "tr",
-        label: "แปลภาษา",
+        label: t("translate"),
         icon: ic("M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 7M11 6c-.5 3-2.5 5.5-5 7M13 20l3.5-8 3.5 8M14.2 17.5h4.6"),
         run: () => window.open(`https://translate.google.com/?sl=auto&tl=${/[\u0E00-\u0E7F]/.test(text) ? "en" : "th"}&text=${encodeURIComponent(text.slice(0, 900))}`, "_blank", "noopener,noreferrer"),
       });
-    if (m.canUnsend) out.push({ key: "unsend", label: "ยกเลิกการส่ง", danger: true, icon: ic("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"), run: () => setAskUnsend(m) });
+    if (m.canUnsend) out.push({ key: "unsend", label: t("unsend"), danger: true, icon: ic("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"), run: () => setAskUnsend(m) });
     return out;
   };
 
@@ -887,7 +929,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       const id = await plans.create(p);
       await actions.sendCard(roomId, MEET_PREFIX + JSON.stringify({ id, kind: p.kind, title: p.title }));
       setMoreTool(null);
-    }, p.kind === "meetup" ? "ส่งคำชวนนัดเจอแล้ว" : "ส่งคำชวนไปอีเวนต์แล้ว");
+    }, p.kind === "meetup" ? t("meetupSent") : t("eventSent"));
   };
   const myLabel: RoomLabel | null = cur ? labels.labels[cur.id] ?? null : null;
   const roomPlans = plans.list.filter((p) => !p.cancelled_at);
@@ -899,7 +941,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <span className="ch-whon">{cur.other.name}</span>
             {typing.theirs ? (
               <span className="ch-whos cx-typing" role="status">
-                กำลังพิมพ์
+                {t("typing")}
                 <span aria-hidden="true" className="cx-dots">
                   <i />
                   <i />
@@ -907,7 +949,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </span>
               </span>
             ) : (
-              <span className="ch-whos">{cur.group ? cur.other.field : (cur.other.field ? `${cur.other.field} · ` : "") + "ดูโปรไฟล์"}</span>
+              <span className="ch-whos">{cur.group ? cur.other.field : (cur.other.field ? `${cur.other.field} · ` : "") + t("viewProfile")}</span>
             )}
           </span>
     </>
@@ -916,7 +958,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const room = cur ? (
     <>
       <div className="ch-rh">
-        <button type="button" className="ch-rb ch-back" aria-label="กลับไปรายการแชท" onClick={() => go(null)}>
+        <button type="button" className="ch-rb ch-back" aria-label={t("backToList")} onClick={() => go(null)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M11 6l-6 6 6 6" />
           </svg>
@@ -928,9 +970,41 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             {whoInner}
           </Link>
         )}
+        <button
+          type="button"
+          className="ch-rb ch-srch"
+          aria-label={t("searchMessages")}
+          title={t("searchMessages")}
+          aria-pressed={find}
+          data-on={find || undefined}
+          onClick={toggleFind}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4 4" />
+          </svg>
+        </button>
         {/* Owner 2026-11-29: the tools moved up from the composer, before "…". */}
-        <ChatTools top room={cur} say={say} onOpenRoom={(id) => go(id)} open={tool} onOpenChange={setTool} />
-        <button type="button" className="ch-rb ch-more" aria-label="ข้อมูลแชท" aria-expanded={info} data-on={info || undefined} onClick={() => setInfo((v) => !v)}>
+        <ChatTools
+          top
+          room={cur}
+          say={say}
+          onOpenRoom={(id) => go(id)}
+          open={tool}
+          onOpenChange={setTool}
+          extra={MORE_ITEMS.filter(([k]) => k !== "poll").map(([k, , , d]) => ({
+            key: k,
+            label: t(MORE_LABEL[k]),
+            d,
+            onPick: () => {
+              setShare(false);
+              setMore(false);
+              if (k === "quick") setQuickOpen(true);
+              else setMoreTool(k);
+            },
+          }))}
+        />
+        <button type="button" className="ch-rb ch-more" aria-label={t("chatInfo")} aria-expanded={info} data-on={info || undefined} onClick={() => setInfo((v) => !v)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="5.5" cy="12" r="1.4" />
             <circle cx="12" cy="12" r="1.4" />
@@ -940,9 +1014,27 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       </div>
       {find ? (
         <div className="ch-find">
-          <label htmlFor="ch-f" className="sc-sr">ค้นหาในแชทนี้</label>
-          <input id="ch-f" type="search" value={fq} onChange={(e) => setFq(e.target.value)} placeholder="ค้นหาในแชทนี้" />
-          <span>{fqn ? (hits ? `${hits} ข้อความ` : "ไม่เจอ") : ""}</span>
+          <label htmlFor="ch-f" className="sc-sr">{t("searchThisChat")}</label>
+          <input
+            id="ch-f"
+            type="search"
+            value={fq}
+            onChange={(e) => setFq(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+              // Only the bar closes (not the big chat popup around it).
+              e.preventDefault();
+              e.stopPropagation();
+              closeFind();
+            }}
+            placeholder={t("searchThisChat")}
+          />
+          <span role="status">{fqn ? (hits ? t("hitsN", { n: hits }) : t("notFound")) : ""}</span>
+          <button type="button" className="ch-rb ch-find-x" aria-label={t("closeSearch")} title={t("closeSearch")} onClick={closeFind}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       ) : null}
       {cur.kind === "collab" && !find ? <CollabBar room={cur} onPlan={() => setTool("plan")} /> : null}
@@ -951,7 +1043,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           list={gpins.list}
           stack={cur.kind === "collab"}
           onJump={jump}
-          onUnpin={(id) => void gpins.unpin(id).then(() => say("เลิกปักหมุดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+          onUnpin={(id) => void gpins.unpin(id).then(() => say(t("unpinned")), (e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
         />
       ) : null}
       {!multiPin && pin.pinned && !find ? (
@@ -959,7 +1051,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           <button
             type="button"
             className="cx-pin-t"
-            aria-label={`ข้อความที่ปักหมุด: ${pin.pinned.text}`}
+            aria-label={t("pinnedMessage", { text: pin.pinned.text })}
             onClick={() => pin.pinned?.messageId && jump(pin.pinned.messageId)}
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -973,9 +1065,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           <button
             type="button"
             className="cx-pin-x"
-            aria-label="เลิกปักหมุด"
-            title="เลิกปักหมุด"
-            onClick={() => void pin.unpin().then(() => say("เลิกปักหมุดแล้ว"), (e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+            aria-label={t("unpin")}
+            title={t("unpin")}
+            onClick={() => void pin.unpin().then(() => say(t("unpinned")), (e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
           >
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -988,6 +1080,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         aria-live="polite"
         className="ch-log"
         ref={logRef}
+        data-touch={touch || undefined}
+        onScroll={touch ? press.cancel : undefined}
         data-collab={cur.kind === "collab" && !find ? "" : undefined}
         data-pin={hasPin && !find ? "" : undefined}
       >
@@ -995,13 +1089,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           <Link to={`/showcase/${aboutWork.id}`} className="ch-about" onClick={toProfile}>
             <span aria-hidden="true" className="ch-about-th" style={bg(aboutWork.cover)} />
             <span className="ch-wt">
-              <span>ทักจากงาน · ส่งข้อความแรกแล้วเขาจะเห็นงานนี้ด้วยนะ</span>
+              <span>{t("fromWork")}</span>
               <span>{aboutWork.title}</span>
             </span>
           </Link>
         ) : null}
-        {msgsError && !items.length ? <LoadError label="โหลดข้อความไม่ขึ้น ลองใหม่อีกทีนะ" onRetry={() => void refetchMsgs()} /> : null}
-        {!msgsLoading && !msgsError && !items.length ? <p className="ch-start">ลองบอกเขาสั้นๆ ว่าชอบอะไรในงานของเขา</p> : null}
+        {msgsError && !items.length ? <LoadError label={t("msgsLoadError")} onRetry={() => void refetchMsgs()} /> : null}
+        {!msgsLoading && !msgsError && !items.length ? <p className="ch-start">{t("startHint")}</p> : null}
         {msgs.map(({ m, day, first, hit, gap }) => (
           <div key={m.id} className="ch-m" data-mid={m.id}>
             {day ? <span className="ch-day">{dayWord(m.at, now)}</span> : null}
@@ -1013,25 +1107,26 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               data-miss={hit ? undefined : ""}
               data-sel={sel === m.id || undefined}
               data-hl={hl === m.id || undefined}
+              {...(touch ? press.bind(m) : null)}
               onClick={(e) => pickRow(e, m)}
               onDoubleClick={(e) => {
                 // Double-tap a bubble → ❤️ (IG style).
                 if ((e.target as HTMLElement).closest("a, button, input, textarea") || m.pending || m.kind === "gone" || !canWrite) return;
-                void react.toggle(m.id, "❤️").catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ"));
+                void react.toggle(m.id, "❤️").catch((err: unknown) => say(err instanceof Error ? err.message : t("failed")));
               }}
             >
               {m.me ? null : <Avatar room={cur} size={32} hidden={!first} who={m.from} />}
               {m.me ? (
                 <span className="ch-t">
                   {m.pending ? (
-                    <svg className="ch-clock" role="img" aria-label="กำลังส่ง" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A3A3A0" strokeWidth="1.8" strokeLinecap="round">
+                    <svg className="ch-clock" role="img" aria-label={t("sending")} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#A3A3A0" strokeWidth="1.8" strokeLinecap="round">
                       <circle cx="12" cy="12" r="8.5" />
                       <path className="hand" d="M12 12V7" />
                       <path d="M12 12h3.5" />
                     </svg>
                   ) : (
                     <>
-                      {m.editedAt ? <span className="cx-edited">แก้ไขแล้ว</span> : null}
+                      {m.editedAt ? <span className="cx-edited">{t("edited")}</span> : null}
                       {clock(m.at)}
                     </>
                   )}
@@ -1040,7 +1135,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               {bubble(m)}
               {m.me ? null : (
                 <span className="ch-t">
-                  {m.editedAt ? <span className="cx-edited">แก้ไขแล้ว</span> : null}
+                  {m.editedAt ? <span className="cx-edited">{t("edited")}</span> : null}
                   {clock(m.at)}
                 </span>
               )}
@@ -1049,7 +1144,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             <ReactionChips
               tallies={react.byMsg[m.id] ?? []}
               me={m.me}
-              onToggle={canWrite ? (e) => void react.toggle(m.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
+              onToggle={canWrite ? (e) => void react.toggle(m.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : t("failed"))) : null}
             />
           </div>
         ))}
@@ -1062,7 +1157,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       {cur.request && !lock ? (
         <div className="ch-req">
           <p>
-            <span>{cur.other.name}</span> อยากทักทายคุณ
+            <span>{cur.other.name}</span> {t("wantsToSayHi")}
           </p>
           <div lang="en">
             <button type="button" className="ch-rq-rep" disabled={busy} aria-haspopup="dialog" onClick={() => setReporting(true)}>
@@ -1100,14 +1195,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </svg>
             </span>
             <span className="ch-replybar-t">
-              <span>แก้ไขข้อความ · ภายใน 15 นาทีหลังส่ง</span>
+              <span>{t("editWindow")}</span>
               <span>{editing.text}</span>
             </span>
             <button
               type="button"
               className="ch-rb"
-              aria-label="ยกเลิกการแก้ไข"
-              title="ยกเลิก"
+              aria-label={t("cancelEdit")}
+              title={t("cancel")}
               onClick={() => {
                 setDraft(editing.before);
                 setEditing(null);
@@ -1127,10 +1222,10 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </svg>
             </span>
             <span className="ch-replybar-t">
-              <span>{replyTo.mine ? "ตอบกลับข้อความของคุณ" : `ตอบกลับ ${cur.other.name}`}</span>
+              <span>{replyTo.mine ? t("replyToYours") : t("replyToName", { name: cur.other.name })}</span>
               <span>{replyTo.text}</span>
             </span>
-            <button type="button" className="ch-rb" aria-label="ยกเลิกการตอบกลับ" title="ยกเลิก" onClick={() => setReplyTo(null)}>
+            <button type="button" className="ch-rb" aria-label={t("cancelReply")} title={t("cancel")} onClick={() => setReplyTo(null)}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -1138,8 +1233,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           </div>
         ) : null}
         <div className="ch-cmp">
-          <label className="ch-rb" title="ส่งรูป">
-            <span className="sc-sr">ส่งรูป</span>
+          <label className="ch-rb" title={t("sendPicture")}>
+            <span className="sc-sr">{t("sendPicture")}</span>
             <input type="file" accept="image/*" onChange={pickImg} className="sc-sr" />
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
               <rect x="3.5" y="5" width="17" height="14" rx="3" />
@@ -1147,7 +1242,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" />
             </svg>
           </label>
-          <button type="button" className="ch-rb" aria-label="แชร์ผลงานของคุณ" title="แชร์ผลงาน" aria-expanded={share} data-on={share || undefined} onClick={() => {
+          <button type="button" className="ch-rb" aria-label={t("shareYourWork")} title={t("shareWork")} aria-expanded={share} data-on={share || undefined} onClick={() => {
               setMore(false);
               setQuickOpen(false);
               setShare((v) => !v);
@@ -1159,11 +1254,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
             </svg>
           </button>
+          {/* 1:1 rooms: these items live in the header's handshake menu (owner 2026-12-11); groups keep "+". */}
+          {cur.group ? (
           <button
             type="button"
             className="ch-rb"
-            aria-label="เพิ่มเติม: อีเวนต์ นัดเจอ ข้อความสำเร็จรูป"
-            title="เพิ่มเติม"
+            aria-label={t("moreTools")}
+            title={t("more")}
             aria-haspopup="menu"
             aria-expanded={more}
             data-on={more || undefined}
@@ -1178,8 +1275,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <path d="M12 8.5v7M8.5 12h7" />
             </svg>
           </button>
+          ) : null}
           <label htmlFor="ch-in" className="sc-sr">
-            พิมพ์ข้อความถึง {cur.other.name}
+            {t("messageTo", { name: cur.other.name })}
           </label>
           <textarea
             id="ch-in"
@@ -1198,11 +1296,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               else typing.stop();
             }}
             onKeyDown={onKey}
-            placeholder="พิมพ์ข้อความ"
+            placeholder={t("typeMessage")}
             autoComplete="off"
             enterKeyHint="send"
           />
-          <button type="button" aria-label="ส่ง" className="ch-send" data-on={draft.trim() ? "" : undefined} onClick={send}>
+          <button type="button" aria-label={t("send")} className="ch-send" data-on={draft.trim() ? "" : undefined} onClick={send}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
@@ -1233,7 +1331,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             />
           ) : null}
           {atQ !== null && atList.length ? (
-            <div role="menu" className="ch-shm ch-atm" aria-label="กล่าวถึงสมาชิก">
+            <div role="menu" className="ch-shm ch-atm" aria-label={t("mentionMember")}>
               <p lang="en">Mention</p>
               {atList.map((p) => (
                 <button key={p.id} type="button" role="menuitem" className="ch-row" onMouseDown={(e) => e.preventDefault()} onClick={() => mention(p.name)}>
@@ -1244,22 +1342,22 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             </div>
           ) : null}
           {share ? (
-            <div role="menu" className="ch-shm" aria-label="เลือกผลงานที่จะแชร์">
+            <div role="menu" className="ch-shm" aria-label={t("pickWork")}>
               <div className="ch-shm-hd">
                 <p lang="en">Share work</p>
-                <div className="ch-shm-sw" role="group" aria-label="ผลงานของใคร" data-many={cur.group ? "" : undefined}>
+                <div className="ch-shm-sw" role="group" aria-label={t("whoseWork")} data-many={cur.group ? "" : undefined}>
                   {/* Owner 2026-11-29: "You" and their name, cut short with "…". */}
                   <button type="button" lang="en" aria-pressed={shareWho === "me"} onClick={() => setShareWho("me")}>
                     You
                   </button>
                   {cur.group ? (
                     cur.group.members.map((m) => (
-                      <button key={m.id} type="button" aria-label={`ผลงานของ ${m.name}`} aria-pressed={shareWho === m.id} onClick={() => setShareWho(m.id)}>
+                      <button key={m.id} type="button" aria-label={t("worksOf", { name: m.name })} aria-pressed={shareWho === m.id} onClick={() => setShareWho(m.id)}>
                         {m.name.length > 10 ? `${m.name.slice(0, 9)}…` : m.name}
                       </button>
                     ))
                   ) : (
-                    <button type="button" aria-label={`ผลงานของ ${cur.other.name}`} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
+                    <button type="button" aria-label={t("worksOf", { name: cur.other.name })} aria-pressed={shareWho === "them"} onClick={() => setShareWho("them")}>
                       {cur.other.name.length > 10 ? `${cur.other.name.slice(0, 9)}…` : cur.other.name}
                     </button>
                   )}
@@ -1272,7 +1370,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 </button>
               ))}
               {myWorks.data && !myWorks.data.length ? (
-                <p className="ch-none">{shareWho === "me" ? "คุณยังไม่มีผลงาน" : `${shareName ?? "เขา"} ยังไม่มีผลงาน`}</p>
+                <p className="ch-none">{shareWho === "me" ? t("youNoWorks") : t("nameNoWorks", { name: shareName ?? t("them") })}</p>
               ) : null}
             </div>
           ) : null}
@@ -1283,35 +1381,35 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   ) : activeId ? (
     <>
       <div className="ch-rh ch-rh-bare">
-        <button type="button" className="ch-rb ch-back" aria-label="กลับไปรายการแชท" onClick={() => go(null)}>
+        <button type="button" className="ch-rb ch-back" aria-label={t("backToList")} onClick={() => go(null)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5M11 6l-6 6 6 6" />
           </svg>
         </button>
       </div>
       {roomQ.error ? (
-        <LoadError label="โหลดแชทนี้ไม่ขึ้น ลองใหม่อีกทีนะ" onRetry={() => void roomQ.refetch()} />
+        <LoadError label={t("roomLoadError")} onRetry={() => void roomQ.refetch()} />
       ) : roomQ.missing ? (
         <div className="ch-pick ch-gone" role="status">
-          <p>ไม่พบบทสนทนานี้</p>
-          <p>อาจถูกลบไปแล้ว หรือคุณไม่ได้อยู่ในแชทนี้</p>
+          <p>{t("roomNotFound")}</p>
+          <p>{t("roomNotFoundSub")}</p>
           <button type="button" onClick={() => go(null)}>
-            กลับไปรายการแชท
+            {t("backToList")}
           </button>
         </div>
       ) : (
-        <p className="ch-pick" role="status" aria-label="กำลังโหลดแชท">
+        <p className="ch-pick" role="status" aria-label={t("loadingChat")}>
           <span aria-hidden="true" className="ch-spin" />
         </p>
       )}
     </>
   ) : (
-    <p className="ch-pick">เลือกแชททางซ้ายเพื่อเริ่มคุย</p>
+    <p className="ch-pick">{t("pickChat")}</p>
   );
 
   const shownWorks = worksAll ? works : works.slice(0, 6);
   const infoPanel = (
-    <aside className="ch-info" aria-label="ข้อมูลแชท" hidden={!showInfo}>
+    <aside className="ch-info" aria-label={t("chatInfo")} hidden={!showInfo}>
       {cur ? (
         <>
           <div className="ch-id">
@@ -1340,15 +1438,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               </span>
               <span lang="en">{cur.muted ? "Unmute" : "Mute"}</span>
             </button>
-            <button type="button" className="ch-act" aria-pressed={find} onClick={toggleFind}>
-              <span className="ic">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round">
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path d="M16 16l4 4" />
-                </svg>
-              </span>
-              <span lang="en">Search</span>
-            </button>
             {cur.group && polls.ready ? (
               <button type="button" className="ch-act" aria-haspopup="dialog" onClick={() => setInviteOpen(true)}>
                 <span className="ic">
@@ -1363,14 +1452,18 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           {cur.group && notify.ready ? (
             <NotifySwitch
               mode={notify.mode}
-              onChange={(m) => void notify.set(m).catch((e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+              onChange={(m) => void notify.set(m).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
             />
           ) : null}
           {!cur.request && !cur.group ? (
             <LabelChips
               value={myLabel}
-              onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : "ทำไม่สำเร็จ"))}
+              onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
             />
+          ) : null}
+          {/* Private note (owner 2026-12-12): hidden until the database has the note column. */}
+          {!cur.request && !cur.group && roomNotes.notes ? (
+            <NoteBox key={cur.id} value={roomNotes.notes[cur.id] ?? ""} onSave={(n) => roomNotes.set(cur.id, n)} />
           ) : null}
           <div className="ch-secs">
             <div className="ch-sw">
@@ -1399,14 +1492,14 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                         </span>
                         <span className="cx-evli-t">{p.title}</span>
                         <span className="cx-evli-s">
-                          {[p.starts_at ? whenWords(p.starts_at, p.kind === "meetup") : "", mine === "going" ? "คุณไป" : mine === "maybe" ? "ไม่แน่ใจ" : mine === "no" ? "ไม่ไป" : ""]
+                          {[p.starts_at ? whenWords(p.starts_at, p.kind === "meetup") : "", mine === "going" ? t("rsvpGoing") : mine === "maybe" ? t("rsvpMaybe") : mine === "no" ? t("rsvpNo") : ""]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
                       </button>
                     );
                   })}
-                  {!roomPlans.length ? <p className="ch-none">ยังไม่มีนัดหรืออีเวนต์ในแชทนี้ ชวนได้จากปุ่ม + ข้างช่องพิมพ์</p> : null}
+                  {!roomPlans.length ? <p className="ch-none">{t("noPlans")}</p> : null}
                 </div>
               ) : null}
             </div>
@@ -1419,7 +1512,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                   </span>
                 </div>
                 <div className="ch-sb">
-                  <span className="ch-mem">คุณ</span>
+                  <span className="ch-mem">{t("you")}</span>
                   {cur.group.members.map((m) => (
                     <Link key={m.id} to={m.href} className="ch-mem" onClick={toProfile}>
                       <Avatar room={cur} size={32} who={m} />
@@ -1440,11 +1533,11 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     {sharedWorks.length ? (
                       <div className="ch-grid">
                         {sharedWorks.map((w) => (
-                          <Link key={w.id} to={`/showcase/${w.id}`} className="ch-th" aria-label={`ดูงาน ${w.title}`} title={w.title} style={bg(w.cover)} onClick={toProfile} />
+                          <Link key={w.id} to={`/showcase/${w.id}`} className="ch-th" aria-label={t("viewWork", { title: w.title })} title={w.title} style={bg(w.cover)} onClick={toProfile} />
                         ))}
                       </div>
                     ) : (
-                      <p className="ch-none">ผลงานที่สมาชิกแชร์ในกลุ่มจะรวมอยู่ตรงนี้</p>
+                      <p className="ch-none">{t("groupWorksHint")}</p>
                     )}
                   </div>
                 ) : null}
@@ -1461,17 +1554,17 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     <>
                       <div className="ch-grid">
                         {shownWorks.map((w) => (
-                          <button key={w.id} type="button" className="ch-th" aria-label={`หยิบงาน ${w.title} มาคุย`} title={w.title} style={bg(w.cover)} onClick={() => sendWork(w)} />
+                          <button key={w.id} type="button" className="ch-th" aria-label={t("talkAboutWork", { title: w.title })} title={w.title} style={bg(w.cover)} onClick={() => sendWork(w)} />
                         ))}
                       </div>
                       {works.length > 6 ? (
                         <button type="button" className="ch-more-w" aria-expanded={worksAll} onClick={() => setWorksAll((v) => !v)}>
-                          {worksAll ? "ย่อลง" : `ดูทั้งหมด (${works.length})`}
+                          {worksAll ? t("showLess") : t("seeAllN", { n: works.length })}
                         </button>
                       ) : null}
                     </>
                   ) : theirWorks.data ? (
-                    <p className="ch-none">เขายังไม่มีผลงาน</p>
+                    <p className="ch-none">{t("theyNoWorks")}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -1481,7 +1574,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               <button type="button" className="ch-sec" lang="en" aria-expanded={sec.media} onClick={() => setSec((s) => ({ ...s, media: !s.media }))}>
                 <span className="ch-sect">
                   Media
-                  <span className="ch-i" tabIndex={0} role="img" aria-label="รูปในแชทจะถูกลบอัตโนมัติหลัง 30 วัน" data-tip="รูปในแชทจะถูกลบอัตโนมัติหลัง 30 วัน">
+                  <span className="ch-i" tabIndex={0} role="img" aria-label={t("mediaExpiry")} data-tip={t("mediaExpiry")}>
                     <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                       <circle cx="12" cy="12" r="8.5" />
                       <path d="M12 11v5" />
@@ -1500,7 +1593,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                       ))}
                     </div>
                   ) : (
-                    <p className="ch-none">ยังไม่มีรูปในแชทนี้</p>
+                    <p className="ch-none">{t("noMedia")}</p>
                   )}
                 </div>
               ) : null}
@@ -1521,7 +1614,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                           const how = await actions.leaveGroup(cur.id);
                           setInfo(false);
                           go(null);
-                          say(how === "left" ? "ออกจากกลุ่มแล้ว" : "ซ่อนกลุ่มนี้จากรายการแล้ว");
+                          say(how === "left" ? t("leftGroup") : t("hidGroup"));
                         })
                       }
                     >
@@ -1529,7 +1622,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     </button>
                   ) : (
                     <>
-                      <button type="button" className="ch-mi" disabled={busy} onClick={() => removeCur(() => actions.block(cur), `บล็อก ${cur.other.name} แล้ว เขาจะทักคุณไม่ได้อีก`)}>
+                      <button type="button" className="ch-mi" disabled={busy} onClick={() => removeCur(() => actions.block(cur), t("blocked", { name: cur.other.name }))}>
                         Block
                       </button>
                       <button type="button" className="ch-mi ch-mi-red" disabled={busy} aria-haspopup="dialog" onClick={() => setReporting(true)}>
@@ -1550,12 +1643,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     <div className="ch-wrap" data-info={showInfo || undefined}>
       <div className="ch-card" data-info={showInfo || undefined}>
         {roomList}
-        <section className="ch-room" aria-label="ห้องคุย">
+        <section className="ch-room" aria-label={t("chatRoom")}>
           {room}
         </section>
         {infoPanel}
       </div>
-      <Link to={SC_LINKS.home} onClick={closeX} className="ch-rb ch-x" aria-label="ปิดหน้าแชท" title="ปิด">
+      <Link to={SC_LINKS.home} onClick={closeX} className="ch-rb ch-x" aria-label={t("closeChat")} title={t("close")}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -1564,8 +1657,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         <button
           type="button"
           className="ch-tab"
-          aria-label={info ? "ซ่อนข้อมูลแชท" : "เปิดข้อมูลแชท"}
-          title={info ? "ซ่อนข้อมูลแชท" : "เปิดข้อมูลแชท"}
+          aria-label={info ? t("hideInfo") : t("showInfo")}
+          title={info ? t("hideInfo") : t("showInfo")}
           aria-expanded={info}
           data-on={info || undefined}
           onClick={() => setInfo((v) => !v)}
@@ -1593,7 +1686,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       {menuFor && cur ? (
         <MessageSheet
           tallies={react.byMsg[menuFor.id] ?? []}
-          onReact={canWrite ? (e) => void react.toggle(menuFor.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : "ทำไม่สำเร็จ")) : null}
+          onReact={canWrite ? (e) => void react.toggle(menuFor.id, e).catch((err: unknown) => say(err instanceof Error ? err.message : t("failed"))) : null}
           actions={menuActions(menuFor)}
           onClose={() => setMenuFor(null)}
         />
@@ -1608,7 +1701,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               const id = await polls.create(q, options, multi);
               await actions.sendCard(roomId, POLL_PREFIX + JSON.stringify({ id, q: q.trim().slice(0, 140) }));
               setMoreTool(null);
-            }, "ส่งโหวตแล้ว");
+            }, t("pollSent"));
           }}
         />
       ) : null}
@@ -1620,7 +1713,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           onJoined={(id) => {
             void qc.invalidateQueries({ queryKey: ["sc-chat-rooms", user.id] });
             navigate(`/chat/${id}`, { replace: true });
-            say("เข้ากลุ่มแล้ว");
+            say(t("joinedGroup"));
           }}
         />
       ) : null}
@@ -1668,15 +1761,15 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         <ForwardSheet
           rooms={rooms}
           currentId={cur.id}
-          preview={fwd.work ? `ผลงาน: ${fwd.work.title}` : forwardText(fwd) ?? ""}
+          preview={fwd.work ? t("fwdWork", { title: fwd.work.title }) : forwardText(fwd) ?? ""}
           onPick={(to) => {
             const m = fwd;
             setFwd(null);
             const text = forwardText(m);
             const job = m.work ? actions.sendWork(to.id, m.work) : text ? actions.sendText(to.id, text) : Promise.resolve();
             void job.then(
-              () => say(`ส่งต่อให้ ${to.other.name} แล้ว`),
-              (e: unknown) => say(e instanceof Error ? e.message : "ส่งต่อไม่สำเร็จ"),
+              () => say(t("forwardedTo", { name: to.other.name })),
+              (e: unknown) => say(e instanceof Error ? e.message : t("forwardFailed")),
             );
           }}
           onClose={() => setFwd(null)}
@@ -1689,7 +1782,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     return (
       <div className="pv-veil ch-veil">
         <div aria-hidden="true" className="ch-veil-hit" onClick={onClose} />
-        <main className="pv-box ch-main ch-emb" data-chv={chv} role="dialog" aria-modal="true" aria-label="แชท">
+        <main className="pv-box ch-main ch-emb" data-chv={chv} role="dialog" aria-modal="true" aria-label={t("chat")}>
           {card}
         </main>
       </div>
@@ -1703,6 +1796,10 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 }
 
 /** `/chat` and `/chat/:id` (old URLs). Signed-out visitors go to log in. */
+/** Short names for the composer's "+" items when they sit in the handshake menu. */
+const MORE_LABEL: Record<string, keyof typeof CHAT> = { event: "moreEvent", meetup: "moreMeetup", poll: "morePoll", quick: "moreQuick" };
+const LABEL_KEY: Record<RoomLabel, keyof typeof CHAT> = { inquiry: "labelInquiry", working: "labelWorking", awaiting_payment: "labelAwaitingPayment", done: "labelDone" };
+
 export default function Chat() {
   const { user, loading } = useAuth();
   const location = useLocation();

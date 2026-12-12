@@ -17,10 +17,8 @@ import {
   fetchProjectRows,
   fetchFeedCardRows,
 } from "@/lib/fetchProjectRow";
-import {
-  removeUnreferencedProjectFiles,
-  snapshotProjectFiles,
-} from "@/lib/projectMediaCleanup";
+// projectMediaCleanup / projectContentBlocks are loaded on use (delete, a save that hits an old schema): the
+// home feed imports this file for its read hooks and should not download the editor helpers.
 import {
   blendPersonalizedProjects,
   buildCategoryWeights,
@@ -33,14 +31,6 @@ import {
 import { getFeedSearchCategoryWeights } from "@/lib/feedSearchSignals";
 import { getViewAffinityWeights } from "@/lib/viewAffinity";
 import { isOptionalQueryError } from "@/lib/supabaseErrors";
-import {
-  isSchemaAiDisclosureError,
-  isSchemaClientPermissionError,
-  isSchemaContentPresentationError,
-  stripOptionalAiDisclosureFields,
-  stripOptionalClientPermissionFields,
-  stripOptionalProjectContentFields,
-} from "@/lib/projectContentBlocks";
 
 export type DBProject = Tables<"projects"> & {
   collab_user_ids?: string[] | null;
@@ -133,6 +123,14 @@ async function writeProjectRow(
   try {
     return await attempt(payload);
   } catch (e) {
+    const {
+      isSchemaAiDisclosureError,
+      isSchemaClientPermissionError,
+      isSchemaContentPresentationError,
+      stripOptionalAiDisclosureFields,
+      stripOptionalClientPermissionFields,
+      stripOptionalProjectContentFields,
+    } = await import("@/lib/projectContentBlocks");
     if (isSchemaClientPermissionError(e)) {
       console.warn(
         "[projects] client permission column missing — saving without it",
@@ -567,6 +565,7 @@ export const useDeleteProject = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      const { removeUnreferencedProjectFiles, snapshotProjectFiles } = await import("@/lib/projectMediaCleanup");
       const files = await snapshotProjectFiles(id);
       const { error } = await supabase.from("projects").delete().eq("id", id);
       if (error) throw error;

@@ -149,7 +149,7 @@ export default function StudioInsights({ uid, works }: { uid: string; works: Stu
         {best.map((w, i) => (
           <div key={w.id} className="ms-evr ms-top">
             <span className="ms-rank">{i + 1}</span>
-            {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 160)} alt="" className="ms-thumb" /> : <span aria-hidden="true" className="ms-thumb" />}
+            {coverOf(w) ? <img src={proxiedImageUrl(coverOf(w), 160)} alt="" className="ms-thumb" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="ms-thumb" />}
             <span className="ms-top-t">{w.title?.trim() || ts("stUntitled")}</span>
             <span className="ms-top-v">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

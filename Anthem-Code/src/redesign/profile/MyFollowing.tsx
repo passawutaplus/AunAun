@@ -47,7 +47,7 @@ export default function MyFollowing({ uid }: { uid: string }) {
                 {[0, 1, 2].map((i) => (f.covers[i] ? <img key={i} src={proxiedImageUrl(f.covers[i], 320)} alt="" loading="lazy" decoding="async" /> : <span key={i} />))}
               </Link>
               <span className="mp-crc-who">
-                {f.avatar_url ? <img alt="" src={proxiedImageUrl(f.avatar_url, 96)} className="mp-crc-av" /> : <span aria-hidden="true" className="mp-crc-av" />}
+                {f.avatar_url ? <img alt="" src={proxiedImageUrl(f.avatar_url, 96)} className="mp-crc-av" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="mp-crc-av" />}
                 <Link to={href} className="mp-crc-name">
                   <span>{name}</span>
                   {sub ? <span>{sub}</span> : null}

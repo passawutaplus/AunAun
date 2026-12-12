@@ -1,6 +1,11 @@
 /** Load brand fonts after first paint — avoids render-blocking CSS @import on mobile. */
+// Elms Sans + IBM Plex Sans Thai are self-hosted (Latin-only / Thai-only, unicode-range, cached immutable);
+// importing them here makes the faces global so Google Fonts no longer downloads a second copy of each.
+import "@/redesign/styles/fonts.css";
+
+// Legacy faces only (old pages / editor); Google serves per-script subsets, fetched only when rendered.
 const FONT_HREF =
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Elms+Sans:ital,wght@0,300..700;1,300..700&family=IBM+Plex+Sans+Thai+Looped:wght@300;400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Sarabun:wght@300;400;500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Sans+Thai+Looped:wght@300;400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Sarabun:wght@300;400;500;600;700&display=swap";
 
 let started = false;
 

@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { setWorkLiked } from "@/server/mutations/work";
 import { loginHref } from "../lib/loginHref";
 import { DOUBLE_TAP_MS, PEEK_HOLD_MS, usePeek } from "./peekStore";
-import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
+import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl, type ImagePriority } from "@/lib/imageProxy";
 import { u } from "../text/ui";
 
 export type TileWork = {
@@ -29,7 +29,10 @@ type Props = {
   /** Added by "load more": rises in when it scrolls into view. */
   isNew?: boolean;
   delay?: number;
-  eager?: boolean;
+  /** "high" for the first one or two tiles above the fold, "eager" for the rest of the first screen. */
+  priority?: ImagePriority;
+  /** `sizes` for the picture's real width in its grid; the default fits a 2-column phone / 4-column desktop grid. */
+  sizes?: string;
   /** The grid this card sits in: press and hold opens the quick view, and a swipe there goes to its neighbours. */
   peekList?: readonly TileWork[];
 };
@@ -38,7 +41,10 @@ type Props = {
  * A work on the home grid. The frame always has the picture's own ratio (never cropped);
  * a cover without a recorded size is shown whole inside a square frame instead.
  */
-export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, delay, eager, peekList }: Props) {
+const TILE_WIDTHS = [256, 384, 640, 828, 1080] as const;
+const TILE_SIZES = "(max-width: 900px) calc(50vw - 24px), 25vw";
+
+export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, delay, priority = "lazy", sizes = TILE_SIZES, peekList }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
@@ -138,11 +144,10 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
       <img
         data-sc-work=""
         src={proxiedImageUrl(work.cover, 640)}
-        srcSet={proxiedImageSrcSet(work.cover, [384, 640, 828, 1080]) || undefined}
-        sizes="(max-width: 900px) 50vw, 30vw"
+        srcSet={proxiedImageSrcSet(work.cover, TILE_WIDTHS) || undefined}
+        sizes={sizes}
         alt=""
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
+        {...imageLoadingProps(priority)}
         style={work.ratio ? undefined : { objectFit: "contain" }}
       />
       <span className="mn-shade" aria-hidden="true" />

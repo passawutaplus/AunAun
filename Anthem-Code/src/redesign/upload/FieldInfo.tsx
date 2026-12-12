@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { enLang, tu } from "../text/upload";
+import "../styles/info-sheet.css";
 
 /**
  * (i) next to an Upload field label (owner 2026-11-29): the explanation slides up in a sheet instead of hint text

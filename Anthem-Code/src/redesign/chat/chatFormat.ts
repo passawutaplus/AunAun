@@ -10,6 +10,8 @@ import { parseCollabChatEnvelope } from "@/lib/collabBrief";
 import { CHAT_OFFER_PREFIX, offerInstallmentAmounts, parseChatOffer, type ChatOfferPayload } from "@/lib/chatOffer";
 import { parseStudioDocCard, STUDIO_DOC_KIND_LABEL, STUDIO_DOC_PREFIX, type StudioDocChatCard } from "@/lib/documents/studioDocuments";
 import { OBJECT_CHAT_PREFIX, parseObjectChatCard } from "@/lib/objects/chatCard";
+import { tr } from "@/lib/i18n";
+import { CHX } from "../text/chatData";
 
 export const IMAGE_DAYS = 30;
 const DAY = 86_400_000;
@@ -103,8 +105,8 @@ export type DocCard = {
 /** Studio document card (quotation / invoice / receipt). A blob that does not parse still gets a plain card. */
 export function docOf(content: string | null | undefined): DocCard {
   const c = parseStudioDocCard(content?.trim());
-  if (!c) return { kind: "เอกสาร", number: "", title: "", net: 0, card: null };
-  const part = c.installmentNo && (c.installmentTotal ?? 1) > 1 ? ` · งวด ${c.installmentNo}/${c.installmentTotal}` : "";
+  if (!c) return { kind: tr(CHX.doc), number: "", title: "", net: 0, card: null };
+  const part = c.installmentNo && (c.installmentTotal ?? 1) > 1 ? tr(CHX.installment, { i: c.installmentNo, n: c.installmentTotal ?? 1 }) : "";
   return { kind: `${STUDIO_DOC_KIND_LABEL[c.kind]}${part}`, number: c.number, title: c.title, net: c.net, card: c };
 }
 
@@ -156,8 +158,8 @@ export type ObjectCard = { id: string | null; title: string; price: number; cove
 /** Product card ("[[object]]{…}"). A blob that does not parse still gets a plain card, never the JSON. */
 export function objectOf(content: string | null | undefined): ObjectCard {
   const c = parseObjectChatCard(content);
-  if (!c) return { id: null, title: "สินค้า", price: 0, cover: null, note: "" };
-  const note = [c.option, c.qty ? `${c.qty} ชิ้น` : ""].filter(Boolean).join(" · ");
+  if (!c) return { id: null, title: tr(CHX.product), price: 0, cover: null, note: "" };
+  const note = [c.option, c.qty ? tr(CHX.pieces, { n: c.qty }) : ""].filter(Boolean).join(" · ");
   return { id: c.id, title: c.title, price: c.price_thb, cover: c.cover_url, note };
 }
 
@@ -170,13 +172,13 @@ export function textOf(m: MsgInput): string {
   return eventOf(m) ? stripEventLinkLine(text).trim() : text;
 }
 
-export const UNSENT = "ข้อความถูกยกเลิก";
+const unsent = () => tr(CHX.unsent);
 
 /** Words of a quoted message (reply), short like the room list. */
 export function quoteText(m: MsgInput, now: Date): string {
   const kind = msgKind(m, now);
-  if (kind === "img" || kind === "exp") return "รูป";
-  return msgLabel(m, now) || "ข้อความ";
+  if (kind === "img" || kind === "exp") return tr(CHX.photo);
+  return msgLabel(m, now) || tr(CHX.message);
 }
 
 export const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
@@ -184,26 +186,26 @@ export const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`
 /** Short words for the room list and the small chat (mock ChatStore.label). */
 export function msgLabel(m: MsgInput, now: Date): string {
   const kind = msgKind(m, now);
-  if (kind === "img") return "ส่งรูป";
-  if (kind === "exp") return "รูปหมดอายุแล้ว";
-  if (kind === "work") return `แชร์ผลงาน ${m.content?.trim() || ""}`.trim();
-  if (kind === "file") return "ไฟล์แนบ";
-  if (kind === "gone") return UNSENT;
-  if (kind === "profile") return "แชร์โปรไฟล์";
+  if (kind === "img") return tr(CHX.sentPhoto);
+  if (kind === "exp") return tr(CHX.photoExpired);
+  if (kind === "work") return tr(CHX.sharedWork, { title: m.content?.trim() || "" }).trim();
+  if (kind === "file") return tr(CHX.attachment);
+  if (kind === "gone") return unsent();
+  if (kind === "profile") return tr(CHX.sharedProfile);
   if (kind === "doc") {
     const d = docOf(m.content);
     return `${d.kind} ${d.number}`.trim();
   }
-  if (kind === "collab") return "ชวนคอลแลป";
-  if (kind === "plan") return "แผนคอลแลป";
-  if (kind === "poll") return `โหวต ${pollOf(m.content)?.q ?? ""}`.trim();
-  if (kind === "meet") return meetOf(m.content)?.kind === "meetup" ? "ชวนนัดเจอ" : "ชวนไปอีเวนต์ด้วยกัน";
-  if (kind === "offer") return `ใบเสนอราคา ${offerOf(m.content)?.title ?? ""}`.trim();
+  if (kind === "collab") return tr(CHX.collabInvite);
+  if (kind === "plan") return tr(CHX.collabPlan);
+  if (kind === "poll") return tr(CHX.poll, { q: pollOf(m.content)?.q ?? "" }).trim();
+  if (kind === "meet") return tr(meetOf(m.content)?.kind === "meetup" ? CHX.meetup : CHX.eventTogether);
+  if (kind === "offer") return tr(CHX.quote, { title: offerOf(m.content)?.title ?? "" }).trim();
   if (kind === "object") {
     const o = objectOf(m.content);
-    return o.id ? `สินค้า ${o.title}` : "สินค้า";
+    return o.id ? tr(CHX.productTitle, { title: o.title }) : tr(CHX.product);
   }
-  if (kind === "text") return textOf(m) || (eventOf(m) ? "แชร์อีเวนต์" : "");
+  if (kind === "text") return textOf(m) || (eventOf(m) ? tr(CHX.sharedEvent) : "");
   return "";
 }
 

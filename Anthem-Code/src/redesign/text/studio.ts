@@ -27,7 +27,7 @@ export const STUDIO = {
   stDelTitle: { th: "ลบ {title}?", en: "Delete {title}?", zh: "删除“{title}”？" },
   // My Studio page
   msTitle: { th: "My Studio", en: "My Studio", zh: "我的工作室" },
-  msNewWork: { th: "ลงงานใหม่", en: "New work", zh: "发布新作品" },
+  msNewWork: { th: "ลงผลงาน", en: "Post your work", zh: "发布作品" },
   msSections: { th: "ส่วนของ Studio", en: "Studio sections", zh: "工作室栏目" },
   msTabOverview: { th: "Overview", en: "Overview", zh: "概览" },
   msTabProfile: { th: "Profile", en: "Profile", zh: "主页" },
@@ -63,6 +63,11 @@ export const STUDIO = {
   ovFollowsYou: { th: "ติดตามคุณ", en: "Follows you", zh: "关注了你" },
   ovSayHi: { th: "ทักทาย", en: "Say hi", zh: "打招呼" },
   ovUpcoming: { th: "Upcoming", en: "Upcoming", zh: "近期活动" },
+  ovSeeAll: { th: "ดูทั้งหมด", en: "See all", zh: "查看全部" },
+  // People page (/dashboard/people): everyone who follows me, newest first.
+  ppTitle: { th: "คนที่ติดตามคุณ", en: "People who follow you", zh: "关注你的人" },
+  ppNone: { th: "ยังไม่มีใครติดตามคุณ", en: "No one follows you yet.", zh: "还没有人关注你" },
+  ppLoadFailed: { th: "โหลดรายชื่อไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't load this list. Try again.", zh: "列表加载失败，请重试" },
   // Works
   swPublished: { th: "Published", en: "Published", zh: "已发布" },
   swPrivate: { th: "Private", en: "Private", zh: "私密" },
@@ -219,6 +224,14 @@ export const STUDIO = {
   coRemove: { th: "เอาออก", en: "Remove", zh: "移除" },
   coCropTitle: { th: "ปรับภาพปก", en: "Adjust cover", zh: "调整封面" },
   coCropDesc: { th: "ลากและซูมให้พอดีกรอบ แล้วกดยืนยันนะ", en: "Drag and zoom to fit the frame, then confirm.", zh: "拖动并缩放以适应边框，然后确认" },
+  coPhone: { th: "ครอปมือถือ", en: "Phone crop", zh: "手机裁剪" },
+  coPhoneCap: { th: "บนมือถือ 4:3", en: "On phones 4:3", zh: "手机 4:3" },
+  coPhoneAuto: { th: "ใช้กลางภาพปก", en: "Middle of the cover", zh: "使用封面中间" },
+  coPhoneAlt: { th: "ภาพปกบนมือถือ", en: "Cover on phones", zh: "手机端封面" },
+  coPhoneTitle: { th: "ปรับภาพปกบนมือถือ (4:3)", en: "Adjust the phone cover (4:3)", zh: "调整手机端封面（4:3）" },
+  coPhoneDesc: { th: "บนมือถือภาพปกเป็น 4:3 ลากและซูมให้พอดีกรอบ ถ้ากดยกเลิก มือถือจะใช้ส่วนกลางของภาพปก", en: "On phones the cover is 4:3. Drag and zoom to fit the frame. Cancel to use the middle of the cover instead.", zh: "手机端封面为 4:3。拖动并缩放以适应边框；取消则使用封面的中间部分" },
+  coPhoneUpdated: { th: "อัปเดตภาพปกบนมือถือแล้ว", en: "Phone cover updated", zh: "手机端封面已更新" },
+  coPhoneNotReady: { th: "บันทึกภาพปกแล้ว แต่ครอปมือถือยังใช้ไม่ได้ (รออัปเดตฐานข้อมูล)", en: "Cover saved, but the phone crop isn't available yet (database update pending).", zh: "封面已保存，但手机裁剪暂不可用（等待数据库更新）" },
   // Links
   liName: { th: "ชื่อลิงก์", en: "Link name", zh: "链接名称" },
   liNamePh: { th: "ชื่อ เช่น Behance", en: "Name, e.g. Behance", zh: "名称，如 Behance" },

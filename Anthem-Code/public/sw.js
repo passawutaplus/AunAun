@@ -1,8 +1,58 @@
-const CACHE_VERSION = "aplus1-shell-v4";
+/* SAMECOR service worker.
+   Caching (repeat visits download almost nothing):
+   - HTML navigations: network-first (navigation preload) so every deploy shows up at once; offline page as fallback.
+   - /assets/* (Vite, content-hashed, immutable): cache-first, kept across deploys (unchanged chunks are reused),
+     capped at MAX_ASSETS (oldest dropped). A fresh index.html only ever asks for its own hashes, so a stale entry
+     is never served in place of new code; an old tab that lazy-loads a chunk deleted on the server still gets it.
+   - Fonts: versioned / gstatic URLs cache-first; unversioned same-origin fonts + Google Fonts CSS stale-while-revalidate.
+   - /_vercel/image (our optimizer, 1-year cache): cache-first, capped at MAX_IMAGES.
+   - Never cached: non-GET, Range requests, Supabase (API/auth/storage — cross-origin, passed through untouched),
+     /api/*, other /_vercel/* (analytics), sw.js itself, and any response that is not a plain 200 (opaque, 206, errors,
+     Cache-Control: no-store).
+   Bump CACHE_VERSION for shell changes; bump a *-vN cache name only if that cache's format/strategy changes —
+   activate deletes every cache not listed in KEEP_CACHES. */
+const CACHE_VERSION = "aplus1-shell-v5";
 /** Images shared from the Android share sheet, waiting for /portfolio/new to pick them up. */
 const SHARE_CACHE = "samecor-share-target";
+const ASSET_CACHE = "samecor-assets-v1";
+const FONT_CACHE = "samecor-fonts-v1";
+const IMAGE_CACHE = "samecor-images-v1";
+const STATIC_CACHE = "samecor-static-v1";
+const KEEP_CACHES = [CACHE_VERSION, SHARE_CACHE, ASSET_CACHE, FONT_CACHE, IMAGE_CACHE, STATIC_CACHE];
+const CACHE_LIMITS = { [ASSET_CACHE]: 250, [FONT_CACHE]: 40, [IMAGE_CACHE]: 300, [STATIC_CACHE]: 120 };
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon-192.png"];
+
+// <route> — pure URL classification; unit-tested in src/lib/__tests__/swRoute.test.ts (keep it self-contained).
+/**
+ * @param {{ method: string, url: string, mode?: string, destination?: string, range?: boolean }} req
+ * @param {string} swOrigin
+ * @returns {"share"|"network"|"navigate"|"asset"|"font"|"font-swr"|"image"|"static"}
+ */
+function routeFor(req, swOrigin) {
+  const url = new URL(req.url);
+  if (req.method === "POST" && url.origin === swOrigin && url.pathname === "/share-target") return "share";
+  if (req.method !== "GET" || req.range) return "network";
+  if (url.protocol !== "https:" && url.origin !== swOrigin) return "network";
+  if (url.hostname === "fonts.gstatic.com") return "font";
+  if (url.hostname === "fonts.googleapis.com") return "font-swr";
+  // Supabase (API, auth, storage, realtime), analytics, maps, Stripe…: always straight to the network.
+  if (url.origin !== swOrigin) return "network";
+  const path = url.pathname;
+  // Hashed build output first: chunk names such as /assets/supabase-XXXX.js are app code, not Supabase traffic.
+  if (path.startsWith("/assets/") && req.mode !== "navigate") return "asset";
+  if (path.startsWith("/api/") || path.includes("supabase") || path === "/sw.js") {
+    return "network";
+  }
+  if (path === "/_vercel/image") return "image";
+  // Vercel Web Analytics / Speed Insights scripts and beacons.
+  if (path.startsWith("/_vercel/")) return "network";
+  if (req.mode === "navigate") return "navigate";
+  if (/\.(woff2?|ttf|otf)$/i.test(path)) return url.search ? "font" : "font-swr";
+  if (["style", "script", "image"].includes(req.destination || "")) return "static";
+  return "network";
+}
+// </route>
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE)));
@@ -11,13 +61,12 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE_VERSION && key !== SHARE_CACHE).map((key) => caches.delete(key)),
-        ),
-      ),
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.filter((key) => !KEEP_CACHES.includes(key)).map((key) => caches.delete(key)))),
+      self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => undefined) : null,
+    ]),
   );
   self.clients.claim();
 });
@@ -40,46 +89,119 @@ async function receiveShare(request) {
   return Response.redirect(files.length ? "/portfolio/new?shared=1" : "/portfolio/new", 303);
 }
 
+/** Only full, readable, successful responses go in a cache (no opaque, 206, redirects-to-error or no-store). */
+function isCacheable(response) {
+  if (!response || response.status !== 200 || response.type === "opaque" || response.type === "opaqueredirect") {
+    return false;
+  }
+  return !/no-store/i.test(response.headers.get("cache-control") || "");
+}
+
+const trimming = {};
+/** Keep a cache under its entry cap by dropping the oldest inserted entries. One trim per cache at a time. */
+function trimCache(name) {
+  const max = CACHE_LIMITS[name];
+  if (!max || trimming[name]) return trimming[name] || Promise.resolve();
+  trimming[name] = caches
+    .open(name)
+    .then(async (cache) => {
+      const keys = await cache.keys();
+      const extra = keys.length - max;
+      if (extra > 0) await Promise.all(keys.slice(0, extra).map((key) => cache.delete(key)));
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      trimming[name] = null;
+    });
+  return trimming[name];
+}
+
+async function fetchAndStore(request, cacheName) {
+  const response = await fetch(request);
+  if (isCacheable(response)) {
+    const copy = response.clone();
+    // Quota errors etc. must never break the page.
+    await caches
+      .open(cacheName)
+      .then((cache) => cache.put(request, copy))
+      .then(() => trimCache(cacheName))
+      .catch(() => undefined);
+  }
+  return response;
+}
+
+function cacheFirst(event, cacheName) {
+  return caches
+    .open(cacheName)
+    .then((cache) => cache.match(event.request))
+    .catch(() => undefined)
+    .then((cached) => {
+      if (cached) return cached;
+      const network = fetchAndStore(event.request, cacheName);
+      event.waitUntil(network.catch(() => undefined));
+      return network;
+    });
+}
+
+function staleWhileRevalidate(event, cacheName) {
+  const network = fetchAndStore(event.request, cacheName);
+  event.waitUntil(network.catch(() => undefined));
+  return caches
+    .open(cacheName)
+    .then((cache) => cache.match(event.request))
+    .catch(() => undefined)
+    .then((cached) => cached || network);
+}
+
+async function networkFirstPage(event) {
+  try {
+    const preloaded = await event.preloadResponse;
+    if (preloaded) return preloaded;
+    return await fetch(event.request);
+  } catch {
+    return (await caches.match(OFFLINE_URL)) || Response.error();
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  // Android share sheet → manifest share_target posts the images here.
-  if (request.method === "POST" && new URL(request.url).pathname === "/share-target") {
-    event.respondWith(receiveShare(request).catch(() => Response.redirect("/portfolio/new", 303)));
-    return;
-  }
-  if (request.method !== "GET") return;
+  const route = routeFor(
+    {
+      method: request.method,
+      url: request.url,
+      mode: request.mode,
+      destination: request.destination,
+      range: request.headers.has("range"),
+    },
+    self.location.origin,
+  );
 
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.includes("supabase")) return;
-  // Vercel Web Analytics / Speed Insights scripts and beacons: always from the network.
-  if (url.pathname.startsWith("/_vercel/")) return;
-
-  // Vite hashed bundles must never be cache-first — old shell → deleted chunk = 404.
-  if (url.pathname.startsWith("/assets/")) {
-    event.respondWith(fetch(request));
-    return;
-  }
-
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
-    return;
-  }
-
-  if (["style", "script", "font", "image"].includes(request.destination)) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          }),
-      ),
-    );
+  switch (route) {
+    case "share":
+      // Android share sheet → manifest share_target posts the images here.
+      event.respondWith(receiveShare(request).catch(() => Response.redirect("/portfolio/new", 303)));
+      return;
+    case "navigate":
+      event.respondWith(networkFirstPage(event));
+      return;
+    case "asset":
+      event.respondWith(cacheFirst(event, ASSET_CACHE));
+      return;
+    case "font":
+      event.respondWith(cacheFirst(event, FONT_CACHE));
+      return;
+    case "font-swr":
+      event.respondWith(staleWhileRevalidate(event, FONT_CACHE));
+      return;
+    case "image":
+      event.respondWith(cacheFirst(event, IMAGE_CACHE));
+      return;
+    case "static":
+      event.respondWith(staleWhileRevalidate(event, STATIC_CACHE));
+      return;
+    default:
+      // "network": let the browser handle it (no respondWith).
+      return;
   }
 });
 

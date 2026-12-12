@@ -3,13 +3,15 @@
  * quick replies, the away auto-reply, private room labels and comments pinned on a picture.
  * Styles: styles/chat-extras.css (.cx-*), boxes through ChatSheet (chat-sheet.css).
  */
-import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useSignedStorageUrl } from "@/hooks/useSignedStorageUrl";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatEventDates } from "@/lib/exhibitionEvents";
-import { ROOM_LABELS, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
+import { NOTE_MAX, ROOM_LABELS, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
+import { useT } from "@/lib/i18n";
+import { CHM, labelWord, type ChatMoreKey } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
-import { downloadIcs, eventStatus, googleCalUrl, LABEL_WORDS, useUpcomingEvents, whenWords, type CalItem, type PlanRow, type Rsvp } from "./useChatExtras";
+import { downloadIcs, eventStatus, googleCalUrl, useUpcomingEvents, whenWords, type CalItem, type PlanRow, type Rsvp } from "./useChatExtras";
 import "../styles/chat-extras.css";
 
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
@@ -17,8 +19,9 @@ const bg = (url: string | null | undefined): CSSProperties | undefined => (url ?
 /* ───────────── calendar buttons ───────────── */
 
 export function CalendarLinks({ item }: { item: CalItem }) {
+  const t = useT(CHM);
   return (
-    <span className="cx-cal" lang="en">
+    <span className="cx-cal">
       <a href={googleCalUrl(item)} target="_blank" rel="noopener noreferrer" className="cx-calb">
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <rect x="4" y="5.5" width="16" height="14" rx="2.5" />
@@ -26,7 +29,7 @@ export function CalendarLinks({ item }: { item: CalItem }) {
         </svg>
         Google
       </a>
-      <button type="button" className="cx-calb" onClick={() => downloadIcs(item)} aria-label="ลงปฏิทิน Apple หรือ Outlook (ไฟล์ .ics)">
+      <button type="button" className="cx-calb" onClick={() => downloadIcs(item)} aria-label={t("calIcs")}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />
         </svg>
@@ -47,11 +50,13 @@ const eventCal = (e: { title: string; startsOn?: string | null; endsOn?: string 
 /** Under an event card: "อีก 3 วัน" and Add to calendar. */
 export function EventExtras({ event }: { event: { id: string; title: string; startsOn?: string | null; endsOn?: string | null; place?: string | null } }) {
   const status = eventStatus(event.startsOn, event.endsOn);
-  const cal = status && status !== "จบแล้ว" ? eventCal(event) : null;
+  // The "ended" word in the current language: any long-past day gives it.
+  const ended = eventStatus("2000-01-01", "2000-01-01");
+  const cal = status && status !== ended ? eventCal(event) : null;
   if (!status) return null;
   return (
     <span className="cx-evx">
-      <span className="cx-st" data-past={status === "จบแล้ว" || undefined}>
+      <span className="cx-st" data-past={status === ended || undefined}>
         {status}
       </span>
       {cal ? <CalendarLinks item={cal} /> : null}
@@ -61,10 +66,10 @@ export function EventExtras({ event }: { event: { id: string; title: string; sta
 
 /* ───────────── event invite / meetup card ───────────── */
 
-const RSVP: ReadonlyArray<readonly [Rsvp, string]> = [
-  ["going", "ไป"],
-  ["maybe", "ไม่แน่ใจ"],
-  ["no", "ไม่ไป"],
+const RSVP: ReadonlyArray<readonly [Rsvp, ChatMoreKey]> = [
+  ["going", "rsvpGoing"],
+  ["maybe", "rsvpMaybe"],
+  ["no", "rsvpNo"],
 ];
 
 export function MeetCard({
@@ -89,6 +94,7 @@ export function MeetCard({
   onRsvp: (s: Rsvp) => void;
   onCancel: () => void;
 }) {
+  const t = useT(CHM);
   const mine = plan?.rsvps.find((r) => r.user_id === uid)?.status ?? null;
   const theirs = plan?.rsvps.find((r) => r.user_id !== uid)?.status ?? null;
   const past = !!plan?.starts_at && new Date(plan.starts_at).getTime() < Date.now() - 3 * 3_600_000;
@@ -99,7 +105,7 @@ export function MeetCard({
         ? { title: plan.title, start: new Date(plan.starts_at), allDay: true, end: new Date(new Date(plan.starts_at).getTime() + 86_400_000), place: plan.place, note: plan.note, url: plan.event_id ? `https://samecor.com/exhibition/${plan.event_id}` : undefined }
         : { title: plan.title, start: new Date(plan.starts_at), place: plan.place, note: plan.note }
       : null;
-  const word = (s: Rsvp | null) => (s === "going" ? "ไป" : s === "maybe" ? "ยังไม่แน่ใจ" : s === "no" ? "ไปไม่ได้" : "ยังไม่ตอบ");
+  const word = (s: Rsvp | null) => t(s === "going" ? "wordGoing" : s === "maybe" ? "wordMaybe" : s === "no" ? "wordNo" : "wordNone");
 
   return (
     <span className="cx-meet" data-off={cancelled || past || undefined}>
@@ -112,21 +118,21 @@ export function MeetCard({
       {plan?.place ? <span className="cx-meet-s">{plan.place}</span> : null}
       {plan?.note ? <span className="cx-meet-n">{plan.note}</span> : null}
       {cancelled ? (
-        <span className="cx-meet-s">ยกเลิกนัดแล้ว</span>
+        <span className="cx-meet-s">{t("meetCancelled")}</span>
       ) : plan ? (
         <>
           {people ? (
             <GroupTally plan={plan} people={people} uid={uid} />
           ) : (
             <span className="cx-meet-who">
-              คุณ: <b>{word(mine)}</b> · {otherName}: <b>{word(theirs)}</b>
+              {t("you")}: <b>{word(mine)}</b> · {otherName}: <b>{word(theirs)}</b>
             </span>
           )}
           {canAnswer && !past ? (
-            <span role="group" aria-label="ตอบนัด" className="cx-rsvp">
+            <span role="group" aria-label={t("meetAnswer")} className="cx-rsvp">
               {RSVP.map(([k, label]) => (
                 <button key={k} type="button" aria-pressed={mine === k} onClick={() => onRsvp(k)}>
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </span>
@@ -134,17 +140,17 @@ export function MeetCard({
           {cal ? <CalendarLinks item={cal} /> : null}
           {plan.event_id ? (
             <a className="cx-meet-l" href={`/exhibition/${plan.event_id}`}>
-              ดูรายละเอียดอีเวนต์
+              {t("eventDetails")}
             </a>
           ) : null}
           {plan.created_by === uid && !past ? (
             <button type="button" className="cx-meet-x" onClick={onCancel}>
-              ยกเลิกนัด
+              {t("meetCancel")}
             </button>
           ) : null}
         </>
       ) : (
-        <span className="cx-meet-s">กำลังโหลด…</span>
+        <span className="cx-meet-s">{t("loading")}</span>
       )}
     </span>
   );
@@ -152,20 +158,21 @@ export function MeetCard({
 
 /** Group invite: "ไป 3 · ไม่แน่ใจ 1" and the faces of who is going (owner 2026-12-06). */
 function GroupTally({ plan, people, uid }: { plan: PlanRow; people: ReadonlyArray<{ id: string; name: string; avatar: string }>; uid: string | undefined }) {
+  const t = useT(CHM);
   const count = (s: Rsvp) => plan.rsvps.filter((r) => r.status === s).length;
   const byId = new Map(people.map((p) => [p.id, p]));
   const going = plan.rsvps.filter((r) => r.status === "going");
   const faces = going.slice(0, 5);
-  const names = going.map((r) => (r.user_id === uid ? "คุณ" : byId.get(r.user_id)?.name ?? "สมาชิก"));
+  const names = going.map((r) => (r.user_id === uid ? t("you") : byId.get(r.user_id)?.name ?? t("member")));
   return (
     <span className="cx-tally">
       {faces.length ? (
-        <span className="cx-faces" aria-label={`คนที่ไป: ${names.join(", ")}`} title={names.join(", ")}>
+        <span className="cx-faces" aria-label={t("goingList", { names: names.join(", ") })} title={names.join(", ")}>
           {faces.map((r) => {
             const p = byId.get(r.user_id);
             return (
               <span key={r.user_id} aria-hidden="true" className="cx-face1" style={bg(p?.avatar)}>
-                {p?.avatar ? null : (r.user_id === uid ? "คุณ" : p?.name ?? "?").slice(0, 1).toUpperCase()}
+                {p?.avatar ? null : (r.user_id === uid ? t("you") : p?.name ?? "?").slice(0, 1).toUpperCase()}
               </span>
             );
           })}
@@ -173,7 +180,7 @@ function GroupTally({ plan, people, uid }: { plan: PlanRow; people: ReadonlyArra
         </span>
       ) : null}
       <span className="cx-meet-who">
-        ไป <b>{count("going")}</b> · ไม่แน่ใจ <b>{count("maybe")}</b> · ไม่ไป <b>{count("no")}</b>
+        {t("tallyGoing")} <b>{count("going")}</b> · {t("tallyMaybe")} <b>{count("maybe")}</b> · {t("tallyNo")} <b>{count("no")}</b>
       </span>
     </span>
   );
@@ -188,6 +195,7 @@ export function EventPickSheet({
   onInvite: (e: UpcomingEvent) => void;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   const [q, setQ] = useState("");
   const list = useUpcomingEvents(q, true);
   return (
@@ -198,16 +206,16 @@ export function EventPickSheet({
             Events
           </p>
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={t("close")} title={t("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
       </div>
       <label htmlFor="cx-ev-q" className="sc-sr">
-        ค้นหาอีเวนต์
+        {t("searchEvents")}
       </label>
-      <input id="cx-ev-q" type="search" className="cx-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาอีเวนต์" />
+      <input id="cx-ev-q" type="search" className="cx-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchEvents")} />
       <div className="cx-rooms">
         {(list.data ?? []).map((e) => (
           <div key={e.id} className="cx-evrow">
@@ -219,14 +227,14 @@ export function EventPickSheet({
               </span>
             </span>
             <span className="cx-evb" lang="en">
-              <button type="button" data-main="" onClick={() => onInvite(e)} aria-label={`ชวนไป ${e.title} ด้วยกัน`}>
+              <button type="button" data-main="" onClick={() => onInvite(e)} aria-label={t("inviteToEvent", { title: e.title })}>
                 Invite
               </button>
             </span>
           </div>
         ))}
-        {list.isLoading ? <p className="cs-state">กำลังโหลด…</p> : null}
-        {!list.isLoading && !(list.data ?? []).length ? <p className="cs-state">{q.trim() ? "ไม่เจออีเวนต์ที่ตรงกัน" : "ยังไม่มีอีเวนต์ที่กำลังจะมาถึง"}</p> : null}
+        {list.isLoading ? <p className="cs-state">{t("loading")}</p> : null}
+        {!list.isLoading && !(list.data ?? []).length ? <p className="cs-state">{q.trim() ? t("noEventMatch") : t("noUpcoming")}</p> : null}
       </div>
     </ChatSheet>
   );
@@ -237,6 +245,7 @@ export function EventPickSheet({
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export function MeetupSheet({ busy, onSend, onClose }: { busy: boolean; onSend: (m: { title: string; startsAt: string; place: string; note: string }) => void; onClose: () => void }) {
+  const t = useT(CHM);
   const tomorrow = new Date(Date.now() + 86_400_000);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(localDate(tomorrow));
@@ -250,34 +259,34 @@ export function MeetupSheet({ busy, onSend, onClose }: { busy: boolean; onSend: 
       <p id="cx-mt-h" className="cs-h" lang="en">
         Meetup
       </p>
-      <p className="cs-sub">ชวนนัดเจอ อีกฝ่ายกดยืนยันได้ และทั้งคู่จะได้รับการแจ้งเตือนก่อน 1 วัน และก่อน 1 ชั่วโมง</p>
+      <p className="cs-sub">{t("meetupSub")}</p>
       <div className="cx-form">
         <label>
-          <span>เรื่อง</span>
-          <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น คุยงานโปสเตอร์ / ไปดูนิทรรศการ" />
+          <span>{t("meetTopic")}</span>
+          <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={t("meetTopicPh")} />
         </label>
         <div className="cx-form-2">
           <label>
-            <span>วันที่</span>
+            <span>{t("meetDate")}</span>
             <input type="date" value={date} min={localDate(new Date())} onChange={(e) => setDate(e.target.value)} />
           </label>
           <label>
-            <span>เวลา</span>
+            <span>{t("meetTime")}</span>
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
         <label>
-          <span>สถานที่</span>
-          <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} placeholder="ร้าน / แกลเลอรี / ลิงก์ Meet" />
+          <span>{t("meetPlace")}</span>
+          <input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} placeholder={t("meetPlacePh")} />
         </label>
         <label>
-          <span>หมายเหตุ (ไม่ใส่ก็ได้)</span>
+          <span>{t("meetNote")}</span>
           <textarea rows={2} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {t("cancel")}
         </button>
         <button
           type="button"
@@ -285,7 +294,7 @@ export function MeetupSheet({ busy, onSend, onClose }: { busy: boolean; onSend: 
           disabled={!ok || busy}
           onClick={() => at && onSend({ title: title.trim(), startsAt: at.toISOString(), place: place.trim(), note: note.trim() })}
         >
-          ส่งคำชวน
+          {t("sendInvite")}
         </button>
       </div>
     </ChatSheet>
@@ -296,15 +305,20 @@ export function MeetupSheet({ busy, onSend, onClose }: { busy: boolean; onSend: 
 
 export type MoreTool = "event" | "meetup" | "poll" | "quick";
 
+/** [tool, English name, Thai line, icon path]. 1:1 rooms show these in the header's handshake menu (owner 2026-12-11). */
+/** [tool, English title, CHM key of the sub-line, icon path] */
+export const MORE_ITEMS: ReadonlyArray<readonly [MoreTool, string, ChatMoreKey, string]> = [
+  ["event", "Event", "moreEvent", "M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4"],
+  ["meetup", "Meetup", "moreMeetup", "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+  ["poll", "Poll", "morePoll", "M5 20V11M12 20V4M19 20v-6"],
+  ["quick", "Quick replies", "moreQuick", "M13 3L5 13.5h6L10 21l8-10.5h-6z"],
+];
+
 export function ComposerMoreMenu({ onPick, poll = false }: { onPick: (t: MoreTool) => void; poll?: boolean }) {
-  const items: ReadonlyArray<readonly [MoreTool, string, string, string]> = [
-    ["event", "Event", "ชวนไปอีเวนต์ด้วยกัน", "M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4"],
-    ["meetup", "Meetup", "ชวนนัดเจอ วัน เวลา สถานที่", "M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
-    ...(poll ? ([["poll", "Poll", "ถามความเห็น ให้ทุกคนโหวต", "M5 20V11M12 20V4M19 20v-6"]] as const) : []),
-    ["quick", "Quick replies", "ข้อความสำเร็จรูป (พิมพ์ / ก็ได้)", "M13 3L5 13.5h6L10 21l8-10.5h-6z"],
-  ];
+  const tx = useT(CHM);
+  const items = MORE_ITEMS.filter(([k]) => poll || k !== "poll");
   return (
-    <div role="menu" className="ch-shm cx-more" aria-label="เพิ่มเติม">
+    <div role="menu" className="ch-shm cx-more" aria-label={tx("more")}>
       {items.map(([k, en, th, d]) => (
         <button key={k} type="button" role="menuitem" className="ch-row" onClick={() => onPick(k)}>
           <span aria-hidden="true" className="cx-more-ic">
@@ -314,7 +328,7 @@ export function ComposerMoreMenu({ onPick, poll = false }: { onPick: (t: MoreToo
           </span>
           <span className="cx-more-t">
             <span lang="en">{en}</span>
-            <span>{th}</span>
+            <span>{tx(th)}</span>
           </span>
         </button>
       ))}
@@ -324,10 +338,11 @@ export function ComposerMoreMenu({ onPick, poll = false }: { onPick: (t: MoreToo
 
 /** Quick replies over the composer: tap one to put it in the text box. */
 export function QuickMenu({ list, filter, onPick, onManage }: { list: QuickReply[]; filter: string; onPick: (r: QuickReply) => void; onManage: () => void }) {
+  const t = useT(CHM);
   const f = filter.trim().toLowerCase();
   const shown = f ? list.filter((r) => r.title.toLowerCase().includes(f) || r.body.toLowerCase().includes(f)) : list;
   return (
-    <div role="menu" className="ch-shm cx-more" aria-label="ข้อความสำเร็จรูป">
+    <div role="menu" className="ch-shm cx-more" aria-label={t("quickReplies")}>
       <p lang="en">Quick replies</p>
       {shown.map((r) => (
         <button key={r.id} type="button" role="menuitem" className="ch-row cx-qr" onClick={() => onPick(r)}>
@@ -337,10 +352,10 @@ export function QuickMenu({ list, filter, onPick, onManage }: { list: QuickReply
           </span>
         </button>
       ))}
-      {!list.length ? <p className="ch-none">ยังไม่มีข้อความสำเร็จรูป บันทึกคำตอบที่ใช้บ่อยไว้ได้เลย</p> : !shown.length ? <p className="ch-none">ไม่มีที่ตรงกัน</p> : null}
+      {!list.length ? <p className="ch-none">{t("quickEmpty")}</p> : !shown.length ? <p className="ch-none">{t("noMatch")}</p> : null}
       <button type="button" role="menuitem" className="ch-row cx-manage" onClick={onManage}>
         <span lang="en">Manage</span>
-        <span>จัดการข้อความสำเร็จรูป และตอบอัตโนมัติ</span>
+        <span>{t("quickManage")}</span>
       </button>
     </div>
   );
@@ -348,12 +363,7 @@ export function QuickMenu({ list, filter, onPick, onManage }: { list: QuickReply
 
 /* ───────────── my chat settings: quick replies + away ───────────── */
 
-const UNTIL: ReadonlyArray<readonly [string, number]> = [
-  ["ไม่กำหนด", 0],
-  ["1 วัน", 1],
-  ["3 วัน", 3],
-  ["7 วัน", 7],
-];
+const UNTIL: readonly number[] = [0, 1, 3, 7];
 
 export function ChatSettingsSheet({
   away,
@@ -370,9 +380,10 @@ export function ChatSettingsSheet({
   onDeleteQuick: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const tx = useT(CHM);
   const [tab, setTab] = useState<"quick" | "away">("quick");
   const [on, setOn] = useState(!!away?.enabled);
-  const [msg, setMsg] = useState(away?.message || "ขอบคุณที่ทักมานะ ตอนนี้ยังไม่สะดวกตอบ จะรีบกลับมาตอบเร็วที่สุด");
+  const [msg, setMsg] = useState(away?.message || tx("awayDefault"));
   const [days, setDays] = useState(0);
   const [t, setT] = useState("");
   const [b, setB] = useState("");
@@ -386,7 +397,7 @@ export function ChatSettingsSheet({
       await fn();
       setNote(done);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "ทำไม่สำเร็จ");
+      setNote(e instanceof Error ? e.message : tx("failed"));
     } finally {
       setBusy(false);
     }
@@ -397,7 +408,7 @@ export function ChatSettingsSheet({
       <p id="cx-set-h" className="cs-h" lang="en">
         Chat settings
       </p>
-      <div role="tablist" aria-label="การตั้งค่าแชท" className="ch-filters cx-tabs" lang="en">
+      <div role="tablist" aria-label={tx("chatSettings")} className="ch-filters cx-tabs" lang="en">
         <button type="button" role="tab" className="ch-chip" aria-selected={tab === "quick"} aria-pressed={tab === "quick"} onClick={() => setTab("quick")}>
           Quick replies
         </button>
@@ -407,7 +418,7 @@ export function ChatSettingsSheet({
       </div>
       {tab === "quick" ? (
         <>
-          <p className="cs-sub">คำตอบที่ใช้บ่อย เช่น ราคาเริ่มต้น ขั้นตอนการทำงาน กดใช้จากปุ่ม + หรือพิมพ์ / ในช่องข้อความ</p>
+          <p className="cs-sub">{tx("quickSub")}</p>
           <div className="cx-qlist">
             {quick.map((r) => (
               <div key={r.id} className="cx-qitem">
@@ -415,7 +426,7 @@ export function ChatSettingsSheet({
                   <span>{r.title}</span>
                   <span>{r.body}</span>
                 </span>
-                <button type="button" className="cx-pin-x" aria-label={`ลบ ${r.title}`} disabled={busy} onClick={() => void run(() => onDeleteQuick(r.id), "ลบแล้ว")}>
+                <button type="button" className="cx-pin-x" aria-label={tx("deleteItem", { title: r.title })} disabled={busy} onClick={() => void run(() => onDeleteQuick(r.id), tx("deleted"))}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -425,12 +436,12 @@ export function ChatSettingsSheet({
           </div>
           <div className="cx-form">
             <label>
-              <span>ชื่อสั้นๆ</span>
-              <input value={t} maxLength={40} onChange={(e) => setT(e.target.value)} placeholder="เช่น ราคา" />
+              <span>{tx("quickTitle")}</span>
+              <input value={t} maxLength={40} onChange={(e) => setT(e.target.value)} placeholder={tx("quickTitlePh")} />
             </label>
             <label>
-              <span>ข้อความ</span>
-              <textarea rows={3} value={b} maxLength={1000} onChange={(e) => setB(e.target.value)} placeholder="เช่น ราคาเริ่มต้น 3,000 บาท แก้ได้ 2 ครั้ง ส่งงานภายใน 7 วัน" />
+              <span>{tx("message")}</span>
+              <textarea rows={3} value={b} maxLength={1000} onChange={(e) => setB(e.target.value)} placeholder={tx("quickBodyPh")} />
             </label>
           </div>
           <div className="cs-acts">
@@ -443,35 +454,35 @@ export function ChatSettingsSheet({
                   await onAddQuick(t, b);
                   setT("");
                   setB("");
-                }, "บันทึกแล้ว")
+                }, tx("saved"))
               }
             >
-              เพิ่มข้อความ
+              {tx("addQuick")}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="cs-sub">เมื่อเปิดไว้ คนที่ทักมาจะได้รับข้อความนี้อัตโนมัติ 1 ครั้งต่อแชท ทุก 12 ชั่วโมง (เฉพาะแชทตัวต่อตัว)</p>
+          <p className="cs-sub">{tx("awaySub")}</p>
           <label className="cr-opt cx-switch">
             <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
-            <span>เปิดตอบกลับอัตโนมัติ</span>
+            <span>{tx("awayOn")}</span>
           </label>
           <div className="cx-form">
             <label>
-              <span>ข้อความ</span>
+              <span>{tx("message")}</span>
               <textarea rows={3} value={msg} maxLength={500} onChange={(e) => setMsg(e.target.value)} />
             </label>
             <div>
-              <span className="cx-lbl">ปิดเองเมื่อครบ</span>
-              <div role="radiogroup" aria-label="ปิดเองเมื่อครบ" className="ch-filters cx-days">
-                {UNTIL.map(([label, n]) => (
+              <span className="cx-lbl">{tx("awayUntil")}</span>
+              <div role="radiogroup" aria-label={tx("awayUntil")} className="ch-filters cx-days">
+                {UNTIL.map((n) => (
                   <button key={n} type="button" role="radio" className="ch-chip" aria-checked={days === n} aria-pressed={days === n} onClick={() => setDays(n)}>
-                    {label}
+                    {n ? tx("untilDays", { n }) : tx("untilNone")}
                   </button>
                 ))}
               </div>
-              {away?.until && days === 0 && away.enabled ? <p className="cx-hint">ตอนนี้ตั้งไว้ถึง {whenWords(away.until)}</p> : null}
+              {away?.until && days === 0 && away.enabled ? <p className="cx-hint">{tx("awaySetUntil", { when: whenWords(away.until) })}</p> : null}
             </div>
           </div>
           <div className="cs-acts">
@@ -487,11 +498,11 @@ export function ChatSettingsSheet({
                       message: msg,
                       until: days ? new Date(Date.now() + days * 86_400_000).toISOString() : days === 0 && away?.until && on ? away.until : null,
                     }),
-                  on ? "เปิดตอบกลับอัตโนมัติแล้ว" : "ปิดตอบกลับอัตโนมัติแล้ว",
+                  on ? tx("awayTurnedOn") : tx("awayTurnedOff"),
                 )
               }
             >
-              บันทึก
+              {tx("save")}
             </button>
           </div>
         </>
@@ -508,15 +519,16 @@ export function ChatSettingsSheet({
 /* ───────────── private room label ───────────── */
 
 export function LabelChips({ value, onChange }: { value: RoomLabel | null; onChange: (l: RoomLabel | null) => void }) {
+  const t = useT(CHM);
   return (
     <div className="cx-labels">
       <p className="cx-lbl">
-        <span lang="en">Label</span> · เห็นแค่คุณคนเดียว
+        <span lang="en">Label</span> · {t("labelPrivate")}
       </p>
-      <div role="radiogroup" aria-label="ป้ายของแชทนี้" className="ch-filters cx-days">
+      <div role="radiogroup" aria-label={t("labelGroup")} className="ch-filters cx-days">
         {ROOM_LABELS.map((k) => (
           <button key={k} type="button" role="radio" className="ch-chip" data-label={k} aria-checked={value === k} aria-pressed={value === k} onClick={() => onChange(value === k ? null : k)}>
-            {LABEL_WORDS[k].th}
+            {t(`label_${k}`)}
           </button>
         ))}
       </div>
@@ -524,9 +536,80 @@ export function LabelChips({ value, onChange }: { value: RoomLabel | null; onCha
   );
 }
 
+/**
+ * Private note about the chat partner (owner 2026-12-12), under the label: only I see it. Saves a moment after
+ * typing stops and when the box loses focus (also when the room changes: the parent keys this by room id).
+ */
+export function NoteBox({ value, onSave }: { value: string; onSave: (note: string) => Promise<void> }) {
+  const t = useT(CHM);
+  const [text, setText] = useState(value);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const saved = useRef(value);
+  const latest = useRef(value);
+  const timer = useRef<number | undefined>(undefined);
+  const live = useRef(true);
+  const saveRef = useRef(onSave);
+  saveRef.current = onSave;
+
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    const v = latest.current;
+    const before = saved.current;
+    if (v === before) return;
+    saved.current = v;
+    if (live.current) setState("saving");
+    saveRef.current(v).then(
+      () => {
+        if (live.current && latest.current === v) setState("saved");
+      },
+      () => {
+        if (saved.current === v) saved.current = before; // try again on the next change / blur
+        if (live.current) setState("failed");
+      },
+    );
+  };
+  useEffect(
+    () => () => {
+      live.current = false;
+      flush();
+    },
+    [],
+  );
+
+  return (
+    <div className="cx-note">
+      <label htmlFor="cx-note-t" className="cx-lbl">
+        {t("noteLabel")} · {t("labelPrivate")}
+      </label>
+      <textarea
+        id="cx-note-t"
+        rows={3}
+        maxLength={NOTE_MAX}
+        value={text}
+        placeholder={t("notePlaceholder")}
+        onChange={(e) => {
+          const v = e.target.value.slice(0, NOTE_MAX);
+          setText(v);
+          latest.current = v;
+          setState("idle");
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(flush, 900);
+        }}
+        onBlur={flush}
+      />
+      <p className="cx-note-s">
+        <span role="status">{state === "saving" ? t("noteSaving") : state === "saved" ? t("noteSaved") : state === "failed" ? t("noteFailed") : ""}</span>
+        <span aria-hidden="true">
+          {text.length}/{NOTE_MAX}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 export const LabelTag = ({ label }: { label: RoomLabel }) => (
   <span className="cx-ltag" data-label={label}>
-    {LABEL_WORDS[label].th}
+    {labelWord(label)}
   </span>
 );
 
@@ -553,6 +636,7 @@ export function AnnotateSheet({
   onDelete: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   const url = useSignedStorageUrl(path);
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [text, setText] = useState("");
@@ -574,7 +658,7 @@ export function AnnotateSheet({
     try {
       await fn();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "ทำไม่สำเร็จ");
+      setErr(e instanceof Error ? e.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -587,9 +671,9 @@ export function AnnotateSheet({
           <p id="cx-an-h" className="cs-h" lang="en">
             Comments
           </p>
-          <p className="cs-sub">{canWrite ? "แตะตรงจุดบนรูปเพื่อคอมเมนต์ อีกฝ่ายจะเห็นหมุดตรงตำแหน่งนั้น" : "คอมเมนต์บนรูปนี้"}</p>
+          <p className="cs-sub">{canWrite ? t("annotateSub") : t("annotateRead")}</p>
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={t("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -597,7 +681,7 @@ export function AnnotateSheet({
       </div>
       <div className="cx-an">
         <div className="cx-an-pic" onClick={place} data-can={canWrite || undefined}>
-          {url ? <img src={url} alt="รูปที่คอมเมนต์" draggable={false} /> : <span className="cx-an-wait" />}
+          {url ? <img src={url} alt={t("annotateImg")} draggable={false} /> : <span className="cx-an-wait" />}
           {ordered.map((a, i) => (
             <button
               key={a.id}
@@ -606,7 +690,7 @@ export function AnnotateSheet({
               data-done={a.resolved_at ? "" : undefined}
               data-lit={lit === a.id || undefined}
               style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }}
-              aria-label={`คอมเมนต์ ${i + 1}: ${a.body}`}
+              aria-label={t("annotateItem", { n: i + 1, body: a.body })}
               onClick={() => setLit(a.id)}
             >
               {i + 1}
@@ -619,16 +703,16 @@ export function AnnotateSheet({
             <div key={a.id} className="cx-an-item" data-done={a.resolved_at ? "" : undefined} data-lit={lit === a.id || undefined} onMouseEnter={() => setLit(a.id)}>
               <span className="cx-an-n">{i + 1}</span>
               <span className="cx-an-t">
-                <span>{a.user_id === uid ? "คุณ" : nameOf(a.user_id)}</span>
+                <span>{a.user_id === uid ? t("you") : nameOf(a.user_id)}</span>
                 <span>{a.body}</span>
               </span>
               {canWrite ? (
                 <button type="button" className="cx-an-b" disabled={busy} onClick={() => void run(() => onResolve(a.id, !a.resolved_at))}>
-                  {a.resolved_at ? "เปิดอีกครั้ง" : "แก้แล้ว"}
+                  {a.resolved_at ? t("reopen") : t("resolved")}
                 </button>
               ) : null}
               {a.user_id === uid ? (
-                <button type="button" className="cx-pin-x" aria-label="ลบคอมเมนต์" disabled={busy} onClick={() => void run(() => onDelete(a.id))}>
+                <button type="button" className="cx-pin-x" aria-label={t("deleteComment")} disabled={busy} onClick={() => void run(() => onDelete(a.id))}>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -636,7 +720,7 @@ export function AnnotateSheet({
               ) : null}
             </div>
           ))}
-          {!ordered.length ? <p className="cs-state">ยังไม่มีคอมเมนต์</p> : null}
+          {!ordered.length ? <p className="cs-state">{t("noComments")}</p> : null}
           {spot && canWrite ? (
             <form
               className="cx-an-new"
@@ -651,11 +735,11 @@ export function AnnotateSheet({
               }}
             >
               <label htmlFor="cx-an-in" className="sc-sr">
-                คอมเมนต์ตรงจุดนี้
+                {t("commentHere")}
               </label>
-              <input id="cx-an-in" ref={inRef} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="คอมเมนต์ตรงจุดนี้ เช่น ขยับโลโก้ขึ้นนิดนึง" />
+              <input id="cx-an-in" ref={inRef} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={t("commentHerePh")} />
               <button type="submit" className="cx-ok" disabled={busy || !text.trim()}>
-                ส่ง
+                {t("send")}
               </button>
             </form>
           ) : null}

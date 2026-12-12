@@ -18,6 +18,7 @@ import { hideCommentId } from "@/lib/hiddenComments";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { mapWriteFlowError } from "@/lib/writeFlowErrors";
 import { loginHref } from "../lib/loginHref";
+import { useNearViewport } from "../lib/useNearViewport";
 import { tw } from "../text/work";
 import { useBlockPerson, useCommentSmiles } from "./useWork";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "./WorkMenu";
@@ -82,7 +83,9 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: me } = useProfile(user?.id);
-  const { data: all = [] } = useProjectComments(projectId);
+  // Speed: the comments (and their smiles) load when this section comes near the screen, not with the picture.
+  const [sectionRef, near] = useNearViewport({ resetKey: projectId });
+  const { data: all = [], isSuccess: commentsLoaded } = useProjectComments(projectId, near);
   const hiddenIds = useHiddenCommentIds();
   const blockedIds = useBlockedUserIds();
   const tree = useMemo(() => filterCommentTree(all, hiddenIds, blockedIds), [all, hiddenIds, blockedIds]);
@@ -96,7 +99,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
   const toLogin = () => navigate(loginHref());
   const roots = useMemo(() => [...tree].sort((a, b) => b.comment.created_at.localeCompare(a.comment.created_at)), [tree]);
   const rootIds = useMemo(() => roots.map((r) => r.comment.id), [roots]);
-  const smiles = useCommentSmiles(projectId, rootIds);
+  const smiles = useCommentSmiles(projectId, rootIds, near && commentsLoaded);
 
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -219,7 +222,7 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
   const meAvatar = proxiedImageUrl(me?.avatar_url, 80);
 
   return (
-    <section aria-labelledby="cm-h" className="wk-cm">
+    <section ref={sectionRef} aria-labelledby="cm-h" className="wk-cm">
       <h2 id="cm-h" className="wk-h2">
         {tw("wcTitle")} <span className="wk-cm-n">{countAll(tree)}</span>
       </h2>

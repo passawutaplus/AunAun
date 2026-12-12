@@ -15,6 +15,7 @@ import {
   getAnnotations,
   getAway,
   getMyLabels,
+  getMyNotes,
   getPinned,
   getPlans,
   getQuickReplies,
@@ -23,6 +24,7 @@ import {
   resolveAnnotation,
   saveAway,
   setMyLabel,
+  setMyNote,
   setPinned,
   setReaction,
   setRsvp,
@@ -37,6 +39,8 @@ import {
   type Rsvp,
 } from "@/server/queries/chatExtras";
 import { clock } from "./chatFormat";
+import { getLang, intlLocale, tr } from "@/lib/i18n";
+import { CHX } from "../text/chatData";
 import type { ChatMsg } from "./useChatStore";
 
 export const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"] as const;
@@ -83,7 +87,7 @@ export function useReactions(roomId: string | null, msgIds: string[], uid: strin
       const ok = await setReaction(messageId, uid, emoji, !mine);
       if (!ok) {
         void q.refetch();
-        throw new Error("ส่งอีโมจิไม่สำเร็จ ลองอีกครั้ง");
+        throw new Error(tr(CHX.reactFailed));
       }
       void q.refetch();
     },
@@ -120,7 +124,7 @@ export function usePinned(roomId: string | null) {
       qc.setQueryData<Pinned>(key, next);
       if (!(await setPinned(roomId, next))) {
         void q.refetch();
-        throw new Error(next ? "ปักหมุดไม่สำเร็จ ลองอีกครั้ง" : "เลิกปักหมุดไม่สำเร็จ ลองอีกครั้ง");
+        throw new Error(tr(next ? CHX.pinFailed : CHX.unpinFailed));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,13 +232,6 @@ export const awayOn = (a: Away | null) => !!a?.enabled && !!a.message.trim() && 
 
 /* ───────────── labels (only I see them) ───────────── */
 
-export const LABEL_WORDS: Record<RoomLabel, { en: string; th: string }> = {
-  inquiry: { en: "Inquiry", th: "สอบถาม" },
-  working: { en: "Working", th: "กำลังทำ" },
-  awaiting_payment: { en: "Awaiting payment", th: "รอจ่าย" },
-  done: { en: "Done", th: "เสร็จแล้ว" },
-};
-
 export function useRoomLabels(uid: string | undefined) {
   const qc = useQueryClient();
   const key = ["sc-chat-labels", uid] as const;
@@ -254,6 +251,28 @@ export function useRoomLabels(uid: string | undefined) {
         void q.refetch();
         throw e;
       }
+    },
+  };
+}
+
+/* ───────────── private note per chat (only I see it) ───────────── */
+
+/** `notes` is null while loading or when the database has no note column yet (the note box stays hidden). */
+export function useRoomNotes(uid: string | undefined) {
+  const qc = useQueryClient();
+  const key = ["sc-chat-notes", uid] as const;
+  const q = useQuery({ queryKey: key, enabled: !!uid, staleTime: 60_000, queryFn: () => getMyNotes(uid!) });
+  return {
+    notes: q.data ?? null,
+    set: async (roomId: string, note: string) => {
+      await setMyNote(uid!, roomId, note);
+      qc.setQueryData<Record<string, string> | null>(key, (m) => {
+        if (!m) return m;
+        const next = { ...m };
+        if (note.trim()) next[roomId] = note;
+        else delete next[roomId];
+        return next;
+      });
     },
   };
 }
@@ -382,17 +401,20 @@ export function eventStatus(startsOn: string | null | undefined, endsOn: string 
   const today = day(new Date(now.getTime() + 7 * 3_600_000).toISOString().slice(0, 10));
   const a = day(startsOn);
   const b = day(endsOn || startsOn);
-  if (b < today) return "จบแล้ว";
-  if (a <= today) return a === b ? "วันนี้" : "กำลังจัด";
+  if (b < today) return tr(CHX.ended);
+  if (a <= today) return tr(a === b ? CHX.today : CHX.ongoing);
   const n = Math.round((a - today) / 86_400_000);
-  return n === 1 ? "พรุ่งนี้" : `อีก ${n} วัน`;
+  return n === 1 ? tr(CHX.tomorrow) : tr(CHX.inDays, { n });
 }
 
 const TH_DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-/** "ส. 6 ธ.ค. · 14:00" */
+/** "ส. 6 ธ.ค. · 14:00 น." / "Sat 6 Dec · 14:00" / "12月6日 周六 · 14:00" */
 export const whenWords = (iso: string, withTime = true) => {
   const d = new Date(iso);
-  return `${TH_DAYS[d.getDay()]} ${d.getDate()} ${TH_MONTHS[d.getMonth()]}${withTime ? ` · ${clock(iso)} น.` : ""}`;
+  const lang = getLang();
+  if (lang === "th") return `${TH_DAYS[d.getDay()]} ${d.getDate()} ${TH_MONTHS[d.getMonth()]}${withTime ? ` · ${clock(iso)} น.` : ""}`;
+  const day = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "short", day: "numeric", month: lang === "zh" ? "long" : "short" }).format(d);
+  return `${day.replace(",", "")}${withTime ? ` · ${clock(iso)}` : ""}`;
 };
 

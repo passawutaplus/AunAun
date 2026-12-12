@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, type Location } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,16 +10,24 @@ import { shareFromApp } from "@/lib/nativeShell";
 import { getBackgroundLocation } from "@/lib/projectOverlay";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ShowcaseRow } from "@/server/queries/showcase";
+import { getWork } from "@/server/queries/work";
 import { SC_LINKS } from "../routes";
 import { homeWorksQuery, profileHref } from "../main/useCreators";
 import { useFollows } from "../main/useFollows";
 import { useSaveFlow } from "../main/useSaveFlow";
 import { exploreHref, similarHref } from "../explore/explore";
 import { ensureTextFonts } from "../lib/textFonts";
+import { useAfterFirstPaint, useNearViewport } from "../lib/useNearViewport";
 import { isScContent } from "../work/workContent";
 import WorkBody, { bodyFromBlocks, bodyPictures, pictureOpenProps } from "../work/WorkBody";
 import WorkAssets from "../work/WorkAssets";
 import WorkLightbox from "../work/WorkLightbox";
+import PictureHold, { type HoldAction } from "../work/PictureHold";
+import { holdButtonAt } from "../work/holdLayout";
+import { usePictureGestures, type Pt } from "../work/usePictureGestures";
+import AwardList from "../work/AwardList";
+import { parseAwards } from "../lib/awards";
+import { awt } from "../text/awards";
 import SharePanel from "../work/SharePanel";
 import WorkComments from "../work/WorkComments";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "../work/WorkMenu";
@@ -79,7 +87,12 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Signed out, an action that needs an account goes to Log In and back to this work.
   const toLogin = useCallback(() => navigate(loginHref()), [navigate]);
 
-  const likes = useImageLikes(id, media.find((m) => m.kind === "image")?.url);
+  // Speed: what does not show at the top waits. Likes (big view / held picture) load once the page has painted;
+  // the catalog, More from and Similar works load when they come near the screen (useNearViewport).
+  const painted = useAfterFirstPaint(1500, id, !!row);
+  const likes = useImageLikes(id, media.find((m) => m.kind === "image")?.url, painted);
+  const [infoRef, infoNear] = useNearViewport({ resetKey: id });
+  const [moreRef, moreNear] = useNearViewport({ resetKey: id });
   const firstAlt = artistName ? tw("wkAltBy", { title, name: artistName }) : title;
   const body = useMemo(() => (row && isScContent(row.content_blocks) ? bodyFromBlocks(row.content_blocks, row.media_sizes) : null), [row]);
   useEffect(() => {
@@ -89,6 +102,13 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Tap a picture: full screen (old ImageLightbox), going through every picture of the work in order.
   const pictures = useMemo(() => (body ? bodyPictures(body) : media.filter((m) => m.kind === "image").map((m) => m.url)), [body, media]);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  // A held picture's round buttons (owner 2026-12-12), and the one under the finger while it is still down.
+  const [hold, setHold] = useState<{ url: string; i: number; at: Pt } | null>(null);
+  const [holdOver, setHoldOver] = useState<string | null>(null);
+  const closeHold = useCallback(() => setHold(null), []);
+  // Hearts that pop where a picture was double-tapped.
+  const [pops, setPops] = useState<{ n: number; x: number; y: number }[]>([]);
+  const popN = useRef(0);
 
   // Made with (old credits) and the attached files / links with their safety scan.
   const credits = useWorkCredits(row);
@@ -105,13 +125,13 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     };
   }, [isOwn, assets, refetchWork]);
   /**
-   * Buttons on each picture (owner 2026-11-28, from the old site): ♡ like (per picture), "ภาพคล้าย"
-   * (pictures like this one), share. Same white pills as the mock's like button, bottom left.
+   * The picture's buttons (owner 2026-11-28, from the old site): ♡ like (per picture), "ภาพคล้าย" (pictures like
+   * this one), share, chat. Since 2026-12-12 they sit in the big view only, not over the pictures of the page.
    */
-  const pictureTools = (url: string, i: number, inViewer = false) => {
+  const pictureTools = (url: string, i: number) => {
     const like = likes.likeFor(url, i);
     return (
-      <div className={inViewer ? "wk-lb-acts" : "wk-ptools"}>
+      <div className="wk-lb-acts">
         {like ? (
           <button
             type="button"
@@ -143,7 +163,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
           </svg>
         </button>
-        {inViewer && ownerId && ownerId !== user?.id ? (
+        {ownerId && ownerId !== user?.id ? (
           <button type="button" className="wk-lk wk-lk-ic" aria-label={tw("wkChat")} title={tw("wkChatArtist")} onClick={(e) => {
               greet(e.currentTarget);
               setLightbox(null);
@@ -160,10 +180,11 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const followed = !!ownerId && follows.ids.has(ownerId);
   const saves = useSaveFlow();
   const saved = saves.ids.has(id);
-  const { catalog, items: catalogItems } = useWorkCatalog(id);
-  const { data: moreRows = [] } = useOwnerWorks(ownerId, id);
+  const { catalog, items: catalogItems } = useWorkCatalog(id, infoNear);
+  const { data: moreRows = [] } = useOwnerWorks(ownerId, id, moreNear);
   const visible = useFeedProjectSelect();
-  const { data: home } = useQuery(homeWorksQuery);
+  // Similar works come from the home list: already cached when opened from home, else fetched near the end.
+  const { data: home } = useQuery({ ...homeWorksQuery, enabled: moreNear });
   const similar = useMemo(
     () => (row ? pickSimilar(visible(home?.works ?? []), { id, owner_id: row.owner_id, sc_category: row.sc_category }) : []),
     [row, home, visible, id],
@@ -223,11 +244,11 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const [shareFor, setShareFor] = useState<{ image: string; ratio: number | null } | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !toastOpen && !shareFor && !bigChatOpen()) dismiss();
+      if (e.key === "Escape" && !toastOpen && !shareFor && !hold && !bigChatOpen()) dismiss();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dismiss, toastOpen, shareFor]);
+  }, [dismiss, toastOpen, shareFor, hold]);
 
   useEffect(() => {
     if (!title) return;
@@ -290,6 +311,97 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const toggleSave = (el: HTMLElement) => {
     if (!user) toLogin();
     else saves.toggle({ id, title }, el);
+  };
+
+  /*
+   * Pictures of the page (owner 2026-12-12, store app and touch screens): a tap opens the big view, a double tap
+   * likes that picture (a heart pops at the finger), a hold shows round Share / Similar / Like / Save buttons.
+   */
+  const likeByTap = (url: string, i: number, at: Pt) => {
+    const like = likes.likeFor(url, i);
+    if (!like) return;
+    if (!likes.signedIn) {
+      toLogin();
+      return;
+    }
+    if (!like.liked) likes.toggle(url);
+    const n = ++popN.current;
+    setPops((p) => [...p, { n, x: at.x, y: at.y }]);
+    window.setTimeout(() => setPops((p) => p.filter((o) => o.n !== n)), 900);
+  };
+  const gestures = usePictureGestures<{ url: string; i: number }>({
+    tap: ({ i }) => setLightbox(i),
+    doubleTap: ({ url, i }, at) => likeByTap(url, i, at),
+    hold: ({ url, i }, at) => {
+      setHoldOver(null);
+      setHold({ url, i, at });
+      navigator.vibrate?.(10);
+    },
+    holdMove: (at) => setHoldOver(holdButtonAt(at)?.dataset.holdAct ?? null),
+    holdEnd: (at) => {
+      setHoldOver(null);
+      holdButtonAt(at)?.click();
+    },
+  });
+  const holdActions = (url: string, i: number): HoldAction[] => {
+    const like = likes.likeFor(url, i);
+    const icon = (d: ReactNode) => (
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        {d}
+      </svg>
+    );
+    const list: HoldAction[] = [
+      {
+        key: "share",
+        label: tw("wkShare"),
+        icon: icon(
+          <>
+            <path d="M13.5 5.5L20 12l-6.5 6.5" />
+            <path d="M20 12h-8.5A6.5 6.5 0 0 0 5 18.5V20" />
+          </>,
+        ),
+        run: () => share(url),
+      },
+      {
+        key: "similar",
+        label: tw("wkSimilar"),
+        icon: icon(
+          <>
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+            <circle cx="9" cy="9.5" r="1.6" />
+            <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
+          </>,
+        ),
+        run: () => navigate(similarHref(id, url)),
+      },
+    ];
+    if (like) {
+      list.push({
+        key: "like",
+        label: like.liked ? tw("wkPicUnlike") : tw("wkPicLike"),
+        on: like.liked,
+        icon: (
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={like.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+            <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+          </svg>
+        ),
+        run: () => {
+          if (!likes.toggle(url)) toLogin();
+        },
+      });
+    }
+    list.push({
+      key: "save",
+      label: tw("wkPicSave"),
+      on: saved,
+      icon: (
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+          <path d="M6 3h12v18l-6-4.5L6 21z" />
+        </svg>
+      ),
+      run: (el) => toggleSave(el),
+    });
+    return list;
   };
 
   // ⋯ on the rail (old ProjectViewerMenu; App Store / Play rules for user content): the owner edits or deletes
@@ -364,6 +476,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const toolList = (row.tools ?? []).filter(Boolean);
   const tools = toolList.join(", ");
   const tags = (row.tags ?? []).filter((t) => t && !t.includes(":"));
+  // Awards of the work (anthem.projects.awards; missing before its migration).
+  const awards = parseAwards(row.awards);
   const licence = licenceLine(row.license_type, handle);
 
   const tile = (w: ShowcaseRow, withArtist: boolean) => {
@@ -434,7 +548,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
         <article ref={cardRef} className="wk-card">
           <section aria-label={tw("wkBody")} className="wk-body">
             {/* Made in the new editor: the body exactly as Upload's Preview showed it (owner 2026-11-28). */}
-            {body ? <WorkBody items={body} firstAlt={firstAlt} sizes="(max-width: 1000px) 100vw, 1000px" imageExtra={pictureTools} onOpen={setLightbox} /> : null}
+            {body ? <WorkBody items={body} firstAlt={firstAlt} sizes="(max-width: 1000px) 100vw, 1000px" onOpen={setLightbox} pictureProps={(url, i) => gestures({ url, i })} /> : null}
             {body ? null : media.map((m, i) => {
               return (
                 <div key={m.url} className="wk-pic">
@@ -460,9 +574,9 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                       decoding="async"
                       style={m.ratio ? { aspectRatio: String(m.ratio), minHeight: 0 } : undefined}
                       {...pictureOpenProps(() => setLightbox(Math.max(0, pictures.indexOf(m.url))))}
+                      {...gestures({ url: m.url, i: Math.max(0, pictures.indexOf(m.url)) })}
                     />
                   )}
-                  {m.kind === "image" ? pictureTools(m.url, i) : null}
                 </div>
               );
             })}
@@ -513,6 +627,13 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 </div>
               ) : null}
 
+              {awards.length ? (
+                <div className="wk-awards">
+                  <span className="wk-lbl">{awt("title")}</span>
+                  <AwardList items={awards} label={awt("title")} />
+                </div>
+              ) : null}
+
               {text ? <p className="wk-desc">{text}</p> : null}
 
               {igUrl || mailUrl || webUrl ? (
@@ -554,7 +675,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
               <WorkAssets projectId={id} assets={assets} isOwn={isOwn} say={say} />
             </div>
 
-            <dl className="wk-dl">
+            <dl ref={infoRef} className="wk-dl">
               {row.sc_category ? (
                 <div>
                   <dt>{tw("wkCategory")}</dt>
@@ -642,6 +763,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
 
           <WorkComments projectId={id} ownerId={ownerId} ownerHandle={handle} ask={row.ask_viewers} onToast={say} />
 
+          <div ref={moreRef} aria-hidden="true" />
           {moreRows.length ? (
             <section aria-labelledby="mf-h" className="wk-more">
               <div className="wk-more-hd">
@@ -749,7 +871,15 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           }}
         />
       ) : null}
-      {lightbox !== null && pictures.length ? <WorkLightbox pictures={pictures} start={lightbox} title={title} actions={(url, i) => pictureTools(url, i, true)} onClose={() => setLightbox(null)} /> : null}
+      {lightbox !== null && pictures.length ? <WorkLightbox pictures={pictures} start={lightbox} title={title} actions={(url, i) => pictureTools(url, i)} onClose={() => setLightbox(null)} /> : null}
+      {hold ? <PictureHold at={hold.at} actions={holdActions(hold.url, hold.i)} over={holdOver} onClose={closeHold} /> : null}
+      {pops.map((p) => (
+        <span key={p.n} aria-hidden="true" className="wk-pop" style={{ left: p.x, top: p.y }}>
+          <svg width="88" height="88" viewBox="0 0 24 24" fill="#fff" stroke="none">
+            <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+          </svg>
+        </span>
+      ))}
       {shareFor ? <SharePanel url={shareUrl} title={title} image={shareFor.image} imageRatio={shareFor.ratio} onClose={() => setShareFor(null)} say={say} chat={user && id ? { userId: user.id, work: { id, title } } : null} /> : null}
     </>
   );
@@ -761,7 +891,10 @@ export default function WorkPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const visible = useFeedProjectSelect();
-  const { data: home } = useQuery(homeWorksQuery);
+  // Speed: opened from a link, the ‹ › list (all home works: three requests) waits until the work has painted.
+  const { isSuccess: workLoaded } = useQuery({ queryKey: ["sc-work", id], queryFn: () => getWork(id), enabled: !!id, staleTime: 60_000 });
+  const listReady = useAfterFirstPaint(2500, id, workLoaded);
+  const { data: home } = useQuery({ ...homeWorksQuery, enabled: listReady });
   // Mock: on its own page ‹ › go round all public works (newest first).
   const list = useMemo(() => visible(home?.works ?? []).map((w) => w.id), [home, visible]);
 

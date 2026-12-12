@@ -11,16 +11,19 @@ import {
   type QuoteDeclineReasonId,
 } from "@/lib/chatOffer";
 import { offerToQuotationDocument } from "@/lib/documents/offerToDocument";
-import { docDisplayStatus, satangToThb, STUDIO_DOC_KIND_LABEL, type StudioDocumentRow } from "@/lib/documents/studioDocuments";
+import { docDisplayStatus, satangToThb, type StudioDocumentRow } from "@/lib/documents/studioDocuments";
 import ChatSheet from "./ChatSheet";
 import { baht } from "./chatFormat";
 import { useChatActions } from "./useChatStore";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 const InstallmentSheet = lazy(() => import("./InstallmentSheet"));
 
 type Step = "view" | "decline" | "paid" | "void" | { mode: "invoice" | "receipt"; quote: StudioDocumentRow; no?: number };
 
+const KIND_WORD = { quotation: "kindQuotation", invoice: "kindInvoice", receipt: "kindReceipt" } as const;
 const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 /**
@@ -45,6 +48,7 @@ export default function DocViewer({
   onClose: () => void;
   say?: (t: string) => void;
 }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const { data: row, isLoading, isError, refetch } = useStudioDoc(id);
   const quoteQ = useStudioDoc(row && row.kind !== "quotation" ? row.quote_id : null);
@@ -69,7 +73,7 @@ export default function DocViewer({
   const quote = row?.kind === "quotation" ? row : quoteQ.data ?? null;
   const paperOffer = row?.offer ?? offer;
   const net = row ? satangToThb(row.net_satang) : 0;
-  const label = row ? STUDIO_DOC_KIND_LABEL[row.kind] : kind;
+  const label = row ? tx(KIND_WORD[row.kind]) : kind;
 
   const canAnswer = !!row && !owner && row.kind === "quotation" && row.status === "sent";
   const canSayPaid = !!row && !owner && row.kind === "invoice" && row.status === "sent" && !row.client_marked_paid_at;
@@ -105,25 +109,25 @@ export default function DocViewer({
     run(async () => {
       await respond.mutateAsync({ docId: row!.id, action: "accept" });
       if (row!.offer) await tell(offerAcceptMessage(row!.offer));
-      done("ตกลงใบเสนอราคาแล้ว");
-    }, "ตอบไม่สำเร็จ ลองอีกครั้งนะ");
+      done(tx("quoteAccepted"));
+    }, tx("answerFailed"));
   const decline = () =>
     run(async () => {
       await respond.mutateAsync({ docId: row!.id, action: "decline", note: note.trim() || undefined });
       if (row!.offer) await tell(offerDeclineWithReasonMessage(row!.offer, reason, note));
-      done("ส่งคำตอบแล้ว");
-    }, "ตอบไม่สำเร็จ ลองอีกครั้งนะ");
+      done(tx("replySent"));
+    }, tx("answerFailed"));
   const markPaid = () =>
     run(async () => {
       await respond.mutateAsync({ docId: row!.id, action: "mark_paid", note: note.trim() || undefined });
-      await tell(`โอนแล้วนะ · ${label} ${row!.doc_number} · ${baht(net)}${note.trim() ? `\n${note.trim()}` : ""}`);
-      done("แจ้งแล้ว รอเขายืนยันแล้วออกใบเสร็จให้นะ");
-    }, "แจ้งไม่สำเร็จ ลองอีกครั้งนะ");
+      await tell(`${tx("paidMsg", { label, no: row!.doc_number, amount: baht(net) })}${note.trim() ? `\n${note.trim()}` : ""}`);
+      done(tx("paidSaid"));
+    }, tx("paidFailed"));
   const cancelDoc = () =>
     run(async () => {
       await voidDoc.mutateAsync(row!);
-      done(`ยกเลิก${label}แล้ว`);
-    }, "ยกเลิกไม่สำเร็จ ลองอีกครั้งนะ");
+      done(tx("docCancelled", { label }));
+    }, tx("cancelFailed"));
 
   const head = (
     <div className="cs-doc-hd">
@@ -134,7 +138,7 @@ export default function DocViewer({
         </p>
         <p className="cs-sub">{[row?.doc_number || number, row?.title || paperOffer?.title].filter(Boolean).join(" · ")}</p>
       </div>
-      <button type="button" className="cs-x" aria-label="ปิดเอกสาร" title="ปิด" onClick={onClose}>
+      <button type="button" className="cs-x" aria-label={tx("closeDoc")} title={tx("close")} onClick={onClose}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -146,8 +150,8 @@ export default function DocViewer({
   if (step === "decline")
     panel = (
       <div className="ct-panel">
-        <p className="ct-panel-h">ยังไม่ตกลงเพราะอะไรดี</p>
-        <div className="cr-opts" role="radiogroup" aria-label="เหตุผล">
+        <p className="ct-panel-h">{tx("declineWhy")}</p>
+        <div className="cr-opts" role="radiogroup" aria-label={tx("reason")}>
           {QUOTE_DECLINE_REASONS.map((r) => (
             <label key={r.id} className="cr-opt" data-on={reason === r.id || undefined}>
               <input type="radio" name="ct-dec" checked={reason === r.id} onChange={() => setReason(r.id)} />
@@ -156,15 +160,15 @@ export default function DocViewer({
           ))}
         </div>
         <label className="ct-f">
-          <span>บอกเขาเพิ่ม (ถ้ามี)</span>
+          <span>{tx("tellMoreOpt")}</span>
           <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
         <div className="cs-acts">
           <button type="button" className="cs-cancel" onClick={() => setStep("view")}>
-            กลับ
+            {tx("back")}
           </button>
           <button type="button" className="ct-go" disabled={busy} onClick={() => void decline()}>
-            ส่งคำตอบ
+            {tx("sendReply")}
           </button>
         </div>
       </div>
@@ -172,18 +176,18 @@ export default function DocViewer({
   else if (step === "paid")
     panel = (
       <div className="ct-panel">
-        <p className="ct-panel-h">แจ้งว่าโอน {baht(net)} แล้ว</p>
-        <p className="ct-note">ส่งสลิปเป็นรูปในแชทได้เลยนะ เขาจะเช็กแล้วออกใบเสร็จให้</p>
+        <p className="ct-panel-h">{tx("sayPaidHead", { amount: baht(net) })}</p>
+        <p className="ct-note">{tx("slipHint")}</p>
         <label className="ct-f">
-          <span>โน้ต (ถ้ามี)</span>
-          <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="เช่น โอนจากบัญชีกสิกร 14:20" />
+          <span>{tx("noteOpt")}</span>
+          <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx("paidNotePh")} />
         </label>
         <div className="cs-acts">
           <button type="button" className="cs-cancel" onClick={() => setStep("view")}>
-            กลับ
+            {tx("back")}
           </button>
           <button type="button" className="ct-go" disabled={busy} onClick={() => void markPaid()}>
-            แจ้งว่าโอนแล้ว
+            {tx("saidPaid")}
           </button>
         </div>
       </div>
@@ -191,14 +195,14 @@ export default function DocViewer({
   else if (step === "void")
     panel = (
       <div className="ct-panel">
-        <p className="ct-panel-h">ยกเลิก{label}นี้ไหม</p>
-        <p className="ct-note">ยังเปิดดูได้ แต่จะขึ้นว่ายกเลิกแล้วนะ{row?.kind === "receipt" ? " ใบแจ้งหนี้ของงวดนี้จะกลับไปรอชำระ" : ""}</p>
+        <p className="ct-panel-h">{tx("cancelDocAsk", { label })}</p>
+        <p className="ct-note">{tx("voidNote")}{row?.kind === "receipt" ? tx("voidNoteReceipt") : ""}</p>
         <div className="cs-acts">
           <button type="button" className="cs-cancel" onClick={() => setStep("view")}>
-            ไม่ยกเลิก
+            {tx("keepDoc")}
           </button>
           <button type="button" className="ct-go ct-go-red" disabled={busy} onClick={() => void cancelDoc()}>
-            ยกเลิก{label}
+            {tx("cancelDoc", { label })}
           </button>
         </div>
       </div>
@@ -209,36 +213,36 @@ export default function DocViewer({
         {canAnswer ? (
           <>
             <button type="button" className="ct-go" disabled={busy} onClick={() => void accept()}>
-              ตกลง
+              {tx("accept")}
             </button>
             <button type="button" className="ct-line" disabled={busy} onClick={() => setStep("decline")}>
-              ยังไม่ตกลง
+              {tx("notYet")}
             </button>
           </>
         ) : null}
         {canSayPaid ? (
           <button type="button" className="ct-go" onClick={() => setStep("paid")}>
-            แจ้งว่าโอนแล้ว
+            {tx("saidPaid")}
           </button>
         ) : null}
         {canBill && row ? (
           <>
             <button type="button" className="ct-go" onClick={() => setStep({ mode: "invoice", quote: row })}>
-              ออกใบแจ้งหนี้
+              {tx("issueInvoice")}
             </button>
             <button type="button" className="ct-line" onClick={() => setStep({ mode: "receipt", quote: row })}>
-              บันทึกรับเงิน
+              {tx("recordPayment")}
             </button>
           </>
         ) : null}
         {canRecord && quote && row ? (
           <button type="button" className="ct-go" onClick={() => setStep({ mode: "receipt", quote, no: row.installment_no ?? undefined })}>
-            บันทึกรับเงิน · ออกใบเสร็จ
+            {tx("recordAndReceipt")}
           </button>
         ) : null}
         {canVoid ? (
           <button type="button" className="ct-line ct-line-red" onClick={() => setStep("void")}>
-            ยกเลิกใบนี้
+            {tx("voidThis")}
           </button>
         ) : null}
       </div>
@@ -248,11 +252,11 @@ export default function DocViewer({
     <>
       {row.client_marked_paid_at && row.status === "sent" ? (
         <p className="ct-fact" data-tone="warning">
-          {owner ? "เขาแจ้งว่าโอนแล้ว" : "คุณแจ้งว่าโอนแล้ว"} · {formatOfferDateShort(row.client_marked_paid_at.slice(0, 10))}
-          {owner ? " เช็กยอดแล้วกดบันทึกรับเงินได้เลย" : ""}
+          {owner ? tx("theySaidPaid") : tx("youSaidPaid")} · {formatOfferDateShort(row.client_marked_paid_at.slice(0, 10))}
+          {owner ? tx("checkThenRecord") : ""}
         </p>
       ) : null}
-      {row.client_payment_note ? <p className="ct-fact">โน้ตจากอีกฝ่าย: {row.client_payment_note}</p> : null}
+      {row.client_payment_note ? <p className="ct-fact">{tx("noteFromOther", { note: row.client_payment_note })}</p> : null}
     </>
   ) : null;
 
@@ -268,25 +272,25 @@ export default function DocViewer({
       {panel}
       {id && isLoading ? (
         <p className="cs-state" role="status">
-          กำลังเปิดเอกสาร…
+          {tx("openingDoc")}
         </p>
       ) : id && isError ? (
         <div className="sc-load-error" role="alert">
-          <p>เปิดเอกสารไม่ขึ้น ลองใหม่อีกทีนะ</p>
+          <p>{tx("docLoadFailed")}</p>
           <button type="button" className="sc-load-error-btn" onClick={() => void refetch()}>
-            ลองใหม่
+            {tx("retry")}
           </button>
         </div>
       ) : row?.snapshot ? (
         <PrintableDocumentPaper doc={row.snapshot} />
       ) : paperOffer ? (
         <>
-          {!row ? <p className="ct-note ct-note-c">ใบเสนอราคานี้ดูได้อย่างเดียวนะ</p> : null}
+          {!row ? <p className="ct-note ct-note-c">{tx("quoteViewOnly")}</p> : null}
           <PrintableDocumentPaper doc={offerToQuotationDocument(paperOffer)} />
         </>
       ) : (
         <p className="cs-state" role="status">
-          เปิดเอกสารนี้ไม่ได้นะ อาจถูกยกเลิกไปแล้ว หรือคุณไม่ได้อยู่ในงานนี้
+          {tx("docUnavailable")}
         </p>
       )}
     </ChatSheet>
