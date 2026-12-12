@@ -39,6 +39,7 @@ function bkk(iso?: string) {
 // Better Stack sends {data:{attributes:{name,url,cause,status,started_at,resolved_at,...}}} (JSON:API-like);
 // older/custom payloads may be flat. Read both defensively.
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untrusted webhook JSON, read defensively
 function build(p: any): string {
   const a = p?.data?.attributes ?? p?.attributes ?? p ?? {};
   const name = clip(a.name ?? a.monitor_name ?? a.pronounceable_name ?? "monitor", 80);
@@ -85,7 +86,10 @@ Deno.serve(async (req) => {
   const res = await fetch("https://api.line.me/v2/bot/message/push", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ to: groupId, messages: [{ type: "text", text: build(payload).slice(0, 5000) }] }),
+    body: JSON.stringify({
+      to: groupId,
+      messages: [{ type: "text", text: build(payload).slice(0, 5000) }],
+    }),
   });
   if (!res.ok) {
     console.error("[uptime-alert] LINE push", res.status);
