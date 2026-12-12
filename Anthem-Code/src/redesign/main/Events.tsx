@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent as ReactTouchEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -111,6 +111,26 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
     setVenuesOpen(false);
   };
 
+  // Swipe left / right to the next / previous highlight (owner 2026-12-12). Vertical scrolling stays the page's.
+  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const swiped = useRef(false);
+  const onTouchStart = (ev: ReactTouchEvent) => {
+    const t = ev.touches[0];
+    swipe.current = t && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY, moved: false } : null;
+  };
+  const onTouchEnd = (ev: ReactTouchEvent) => {
+    const s0 = swipe.current;
+    swipe.current = null;
+    const t = ev.changedTouches[0];
+    if (!s0 || !t || events.length < 2) return;
+    const dx = t.clientX - s0.x;
+    const dy = t.clientY - s0.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swiped.current = true;
+    window.setTimeout(() => (swiped.current = false), 400);
+    go(dx < 0 ? 1 : -1);
+  };
+
   const share = async () => {
     try {
       await navigator.clipboard.writeText(window.location.origin + eventPath(e));
@@ -143,7 +163,20 @@ function Highlight({ events, venues, today }: { events: HomeEventRow[]; venues: 
           </div>
         ) : null}
       </div>
-      <div className="mn-ev-wrap" key={e.id} data-dir={dir || undefined}>
+      <div
+        className="mn-ev-wrap"
+        key={e.id}
+        data-dir={dir || undefined}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClickCapture={(ev) => {
+          // The tap that ends a swipe must not open the event.
+          if (swiped.current) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        }}
+      >
         <Link
           to={eventPath(e)}
           aria-label={u("evOpenAria", { title: e.title })}
