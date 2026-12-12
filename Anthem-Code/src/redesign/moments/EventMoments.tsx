@@ -6,6 +6,8 @@ import { againPercent } from "./momentLimits";
 import { useMomentActions, useMomentStats, useMomentWall } from "./useEventMoments";
 import MomentCard, { MomentThumb, personName } from "./MomentCard";
 import MomentViewer from "./MomentViewer";
+import MomentPeek from "./MomentPeek";
+import "../styles/peek.css";
 import ShareMoment from "./ShareMoment";
 import { momentErrorText } from "@/server/mutations/eventMoments";
 import type { EventMoment, MomentSort } from "@/server/queries/eventMoments";
@@ -28,6 +30,7 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
   const { user } = useAuth();
   const [sort, setSort] = useState<MomentSort>("latest");
   const [open, setOpen] = useState<number | null>(null);
+  const [peek, setPeek] = useState<number | null>(null);
   const [share, setShare] = useState(false);
   const stats = useMomentStats(eventId).data;
   const wall = useMomentWall(eventId, sort);
@@ -68,6 +71,15 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
     if (!user) return needLogin();
     appreciate.mutate(m, { onError: (e) => say(momentErrorText(e)) });
   };
+  /** Two taps: only ever adds ♡ (a second double tap does not take it away). */
+  const doLike = (m: EventMoment) => {
+    if (!user) {
+      needLogin();
+      return false;
+    }
+    if (!m.appreciated) doAppreciate(m);
+    return true;
+  };
   const doReport = (m: EventMoment) => {
     if (!user) return needLogin();
     report.mutate(m.id, { onSuccess: () => say(u("moReported")), onError: (e) => say(momentErrorText(e)) });
@@ -93,7 +105,25 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
           <h2 id="mo-h" lang={enLang()}>
             {u("moTitle")}
           </h2>
-          <p>{u("moLead")}</p>
+          {/* The numbers sit under the title instead of the lead line and a separate box (owner 2026-12-12). */}
+          {stats && stats.moments > 0 ? (
+            <p className="mo-sum" lang={enLang()}>
+              <b>{stats.moments}</b>{" "}
+              {u("moStatLine", {
+                moments: u(stats.moments === 1 ? "moMomentOne" : "moMomentMany"),
+                n: stats.visitors,
+                visitors: u(stats.visitors === 1 ? "moVisitorOne" : "moVisitorMany"),
+              })}
+              {pct != null ? (
+                <>
+                  {" · "}
+                  <b>{pct}%</b> {u("moAgain", { n: stats.againTotal })}
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <p>{u("moLead")}</p>
+          )}
         </div>
         {user ? (
           <button type="button" className="mo-share" lang={enLang()} onClick={() => setShare(true)}>
@@ -105,27 +135,6 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
           </Link>
         )}
       </div>
-
-      {stats && stats.moments > 0 ? (
-        <div className="mo-stats">
-          <div>
-            <b>{stats.moments}</b>
-            <span lang={enLang()}>
-              {u("moStatLine", {
-                moments: u(stats.moments === 1 ? "moMomentOne" : "moMomentMany"),
-                n: stats.visitors,
-                visitors: u(stats.visitors === 1 ? "moVisitorOne" : "moVisitorMany"),
-              })}
-            </span>
-          </div>
-          {pct != null ? (
-            <div>
-              <b>{pct}%</b>
-              <span lang={enLang()}>{u("moAgain", { n: stats.againTotal })}</span>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
 
       {best.length && (stats?.moments ?? 0) > 3 ? (
         <div className="mo-best">
@@ -168,7 +177,14 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
       ) : (
         <div className="mo-wall">
           {rows.map((m) => (
-            <MomentCard key={m.id} m={m} person={people[m.user_id]} onOpen={() => setOpen(index(m))} />
+            <MomentCard
+              key={m.id}
+              m={m}
+              person={people[m.user_id]}
+              onOpen={() => setOpen(index(m))}
+              onLike={() => doLike(m)}
+              onPeek={() => setPeek(index(m))}
+            />
           ))}
         </div>
       )}
@@ -194,6 +210,23 @@ export default function EventMoments({ eventId, isOwner, say }: Props) {
           onAppreciate={doAppreciate}
           onReport={doReport}
           onRemove={doRemove}
+        />
+      ) : null}
+      {peek != null && rows[peek] ? (
+        <MomentPeek
+          items={rows}
+          index={peek}
+          people={people}
+          onIndex={(i) => {
+            setPeek(i);
+            if (i >= rows.length - 3 && wall.hasNextPage) void wall.fetchNextPage();
+          }}
+          onClose={() => setPeek(null)}
+          onOpen={(i) => {
+            setPeek(null);
+            setOpen(i);
+          }}
+          onAppreciate={doAppreciate}
         />
       ) : null}
       {share && user ? <ShareMoment eventId={eventId} userId={user.id} onClose={() => setShare(false)} onPosted={refresh} say={say} /> : null}

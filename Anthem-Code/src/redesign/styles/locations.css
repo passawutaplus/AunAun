@@ -755,3 +755,106 @@
   padding: 0;
   list-style: none;
 }
+
+/* ---------- (i) beside "Start from": how a route is made (owner 2026-12-12) ---------- */
+.sc-app .lc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sc-app .lc-start-lb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.sc-app .lc-start-lb .up-info {
+  width: 32px;
+  height: 32px;
+  margin: -8px 0;
+}
+
+.sc-app .rt-anim {
+  margin: 4px 0 16px;
+  border-radius: 20px;
+  background: #F2F2F0;
+  overflow: hidden;
+}
+
+.sc-app .rt-anim svg {
+  display: block;
+}
+
+.sc-app .rt-road {
+  fill: none;
+  stroke: #E2E2DF;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.sc-app .rt-line {
+  fill: none;
+  stroke: #EE3D29;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.sc-app .rt-line-a { animation: rt-draw-a 6s ease-in-out infinite; }
+.sc-app .rt-line-b { animation: rt-draw-b 6s ease-in-out infinite; }
+
+.sc-app .rt-me circle:first-child { fill: #3B82F6; stroke: #fff; stroke-width: 3; }
+.sc-app .rt-pulse { fill: none; stroke: #3B82F6; stroke-width: 2; opacity: .4; transform-box: fill-box; transform-origin: center; animation: rt-pulse 2s ease-out infinite; }
+
+.sc-app .rt-pin circle { fill: #282929; transition: fill .2s; }
+.sc-app .rt-pin text { fill: #fff; font: 500 12px var(--sc-font, sans-serif); }
+.sc-app .rt-pin-a circle { animation: rt-pick-a 6s steps(1) infinite; }
+.sc-app .rt-pin-b circle { animation: rt-pick-b 6s steps(1) infinite; }
+.sc-app .rt-pin-c circle { animation: rt-pick-c 6s steps(1) infinite; }
+
+/* a finger tap that moves pin to pin */
+.sc-app .rt-tap circle { fill: rgba(40, 41, 41, .18); stroke: #282929; stroke-width: 1.5; }
+.sc-app .rt-tap { animation: rt-tap 6s ease-in-out infinite; }
+
+.sc-app .rt-steps b {
+  display: block;
+  font-weight: 500;
+  color: #282929;
+}
+
+.sc-app .rt-d {
+  display: block;
+  font-size: 13px;
+  color: #6B6B68;
+}
+
+@keyframes rt-pick-a { 0%, 14% { fill: #282929; } 15%, 92% { fill: #EE3D29; } 93%, 100% { fill: #282929; } }
+@keyframes rt-pick-b { 0%, 34% { fill: #282929; } 35%, 92% { fill: #EE3D29; } 93%, 100% { fill: #282929; } }
+@keyframes rt-pick-c { 0%, 59% { fill: #282929; } 60%, 92% { fill: #EE3D29; } 93%, 100% { fill: #282929; } }
+@keyframes rt-draw-a { 0%, 36% { stroke-dashoffset: 100; } 48%, 92% { stroke-dashoffset: 0; } 93%, 100% { stroke-dashoffset: 100; opacity: 0; } }
+@keyframes rt-draw-b { 0%, 61% { stroke-dashoffset: 100; } 73%, 92% { stroke-dashoffset: 0; } 93%, 100% { stroke-dashoffset: 100; opacity: 0; } }
+@keyframes rt-pulse { from { transform: scale(.6); opacity: .5; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes rt-tap {
+  0% { transform: translate(110px, 150px); opacity: 0; }
+  8% { transform: translate(70px, 102px); opacity: 1; }
+  15% { transform: translate(60px, 92px) scale(.8); }
+  28% { transform: translate(140px, 48px); }
+  35% { transform: translate(140px, 48px) scale(.8); }
+  52% { transform: translate(228px, 82px); }
+  60% { transform: translate(228px, 82px) scale(.8); }
+  75%, 100% { transform: translate(250px, 150px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app :is(.rt-line, .rt-pin circle, .rt-pulse, .rt-tap) { animation: none; }
+  .sc-app .rt-line { stroke-dashoffset: 0; }
+  .sc-app .rt-pin circle { fill: #EE3D29; }
+  .sc-app .rt-tap { display: none; }
+}
