@@ -493,7 +493,10 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     openPicker("image/*", false);
   };
   const onFiles = (list: FileList | null) => {
-    const files = Array.from(list ?? []);
+    const all = Array.from(list ?? []);
+    // The picker's accept is only a hint ("All files" lets a .txt through): keep pictures and videos only.
+    const files = all.filter((f) => isPicture(f) || isVideoFile(f));
+    if (files.length < all.length) say(tu("upOnlyMedia", { n: all.length - files.length }));
     if (!files.length) return;
     const { at, slot } = pickFor.current;
     if (slot) fillSlot(slot, files[0]);

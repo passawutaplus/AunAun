@@ -269,6 +269,8 @@ export const UP = {
   ovView: { th: "ดูงาน", en: "View work", zh: "查看作品" },
   ovBackStudio: { th: "กลับ My Studio", en: "Back to My Studio", zh: "返回我的工作室" },
   ovPostAgain: { th: "ลงงานต่อ", en: "Post another", zh: "继续发布" },
+  // QA 12 Dec: a .txt picked with "All files" became an empty Untitled draft
+  upOnlyMedia: { th: "รับเฉพาะรูปหรือวิดีโอ — ข้าม {n} ไฟล์", en: "Only pictures or videos — skipped {n} files", one: "Only pictures or videos — skipped 1 file", zh: "仅支持图片或视频 — 已跳过 {n} 个文件" },
 } satisfies Dict;
 
 export type UpKey = keyof typeof UP;

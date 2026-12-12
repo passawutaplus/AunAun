@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
+import { localizeServerMessage } from "@/lib/serverText";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -114,13 +115,16 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
     window.setTimeout(() => fieldRef.current?.focus(), 30);
   };
 
+  // isPending turns true only after a render, so two fast clicks both got through (QA 12 Dec: a double click posted twice).
+  const sendingRef = useRef(false);
   const send = async () => {
     const content = text.trim();
-    if (!content || create.isPending) return;
+    if (!content || create.isPending || sendingRef.current) return;
     if (!user) {
       toLogin();
       return;
     }
+    sendingRef.current = true;
     // Still a reply only while the text starts with the @name the reply button put there.
     const parent = replyTo && (!replyTo.handle || content.startsWith(`@${replyTo.handle}`)) ? replyTo.id : null;
     try {
@@ -128,7 +132,9 @@ export default function WorkComments({ projectId, ownerId, ownerHandle, ask, onT
       setText("");
       setReplyTo(null);
     } catch (e) {
-      onToast(e instanceof Error && e.message ? e.message : tw("wcSendFailed"));
+      onToast(e instanceof Error && e.message ? localizeServerMessage(e.message) : tw("wcSendFailed"));
+    } finally {
+      sendingRef.current = false;
     }
   };
 

@@ -894,3 +894,63 @@
     white-space: nowrap;
   }
 }
+
+/* Loading shapes (QA 12 Dec: blank page for 15+ s on a slow connection) */
+.sc-app .pf-skel .pf-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sc-app .pf-sk {
+  display: block;
+  background: linear-gradient(90deg, #ececea 0%, #f6f6f4 40%, #ececea 80%);
+  background-size: 200% 100%;
+  animation: pf-sk-shine 1.4s ease-in-out infinite;
+  border-radius: 999px;
+}
+.sc-app .pf-sk-av {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  margin-bottom: 8px;
+}
+.sc-app .pf-sk-line {
+  height: 14px;
+}
+.sc-app .pf-sk-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sc-app .pf-sk-pill {
+  width: 110px;
+  height: 44px;
+}
+.sc-app .pf-sk-tab {
+  width: 84px;
+  height: 36px;
+}
+.sc-app .pf-sk-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.sc-app .pf-sk-tile {
+  aspect-ratio: 4 / 5;
+  border-radius: 5px;
+}
+@media (max-width: 600px) {
+  .sc-app .pf-sk-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@keyframes pf-sk-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .pf-sk {
+    animation: none;
+  }
+}

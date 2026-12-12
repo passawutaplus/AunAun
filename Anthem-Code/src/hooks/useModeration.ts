@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { detectProfanity, maskProfanity, PROFANITY_WARNING, COMMUNITY_GUIDELINES_PATH } from "@/lib/profanity";
 import { toast } from "sonner";
+import { localizeServerMessage } from "@/lib/serverText";
 
 export interface ModerationCheck {
   allowed: boolean;
@@ -109,9 +110,9 @@ export async function prepareModeratedContent(
   const { hasProfanity } = detectProfanity(raw);
   if (!hasProfanity) return raw;
 
-  toast.warning(PROFANITY_WARNING, {
+  toast.warning(localizeServerMessage(PROFANITY_WARNING), {
     action: {
-      label: "กฎชุมชน",
+      label: localizeServerMessage("กฎชุมชน"),
       onClick: () => { window.location.href = COMMUNITY_GUIDELINES_PATH; },
     },
   });
@@ -121,6 +122,12 @@ export async function prepareModeratedContent(
   }
 
   const masked = maskProfanity(raw);
-  await recordStrike(opts.context);
+  // A strike that fails to save (network, missing function) must not stop the post: it goes out masked.
+  try {
+    await recordStrike(opts.context);
+  } catch (e) {
+    console.warn("record_profanity_strike failed", e);
+    return masked;
+  }
   return opts.maskOnProfanity !== false ? masked : raw;
 }

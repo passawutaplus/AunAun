@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { localizeServerMessage } from "@/lib/serverText";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSubscription } from "@/core/subscription";
@@ -37,7 +38,7 @@ const ACCEPT_PIC = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/h
 /** Messages of event_save / event_submit are written for people (Thai); anything else gets the plain line. */
 const errText = (e: unknown) => {
   const m = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
-  return /[฀-๿]/.test(m) ? m : u("efSaveFailed"); // i18n-ok: detects the server's Thai messages
+  return /[฀-๿]/.test(m) ? localizeServerMessage(m) : u("efSaveFailed"); // i18n-ok: detects the server's Thai messages
 };
 /** Labels of the type pills (the form keeps the English type names as values). */
 const TYPE_LABEL: Record<EpType, () => string> = {
@@ -159,6 +160,8 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
   const isVenue = form.place === "Venue";
   const isPaid = form.fee === "Paid";
   const checks = checksOf(form);
+  /** Shown right away (not only after Publish), so the greyed Publish button has a visible reason. */
+  const endBefore = !!form.start && !!form.end && form.end < form.start;
   const miss = (k: keyof typeof checks.ok) => tried && !checks.ok[k];
   const dirty = snapshot(form, media) !== base;
   const pubLabel = isEditPub ? u("efSaveEdit") : u("efPublish");
@@ -334,6 +337,12 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
     if (!checks.ready) {
       setTried(true);
       setPvOpen(false);
+      // Take the person to the first field that still needs them.
+      window.setTimeout(() => {
+        const bad = document.querySelector<HTMLElement>('.ep-f [aria-invalid="true"], .ep-f .ep-err');
+        bad?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (bad instanceof HTMLInputElement || bad instanceof HTMLTextAreaElement) bad.focus({ preventScroll: true });
+      }, 60);
       return;
     }
     if (isEditPub) {
@@ -456,7 +465,7 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 {u("efLType")}
                 <Dot />
               </Label>
-              <div className="ep-types">
+              <div className="ep-types" tabIndex={-1} aria-invalid={miss("type") || undefined}>
                 {EP_TYPES.map(([t]) => {
                   const on = form.type === t;
                   return (
@@ -605,8 +614,13 @@ function EventPostEditor({ uid, row }: { uid: string; row: MyEventRow | null }) 
                 <label className="up-sr" htmlFor="ev-end">
                   {u("efEnd")}
                 </label>
-                <input id="ev-end" className="ep-fld" type="date" value={form.end} min={form.start || undefined} aria-invalid={(miss("dates") && !!form.end) || undefined} onChange={(e) => set({ end: e.target.value })} />
+                <input id="ev-end" className="ep-fld" type="date" value={form.end} min={form.start || undefined} aria-invalid={(miss("dates") && !!form.end) || endBefore || undefined} aria-describedby={endBefore ? "ev-date-err" : undefined} onChange={(e) => set({ end: e.target.value })} />
               </div>
+              {endBefore ? (
+                <p id="ev-date-err" role="alert" className="ep-err">
+                  {u("efEndBefore")}
+                </p>
+              ) : null}
             </div>
 
             <div className="ep-f">

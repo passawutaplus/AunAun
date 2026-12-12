@@ -32,6 +32,23 @@ describe("profanity", () => {
     expect(r.byField.body.hasProfanity).toBe(true);
   });
 
+  it("does not flag everyday words that contain a short banned term", () => {
+    for (const t of ["ค้นหาใน กูเกิล", "หีบห่อสวยมาก", "อยู่ห่างกันนิดเดียว", "สัสดีอำเภอ", "แม่งานคนเก่ง", "cocktail party", "Dickens novel", "class assignment", "กู้ภัยมาไว", "ฝูงควายในทุ่ง"]) {
+      expect(detectProfanity(t).hasProfanity, t).toBe(false);
+    }
+  });
+
+  it("still flags the short terms on their own", () => {
+    for (const t of ["กูไม่สน", "ไอ้ควาย", "what a cock", "ห่าเอ๊ย", "กูรู้แล้ว", "กูดูแล้ว", "ไอ้ห่า งานเยอะ", "ไอ้ควายป่า", "fuckers", "bitches", "shithead", "สวัสดีfuck", "ไอ้เวรbitchจริงๆ"]) {
+      expect(detectProfanity(t).hasProfanity, t).toBe(true);
+    }
+  });
+
+  it("masks only the banned term, not safe words around it", () => {
+    expect(maskProfanity("กูเกิล บอกว่ากูถูก")).toBe("กูเกิล บอกว่า***ถูก");
+    expect(maskProfanity("cocktail cock")).toBe("cocktail ***");
+  });
+
   it("normalizes repeats", () => {
     expect(normalizeForMatch("เหี้ยยยย")).toContain("เหี้ย");
   });
