@@ -1539,6 +1539,13 @@
   background:
     linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
     linear-gradient(to right, #FFF, hsl(calc(var(--cs-hue) * 1deg) 100% 50%));
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sc-app .cs-sat:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
 }
 
 .sc-app .cs-mark {

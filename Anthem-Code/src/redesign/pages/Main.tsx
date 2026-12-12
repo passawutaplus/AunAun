@@ -281,8 +281,9 @@ export default function Main() {
       const options = CREATOR_VIEWS.map((v) => [v === "discover" ? "" : v, CREATOR_VIEW_LABEL[v]] as const);
       return [{ key: "view", label: u("mnView"), value: here && crView !== "discover" ? crView : "", options }];
     }
-    // Event: When + Type sit on the Event page under the header (owner 2026-11-28), not in the search screen.
-    return [];
+    // Event: the When row too (owner 2026-12-11), like the other two tabs: Now · This week · Upcoming · Past.
+    const options = EVENT_VIEWS.filter((v) => v !== "now").map((v) => [v === "all" ? "" : v, v === "all" ? u("vwNow") : EVENT_VIEW_LABEL[v]] as const);
+    return [{ key: "view", label: u("mnWhen"), value: here && evView !== "all" ? evView : "", options }];
   };
   // What the page is filtered by, as tags over the card (the rows themselves are in the search screen).
   const appActiveFilters = (): ActiveFilter[] => {
