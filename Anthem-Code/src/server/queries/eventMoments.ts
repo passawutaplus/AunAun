@@ -19,6 +19,9 @@ export type EventMoment = {
   appreciate_count: number;
   appreciated: boolean;
   created_at: string;
+  /** Set when the moment was posted at a venue of this (multi-venue) event: which venue. */
+  venue_id?: string | null;
+  venue_title?: string | null;
 };
 
 export type MomentSort = "latest" | "appreciated" | "videos";

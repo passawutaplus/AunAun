@@ -125,6 +125,12 @@ export default function MomentViewer({ items, index, people, total, userId, canR
             <dt lang={enLang()}>{u("mvPosted")}</dt>
             <dd>{day(m.created_at)}</dd>
           </div>
+          {m.venue_title ? (
+            <div>
+              <dt lang={enLang()}>{u("mvVenue")}</dt>
+              <dd>{m.venue_title}</dd>
+            </div>
+          ) : null}
           {m.attended ? (
             <div>
               <dt lang={enLang()}>{u("mvVerified")}</dt>

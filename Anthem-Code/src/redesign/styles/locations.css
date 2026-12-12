@@ -634,3 +634,124 @@
     bottom: 24px;
   }
 }
+
+/* ---------- in the store apps (design B): area dropdown, then that area's venues at full width ---------- */
+.sc-app .lc-dd {
+  position: relative;
+}
+
+.sc-app .lc-dd-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sc-ink);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sc-app .lc-dd-btn:focus-visible,
+.sc-app .lc-dd-opt:focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+.sc-app .lc-dd-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-app .lc-dd-n {
+  flex: 1;
+  font-size: 12px;
+  opacity: .7;
+  white-space: nowrap;
+}
+
+.sc-app .lc-dd-btn svg {
+  flex: none;
+}
+
+.sc-app .lc-dd-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.sc-app .lc-dd-list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: min(60dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--sc-line, #E2E2DF);
+  border-radius: 14px;
+  background: var(--sc-card);
+  box-shadow: 0 12px 32px rgba(40, 41, 41, .14);
+}
+
+.sc-app .lc-dd-opt {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--sc-divider);
+  background: none;
+  color: var(--sc-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sc-app .lc-dd-opt:last-child {
+  border-bottom: 0;
+}
+
+.sc-app .lc-dd-opt[aria-selected="true"] {
+  background: var(--sc-soft, #F5F5F3);
+  font-weight: 500;
+}
+
+.sc-app .lc-dd-c {
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sc-app .lc-dd-c i {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--sc-red);
+  color: #FFFFFF;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.sc-app .lc-area-pick ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
