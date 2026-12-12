@@ -71,6 +71,8 @@ import "../styles/reset.css";
 import "../styles/work-body.css";
 import "../styles/upload.css";
 import { TagsField } from "../upload/TagsField";
+import { AwardsField } from "../upload/AwardsField";
+import { awt } from "../text/awards";
 
 type Status = "new" | "Draft" | "Published" | "Private";
 
@@ -562,7 +564,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   // ---------- editing ----------
 
   const setField = <K extends "title" | "desc" | "tags" | "year" | "ask" | "licenseNote">(k: K, v: string) => h.update((dd) => ({ ...dd, [k]: v }), k);
-  const setMeta = (p: Partial<Pick<Draft, "tools" | "catalogIds" | "license" | "ai">>) => h.update((dd) => ({ ...dd, ...p }));
+  const setMeta = (p: Partial<Pick<Draft, "tools" | "catalogIds" | "license" | "ai" | "awards">>) => h.update((dd) => ({ ...dd, ...p }));
   const cancelTag = (u: TaggedUserSummary) => {
     const inviteId = credits.inviteIds[u.user_id];
     if (!inviteId) return;
@@ -1045,6 +1047,11 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                     {tu("upAsk")}
                   </label>
                   <textarea id="up-ask" className="up-ta" rows={2} maxLength={140} value={d.ask} onChange={(e) => setField("ask", e.target.value)} placeholder={tu("upAskPh")} />
+                </div>
+                {/* AWARDS (owner 2026-12-11): Red Dot, DEmark, Golden Pin … with year, category and result. */}
+                <div className="up-f">
+                  <span className="up-lab">{awt("title").toUpperCase()}</span>
+                  <AwardsField value={d.awards} onChange={(awards) => setMeta({ awards })} />
                 </div>
                 {canCatalog ? (
                   <CreditsField

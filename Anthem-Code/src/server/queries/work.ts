@@ -30,6 +30,8 @@ export type WorkRow = {
   /** Upload YEAR / ASK VIEWERS (migration 20261129110000); undefined until it runs. */
   made_year?: number | null;
   ask_viewers?: string | null;
+  /** Awards (migration 20261212100000); undefined until it runs. */
+  awards?: unknown;
   /** Credits (old ProjectSidePanel / ProjectCreditsBlock): made together with, team credits, the studio. */
   collab_user_ids?: string[] | null;
   credited_user_ids?: string[] | null;
@@ -47,7 +49,9 @@ export async function getWork(id: string): Promise<WorkRow | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const read = (cols: string) => (supabase.from("projects") as any).select(cols).eq("id", id).maybeSingle();
   // Widest first; a column that does not exist (yet) drops that group rather than the page.
-  let { data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}, made_year, ask_viewers`);
+  let { data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}, made_year, ask_viewers, awards`);
+  // Before migration 20261212100000 there is no awards column.
+  if (error && isSchemaMismatchError(error)) ({ data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}, made_year, ask_viewers`));
   // Before migration 20261129110000 the two columns do not exist yet.
   if (error && isSchemaMismatchError(error)) ({ data, error } = await read(`${WORK_SELECT}, ${WORK_EXTRA_SELECT}`));
   if (error && isSchemaMismatchError(error)) ({ data, error } = await read(WORK_SELECT));

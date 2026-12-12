@@ -1,3 +1,4 @@
+import WorkAwards from "./WorkAwards";
 import { lazy, Suspense, useState } from "react";
 import { instagramHandle, websiteLabel } from "../lib/contactLinks";
 import { SocialRows } from "./ProfileExtras";
@@ -103,6 +104,7 @@ export default function AboutPanel({
           ) : null}
         </div>
       </div>
+      {cvUserId ? <WorkAwards userId={cvUserId} /> : null}
       {cvUserId ? (
         <>
           <Suspense fallback={null}>
