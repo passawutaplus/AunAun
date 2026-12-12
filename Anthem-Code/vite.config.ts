@@ -58,6 +58,133 @@ function redesignLightTheme(): Plugin {
   };
 }
 
+/**
+ * New design (VITE_REDESIGN): the frame (RedesignShell) and the home page (Main) are lazy routes, so the browser
+ * would only learn about them after the entry has downloaded and run (one more round trip on a phone). List them,
+ * with the chunks they import, as <link rel="modulepreload"> so they download alongside the entry, and their CSS as
+ * rel="preload" (fetched only: Vite still applies it when the route loads, so no style reaches other pages early).
+ * (Vite already preloads the entry's own static imports, and each lazy chunk's imports when it is requested.)
+ */
+function preloadRedesignRoutes(): Plugin {
+  let on = false;
+  return {
+    name: "preload-redesign-routes",
+    apply: "build",
+    configResolved(config) {
+      on = config.env.VITE_REDESIGN === "true";
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const bundle = ctx.bundle;
+        const entry = ctx.chunk;
+        if (!on || !bundle || !entry || path.basename(ctx.filename) !== "index.html") return [];
+        const chunks = Object.values(bundle).filter((c) => c.type === "chunk");
+        const byFile = new Map(chunks.map((c) => [c.fileName, c]));
+        const loaded = new Set<string>();
+        const walk = (file: string) => {
+          if (loaded.has(file)) return;
+          loaded.add(file);
+          for (const dep of byFile.get(file)?.imports ?? []) walk(dep);
+        };
+        walk(entry.fileName);
+        const already = new Set(loaded);
+        for (const route of ["/src/redesign/shell/RedesignShell.tsx", "/src/redesign/pages/Main.tsx"]) {
+          const chunk = chunks.find((c) => c.facadeModuleId?.replace(/\\/g, "/").endsWith(route));
+          if (chunk) walk(chunk.fileName);
+        }
+        const added = [...loaded].filter((file) => !already.has(file));
+        const css = new Set<string>();
+        for (const file of added) {
+          const meta = (byFile.get(file) as { viteMetadata?: { importedCss?: Set<string> } } | undefined)?.viteMetadata;
+          meta?.importedCss?.forEach((f) => css.add(f));
+        }
+        return [
+          ...[...css].map((file) => ({
+            tag: "link",
+            // crossorigin like the <link rel="stylesheet"> Vite adds later, so that one reuses this download.
+            attrs: { rel: "preload", as: "style", crossorigin: true, href: `/${file}` },
+            injectTo: "head" as const,
+          })),
+          ...added.map((file) => ({
+            tag: "link",
+            attrs: { rel: "modulepreload", crossorigin: true, href: `/${file}` },
+            injectTo: "head" as const,
+          })),
+        ];
+      },
+    },
+  };
+}
+
+type ModuleInfoLike = { importedIds: readonly string[]; code: string | null } | null;
+
+/**
+ * Small app modules the new design's frame and home page need on every visit (query helpers, stores, tiny hooks)
+ * go in one "shell-common" chunk instead of ~50 chunks of 1-3 kB (each one more request on a phone / in the
+ * store app's WebView). Only modules that are:
+ *  - statically reachable from the frame (RedesignShell) or the home page (Main), outside the entry's own graph,
+ *  - small (< 4 kB of code), without their own CSS (so no style moves to pages that did not load it),
+ *  - and import nothing outside the entry graph, node_modules or this group (no chunk cycles).
+ */
+function shellCommonGroup(getModuleInfo: (id: string) => ModuleInfoLike, ids: Iterable<string>) {
+  const norm = (id: string) => id.replace(/\\/g, "/");
+  const all = [...ids];
+  const find = (suffix: string) => all.find((id) => norm(id).endsWith(suffix));
+  const closure = (roots: (string | undefined)[], stop: Set<string> = new Set()) => {
+    const seen = new Set<string>();
+    const stack = roots.filter((r): r is string => !!r);
+    while (stack.length) {
+      const id = stack.pop()!;
+      if (seen.has(id) || stop.has(id)) continue;
+      seen.add(id);
+      for (const dep of getModuleInfo(id)?.importedIds ?? []) stack.push(dep);
+    }
+    return seen;
+  };
+  const entry = closure([find("/src/main.tsx")]);
+  const isApp = (id: string) => !id.includes("node_modules") && !id.startsWith("\0") && norm(id).includes("/src/");
+  const group = new Set(
+    [...closure([find("/src/redesign/shell/RedesignShell.tsx"), find("/src/redesign/pages/Main.tsx")], entry)].filter((id) => {
+      const info = getModuleInfo(id);
+      return (
+        isApp(id) &&
+        !id.includes("?") &&
+        !/\.css$/.test(id) &&
+        (info?.code?.length ?? Infinity) < 4000 &&
+        !info?.importedIds.some((dep) => /\.css($|\?)/.test(dep) || dep.includes("lucide-react"))
+      );
+    }),
+  );
+  // Drop modules that import an app module left outside the group (until nothing changes).
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const id of group) {
+      const deps = getModuleInfo(id)?.importedIds ?? [];
+      if (deps.some((dep) => isApp(dep) && !entry.has(dep) && !group.has(dep))) {
+        group.delete(id);
+        changed = true;
+      }
+    }
+  }
+  // The entry's modules this group imports (supabase client, i18n, utils …) and what they import go in a "core"
+  // chunk of their own: left unassigned, Rollup would pull them into the group and the entry would then load the
+  // group on every page. (Not the whole entry: its icon barrel would pull every icon of the app.) Modules the /go
+  // page uses stay unassigned.
+  const go = closure([find("/src/go/main.ts")]);
+  const inEntryApp = (id: string) => entry.has(id) && !go.has(id) && !id.includes("lucide-react") && !id.startsWith("\0");
+  const core = new Set<string>();
+  const stack = [...group].flatMap((id) => getModuleInfo(id)?.importedIds ?? []).filter(inEntryApp);
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (core.has(id)) continue;
+    core.add(id);
+    for (const dep of getModuleInfo(id)?.importedIds ?? []) if (inEntryApp(dep)) stack.push(dep);
+  }
+  return { group, core };
+}
+let shellCommon: ReturnType<typeof shellCommonGroup> | null = null;
+
 // https://vitejs.dev/config/
 export default defineConfig({
   root: projectRoot,
@@ -89,7 +216,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), preconnectSupabase(), redesignLightTheme()],
+  plugins: [react(), preconnectSupabase(), redesignLightTheme(), preloadRedesignRoutes()],
   resolve: {
     preserveSymlinks: true,
     alias: {
@@ -106,8 +233,12 @@ export default defineConfig({
         go: path.join(projectRoot, "go.html"),
       },
       output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
+        manualChunks(id, { getModuleInfo, getModuleIds }) {
+          shellCommon ??= shellCommonGroup(getModuleInfo, getModuleIds());
+          if (!id.includes("node_modules")) {
+            if (shellCommon.core.has(id)) return "core";
+            return shellCommon.group.has(id) ? "shell-common" : undefined;
+          }
           // React in its own chunk. Unassigned, Rollup folded react-dom into "radix" (radix depends on it), so
           // every page loaded all of radix just to get react-dom.
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
@@ -118,6 +249,7 @@ export default defineConfig({
           if (id.includes("@supabase")) return "supabase";
           if (id.includes("@tanstack")) return "tanstack";
           if (id.includes("framer-motion")) return "framer-motion";
+          if (shellCommon.core.has(id)) return "core";
           // No "radix" or "lucide" chunk: one chunk of every radix component / every icon of the app made the
           // first page load all of them for the few its frame uses (tooltip, a dozen icons). Rollup now splits them
           // by the pages that use them. (experimentalMinChunkSize to merge the small ones pulled a 700 kB journal

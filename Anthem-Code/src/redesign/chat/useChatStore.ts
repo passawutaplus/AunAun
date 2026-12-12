@@ -4,7 +4,7 @@
  * shows in the others (same React Query keys + realtime).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { tr } from "@/lib/i18n";
 import { CHX } from "../text/chatData";
@@ -26,7 +26,6 @@ import {
   getRoom,
   getRoomMessages,
   getRoomMeta,
-  getUnreadRooms,
   isGroupRow,
   isHireRoomLocked,
   otherOf,
@@ -58,14 +57,10 @@ import { EDIT_MINUTES, editMessage } from "@/server/queries/chatExtras";
 import { profileHref } from "../main/useCreators";
 import { collabOf, docOf, eventOf, meetOf, msgKind, pollOf, msgLabel, objectOf, offerOf, quoteText, textOf, type CollabCard, type DocCard, type MeetRef, type MsgKind, type PollRef, type ObjectCard, type OfferCard } from "./chatFormat";
 
-export const chatKeys = {
-  rooms: (uid?: string) => ["sc-chat-rooms", uid] as const,
-  /** A room opened by link that is not in the newest 100 (under `rooms`, so the same refreshes reach it). */
-  room: (uid?: string, roomId?: string | null) => ["sc-chat-rooms", uid, "one", roomId] as const,
-  unread: (uid?: string) => ["sc-chat-unread", uid] as const,
-  msgs: (uid?: string, roomId?: string | null) => ["sc-chat-msgs", uid, roomId] as const,
-  lock: ["sc-chat-lock"] as const,
-};
+import { chatKeys } from "./chatShell";
+
+// Keys, unread count and useOpenChatWith live in chatShell (small, loaded with the site frame); re-exported here.
+export { chatKeys, useOpenChatWith, useUnreadRooms } from "./chatShell";
 
 export type ChatPerson = {
   id: string;
@@ -342,19 +337,6 @@ export function useRoomLock(room: Pick<ChatRoom, "other" | "kind" | "requestId">
   if (mine.data?.has(room.other.id)) return LOCK_BLOCKED_BY_ME();
   if (either.has(room.other.id)) return LOCK_BLOCKED();
   return hire.data ? LOCK_HIRE() : null;
-}
-
-/** Red number on the chat buttons (header, tab bar, ChatDock): unread rooms that are not muted. */
-export function useUnreadRooms() {
-  const { user } = useAuth();
-  const { data = 0 } = useQuery({
-    queryKey: chatKeys.unread(user?.id),
-    enabled: !!user?.id,
-    queryFn: getUnreadRooms,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-  return data;
 }
 
 /* ───────────── messages ───────────── */
@@ -704,34 +686,34 @@ export function useChatActions() {
   };
 }
 
-/** "ทักทาย" from a work / profile / creator card: the existing 1:1 chat with that person, or a new one. */
-export function useOpenChatWith() {
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  return useCallback(
-    async (otherId: string): Promise<string> => {
-      if (!user) throw new Error(tr(CHX.signInFirst));
-      // An old collab / hire room with this person is reused, so greeting does not add a second row
-      // (not a hire room whose request locked the chat: it refuses new messages).
-      const cached = qc.getQueryData<{ rows: RoomRow[] }>(chatKeys.rooms(user.id));
-      const plain = cached?.rows.find((r) => r.kind === "connect" && otherOf(r, user.id) === otherId);
-      if (plain) return plain.id;
-      for (const r of cached?.rows ?? []) {
-        if (otherOf(r, user.id) !== otherId || (r.kind !== "collab" && r.kind !== "hire")) continue;
-        if (r.kind === "hire" && (!r.request_id || (await isHireRoomLocked(r.request_id)))) continue;
-        return r.id;
-      }
-      const id = await openConnectChat(user.id, otherId, "").catch((e: unknown) => {
-        const msg = String((e as { message?: string } | null)?.message ?? e);
-        if (msg.includes("GREET_FOLLOWING_ONLY") || (e as { hint?: string } | null)?.hint === "GREET_FOLLOWING_ONLY") {
-          throw new Error(tr(CHX.followersOnly));
-        }
-        throw e;
-      });
-      await unhideRoom(user.id, id).catch(() => undefined);
-      await qc.invalidateQueries({ queryKey: chatKeys.rooms(user.id) });
-      return id;
-    },
-    [user, qc],
-  );
+/**
+ * "ทักทาย" from a work / profile / creator card: the existing 1:1 chat with that person, or a new one.
+ * Called through useOpenChatWith (chatShell), which loads this module on the first greeting.
+ */
+export async function openChatWithUser(
+  qc: QueryClient,
+  user: { id: string } | null | undefined,
+  otherId: string,
+): Promise<string> {
+  if (!user) throw new Error(tr(CHX.signInFirst));
+  // An old collab / hire room with this person is reused, so greeting does not add a second row
+  // (not a hire room whose request locked the chat: it refuses new messages).
+  const cached = qc.getQueryData<{ rows: RoomRow[] }>(chatKeys.rooms(user.id));
+  const plain = cached?.rows.find((r) => r.kind === "connect" && otherOf(r, user.id) === otherId);
+  if (plain) return plain.id;
+  for (const r of cached?.rows ?? []) {
+    if (otherOf(r, user.id) !== otherId || (r.kind !== "collab" && r.kind !== "hire")) continue;
+    if (r.kind === "hire" && (!r.request_id || (await isHireRoomLocked(r.request_id)))) continue;
+    return r.id;
+  }
+  const id = await openConnectChat(user.id, otherId, "").catch((e: unknown) => {
+    const msg = String((e as { message?: string } | null)?.message ?? e);
+    if (msg.includes("GREET_FOLLOWING_ONLY") || (e as { hint?: string } | null)?.hint === "GREET_FOLLOWING_ONLY") {
+      throw new Error(tr(CHX.followersOnly));
+    }
+    throw e;
+  });
+  await unhideRoom(user.id, id).catch(() => undefined);
+  await qc.invalidateQueries({ queryKey: chatKeys.rooms(user.id) });
+  return id;
 }
