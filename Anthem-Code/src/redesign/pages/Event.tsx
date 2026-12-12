@@ -64,6 +64,12 @@ const Icon = ({ d, children }: { d?: string; children?: ReactNode }) => (
     {d ? <path d={d} /> : children}
   </svg>
 );
+const DockIcon = ({ children }: { children: ReactNode }) => (
+  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    {children}
+  </svg>
+);
+
 const Crumb = () => (
   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3A3A0" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
     <path d="M9.5 6l6 6-6 6" />
@@ -272,6 +278,16 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     location_note: e.location_note,
     url,
   });
+  // Phone bottom bar (owner 2026-12-12): Moments · Maps · Calendar · Share beside the main button, so nobody has to
+  // scroll back up. The button keeps a short label there.
+  const ctaShort = action?.kind === "go"
+    ? ({ [u("suTickets")]: u("dkTickets"), [u("suRegister")]: u("dkRegister"), [u("ppApply")]: u("dkApply") } as Record<string, string>)[action.label] ?? u("dkSite")
+    : "";
+  const mapsHref = placeLinks.length
+    ? mapsSearchUrl(mapsQuery(placeLinks[0]))
+    : venueMap ?? (multi && venues.length ? mapsSearchUrl(e.title) : null);
+  const showMoments = published && !!e.starts_on && e.starts_on <= isoDay(new Date());
+  const dockN = published ? 1 + Number(showMoments) + Number(!!mapsHref) + Number(!!gcal) : 0;
   const files = multi ? [] : (insights?.links ?? []).filter((l) => l.kind === "download" || l.kind === "rules").slice(0, 2);
   const closes = openCall ? closingDay(insights, e.ends_on, e.starts_on) : null;
   const closesLabel = closes ? deadlineLabel(closes, new Date()) : null;
@@ -306,7 +322,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         noindex={e.status !== "published"}
         jsonLd={jsonLd}
       />
-      <main className="sc-main ev-m">
+      <main className="sc-main ev-m" style={dockN ? ({ "--dk": dockN } as React.CSSProperties) : undefined}>
         <nav aria-label={u("etCrumbs")} className="ev-crumb">
           <Link to={backTo} aria-label={u("etBack")} className="ev-cc ev-back" onClick={goBack}>
             <Icon d="M19 12H5M11 6l-6 6 6 6" />
@@ -550,8 +566,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
             {action || files.length ? (
               <div className="ev-act">
                 {action?.kind === "go" ? (
-                  <a href={action.href} className="ev-cta" target="_blank" rel="noopener noreferrer nofollow" onClick={action.counts ? onRegister : undefined}>
-                    {action.label}
+                  <a href={action.href} className="ev-cta" target="_blank" rel="noopener noreferrer nofollow" onClick={action.counts ? onRegister : undefined} aria-label={action.label}>
+                    <span className="ev-cta-l">{action.label}</span>
+                    <span className="ev-cta-s" lang={enLang()} aria-hidden="true">{ctaShort}</span>
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                     </svg>
@@ -682,11 +699,53 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
         ) : null}
         {/* Moments on every event that has started, venues and multi-venue events included (owner 2026-12-12): a
             multi-venue event's wall gathers its venues' moments, each labelled with the venue. */}
-        {published && e.starts_on && e.starts_on <= isoDay(new Date()) ? (
+        {showMoments ? (
           <EventMoments eventId={e.id} isOwner={isOwner} say={say} />
         ) : null}
         <EventWorks projectIds={e.project_ids} />
         <EventLikeThis event={e} />
+        {published ? (
+          <div className="ev-dock" data-cta={action?.kind === "go" ? "" : undefined}>
+            {showMoments ? (
+              <button
+                type="button"
+                className="ev-dk"
+                aria-label={u("dkMoments")}
+                title={u("dkMoments")}
+                onClick={() => document.getElementById("moments")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                <DockIcon>
+                  <rect x="3.5" y="7" width="13" height="13" rx="2.5" />
+                  <path d="M7.5 4h10a3 3 0 0 1 3 3v10" />
+                  <path d="M3.5 16.5l3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.8 4.8" />
+                  <circle cx="12.3" cy="11" r="1.3" />
+                </DockIcon>
+              </button>
+            ) : null}
+            {mapsHref ? (
+              <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="ev-dk" aria-label={u("dkMaps")} title={u("dkMaps")}>
+                <DockIcon>
+                  <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+                  <circle cx="12" cy="10" r="2.3" />
+                </DockIcon>
+              </a>
+            ) : null}
+            {gcal ? (
+              <a href={gcal} target="_blank" rel="noopener noreferrer" className="ev-dk" aria-label={u("dkCal")} title={u("dkCal")}>
+                <DockIcon>
+                  <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+                  <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 13v4.5M9.75 15.25h4.5" />
+                </DockIcon>
+              </a>
+            ) : null}
+            <button type="button" className="ev-dk" aria-label={u("etShare")} title={u("etShare")} aria-haspopup="dialog" onClick={() => setShareOpen(true)}>
+              <DockIcon>
+                <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
+                <path d="M7 11.5H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1" />
+              </DockIcon>
+            </button>
+          </div>
+        ) : null}
       </main>
       {sponsorOpen && user ? (
         <SponsorOffer

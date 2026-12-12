@@ -160,6 +160,13 @@ export const UI = {
   pdPubNew: { th: "ส่งให้ทีมตรวจแล้ว · ขึ้นใน Event เมื่อผ่านการตรวจ", en: "Sent for review · it appears in Event once approved", zh: "已提交审核 · 通过后将显示在活动页" },
   ppApply: { th: "ไปสมัครที่เว็บผู้จัด", en: "Apply on the organizer's site", zh: "前往主办方网站报名" },
   ppSite: { th: "ไปเว็บไซต์งาน", en: "Go to the event website", zh: "前往活动网站" },
+  dkSite: { th: "Website", en: "Website", zh: "网站" },
+  dkTickets: { th: "Tickets", en: "Tickets", zh: "购票" },
+  dkRegister: { th: "Register", en: "Register", zh: "登记" },
+  dkApply: { th: "Apply", en: "Apply", zh: "报名" },
+  dkMoments: { th: "ดู Moments ของงานนี้", en: "See this event's Moments", zh: "查看本活动的瞬间" },
+  dkMaps: { th: "เปิดใน Google Maps", en: "Open in Google Maps", zh: "在 Google 地图中打开" },
+  dkCal: { th: "เพิ่มลง Google Calendar", en: "Add to Google Calendar", zh: "添加到 Google Calendar" },
   mmUploading: { th: "กำลังอัปโหลด {a} / {b}", en: "Uploading {a} / {b}", zh: "正在上传 {a} / {b}" },
   mlMax: { th: "ใส่ได้สูงสุด {n} ไฟล์", en: "Up to {n} files", zh: "最多 {n} 个文件" },
 
