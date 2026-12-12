@@ -475,6 +475,8 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-cat-it img {
   display: block;
   width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
   height: auto;
   border-radius: 5px;
   background: #E6E6E3;
@@ -688,7 +690,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   color: #6B6B68;
 }
 
-/* Frames keep each cover's own ratio (never cropped), so rows start at the top. */
+/* Every cover shares one 4:5 frame, cropped to fill (no bars, no stretching). */
 .sc-app .wk-g4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -709,6 +711,8 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
   border-radius: 5px;
   background: #ECECEA;
   transition: opacity .5s ease;
