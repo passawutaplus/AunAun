@@ -26,6 +26,13 @@ export function uniqueLines(lines: string[]): string[] {
     } else if (k.length > keys[dup].length) {
       out[dup] = t;
       keys[dup] = k;
+      // the fuller line may also hold other kept lines: drop those too
+      for (let j = keys.length - 1; j > dup; j--) {
+        if (keys[j].length >= 12 && k.includes(keys[j])) {
+          keys.splice(j, 1);
+          out.splice(j, 1);
+        }
+      }
     }
   }
   return out;
