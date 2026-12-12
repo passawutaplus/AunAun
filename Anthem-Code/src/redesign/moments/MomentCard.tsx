@@ -57,9 +57,18 @@ type Props = { m: EventMoment; person: ChatPersonRow | undefined; onOpen: () => 
 export default function MomentCard({ m, person, onOpen }: Props) {
   const name = personName(person);
   return (
-    <button type="button" className="mo-card" onClick={onOpen} aria-label={`${name}: ${m.line}`}>
+    <button type="button" className="mo-card" onClick={onOpen} aria-label={`${name}: ${m.line}${m.venue_title ? ` · ${u("moAtVenue", { name: m.venue_title })}` : ""}`}>
       <span className="mo-img" style={{ aspectRatio: String(cardRatio(m)) }}>
         <MomentThumb m={m} />
+        {m.venue_title ? (
+          <span className="mo-venue">
+            <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
+              <circle cx="12" cy="10" r="2.3" />
+            </svg>
+            <span>{m.venue_title}</span>
+          </span>
+        ) : null}
       </span>
       <span className="mo-meta">
         <span className="mo-by">

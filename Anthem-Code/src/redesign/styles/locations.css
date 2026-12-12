@@ -634,3 +634,138 @@
     bottom: 24px;
   }
 }
+
+/* ---------- in the store apps: areas on the left, that area's venues on the right ---------- */
+.sc-app .lc-split {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.sc-app .lc-areas {
+  position: sticky;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sc-app .lc-area {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--sc-soft, #F5F5F3);
+  color: var(--sc-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .lc-area[aria-pressed="true"] {
+  background: var(--sc-ink);
+  color: #FFFFFF;
+}
+
+.sc-app .lc-area:focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+.sc-app .lc-area-nm {
+  overflow-wrap: anywhere;
+}
+
+.sc-app .lc-area-n {
+  font-size: 12px;
+  opacity: .7;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-app .lc-area-n i {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--sc-red);
+  color: #FFFFFF;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  opacity: 1;
+}
+
+.sc-app .lc-pane {
+  min-width: 0;
+}
+
+.sc-app .lc-pane .lc-group-hd {
+  margin-bottom: 0;
+}
+
+.sc-app .lc-pane ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* narrow pane: the numbered circle is the checkbox, so the text keeps its width */
+.sc-app .lc-split .lc-row {
+  gap: 4px;
+  padding: 12px 0;
+}
+
+.sc-app .lc-split .lc-pick {
+  gap: 8px;
+}
+
+.sc-app .lc-split .lc-box {
+  display: none;
+}
+
+.sc-app .lc-split .lc-th {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .lc-split .lc-en {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .lc-split .lc-num {
+  width: 26px;
+  height: 26px;
+}
+
+.sc-app .lc-split .lc-save {
+  margin: -4px -6px 0 0;
+}
+
+/* very narrow phones and the folded cover screen: the rail gets slimmer */
+@media (max-width: 359px) {
+  .sc-app .lc-split {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .sc-app .lc-area {
+    padding: 8px;
+    font-size: 12px;
+  }
+}

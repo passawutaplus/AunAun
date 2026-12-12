@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { isNativeApp } from "@/lib/appShell";
 import { useVenueRoute } from "@/hooks/useEventVenues";
 import { useMyEventInterests } from "@/hooks/useExhibitionEvents";
 import { groupVenuesByArea } from "@/lib/eventVenues";
@@ -44,6 +45,9 @@ export default function Locations({ event, venues, onToast }: Props) {
   const [start, setStart] = useState<string>("me");
   const [startOpen, setStartOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // In the store apps the long list becomes two columns: areas on the left, that area's venues on the right.
+  const split = useMemo(() => isNativeApp(), []) && groups.length > 1;
+  const [areaIx, setAreaIx] = useState(0);
   const startRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -108,6 +112,43 @@ export default function Locations({ event, venues, onToast }: Props) {
     setOver(Object.fromEntries(all.map((v) => [v.id, on])));
     onToast(on ? u("loSavedN", { n: all.length }) : u("loRemoved"));
     every.mutate(on);
+  };
+
+  const renderRow = (v: (typeof all)[number]) => {
+        const on = sel.includes(v.id);
+        const sv = saved(v.id);
+        const st = venueStatus(v, now);
+        const hours = thaiHours(v.opening_hours) || v.hours_note?.trim() || "";
+        return (
+          <li key={v.id} className="lc-row">
+            <button type="button" role="checkbox" aria-checked={on} aria-label={u("loPick", { name: v.name_en || v.title })} className="lc-pick" onClick={() => toggleSel(v.id)}>
+              <span aria-hidden="true" className="lc-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <span className="lc-num">{v.pin}</span>
+              <span className="lc-txt">
+                <span className="lc-th">{v.title}</span>
+                {v.name_en ? <span className="lc-en">{v.name_en}</span> : null}
+                {st || hours ? (
+                  <span className="lc-meta">
+                    {st ? (
+                      <span className="lc-st" data-k={st.kind}>
+                        <i aria-hidden="true" />
+                        {st.label}
+                      </span>
+                    ) : null}
+                    {hours ? <span className="lc-hours">{hours}</span> : null}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+            <button type="button" className="lc-save" aria-label={u(sv ? "loUnsave" : "loSave", { name: v.name_en || v.title })} aria-pressed={sv} onClick={() => saveOne(v.id)}>
+              <Bookmark fill={sv ? "#282929" : "none"} />
+            </button>
+          </li>
+        );
   };
 
   const pins = all.map((v) => ({ id: v.id, n: v.pin, title: v.title, lat: v.lat, lng: v.lng, on: sel.includes(v.id) || startV?.id === v.id }));
@@ -185,6 +226,31 @@ export default function Locations({ event, venues, onToast }: Props) {
             <p role="status">{routeNote(picked.length, path.map((v) => v.pin))}</p>
           </div>
 
+          {split ? (
+            <div className="lc-split">
+              <nav className="lc-areas" aria-label={u("loAreas")}>
+                {groups.map((g, gi) => {
+                  const n = g.venues.filter((v) => sel.includes(v.id)).length;
+                  return (
+                    <button key={g.area ?? `g${gi}`} type="button" className="lc-area" aria-pressed={gi === areaIx} onClick={() => setAreaIx(gi)}>
+                      <span className="lc-area-nm">{g.area ?? u("loOther")}</span>
+                      <span className="lc-area-n">
+                        {g.venues.length}
+                        {n ? <i aria-label={u("loPicked", { n })}>{n}</i> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="lc-pane" role="region" aria-live="polite" aria-label={groups[areaIx]?.area ?? u("loOther")}>
+                <p className="lc-group-hd">
+                  <span>{groups[areaIx]?.area ?? u("loOther")}</span>
+                  <span>{u("loVenuesN", { n: groups[areaIx]?.venues.length ?? 0 })}</span>
+                </p>
+                <ol>{(groups[areaIx]?.venues ?? []).map(renderRow)}</ol>
+              </div>
+            </div>
+          ) : (
           <div>
             {groups.map((g, gi) => {
               const open = gi === 0 || moreOpen;
@@ -195,44 +261,7 @@ export default function Locations({ event, venues, onToast }: Props) {
                     <span>{u("loVenuesN", { n: g.venues.length })}</span>
                   </p>
                   {open ? (
-                    <ol>
-                      {g.venues.map((v) => {
-                        const on = sel.includes(v.id);
-                        const sv = saved(v.id);
-                        const st = venueStatus(v, now);
-                        const hours = thaiHours(v.opening_hours) || v.hours_note?.trim() || "";
-                        return (
-                          <li key={v.id} className="lc-row">
-                            <button type="button" role="checkbox" aria-checked={on} aria-label={u("loPick", { name: v.name_en || v.title })} className="lc-pick" onClick={() => toggleSel(v.id)}>
-                              <span aria-hidden="true" className="lc-box">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                                </svg>
-                              </span>
-                              <span className="lc-num">{v.pin}</span>
-                              <span className="lc-txt">
-                                <span className="lc-th">{v.title}</span>
-                                {v.name_en ? <span className="lc-en">{v.name_en}</span> : null}
-                                {st || hours ? (
-                                  <span className="lc-meta">
-                                    {st ? (
-                                      <span className="lc-st" data-k={st.kind}>
-                                        <i aria-hidden="true" />
-                                        {st.label}
-                                      </span>
-                                    ) : null}
-                                    {hours ? <span className="lc-hours">{hours}</span> : null}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </button>
-                            <button type="button" className="lc-save" aria-label={u(sv ? "loUnsave" : "loSave", { name: v.name_en || v.title })} aria-pressed={sv} onClick={() => saveOne(v.id)}>
-                              <Bookmark fill={sv ? "#282929" : "none"} />
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ol>
+                    <ol>{g.venues.map(renderRow)}</ol>
                   ) : (
                     <button type="button" className="lc-pill lc-more" onClick={() => setMoreOpen(true)}>
                       {u("loMore", { n: g.venues.length })}
@@ -245,6 +274,7 @@ export default function Locations({ event, venues, onToast }: Props) {
               );
             })}
           </div>
+          )}
         </div>
       </div>
     </section>
