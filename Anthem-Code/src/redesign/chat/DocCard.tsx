@@ -4,6 +4,8 @@ import { useStudioDoc } from "@/hooks/useStudioDocuments";
 import { formatOfferDateShort } from "@/lib/chatOffer";
 import { docDisplayStatus } from "@/lib/documents/studioDocuments";
 import { baht, type DocCard, type OfferCard } from "./chatFormat";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 
 const DocViewer = lazy(() => import("./DocViewer"));
 
@@ -22,6 +24,7 @@ const DocIcon = () => (
  * `compact` = one line for ChatDock.
  */
 export default function DocCardView({ doc, compact = false }: { doc: DocCard; compact?: boolean }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const card = doc.card;
   const { data: row } = useStudioDoc(card?.id);
@@ -67,12 +70,12 @@ export default function DocCardView({ doc, compact = false }: { doc: DocCard; co
               {status.label}
             </span>
           ) : null}
-          {card?.dueDate && card.kind !== "receipt" ? <span>ครบกำหนด {formatOfferDateShort(card.dueDate)}</span> : null}
+          {card?.dueDate && card.kind !== "receipt" ? <span>{tx("dueOn", { date: formatOfferDateShort(card.dueDate) })}</span> : null}
         </span>
       ) : null}
       {card ? (
         <button type="button" className="ch-docc-btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {toPay ? "ดูและแจ้งว่าโอนแล้ว" : "ดูเอกสาร"}
+          {toPay ? tx("viewAndPay") : tx("viewDoc")}
         </button>
       ) : null}
       {viewer}
@@ -86,6 +89,7 @@ export default function DocCardView({ doc, compact = false }: { doc: DocCard; co
  * is shown only.
  */
 export function OfferCardView({ offer, compact = false }: { offer: OfferCard; compact?: boolean }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const { data: row } = useStudioDoc(offer.docId);
   const [open, setOpen] = useState(false);
@@ -93,7 +97,7 @@ export function OfferCardView({ offer, compact = false }: { offer: OfferCard; co
   const toAnswer = !!row && row.owner_id !== user?.id && row.kind === "quotation" && row.status === "sent";
   const viewer = open ? (
     <Suspense fallback={null}>
-      <DocViewer id={offer.docId} kind="ใบเสนอราคา" number={offer.number} offer={offer.offer} onClose={() => setOpen(false)} />
+      <DocViewer id={offer.docId} kind={tx("kindQuotation")} number={offer.number} offer={offer.offer} onClose={() => setOpen(false)} />
     </Suspense>
   ) : null;
 
@@ -101,7 +105,7 @@ export function OfferCardView({ offer, compact = false }: { offer: OfferCard; co
     return (
       <>
         <button type="button" className="cd-bub cd-bub-link cd-doc" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          {`ใบเสนอราคา ${offer.title} · ${baht(offer.net)}${status ? ` · ${status.label}` : ""}`}
+          {`${tx("kindQuotation")} ${offer.title} · ${baht(offer.net)}${status ? ` · ${status.label}` : ""}`}
         </button>
         {viewer}
       </>
@@ -112,9 +116,9 @@ export function OfferCardView({ offer, compact = false }: { offer: OfferCard; co
       <span className="ch-docc-top">
         <DocIcon />
         <span className="ch-wt">
-          <span>ใบเสนอราคา{offer.number ? ` · ${offer.number}` : ""}</span>
+          <span>{tx("kindQuotation")}{offer.number ? ` · ${offer.number}` : ""}</span>
           <span>{offer.title}</span>
-          {offer.parts > 1 ? <span className="ch-cs">แบ่งจ่าย {offer.parts} งวด</span> : null}
+          {offer.parts > 1 ? <span className="ch-cs">{tx("payParts", { n: offer.parts })}</span> : null}
         </span>
       </span>
       <span className="ch-docc-amt">{baht(offer.net)}</span>
@@ -125,11 +129,11 @@ export function OfferCardView({ offer, compact = false }: { offer: OfferCard; co
               {status.label}
             </span>
           ) : null}
-          {offer.validUntil && (!row || row.status === "sent") ? <span>ใช้ได้ถึง {formatOfferDateShort(offer.validUntil)}</span> : null}
+          {offer.validUntil && (!row || row.status === "sent") ? <span>{tx("validUntil", { date: formatOfferDateShort(offer.validUntil) })}</span> : null}
         </span>
       ) : null}
       <button type="button" className="ch-docc-btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {toAnswer ? "ดูและตอบ" : "ดูใบเสนอราคา"}
+        {toAnswer ? tx("viewAndAnswer") : tx("viewQuote")}
       </button>
       {viewer}
     </span>

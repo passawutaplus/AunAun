@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowingList } from "@/hooks/useFollowLists";
 import { proxiedImageUrl } from "@/lib/imageProxy";
+import { useT } from "@/lib/i18n";
+import { CHM } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
 
 const MAX_PICKS = 49;
@@ -21,6 +23,7 @@ export default function GroupSheet({
   onCreate: (title: string, memberIds: string[]) => void;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   const { user } = useAuth();
   const { data: following = [], isLoading } = useFollowingList(user?.id);
   const [title, setTitle] = useState(initialTitle);
@@ -42,16 +45,16 @@ export default function GroupSheet({
       <p id="gs-h" className="cs-h" lang="en">
         New group
       </p>
-      <p className="cs-sub">ตั้งชื่อกลุ่ม แล้วเลือกคนจากที่คุณติดตาม</p>
+      <p className="cs-sub">{t("groupSub")}</p>
       <label htmlFor="gs-t" className="sc-sr">
-        ชื่อกลุ่ม
+        {t("groupName")}
       </label>
-      <input id="gs-t" className="gs-in" value={title} maxLength={60} placeholder="ชื่อกลุ่ม" onChange={(e) => setTitle(e.target.value)} />
+      <input id="gs-t" className="gs-in" value={title} maxLength={60} placeholder={t("groupName")} onChange={(e) => setTitle(e.target.value)} />
       <label htmlFor="gs-q" className="sc-sr">
-        ค้นหาคน
+        {t("searchPeople")}
       </label>
-      <input id="gs-q" type="search" className="gs-in" value={q} placeholder="ค้นหาคน" onChange={(e) => setQ(e.target.value)} />
-      <div className="gs-list" role="group" aria-label="เลือกสมาชิก">
+      <input id="gs-q" type="search" className="gs-in" value={q} placeholder={t("searchPeople")} onChange={(e) => setQ(e.target.value)} />
+      <div className="gs-list" role="group" aria-label={t("pickMembers")}>
         {list.map((u) => {
           const on = picks.includes(u.userId);
           const src = proxiedImageUrl(u.avatarUrl, 80);
@@ -65,14 +68,14 @@ export default function GroupSheet({
             </button>
           );
         })}
-        {!isLoading && !list.length ? <p className="ch-none">{following.length ? "ไม่เจอคนนี้" : "ยังไม่ได้ติดตามใคร ติดตามคนก่อนแล้วชวนเข้ากลุ่มได้นะ"}</p> : null}
+        {!isLoading && !list.length ? <p className="ch-none">{following.length ? t("noPerson") : t("noFollowing")}</p> : null}
       </div>
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {t("cancel")}
         </button>
         <button type="button" className="cr-send" disabled={!ok || busy} onClick={() => onCreate(title, picks)}>
-          สร้างกลุ่ม{picks.length ? ` (${picks.length + 1})` : ""}
+          {t("createGroup")}{picks.length ? ` (${picks.length + 1})` : ""}
         </button>
       </div>
     </ChatSheet>

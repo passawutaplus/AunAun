@@ -5,6 +5,8 @@ import { formatOfferDateShort } from "@/lib/chatOffer";
 import { COLLAB_RIGHTS_PRESETS, rightsLabel, type CollabAgreement, type CollabRightsPreset } from "@/lib/collabAgreement";
 import ChatSheet from "./ChatSheet";
 import { useChatActions, type ChatRoom } from "./useChatStore";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 type Form = CollabAgreement & { delivText: string };
@@ -23,6 +25,7 @@ const lines = (s: string) =>
  * (useCollabAgreement, same rules and table as the old chat).
  */
 export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom, "id" | "other">; onClose: () => void; say: (t: string) => void }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const plan = useCollabAgreement(room.id);
   const chat = useChatActions();
@@ -31,7 +34,7 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
   const [err, setErr] = useState("");
   // A plan nobody sent yet opens as the form.
   const editing: Form | null = form ?? (!plan.isLoading && !a.sentAt ? toForm(a) : null);
-  const name = (id: string) => (id === user?.id ? "คุณ" : id === room.other.id ? room.other.name : "สมาชิก");
+  const name = (id: string) => (id === user?.id ? tx("you") : id === room.other.id ? room.other.name : tx("member"));
   // Me first, then the other person (and anyone else in an old group plan).
   const members = [...(plan.memberIds.length ? plan.memberIds : [user?.id ?? "", room.other.id].filter(Boolean))].sort((x, y) => Number(y === user?.id) - Number(x === user?.id));
 
@@ -45,7 +48,7 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
     const { delivText, ...rest } = editing ?? toForm(a);
     const next: CollabAgreement = { ...rest, deliverables: lines(delivText) };
     if (!next.what.trim()) {
-      setErr("บอกก่อนนะว่าจะทำอะไรกัน");
+      setErr(tx("needWhat"));
       return;
     }
     setErr("");
@@ -54,10 +57,10 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
       // The plan card / the change note went in through the old hook: read the room again.
       chat.refreshRoom(room.id);
       setForm(null);
-      say(send ? "ส่งแผนให้ยืนยันแล้ว" : "บันทึกแผนแล้ว");
+      say(send ? tx("planSentForOk") : tx("planSaved"));
       if (send || a.sentAt) onClose();
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "บันทึกไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(e instanceof Error && e.message ? e.message : tx("saveFailed"));
     }
   };
   const ack = async () => {
@@ -65,26 +68,26 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
     try {
       await plan.toggleAck();
       chat.refreshRoom(room.id);
-      say(plan.myAcked ? "ถอนการยืนยันแล้ว" : "ยืนยันแผนแล้ว");
+      say(plan.myAcked ? tx("ackWithdrawn") : tx("planConfirmed"));
     } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "ทำไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(e instanceof Error && e.message ? e.message : tx("failed"));
     }
   };
 
-  const stateWord = plan.status === "agreed" ? "ตกลงกันแล้ว" : plan.status === "pending" ? `รอยืนยัน ${plan.ackCount}/${members.length}` : "ยังไม่ได้ส่งให้ยืนยัน";
+  const stateWord = plan.status === "agreed" ? tx("agreed") : plan.status === "pending" ? tx("awaitingAcks", { n: plan.ackCount, total: members.length }) : tx("notSentYet");
 
   return (
     <ChatSheet label={{ id: "ct-p-h" }} onClose={onClose} wide>
       <div className="cs-doc-hd">
         <div>
           <p id="ct-p-h" className="cs-h">
-            แผนคอลแลป
+            {tx("collabPlan")}
           </p>
           <p className="cs-sub">
-            กับ {room.other.name} · {plan.isLoading ? "กำลังโหลด…" : stateWord}
+            {tx("withName", { name: room.other.name })} · {plan.isLoading ? tx("loading") : stateWord}
           </p>
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={tx("close")} title={tx("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -93,40 +96,40 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
 
       {plan.isLoading ? (
         <p className="cs-state" role="status">
-          กำลังโหลด…
+          {tx("loading")}
         </p>
       ) : editing ? (
         <div className="ct-form">
           <label className="ct-f">
-            <span>จะทำอะไรกัน</span>
-            <input value={editing.what} maxLength={200} onChange={(e) => set({ what: e.target.value })} placeholder="เช่น ซีนร่วมกัน 1 เล่ม" />
+            <span>{tx("what")}</span>
+            <input value={editing.what} maxLength={200} onChange={(e) => set({ what: e.target.value })} placeholder={tx("whatPh")} />
           </label>
           <fieldset className="ct-f">
-            <legend>ใครทำอะไร</legend>
+            <legend>{tx("whoDoesWhat")}</legend>
             {members.map((id) => (
               <label key={id} className="ct-role">
                 <span>{name(id)}</span>
-                <input value={editing.roles[id] ?? ""} maxLength={200} onChange={(e) => set({ roles: { ...editing.roles, [id]: e.target.value } })} placeholder="เช่น ภาพประกอบ" />
+                <input value={editing.roles[id] ?? ""} maxLength={200} onChange={(e) => set({ roles: { ...editing.roles, [id]: e.target.value } })} placeholder={tx("rolePh")} />
               </label>
             ))}
           </fieldset>
           <label className="ct-f">
-            <span>บรีฟ (ถ้ามี)</span>
+            <span>{tx("briefOpt")}</span>
             <textarea rows={3} maxLength={2000} value={editing.brief} onChange={(e) => set({ brief: e.target.value })} />
           </label>
           <div className="ct-two">
             <label className="ct-f">
-              <span>เสร็จภายใน (ถ้ามี)</span>
+              <span>{tx("doneByOpt")}</span>
               <input type="date" value={editing.dueAt ?? ""} onChange={(e) => set({ dueAt: e.target.value || null })} />
             </label>
             <label className="ct-f">
-              <span>ชิ้นงานที่จะส่ง (บรรทัดละชิ้น)</span>
+              <span>{tx("delivLines")}</span>
               <textarea rows={2} maxLength={1000} value={editing.delivText} onChange={(e) => set({ delivText: e.target.value })} />
             </label>
           </div>
           <fieldset className="ct-f">
-            <legend>เครดิตและสิทธิ์</legend>
-            <div className="cr-opts" role="radiogroup" aria-label="เครดิตและสิทธิ์">
+            <legend>{tx("rights")}</legend>
+            <div className="cr-opts" role="radiogroup" aria-label={tx("rights")}>
               {COLLAB_RIGHTS_PRESETS.map((p) => (
                 <label key={p.id} className="cr-opt" data-on={editing.rightsPreset === p.id || undefined}>
                   <input type="radio" name="ct-rights" checked={editing.rightsPreset === p.id} onChange={() => set({ rightsPreset: p.id as CollabRightsPreset })} />
@@ -135,21 +138,21 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
               ))}
             </div>
             {editing.rightsPreset === "custom" ? (
-              <input aria-label="เครดิตและสิทธิ์แบบกำหนดเอง" value={editing.rightsNote} maxLength={300} onChange={(e) => set({ rightsNote: e.target.value })} />
+              <input aria-label={tx("rightsCustom")} value={editing.rightsNote} maxLength={300} onChange={(e) => set({ rightsNote: e.target.value })} />
             ) : null}
           </fieldset>
           <label className="ct-f">
-            <span>โน้ต (ถ้ามี)</span>
+            <span>{tx("noteOpt")}</span>
             <textarea rows={2} maxLength={1000} value={editing.note} onChange={(e) => set({ note: e.target.value })} />
           </label>
-          {a.sentAt ? <p className="ct-note">เปลี่ยนใครทำอะไร หรือเครดิต ทุกคนต้องยืนยันใหม่นะ</p> : null}
+          {a.sentAt ? <p className="ct-note">{tx("reAckNote")}</p> : null}
         </div>
       ) : (
         <div className="ct-plan">
           <dl>
-            <dt>จะทำอะไรกัน</dt>
+            <dt>{tx("what")}</dt>
             <dd>{a.what || "—"}</dd>
-            <dt>ใครทำอะไร</dt>
+            <dt>{tx("whoDoesWhat")}</dt>
             <dd>
               {members.map((id) => (
                 <span key={id} className="ct-plan-role">
@@ -159,27 +162,27 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
             </dd>
             {a.brief ? (
               <>
-                <dt>บรีฟ</dt>
+                <dt>{tx("brief")}</dt>
                 <dd className="ct-pre">{a.brief}</dd>
               </>
             ) : null}
             {a.dueAt ? (
               <>
-                <dt>เสร็จภายใน</dt>
+                <dt>{tx("doneBy")}</dt>
                 <dd>{formatOfferDateShort(a.dueAt)}</dd>
               </>
             ) : null}
             {a.deliverables.length ? (
               <>
-                <dt>ชิ้นงานที่จะส่ง</dt>
+                <dt>{tx("deliv")}</dt>
                 <dd>{a.deliverables.join(" · ")}</dd>
               </>
             ) : null}
-            <dt>เครดิตและสิทธิ์</dt>
+            <dt>{tx("rights")}</dt>
             <dd>{rightsLabel(a)}</dd>
             {a.note ? (
               <>
-                <dt>โน้ต</dt>
+                <dt>{tx("note")}</dt>
                 <dd className="ct-pre">{a.note}</dd>
               </>
             ) : null}
@@ -204,24 +207,24 @@ export default function PlanSheet({ room, onClose, say }: { room: Pick<ChatRoom,
         <div className="cs-acts ct-acts">
           {a.sentAt ? (
             <button type="button" className="cs-cancel" onClick={() => setForm(null)}>
-              ยกเลิก
+              {tx("cancel")}
             </button>
           ) : (
             <button type="button" className="cs-cancel" disabled={plan.busy} onClick={() => void save(false)}>
-              บันทึกไว้ก่อน
+              {tx("saveDraft")}
             </button>
           )}
           <button type="button" className="ct-go" disabled={plan.busy} onClick={() => void save(!a.sentAt)}>
-            {plan.busy ? "กำลังบันทึก…" : a.sentAt ? "บันทึก" : "ส่งให้ยืนยัน"}
+            {plan.busy ? tx("saving") : a.sentAt ? tx("save") : tx("sendForOk")}
           </button>
         </div>
       ) : (
         <div className="cs-acts ct-acts">
           <button type="button" className="cs-cancel" onClick={startEdit}>
-            แก้แผน
+            {tx("editPlan")}
           </button>
           <button type="button" className="ct-go" disabled={plan.busy} onClick={() => void ack()}>
-            {plan.myAcked ? "ถอนการยืนยัน" : "ยืนยันแผนนี้"}
+            {plan.myAcked ? tx("withdrawAck") : tx("confirmPlan")}
           </button>
         </div>
       )}

@@ -5,6 +5,8 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { tr } from "@/lib/i18n";
+import { CHX } from "../text/chatData";
 import { getCollabRequest, type CollabRequestRow } from "@/server/queries/collab";
 import { acceptCollab, declineCollab, inviteCollab, withdrawCollab, type CollabInvite } from "@/server/mutations/collab";
 import { chatKeys, useChatActions, type ChatRoom } from "./useChatStore";
@@ -22,15 +24,15 @@ export type CollabState = {
   label: string;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "รอตอบ",
-  interested: "รอตอบ",
-  accepted: "ตกลงคอลแลปแล้ว",
-  completed: "คอลแลปเสร็จแล้ว",
-  declined: "ยังไม่ร่วมงานครั้งนี้",
-  passed: "ยังไม่ร่วมงานครั้งนี้",
-  cancelled: "ยกเลิกคำชวนแล้ว",
-  archived: "ปิดไปแล้ว",
+const STATUS_LABEL: Record<string, keyof typeof CHX> = {
+  pending: "stPending",
+  interested: "stPending",
+  accepted: "stAccepted",
+  completed: "stCompleted",
+  declined: "stDeclined",
+  passed: "stDeclined",
+  cancelled: "stCancelled",
+  archived: "stArchived",
 };
 
 /** The invite behind a collab room (null for any other room). */
@@ -46,7 +48,7 @@ export function useCollabRoom(room: Pick<ChatRoom, "kind" | "requestId"> | null)
         canAnswer: open && row.recipient_id === user?.id,
         canWithdraw: open && row.sender_id === user?.id,
         started: row.status === "accepted" || row.status === "completed",
-        label: STATUS_LABEL[row.status] ?? "",
+        label: STATUS_LABEL[row.status] ? tr(CHX[STATUS_LABEL[row.status]]) : "",
       }
     : null;
   return { requestId, state, loading: q.isLoading };
@@ -67,7 +69,7 @@ export function useCollabActions() {
   return {
     /** Opens the collab room with the invite in it; returns its id. */
     invite: async (i: Omit<CollabInvite, "me">) => {
-      if (!user) throw new Error("ต้องเข้าสู่ระบบก่อน");
+      if (!user) throw new Error(tr(CHX.signInFirst));
       const id = await inviteCollab({ ...i, me: user.id });
       await qc.invalidateQueries({ queryKey: chatKeys.rooms(user.id) });
       return id;

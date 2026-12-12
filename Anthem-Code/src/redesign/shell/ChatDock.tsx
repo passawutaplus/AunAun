@@ -36,6 +36,8 @@ import {
 } from "../chat/useChatStore";
 import { getBackgroundLocation } from "@/lib/projectOverlay";
 import LoadError from "./LoadError";
+import { tr, useT } from "@/lib/i18n";
+import { CHD } from "../text/chatDock";
 import { onEscape, workOverlayOpen } from "./panels";
 import "../styles/chat-dock.css";
 
@@ -53,7 +55,6 @@ export type ChatDockHandle = {
 
 const CREATORS = `${SC_LINKS.home}?tab=creators`;
 const MAX_MINS = 3;
-const REPORTED = "ส่งรายงานแล้ว ทีมงานจะตรวจสอบให้นะ";
 
 const bg = (url: string) => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
@@ -61,9 +62,9 @@ const errText = (e: unknown, fallback: string) => (e instanceof Error && e.messa
 
 /** Words for a message in the small window (mock ChatStore.label): pictures and cards as short text. */
 const label = (m: ChatMsg) => {
-  if (m.kind === "work") return `แชร์ผลงาน ${m.work?.title ?? m.text}`.trim();
-  if (m.kind === "img" && m.pending) return "กำลังส่งรูป…";
-  if (m.kind === "profile") return `แชร์โปรไฟล์ ${m.profile?.name ?? ""}`.trim();
+  if (m.kind === "work") return tr(CHD.sharedWork, { title: m.work?.title ?? m.text }).trim();
+  if (m.kind === "img" && m.pending) return tr(CHD.sendingPhoto);
+  if (m.kind === "profile") return tr(CHD.sharedProfile, { name: m.profile?.name ?? "" }).trim();
   return m.text;
 };
 
@@ -110,6 +111,7 @@ const BigIcon = ({ size }: { size: number }) => (
  */
 const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
   const location = useLocation();
+  const t = useT(CHD);
   // A work opening over the page (or closing again) is not "another page": the popups stay.
   const page = getBackgroundLocation(location.state)?.pathname ?? location.pathname;
   const unread = useUnreadRooms();
@@ -315,7 +317,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
           return next;
         });
     } catch (e) {
-      setWinErr(errText(e, "ส่งไม่สำเร็จ ลองอีกครั้ง"));
+      setWinErr(errText(e, t("sendFailed")));
       setDraft((d) => d || text);
       setReplyTo((r) => r ?? answer);
     }
@@ -332,7 +334,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
     if (!cur) return;
     if (replyTo?.id === m.id) setReplyTo(null);
     setWinErr("");
-    void actions.unsend(cur.id, m).catch((e: unknown) => setWinErr(errText(e, "ยกเลิกไม่สำเร็จ ลองอีกครั้ง")));
+    void actions.unsend(cur.id, m).catch((e: unknown) => setWinErr(errText(e, t("unsendFailed"))));
   };
 
   /** Tap a quote → the message it answers (when it is among the loaded ones). */
@@ -351,7 +353,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
       await job();
       done();
     } catch (e) {
-      setWinErr(errText(e, "ทำรายการไม่สำเร็จ ลองอีกครั้ง"));
+      setWinErr(errText(e, t("actionFailed")));
     } finally {
       setBusy(false);
     }
@@ -373,17 +375,17 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
   return (
     <>
       {list.mounted ? (
-        <div className="cd-list pv-rise" role="dialog" aria-label="ข้อความ" data-leaving={list.leaving ? "" : undefined} onKeyDown={escList}>
+        <div className="cd-list pv-rise" role="dialog" aria-label={t("messages")} data-leaving={list.leaving ? "" : undefined} onKeyDown={escList}>
           <div className="cd-list-hd">
             <h2 lang="en">Chat</h2>
-            <Link to={SC_LINKS.chat} className="cd-ib" aria-label="เปิดแชทหน้าต่างใหญ่" title="เปิดแชทหน้าต่างใหญ่" onClick={bigLink(null)}>
+            <Link to={SC_LINKS.chat} className="cd-ib" aria-label={t("openBig")} title={t("openBig")} onClick={bigLink(null)}>
               <BigIcon size={16} />
             </Link>
             <button
               type="button"
               className="cd-ib"
-              aria-label="ปิดรายการแชท"
-              title="ปิด"
+              aria-label={t("closeList")}
+              title={t("close")}
               onClick={() => {
                 closeList();
                 fabRef.current?.focus();
@@ -393,16 +395,16 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
             </button>
           </div>
           <div className="cd-q">
-            <label htmlFor="cd-q" className="cd-sr">ค้นหาคน</label>
+            <label htmlFor="cd-q" className="cd-sr">{t("searchPeople")}</label>
             <div className="cd-q-in">
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round">
                 <circle cx="11" cy="11" r="6.5" />
                 <path d="M16 16l4 4" />
               </svg>
-              <input ref={qRef} id="cd-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาคน" />
+              <input ref={qRef} id="cd-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPeople")} />
             </div>
           </div>
-          <div role="group" aria-label="กรองแชท" className="cd-chips">
+          <div role="group" aria-label={t("filterChats")} className="cd-chips">
             {(
               [
                 ["all", "Messages"],
@@ -414,7 +416,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
               </button>
             ))}
           </div>
-          {onReq && reqN > 0 ? <p className="cd-hint">ข้อความจากคนที่คุณยังไม่ได้ติดตาม เขาจะไม่รู้ว่าคุณอ่านแล้ว จนกว่าคุณจะกด Accept</p> : null}
+          {onReq && reqN > 0 ? <p className="cd-hint">{t("requestsHint")}</p> : null}
           {notice ? (
             <p role="status" className="cd-note">
               {notice}
@@ -422,7 +424,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
           ) : null}
           <div className="cd-rows">
             {rows.map((r) => (
-              <button key={r.id} type="button" className="cd-row" aria-label={`${r.other.name}${r.unread ? " ยังไม่อ่าน" : ""}`} onClick={() => openConv(r.id)}>
+              <button key={r.id} type="button" className="cd-row" aria-label={r.unread ? t("rowUnread", { name: r.other.name }) : r.other.name} onClick={() => openConv(r.id)}>
                 <Face room={r} size={44} />
                 <span className="cd-row-tx">
                   <span className="cd-row-l1">
@@ -433,7 +435,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                   </span>
                 ) : null}
                     {r.muted ? (
-                      <svg role="img" aria-label="ปิดเสียงแล้ว" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <svg role="img" aria-label={t("muted")} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8" />
                         <path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16" />
                       </svg>
@@ -442,7 +444,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                   </span>
                   <span className="cd-row-l2">
                     <span className="cd-row-last" data-unread={r.unread ? "" : undefined}>
-                      {r.last ? `${r.lastMine ? "คุณ: " : ""}${r.last}` : "ยังไม่มีข้อความ"}
+                      {r.last ? `${r.lastMine ? t("youPrefix") : ""}${r.last}` : t("noMessages")}
                     </span>
                     {r.unread ? (
                       <span aria-hidden="true" className="cd-row-un">
@@ -453,11 +455,11 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                 </span>
               </button>
             ))}
-            {listError && !rooms.length ? <LoadError label="โหลดแชทไม่ขึ้น ลองใหม่อีกทีนะ" onRetry={() => void refetchList()} /> : null}
+            {listError && !rooms.length ? <LoadError label={t("listLoadError")} onRetry={() => void refetchList()} /> : null}
             {!loading && !listError && !rows.length ? (
               <div className="cd-empty">
-                <p>{term ? "ไม่มีแชทที่ตรงกัน" : onReq ? "ไม่มีคำขอใหม่" : "ยังไม่มีแชท ลองทักทายครีเอเตอร์ที่ชอบดูสิ"}</p>
-                {!term && !onReq ? <Link to={CREATORS}>ไปดูครีเอเตอร์ในหน้าแรก</Link> : null}
+                <p>{term ? t("noMatch") : onReq ? t("noRequests") : t("noChats")}</p>
+                {!term && !onReq ? <Link to={CREATORS}>{t("seeCreators")}</Link> : null}
               </div>
             ) : null}
           </div>
@@ -469,7 +471,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
           ref={winRef}
           className="cd-win pv-rise"
           role="dialog"
-          aria-label={`แชทกับ ${cur.other.name}`}
+          aria-label={t("chatWith", { name: cur.other.name })}
           data-leaving={win.leaving ? "" : undefined}
           onKeyDown={escWin}
         >
@@ -483,18 +485,18 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
             ) : (
               <Link to={cur.other.href} className="cd-who" onClick={() => closeWin()}>
                 <span className="cd-who-n">{cur.other.name}</span>
-                <span className="cd-who-s">{cur.other.field ? `${cur.other.field} · ดูโปรไฟล์` : "ดูโปรไฟล์"}</span>
+                <span className="cd-who-s">{cur.other.field ? `${cur.other.field} · ${t("viewProfile")}` : t("viewProfile")}</span>
               </Link>
             )}
-            <Link to={`${SC_LINKS.chat}/${cur.id}`} className="cd-ib cd-big" aria-label="เปิดแชทหน้าต่างใหญ่" title="เปิดแชทหน้าต่างใหญ่" onClick={bigLink(cur.id)}>
+            <Link to={`${SC_LINKS.chat}/${cur.id}`} className="cd-ib cd-big" aria-label={t("openBig")} title={t("openBig")} onClick={bigLink(cur.id)}>
               <BigIcon size={15} />
             </Link>
-            <button type="button" className="cd-ib cd-min" aria-label="ย่อแชท" title="ย่อ" onClick={minimize}>
+            <button type="button" className="cd-ib cd-min" aria-label={t("minimizeChat")} title={t("minimize")} onClick={minimize}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <path d="M5 12h14" />
               </svg>
             </button>
-            <button type="button" className="cd-ib" aria-label="ปิดแชท" title="ปิด" onClick={closeRoom}>
+            <button type="button" className="cd-ib" aria-label={t("closeChat")} title={t("close")} onClick={closeRoom}>
               <CloseIcon />
             </button>
           </div>
@@ -503,7 +505,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
               <Link to={`/showcase/${aboutWork.id}`} className="cd-work">
                 {aboutWork.cover ? <img src={aboutWork.cover} alt="" className="cd-work-img" /> : <span aria-hidden="true" className="cd-work-img" />}
                 <span className="cd-work-tx">
-                  <span className="cd-work-k">ทักจากงาน · ส่งข้อความแรกแล้วเขาจะเห็นงานนี้ด้วย</span>
+                  <span className="cd-work-k">{t("fromWork")}</span>
                   <span className="cd-work-t">{aboutWork.title}</span>
                 </span>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -511,8 +513,8 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                 </svg>
               </Link>
             ) : null}
-            {msgsError && !items.length ? <LoadError label="โหลดข้อความไม่ขึ้น ลองใหม่อีกทีนะ" onRetry={() => void refetchMsgs()} /> : null}
-            {!msgsLoading && !msgsError && !items.length ? <p className="cd-nomsg">ลองบอกเขาสั้นๆ ว่าชอบอะไรในงานนี้</p> : null}
+            {msgsError && !items.length ? <LoadError label={t("msgsLoadError")} onRetry={() => void refetchMsgs()} /> : null}
+            {!msgsLoading && !msgsError && !items.length ? <p className="cd-nomsg">{t("firstMsgHint")}</p> : null}
             {items.map((m, k) => {
               const prev = items[k - 1];
               const day = newDay(prev?.at, m.at);
@@ -528,16 +530,16 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                     {m.me ? (
                       <span className="cd-st">
                         {m.pending ? (
-                          <span title="กำลังส่ง">
-                            <svg className="cd-clock" role="img" aria-label="กำลังส่ง" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.8" strokeLinecap="round">
+                          <span title={t("sending")}>
+                            <svg className="cd-clock" role="img" aria-label={t("sending")} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.8" strokeLinecap="round">
                               <circle cx="12" cy="12" r="8.5" />
                               <path className="hand" d="M12 12V7" />
                               <path d="M12 12h3.5" />
                             </svg>
                           </span>
                         ) : (
-                          <span title="ส่งแล้ว">
-                            <svg role="img" aria-label="ส่งแล้ว" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <span title={t("sent")}>
+                            <svg role="img" aria-label={t("sent")} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M5 12.5l4.5 4.5L19 7.5" />
                             </svg>
                           </span>
@@ -556,7 +558,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                     ) : m.kind === "collab" ? (
                       // The invite is answered in the big chat (its card has room for the buttons).
                       <Link to={`${SC_LINKS.chat}/${cur.id}`} className="cd-bub cd-bub-link" onClick={bigLink(cur.id)}>
-                        {m.me ? `คุณชวน ${cur.other.name} คอลแลป` : `${cur.other.name} ชวนคุณคอลแลป`}
+                        {m.me ? t("youInvited", { name: cur.other.name }) : t("invitedYou", { name: cur.other.name })}
                       </Link>
                     ) : m.kind === "gone" ? (
                       <span className="cd-bub cd-unsent">{words}</span>
@@ -566,8 +568,8 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                       </Link>
                     ) : q ? (
                       <span className="cd-bub">
-                        <button type="button" className="cd-quote" aria-label={`ไปที่ข้อความที่ตอบ: ${q.text}`} onClick={() => jump(q.id)}>
-                          <span>{q.mine ? "คุณ" : cur.other.name}</span>
+                        <button type="button" className="cd-quote" aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
+                          <span>{q.mine ? t("you") : cur.other.name}</span>
                           <span>{q.text}</span>
                         </button>
                         {words}
@@ -576,7 +578,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                       <span className="cd-stack">
                         {words ? <span className="cd-bub">{words}</span> : null}
                         <Link to={`/exhibition/${m.event.id}`} className="cd-bub cd-bub-link">
-                          {`อีเวนต์ ${m.event.title}`}
+                          {t("eventTitle", { title: m.event.title })}
                         </Link>
                       </span>
                     ) : (
@@ -586,7 +588,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                     {m.pending || m.kind === "gone" || (!canWrite && !m.canUnsend) ? null : (
                       <span className="cd-macts" data-me={m.me ? "" : undefined}>
                         {canWrite ? (
-                          <button type="button" className="cd-mact" aria-label="ตอบกลับข้อความนี้" title="ตอบกลับ" onClick={() => startReply(m)}>
+                          <button type="button" className="cd-mact" aria-label={t("replyThis")} title={t("reply")} onClick={() => startReply(m)}>
                             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M9.5 7L4.5 12l5 5" />
                               <path d="M4.5 12H14a5.5 5.5 0 0 1 5.5 5.5V19" />
@@ -594,7 +596,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                           </button>
                         ) : null}
                         {m.canUnsend ? (
-                          <button type="button" className="cd-mact" aria-label="ยกเลิกการส่งข้อความนี้" title="ยกเลิกการส่ง" onClick={() => setAskUnsend(m)}>
+                          <button type="button" className="cd-mact" aria-label={t("unsendThis")} title={t("unsend")} onClick={() => setAskUnsend(m)}>
                             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
                             </svg>
@@ -615,7 +617,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
           {cur.request && !lock ? (
             <div className="cd-rq">
               <p>
-                <b>{cur.other.name}</b> อยากทักทายคุณ
+                <b>{cur.other.name}</b> {t("wantsToSayHi")}
               </p>
               <div lang="en" className="cd-rq-acts">
                 <button
@@ -660,10 +662,10 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                   </svg>
                 </span>
                 <span className="cd-replybar-t">
-                  <span>{replyTo.mine ? "ตอบกลับข้อความของคุณ" : `ตอบกลับ ${cur.other.name}`}</span>
+                  <span>{replyTo.mine ? t("replyingYou") : t("replyingTo", { name: cur.other.name })}</span>
                   <span>{replyTo.text}</span>
                 </span>
-                <button type="button" className="cd-ib" aria-label="ยกเลิกการตอบกลับ" title="ยกเลิก" onClick={() => setReplyTo(null)}>
+                <button type="button" className="cd-ib" aria-label={t("cancelReply")} title={t("cancel")} onClick={() => setReplyTo(null)}>
                   <CloseIcon size={14} />
                 </button>
               </div>
@@ -671,7 +673,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
             {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
             <div className="cd-comp">
               <ChatTools small room={cur} say={sayWin} onOpenRoom={(id) => openConv(id)} />
-              <label htmlFor="cd-input" className="cd-sr">{`พิมพ์ข้อความถึง ${cur.other.name}`}</label>
+              <label htmlFor="cd-input" className="cd-sr">{t("messageTo", { name: cur.other.name })}</label>
               <textarea
                 id="cd-input"
                 ref={inRef}
@@ -691,10 +693,10 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                     setReplyTo(null);
                   }
                 }}
-                placeholder="พิมพ์ข้อความ"
+                placeholder={t("typeMessage")}
                 enterKeyHint="send"
               />
-              <button type="button" className="cd-send" aria-label="ส่ง" data-on={draft.trim() ? "" : undefined} onClick={() => void send()}>
+              <button type="button" className="cd-send" aria-label={t("send")} data-on={draft.trim() ? "" : undefined} onClick={() => void send()}>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 12h14M13 6l6 6-6 6" />
                 </svg>
@@ -712,7 +714,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                   () => actions.report(cur, reason),
                   () => {
                     setReporting(false);
-                    removeConv(cur.id, REPORTED);
+                    removeConv(cur.id, t("reported"));
                   },
                 )
               }
@@ -724,7 +726,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
       {!list.mounted && faces.length ? (
         <div className="cd-mins">
           {faces.map((r) => (
-            <button key={r.id} type="button" className="cd-face" aria-label={`เปิดแชทกับ ${r.other.name}`} title={r.other.name} style={bg(r.other.avatar)} onClick={(e) => {
+            <button key={r.id} type="button" className="cd-face" aria-label={t("openChatWith", { name: r.other.name })} title={r.other.name} style={bg(r.other.avatar)} onClick={(e) => {
               opener.current = e.currentTarget;
               openConv(r.id);
             }}>
@@ -748,7 +750,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
         ref={fabRef}
         type="button"
         className="cd-fab"
-        aria-label={list.isOpen ? "ปิดรายการแชท" : `ข้อความ${unread ? ` ยังไม่อ่าน ${unread}` : ""}`}
+        aria-label={list.isOpen ? t("closeList") : unread ? t("messagesUnread", { n: unread }) : t("messages")}
         aria-haspopup="dialog"
         aria-expanded={list.isOpen}
         onClick={() => {

@@ -28,6 +28,8 @@ import {
   type PollRow,
   type PollVote,
 } from "@/server/queries/groupChat";
+import { useT } from "@/lib/i18n";
+import { CHM } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
 import "../styles/chat-extras.css";
 
@@ -78,6 +80,7 @@ export function usePolls(roomId: string | null, uid: string | undefined) {
 
 export function PollSheet({ busy, onSend, onClose }: { busy: boolean; onSend: (q: string, options: string[], multi: boolean) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
+  const t = useT(CHM);
   const [opts, setOpts] = useState(["", ""]);
   const [multi, setMulti] = useState(false);
   const filled = opts.map((o) => o.trim()).filter(Boolean);
@@ -87,24 +90,24 @@ export function PollSheet({ busy, onSend, onClose }: { busy: boolean; onSend: (q
       <p id="gx-poll-h" className="cs-h" lang="en">
         Poll
       </p>
-      <p className="cs-sub">ถามความเห็นในกลุ่ม ตัวเลือก 2–6 ข้อ</p>
+      <p className="cs-sub">{t("pollSub")}</p>
       <label htmlFor="gx-q" className="sc-sr">
-        คำถาม
+        {t("pollQuestion")}
       </label>
-      <input id="gx-q" className="gs-in" value={q} maxLength={140} placeholder="คำถาม" onChange={(e) => setQ(e.target.value)} />
+      <input id="gx-q" className="gs-in" value={q} maxLength={140} placeholder={t("pollQuestion")} onChange={(e) => setQ(e.target.value)} />
       {opts.map((o, i) => (
         <div key={i} className="gx-opt">
-          <label htmlFor={`gx-o${i}`} className="sc-sr">{`ตัวเลือก ${i + 1}`}</label>
+          <label htmlFor={`gx-o${i}`} className="sc-sr">{t("pollOption", { n: i + 1 })}</label>
           <input
             id={`gx-o${i}`}
             className="gs-in"
             value={o}
             maxLength={60}
-            placeholder={`ตัวเลือก ${i + 1}`}
+            placeholder={t("pollOption", { n: i + 1 })}
             onChange={(e) => setOpts((all) => all.map((x, k) => (k === i ? e.target.value : x)))}
           />
           {opts.length > 2 ? (
-            <button type="button" className="gx-x" aria-label={`ลบตัวเลือก ${i + 1}`} onClick={() => setOpts((all) => all.filter((_, k) => k !== i))}>
+            <button type="button" className="gx-x" aria-label={t("pollOptionRemove", { n: i + 1 })} onClick={() => setOpts((all) => all.filter((_, k) => k !== i))}>
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -114,19 +117,19 @@ export function PollSheet({ busy, onSend, onClose }: { busy: boolean; onSend: (q
       ))}
       {opts.length < 6 ? (
         <button type="button" className="gx-add" onClick={() => setOpts((all) => [...all, ""])}>
-          + เพิ่มตัวเลือก
+          {t("pollAddOption")}
         </button>
       ) : null}
       <label className="gx-sw">
         <input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} />
-        <span>เลือกได้หลายข้อ</span>
+        <span>{t("pollMulti")}</span>
       </label>
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ยกเลิก
+          {t("cancel")}
         </button>
         <button type="button" className="cr-send" disabled={!ok || busy} onClick={() => onSend(q, filled, multi)}>
-          ส่งโหวต
+          {t("pollSend")}
         </button>
       </div>
     </ChatSheet>
@@ -150,6 +153,7 @@ export function PollCard({
   onVote: (idx: number) => void;
   onClose: () => void;
 }) {
+  const t = useT(CHM);
   if (!poll)
     return (
       <span className="cx-meet gx-poll">
@@ -157,7 +161,7 @@ export function PollCard({
           Poll
         </span>
         <span className="cx-meet-t">{fallback}</span>
-        <span className="cx-meet-s">กำลังโหลด…</span>
+        <span className="cx-meet-s">{t("loading")}</span>
       </span>
     );
   const people = new Set(votes.map((v) => v.user_id)).size;
@@ -168,7 +172,7 @@ export function PollCard({
         {poll.closed_at ? "Poll · closed" : poll.multi ? "Poll · multiple" : "Poll"}
       </span>
       <span className="cx-meet-t">{poll.question}</span>
-      <span role="group" aria-label="ตัวเลือก" className="gx-list">
+      <span role="group" aria-label={t("pollOptions")} className="gx-list">
         {poll.options.map((o, i) => {
           const n = votes.filter((v) => v.option_idx === i).length;
           const mine = votes.some((v) => v.option_idx === i && v.user_id === uid);
@@ -183,10 +187,10 @@ export function PollCard({
           );
         })}
       </span>
-      <span className="cx-meet-who">{people ? `${people} คนโหวตแล้ว` : "ยังไม่มีใครโหวต"}</span>
+      <span className="cx-meet-who">{people ? t("pollVoted", { n: people }) : t("pollNoVotes")}</span>
       {poll.created_by === uid && !poll.closed_at ? (
         <button type="button" className="cx-meet-x" onClick={onClose}>
-          ปิดโหวต
+          {t("pollClose")}
         </button>
       ) : null}
     </span>
@@ -220,13 +224,14 @@ export function useGroupPins(roomId: string | null, uid: string | undefined) {
 
 /** Pinned bar of a group (the 1:1 bar's look): the newest pin, "1/3" steps through the others. */
 export function PinBar({ list, stack, onJump, onUnpin }: { list: PinRow[]; stack?: boolean; onJump: (id: string) => void; onUnpin: (id: string) => void }) {
+  const t = useT(CHM);
   const [i, setI] = useState(0);
   if (!list.length) return null;
   const k = i % list.length;
   const p = list[k];
   return (
     <div className="cx-pin" data-stack={stack || undefined}>
-      <button type="button" className="cx-pin-t" aria-label={`ข้อความที่ปักหมุด: ${p.text}`} onClick={() => onJump(p.message_id)}>
+      <button type="button" className="cx-pin-t" aria-label={t("pinnedMsg", { text: p.text })} onClick={() => onJump(p.message_id)}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" />
         </svg>
@@ -236,11 +241,11 @@ export function PinBar({ list, stack, onJump, onUnpin }: { list: PinRow[]; stack
         <span>{p.text}</span>
       </button>
       {list.length > 1 ? (
-        <button type="button" className="gx-pin-n" aria-label={`ปักหมุด ${k + 1} จาก ${list.length} กดดูอันถัดไป`} onClick={() => setI((n) => n + 1)}>
+        <button type="button" className="gx-pin-n" aria-label={t("pinNext", { n: k + 1, total: list.length })} onClick={() => setI((n) => n + 1)}>
           {k + 1}/{list.length}
         </button>
       ) : null}
-      <button type="button" className="cx-pin-x" aria-label="เลิกปักหมุดข้อความนี้" title="เลิกปักหมุด" onClick={() => onUnpin(p.message_id)}>
+      <button type="button" className="cx-pin-x" aria-label={t("unpinThis")} title={t("unpin")} onClick={() => onUnpin(p.message_id)}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -254,6 +259,7 @@ export function PinBar({ list, stack, onJump, onUnpin }: { list: PinRow[]; stack
 export const inviteUrl = (code: string) => `${typeof window === "undefined" ? "https://samecor.com" : window.location.origin}/chat?join=${code}`;
 
 export function InviteSheet({ roomId, uid, onClose, say }: { roomId: string; uid: string; onClose: () => void; say: (t: string) => void }) {
+  const t = useT(CHM);
   const qc = useQueryClient();
   const key = ["sc-chat-invite", roomId];
   const q = useQuery({ queryKey: key, staleTime: 60_000, retry: false, queryFn: () => getOrCreateInvite(roomId, uid) });
@@ -261,18 +267,18 @@ export function InviteSheet({ roomId, uid, onClose, say }: { roomId: string; uid
   const copy = async () => {
     try {
       await navigator.clipboard?.writeText(url);
-      say("คัดลอกลิงก์เชิญแล้ว");
+      say(t("inviteCopied"));
     } catch {
-      say("คัดลอกไม่ได้ กดค้างที่ลิงก์แล้วคัดลอกเองนะ");
+      say(t("inviteCopyFailed"));
     }
   };
   const reset = async () => {
     try {
       await revokeInvites(roomId);
       await qc.invalidateQueries({ queryKey: key });
-      say("ปิดลิงก์เก่าแล้ว ได้ลิงก์ใหม่");
+      say(t("inviteRenewed"));
     } catch (e) {
-      say(errText(e, "ทำไม่สำเร็จ ลองอีกครั้ง"));
+      say(errText(e, t("failedRetry")));
     }
   };
   return (
@@ -280,23 +286,23 @@ export function InviteSheet({ roomId, uid, onClose, say }: { roomId: string; uid
       <p id="gx-inv-h" className="cs-h" lang="en">
         Invite link
       </p>
-      <p className="cs-sub">ใครมีลิงก์นี้เข้ากลุ่มได้เลย ใช้ได้ 7 วัน</p>
+      <p className="cs-sub">{t("inviteSub")}</p>
       {q.isError ? (
-        <p className="ch-none">{errText(q.error, "สร้างลิงก์ไม่สำเร็จ ลองอีกครั้ง")}</p>
+        <p className="ch-none">{errText(q.error, t("inviteMakeFailed"))}</p>
       ) : (
         <div className="sh-link gx-link">
           <label className="sc-sr" htmlFor="gx-url">
-            ลิงก์เชิญ
+            {t("inviteLink")}
           </label>
-          <input id="gx-url" className="gs-in" readOnly value={url || "กำลังสร้างลิงก์…"} onFocus={(e) => e.currentTarget.select()} />
+          <input id="gx-url" className="gs-in" readOnly value={url || t("inviteMaking")} onFocus={(e) => e.currentTarget.select()} />
         </div>
       )}
       <div className="cs-acts">
         <button type="button" className="cs-cancel" disabled={!q.data} onClick={() => void reset()}>
-          เปลี่ยนลิงก์
+          {t("inviteRenew")}
         </button>
         <button type="button" className="cr-send gx-dark" disabled={!q.data} onClick={() => void copy()}>
-          คัดลอกลิงก์
+          {t("inviteCopy")}
         </button>
       </div>
     </ChatSheet>
@@ -305,6 +311,7 @@ export function InviteSheet({ roomId, uid, onClose, say }: { roomId: string; uid
 
 /** `/chat?join=<code>`: the group's name and size, then Join. */
 export function JoinSheet({ code, onJoined, onClose }: { code: string; onJoined: (roomId: string) => void; onClose: () => void }) {
+  const t = useT(CHM);
   const q = useQuery({ queryKey: ["sc-chat-join", code], retry: false, queryFn: () => previewInvite(code) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -315,7 +322,7 @@ export function JoinSheet({ code, onJoined, onClose }: { code: string; onJoined:
     try {
       onJoined(await joinByInvite(code));
     } catch (e) {
-      setErr(errText(e, "เข้ากลุ่มไม่สำเร็จ ลองอีกครั้ง"));
+      setErr(errText(e, t("joinFailed")));
     } finally {
       setBusy(false);
     }
@@ -327,22 +334,22 @@ export function JoinSheet({ code, onJoined, onClose }: { code: string; onJoined:
         Join group
       </p>
       {bad ? (
-        <p className="cs-sub">ลิงก์นี้หมดอายุหรือถูกปิดแล้ว ขอลิงก์ใหม่จากคนในกลุ่มนะ</p>
+        <p className="cs-sub">{t("joinBad")}</p>
       ) : p ? (
         <p className="cs-sub">
-          <b>{p.title?.trim() || "กลุ่ม"}</b> · {p.members} คน
+          <b>{p.title?.trim() || t("group")}</b> · {t("members", { n: p.members })}
         </p>
       ) : (
-        <p className="cs-sub">กำลังโหลด…</p>
+        <p className="cs-sub">{t("loading")}</p>
       )}
       {err ? <p className="ch-none">{err}</p> : null}
       <div className="cs-acts">
         <button type="button" className="cs-cancel" onClick={onClose}>
-          ไม่ใช่ตอนนี้
+          {t("notNow")}
         </button>
         {bad ? null : (
           <button type="button" className="cr-send gx-dark" disabled={!p || busy} onClick={() => void join()}>
-            เข้ากลุ่ม
+            {t("join")}
           </button>
         )}
       </div>
@@ -372,13 +379,14 @@ export function useNotifyMode(roomId: string | null, uid: string | undefined) {
 }
 
 export function NotifySwitch({ mode, onChange }: { mode: NotifyMode; onChange: (m: NotifyMode) => void }) {
+  const t = useT(CHM);
   return (
     <div className="gx-notify">
       <span className="gx-notify-t">
         <span lang="en">Notifications</span>
-        <span>{mode === "mentions" ? "แจ้งเตือนเฉพาะตอนมีคน @ คุณ" : "แจ้งเตือนทุกข้อความ"}</span>
+        <span>{mode === "mentions" ? t("notifyMentions") : t("notifyAll")}</span>
       </span>
-      <div className="ch-shm-sw" role="group" aria-label="แจ้งเตือนของกลุ่มนี้" lang="en">
+      <div className="ch-shm-sw" role="group" aria-label={t("notifyGroup")} lang="en">
         <button type="button" aria-pressed={mode === "all"} onClick={() => onChange("all")}>
           All
         </button>

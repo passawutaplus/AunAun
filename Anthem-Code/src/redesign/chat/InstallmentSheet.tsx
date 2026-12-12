@@ -13,6 +13,8 @@ import {
 import ChatSheet from "./ChatSheet";
 import { baht } from "./chatFormat";
 import { useChatActions } from "./useChatStore";
+import { useT } from "@/lib/i18n";
+import { CHS } from "../text/chatSheets";
 import "../styles/chat-tools.css";
 
 type Mode = "invoice" | "receipt";
@@ -41,6 +43,7 @@ export default function InstallmentSheet({
   /** No quotation of mine in this chat yet: "ทำใบเสนอราคา" opens that instead. */
   onNeedQuote?: () => void;
 }) {
+  const tx = useT(CHS);
   const { user } = useAuth();
   const docsQ = useConversationStudioDocs(roomId);
   const docs = useMemo(() => docsQ.data ?? [], [docsQ.data]);
@@ -69,7 +72,7 @@ export default function InstallmentSheet({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const title = mode === "invoice" ? "ออกใบแจ้งหนี้" : "บันทึกรับเงิน · ออกใบเสร็จ";
+  const title = mode === "invoice" ? tx("issueInvoice") : tx("recordTitle");
   const paidNos = tracks.filter((t) => t.state === "paid").map((t) => t.no);
 
   const go = async () => {
@@ -83,14 +86,14 @@ export default function InstallmentSheet({
         await record.mutateAsync({ quote, installmentNo: track.no, invoice: track.invoice, paidDate: paidDate || todayBangkok(), method, paidNos, reuse: made });
       }
       if (quote.conversation_id) actions.refreshRoom(quote.conversation_id);
-      say(mode === "invoice" ? "ส่งใบแจ้งหนี้แล้ว" : "ออกใบเสร็จแล้ว");
+      say(mode === "invoice" ? tx("invoiceSent") : tx("receiptIssued"));
       onClose();
     } catch (e) {
       if (e instanceof DocCardError) {
         setMade(e.doc);
         if (e.doc.quote_id) setQuoteId(e.doc.quote_id);
       }
-      setErr(e instanceof Error && e.message ? e.message : "ทำไม่สำเร็จ ลองอีกครั้งนะ");
+      setErr(e instanceof Error && e.message ? e.message : tx("failed"));
     } finally {
       setBusy(false);
     }
@@ -98,14 +101,14 @@ export default function InstallmentSheet({
 
   const body = docsQ.isLoading && !fixed ? (
     <p className="cs-state" role="status">
-      กำลังโหลด…
+      {tx("loading")}
     </p>
   ) : !quote ? (
     <div className="ct-empty">
-      <p>ยังไม่มีใบเสนอราคาของคุณในแชทนี้นะ ทำใบเสนอราคาก่อน แล้วค่อยออก{mode === "invoice" ? "ใบแจ้งหนี้" : "ใบเสร็จ"}ทีละงวด</p>
+      <p>{tx("noQuoteYet")}</p>
       {onNeedQuote ? (
         <button type="button" className="ct-go" onClick={onNeedQuote}>
-          ทำใบเสนอราคา
+          {tx("makeQuote")}
         </button>
       ) : null}
     </div>
@@ -113,7 +116,7 @@ export default function InstallmentSheet({
     <div className="ct-form">
       {quotes.length > 1 ? (
         <fieldset className="ct-f">
-          <legend>ใบเสนอราคา</legend>
+          <legend>{tx("kindQuotation")}</legend>
           <div className="cr-opts">
             {quotes.map((q) => (
               <label key={q.id} className="cr-opt" data-on={q.id === quote.id || undefined}>
@@ -147,7 +150,7 @@ export default function InstallmentSheet({
       )}
 
       <fieldset className="ct-f">
-        <legend>งวด</legend>
+        <legend>{tx("partLegend")}</legend>
         <div className="cr-opts">
           {tracks.map((t) => {
             const st = INSTALLMENT_STATE_LABEL[t.state];
@@ -157,7 +160,7 @@ export default function InstallmentSheet({
                 <input type="radio" name="ct-no" checked={t.no === no} disabled={off || (!!made && t.no !== made.installment_no)} onChange={() => setPick(t.no)} />
                 <span className="ct-opt-t">
                   <span>
-                    {tracks.length > 1 ? `งวด ${t.no} · ` : ""}
+                    {tracks.length > 1 ? `${tx("part", { n: t.no })} · ` : ""}
                     {t.installment.label}
                   </span>
                   <span>
@@ -173,22 +176,22 @@ export default function InstallmentSheet({
       {mode === "invoice" ? (
         <>
           <label className="ct-f">
-            <span>ครบกำหนดชำระ</span>
+            <span>{tx("dueDate")}</span>
             <input type="date" value={due} min={todayBangkok()} onChange={(e) => setDue(e.target.value)} />
           </label>
           <label className="ct-f">
-            <span>โน้ตบนใบแจ้งหนี้ (ถ้ามี)</span>
-            <textarea rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="เช่น เลขบัญชีที่ให้โอน" />
+            <span>{tx("invoiceNoteOpt")}</span>
+            <textarea rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("invoiceNotePh")} />
           </label>
         </>
       ) : (
         <div className="ct-two">
           <label className="ct-f">
-            <span>ได้รับเงินวันที่</span>
+            <span>{tx("paidOn")}</span>
             <input type="date" value={paidDate} max={todayBangkok()} onChange={(e) => setPaidDate(e.target.value)} />
           </label>
           <label className="ct-f">
-            <span>รับเงินทาง</span>
+            <span>{tx("paidVia")}</span>
             <select value={method} onChange={(e) => setMethod(e.target.value)}>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -199,8 +202,8 @@ export default function InstallmentSheet({
           </label>
         </div>
       )}
-      {track?.state === "client_marked" && mode === "receipt" ? <p className="ct-fact" data-tone="warning">เขาแจ้งว่าโอนงวดนี้แล้ว เช็กยอดก่อนนะ</p> : null}
-      <p className="ct-note">{mode === "invoice" ? "เขาโอนให้คุณโดยตรงนะ SAMECOR ไม่ได้รับเงินแทน" : "ออกใบเสร็จเมื่อได้รับเงินจริงแล้วเท่านั้นนะ"}</p>
+      {track?.state === "client_marked" && mode === "receipt" ? <p className="ct-fact" data-tone="warning">{tx("theyMarkedPart")}</p> : null}
+      <p className="ct-note">{mode === "invoice" ? tx("directPay") : tx("receiptOnlyPaid")}</p>
     </div>
   );
 
@@ -211,9 +214,9 @@ export default function InstallmentSheet({
           <p id="ct-i-h" className="cs-h">
             {title}
           </p>
-          {track ? <p className="cs-sub">{`${tracks.length > 1 ? `งวด ${track.no}/${tracks.length} · ` : ""}${baht(track.net)}`}</p> : null}
+          {track ? <p className="cs-sub">{`${tracks.length > 1 ? `${tx("partOf", { n: track.no, total: tracks.length })} · ` : ""}${baht(track.net)}`}</p> : null}
         </div>
-        <button type="button" className="cs-x" aria-label="ปิด" title="ปิด" onClick={onClose}>
+        <button type="button" className="cs-x" aria-label={tx("close")} title={tx("close")} onClick={onClose}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -228,10 +231,10 @@ export default function InstallmentSheet({
       {quote ? (
         <div className="cs-acts ct-acts">
           <button type="button" className="cs-cancel" onClick={onClose}>
-            ยกเลิก
+            {tx("cancel")}
           </button>
           <button type="button" className="ct-go" disabled={busy || !track} onClick={() => void go()}>
-            {busy ? "กำลังส่ง…" : !track ? "จ่ายครบทุกงวดแล้ว" : mode === "invoice" ? "ส่งใบแจ้งหนี้" : "ออกใบเสร็จ"}
+            {busy ? tx("sending") : !track ? tx("allPaid") : mode === "invoice" ? tx("sendInvoice") : tx("issueReceipt")}
           </button>
         </div>
       ) : null}

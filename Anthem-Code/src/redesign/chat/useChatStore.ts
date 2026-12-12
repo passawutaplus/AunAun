@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { tr } from "@/lib/i18n";
+import { CHX } from "../text/chatData";
 import { BLOCKED_USER_IDS_KEY, useBlockedUserIds } from "@/hooks/useBlockedUserIds";
 import { useSendMessage } from "@/hooks/useChat";
 import { useFollowedUserIds } from "@/hooks/useFollow";
@@ -160,7 +162,7 @@ const writeLocal = (uid: string, roomId: string, patch: LocalPref | null) => {
 };
 
 const person = (id: string, p: ChatPersonRow | undefined): ChatPerson => {
-  const name = p?.username || p?.display_name?.trim() || "ผู้ใช้ Samecor";
+  const name = p?.username || p?.display_name?.trim() || tr(CHX.samecorUser);
   return {
     id,
     name,
@@ -218,14 +220,14 @@ function toRooms(d: RoomsData, uid: string, follows: ReadonlySet<string> | undef
       other: isGroup
         ? {
             id: otherId,
-            name: r.title?.trim() || "กลุ่ม",
+            name: r.title?.trim() || tr(CHX.group),
             avatar: members[0]?.avatar ?? "",
             avatarBig: members[0]?.avatarBig ?? "",
             field: `${members.length + 1} members`,
             href: "",
           }
         : person(otherId, d.people[otherId]),
-      group: isGroup ? { title: r.title?.trim() || "กลุ่ม", members } : null,
+      group: isGroup ? { title: r.title?.trim() || tr(CHX.group), members } : null,
       lastAt,
       last: last ? msgLabel(last, now) : "",
       lastMine: !!last && last.sender_id === uid,
@@ -314,9 +316,9 @@ export function useChatRoom(roomId: string | null, list: Pick<ReturnType<typeof 
   };
 }
 
-const LOCK_BLOCKED_BY_ME = "คุณบล็อกคนนี้อยู่ เลยส่งข้อความไม่ได้ ปลดบล็อกได้ใน Settings นะ";
-const LOCK_BLOCKED = "ตอนนี้ส่งข้อความถึงคนนี้ไม่ได้นะ";
-const LOCK_HIRE = "แชทนี้ปิดแล้ว ทั้งสองฝ่ายพิมพ์ต่อไม่ได้นะ";
+const LOCK_BLOCKED_BY_ME = () => tr(CHX.lockBlockedByMe);
+const LOCK_BLOCKED = () => tr(CHX.lockBlocked);
+const LOCK_HIRE = () => tr(CHX.lockHire);
 
 /** Why I cannot write in this room (a block either way, or an old hire room that was locked), or null. */
 export function useRoomLock(room: Pick<ChatRoom, "other" | "kind" | "requestId"> | null): string | null {
@@ -337,9 +339,9 @@ export function useRoomLock(room: Pick<ChatRoom, "other" | "kind" | "requestId">
     queryFn: () => getHireRoomLocked(requestId!),
   });
   if (!room) return null;
-  if (mine.data?.has(room.other.id)) return LOCK_BLOCKED_BY_ME;
-  if (either.has(room.other.id)) return LOCK_BLOCKED;
-  return hire.data ? LOCK_HIRE : null;
+  if (mine.data?.has(room.other.id)) return LOCK_BLOCKED_BY_ME();
+  if (either.has(room.other.id)) return LOCK_BLOCKED();
+  return hire.data ? LOCK_HIRE() : null;
 }
 
 /** Red number on the chat buttons (header, tab bar, ChatDock): unread rooms that are not muted. */
@@ -453,14 +455,14 @@ export function useRoomMessages(roomId: string | null, group = false) {
         me: m.sender_id === uid,
         at: m.created_at,
         kind,
-        text: kind === "work" ? w?.title?.trim() || m.content?.trim() || "ผลงาน" : kind === "text" ? textOf(m) : msgLabel(m, now),
+        text: kind === "work" ? w?.title?.trim() || m.content?.trim() || tr(CHX.work) : kind === "text" ? textOf(m) : msgLabel(m, now),
         path: kind === "img" ? m.attachment_url : null,
-        work: kind === "work" ? { id: m.project_id!, title: w?.title?.trim() || m.content?.trim() || "ผลงาน", cover: workCover(w) } : null,
-        profile: profileId ? { ...person(profileId, profiles?.[profileId]), ...(profiles ? null : { name: "โปรไฟล์" }) } : null,
+        work: kind === "work" ? { id: m.project_id!, title: w?.title?.trim() || m.content?.trim() || tr(CHX.work), cover: workCover(w) } : null,
+        profile: profileId ? { ...person(profileId, profiles?.[profileId]), ...(profiles ? null : { name: tr(CHX.profile) }) } : null,
         event: eventId
           ? {
               id: eventId,
-              title: ev?.title?.trim() || "อีเวนต์",
+              title: ev?.title?.trim() || tr(CHX.event),
               cover: proxiedImageUrl(ev?.cover_url, 240),
               when: eventWhen(ev),
               startsOn: ev?.starts_on ?? null,
@@ -503,16 +505,16 @@ export function useRoomMessages(roomId: string | null, group = false) {
 
 /** Short words of a message on screen, for the reply bar above the text box (old chat replyPreviewText). */
 export function chatMsgQuote(m: ChatMsg): string {
-  if (m.kind === "img" || m.kind === "exp") return "รูป";
-  if (m.kind === "work") return `ผลงาน ${m.work?.title ?? m.text}`.trim();
-  if (m.kind === "profile") return `โปรไฟล์ ${m.profile?.name ?? ""}`.trim();
-  if (m.kind === "doc") return `${m.doc?.kind ?? "เอกสาร"} ${m.doc?.number ?? ""}`.trim();
-  if (m.kind === "object") return `สินค้า ${m.object?.title ?? ""}`.trim();
-  if (m.kind === "offer") return `ใบเสนอราคา ${m.offer?.title ?? ""}`.trim();
-  if (m.kind === "collab") return "คำชวนคอลแลป";
-  if (m.kind === "plan") return "แผนคอลแลป";
-  if (m.kind === "poll") return `โหวต ${m.poll?.q ?? ""}`.trim();
-  return m.text || (m.event ? `อีเวนต์ ${m.event.title}` : "ข้อความ");
+  if (m.kind === "img" || m.kind === "exp") return tr(CHX.photo);
+  if (m.kind === "work") return tr(CHX.workTitle, { title: m.work?.title ?? m.text }).trim();
+  if (m.kind === "profile") return tr(CHX.profileName, { name: m.profile?.name ?? "" }).trim();
+  if (m.kind === "doc") return `${m.doc?.kind ?? tr(CHX.doc)} ${m.doc?.number ?? ""}`.trim();
+  if (m.kind === "object") return tr(CHX.productTitle, { title: m.object?.title ?? "" }).trim();
+  if (m.kind === "offer") return tr(CHX.quote, { title: m.offer?.title ?? "" }).trim();
+  if (m.kind === "collab") return tr(CHX.collabInviteCard);
+  if (m.kind === "plan") return tr(CHX.collabPlan);
+  if (m.kind === "poll") return tr(CHX.poll, { q: m.poll?.q ?? "" }).trim();
+  return m.text || (m.event ? tr(CHX.eventTitle, { title: m.event.title }) : tr(CHX.message));
 }
 
 export const workCover = (w: Pick<ProfileWorkRow, "cover_url" | "gallery_urls"> | undefined, width = 520) =>
@@ -525,7 +527,7 @@ export function usePersonWorks(personId: string | null | undefined) {
     enabled: !!personId,
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<ChatWork[]> =>
-      (await getProfileWorks(personId!)).map((w) => ({ id: w.id, title: w.title?.trim() || "ผลงาน", cover: workCover(w, 240) })),
+      (await getProfileWorks(personId!)).map((w) => ({ id: w.id, title: w.title?.trim() || tr(CHX.work), cover: workCover(w, 240) })),
   });
 }
 
@@ -571,7 +573,7 @@ export function useChatActions() {
         // A block or a locked hire room may have just happened: the composer re-checks and says why.
         void qc.invalidateQueries({ queryKey: chatKeys.lock });
         void qc.invalidateQueries({ queryKey: [BLOCKED_USER_IDS_KEY, uid] });
-        throw new Error(errText(e, "ส่งไม่สำเร็จ ลองอีกครั้ง"));
+        throw new Error(errText(e, tr(CHX.sendFailed)));
       } finally {
         void qc.invalidateQueries({ queryKey: key });
         refresh();
@@ -648,7 +650,7 @@ export function useChatActions() {
         await unsendMessage(msg.id, msg.at);
       } catch (e) {
         if (before) qc.setQueryData(key, before);
-        throw new Error(errText(e, "ยกเลิกไม่สำเร็จ ลองอีกครั้งนะ"));
+        throw new Error(errText(e, tr(CHX.unsendFailed)));
       } finally {
         void qc.invalidateQueries({ queryKey: key });
         refresh();
@@ -708,7 +710,7 @@ export function useOpenChatWith() {
   const qc = useQueryClient();
   return useCallback(
     async (otherId: string): Promise<string> => {
-      if (!user) throw new Error("ต้องเข้าสู่ระบบก่อน");
+      if (!user) throw new Error(tr(CHX.signInFirst));
       // An old collab / hire room with this person is reused, so greeting does not add a second row
       // (not a hire room whose request locked the chat: it refuses new messages).
       const cached = qc.getQueryData<{ rows: RoomRow[] }>(chatKeys.rooms(user.id));
@@ -722,7 +724,7 @@ export function useOpenChatWith() {
       const id = await openConnectChat(user.id, otherId, "").catch((e: unknown) => {
         const msg = String((e as { message?: string } | null)?.message ?? e);
         if (msg.includes("GREET_FOLLOWING_ONLY") || (e as { hint?: string } | null)?.hint === "GREET_FOLLOWING_ONLY") {
-          throw new Error("คนนี้รับแชทเฉพาะคนที่เขาติดตาม");
+          throw new Error(tr(CHX.followersOnly));
         }
         throw e;
       });
