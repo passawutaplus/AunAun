@@ -711,3 +711,9 @@ html[data-native-app] .sc-app .sc-main {
     z-index: 44;
   }
 }
+
+/* the tab bar stays above the veil while the "Me" menu is open (owner 2026-12-13), phone bar and wide rail */
+html[data-native-app] .sc-app:has(.am-box[data-at="tab"]) .sc-tb,
+.sc-app:has(.am-box[data-at="tab"]) .sc-tb {
+  z-index: 46;
+}

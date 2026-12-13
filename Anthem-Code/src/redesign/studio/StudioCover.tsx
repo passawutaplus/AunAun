@@ -8,13 +8,14 @@ import { assertImageWithinUploadLimit, uploadProjectImage } from "@/lib/uploadIm
 import { saveStudioProfile, type StudioProfilePatch } from "@/server/mutations/studio";
 import { refreshMine } from "./useStudio";
 import { ts } from "../text/studio";
+import { InfoSheet } from "../upload/FieldInfo";
 import "../styles/profile-extras.css";
 
 /**
- * One crop at a time. A new picture goes wide → phone, then saves both (cancel on the phone step skips it);
- * "Reposition" / "Phone crop" re-crop one of them from the kept original.
+ * One crop (owner 2026-12-13): the computer (32:9) and phone (4:3) frames show together and both save.
+ * A new picture is cropped and confirmed before it saves; "Crop" re-crops from the kept original.
  */
-type Session = { file: File; original: File | null; step: "wide" | "phone"; wide?: File };
+type Session = { file: File; original: File | null };
 
 const isHttp = (v: string | null | undefined) => !!v && /^https?:\/\//i.test(v.trim());
 
@@ -48,6 +49,7 @@ export default function StudioCover({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
+  const [menu, setMenu] = useState(false);
   const hasCover = isHttp(cover);
   const hasPhone = isHttp(phone);
 
@@ -65,10 +67,10 @@ export default function StudioCover({
       say(e instanceof Error ? e.message : ts("coTooBig"));
       return;
     }
-    setSession({ file, original: file, step: "wide" });
+    setSession({ file, original: file });
   };
 
-  const adjust = async (step: Session["step"]) => {
+  const adjust = async () => {
     if (!isHttp(original)) {
       // Covers made before the original was kept: pick the picture again.
       say(ts("coNoOrig"));
@@ -77,7 +79,7 @@ export default function StudioCover({
     }
     setBusy(true);
     try {
-      setSession({ file: await fileOf(original!.trim()), original: null, step });
+      setSession({ file: await fileOf(original!.trim()), original: null });
     } catch (e) {
       say(e instanceof Error ? e.message : ts("coOpenFailed"));
     } finally {
@@ -101,15 +103,15 @@ export default function StudioCover({
 
   const upload = (file: File, folder: string) => uploadProjectImage(file, uid, folder, tier, { skipCompression: true });
 
-  /** A new picture: original + wide crop, and the phone crop when there is one (none clears an old one). */
-  const saveNew = async (s: Session, phoneCrop: File | null) => {
+  /** Both crops, plus the original when the picture is new. */
+  const saveBoth = async (s: Session, wide: File, phoneCrop: File) => {
     const [originalUrl, coverUrl, phoneUrl] = await Promise.all([
-      uploadProjectImage(s.original!, uid, "cover-original", tier),
-      upload(s.wide!, "cover"),
-      phoneCrop ? upload(phoneCrop, "cover") : Promise.resolve(null),
+      s.original ? uploadProjectImage(s.original, uid, "cover-original", tier) : Promise.resolve(null),
+      upload(wide, "cover"),
+      upload(phoneCrop, "cover"),
     ]);
-    const patch: StudioProfilePatch = { cover_url: coverUrl, cover_original_url: originalUrl };
-    if (phoneUrl || hasPhone) patch.cover_phone_url = phoneUrl;
+    const patch: StudioProfilePatch = { cover_url: coverUrl, cover_phone_url: phoneUrl };
+    if (originalUrl) patch.cover_original_url = originalUrl;
     return save(patch);
   };
 
@@ -125,25 +127,10 @@ export default function StudioCover({
     }
   };
 
-  const confirm = (cropped: File) => {
-    const s = session;
-    if (!s) return;
-    if (s.step === "wide" && s.original) {
-      // New picture: crop the phone one from the same file before saving.
-      setSession({ ...s, step: "phone", wide: cropped });
-      return;
-    }
-    setSession(null);
-    if (s.step === "phone" && s.original && s.wide) void run(() => saveNew(s, cropped), ts("coUpdated"));
-    else if (s.step === "phone") void run(async () => save({ cover_phone_url: await upload(cropped, "cover") }), ts("coPhoneUpdated"));
-    else void run(async () => save({ cover_url: await upload(cropped, "cover") }), ts("coUpdated"));
-  };
-
-  const cancel = () => {
+  const confirmBoth = (wide: File, phoneCrop: File) => {
     const s = session;
     setSession(null);
-    // Cancel on the phone step of a new picture skips only the phone crop.
-    if (s?.step === "phone" && s.original && s.wide) void run(() => saveNew(s, null), ts("coUpdated"));
+    if (s) void run(() => saveBoth(s, wide, phoneCrop), ts("coUpdated"));
   };
 
   const remove = async () => {
@@ -160,70 +147,58 @@ export default function StudioCover({
   };
 
   const src = hasCover ? proxiedImageUrl(cover!.trim(), 1200) : "";
-  const phoneSrc = hasPhone ? proxiedImageUrl(phone!.trim(), 256) : src;
-  const wideBox = (
-    <div className={src ? "sc-cov" : "sc-cov sc-cov-none"} aria-busy={busy}>
-      {src ? (
-        <img alt={ts("coAlt")} src={src} srcSet={proxiedImageSrcSet(cover!.trim(), [640, 828, 1200]) || undefined} sizes="(max-width: 600px) calc(100vw - 150px), 640px" decoding="async" />
-      ) : (
-        <span>{ts("coNone")}</span>
-      )}
-    </div>
-  );
+  const pencil = () => (hasCover ? setMenu(true) : input.current?.click());
   return (
     <div className="ms-pfr">
       <span className="ms-pfl">{ts("coLabel")}</span>
-      {src ? (
-        <div className="sc-cov-pair">
-          {wideBox}
-          <div>
-            <div className="sc-cov sc-cov-phone" aria-busy={busy}>
-              <img alt={ts("coPhoneAlt")} src={phoneSrc} decoding="async" />
-            </div>
-            <small className="sc-cov-cap">{ts(hasPhone ? "coPhoneCap" : "coPhoneAuto")}</small>
-          </div>
-        </div>
-      ) : (
-        wideBox
-      )}
-      <div className="sc-cov-acts">
-        <button type="button" className="ms-cpill" disabled={busy} onClick={() => input.current?.click()}>
-          {ts(hasCover ? "coChange" : "coAdd")}
+      <div className={src ? "sc-cov sc-cov-one" : "sc-cov sc-cov-one sc-cov-none"} aria-busy={busy}>
+        {src ? (
+          <img alt={ts("coAlt")} src={src} srcSet={proxiedImageSrcSet(cover!.trim(), [640, 828, 1200]) || undefined} sizes="(max-width: 600px) 100vw, 640px" decoding="async" />
+        ) : (
+          <span>{ts("coNone")}</span>
+        )}
+        <button type="button" className="sc-cov-pen" disabled={busy} aria-label={hasCover ? ts("coEditAria") : ts("coAdd")} title={hasCover ? ts("coEditAria") : ts("coAdd")} onClick={pencil}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
         </button>
-        {hasCover ? (
-          <>
-            <button type="button" className="ms-cpill" disabled={busy} onClick={() => void adjust("wide")}>
-              {ts("coAdjust")}
-            </button>
-            <button type="button" className="ms-cpill" disabled={busy} onClick={() => void adjust("phone")}>
-              {ts("coPhone")}
-            </button>
-            <button type="button" className="ms-cpill" disabled={busy} onClick={() => void remove()}>
-              {ts("coRemove")}
-            </button>
-          </>
-        ) : null}
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          className="ms-file"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            pick(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
       </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="ms-file"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {menu ? (
+        <InfoSheet title={ts("coMenuTitle")} onClose={() => setMenu(false)}>
+          <div className="sc-cov-menu">
+            <button type="button" onClick={() => { setMenu(false); input.current?.click(); }}>
+              <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 15.5l-4.5-4.5-8 8" /></svg></span>
+              <span><b lang="en">{ts("coPickNew")}</b><small>{ts("coPickNewD")}</small></span>
+            </button>
+            <button type="button" onClick={() => { setMenu(false); void adjust(); }}>
+              <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2.5V18h15.5" /><path d="M2.5 6H18v15.5" /></svg></span>
+              <span><b lang="en">{ts("coCropNow")}</b><small>{ts("coCropNowD")}</small></span>
+            </button>
+            <button type="button" className="sc-cov-mdel" onClick={() => { setMenu(false); void remove(); }}>
+              <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" /></svg></span>
+              <span><b lang="en">{ts("coRemoveH")}</b><small>{ts("coRemoveD")}</small></span>
+            </button>
+          </div>
+        </InfoSheet>
+      ) : null}
       <CropBox
-        key={session?.step ?? "none"}
         file={session?.file ?? null}
-        aspect={session?.step === "phone" ? "coverPhone" : "coverBanner"}
-        onCancel={cancel}
-        onConfirm={confirm}
-        title={ts(session?.step === "phone" ? "coPhoneTitle" : "coCropTitle")}
-        description={ts(session?.step === "phone" ? "coPhoneDesc" : "coCropDesc")}
+        aspect="coverBanner"
+        dual={{ onConfirm: confirmBoth }}
+        onCancel={() => setSession(null)}
+        onConfirm={() => undefined}
+        title={ts("coDualTitle")}
+        description={ts("coDualDesc")}
       />
     </div>
   );

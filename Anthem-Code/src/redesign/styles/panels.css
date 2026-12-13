@@ -512,14 +512,18 @@
     font-size: 17px;
   }
 
-  /* Notifications span the screen with 12px edges under the thin header. */
+  /* Notifications span the screen with 12px edges under the thin header, and run past the bottom edge
+     (owner 2026-12-13): the bottom corners sit off screen, the list scrolls inside. */
   .sc-app .nt-box {
     left: 12px;
     right: 12px !important; /* the desktop position comes from the bell (inline) */
     top: 64px !important;
+    bottom: -24px;
     width: auto;
-    max-height: calc(100dvh - 180px);
+    max-height: none;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
 
   .sc-app .nt-list {
