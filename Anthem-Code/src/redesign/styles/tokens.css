@@ -64,6 +64,17 @@ html[data-sc-theme="dark"] :is([style*="background-image"], .sc-keep-colour) :is
   filter: none;
 }
 
+/* the red mark turns white in dark mode (owner 2026-12-13): black under the page's invert = white */
+html[data-sc-theme="dark"] .sc-app .sc-hd-logo img {
+  filter: brightness(0);
+}
+
+/* fallback fade when the browser has no View Transitions (lib/scTheme.ts) */
+html.sc-theme-fading,
+html.sc-theme-fading :is(img, video, canvas, iframe, [style*="background-image"], .sc-keep-colour) {
+  transition: filter .45s ease;
+}
+
 /* Language + theme side by side (account menu, settings, footer). */
 .sc-app .ls-pair {
   display: flex;

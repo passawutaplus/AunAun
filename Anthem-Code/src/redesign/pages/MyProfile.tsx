@@ -19,7 +19,10 @@ import MySaved from "../profile/MySaved";
 import { count, toTile, toolsOf, type Tile } from "../profile/tiles";
 import { useMyCatalogs, useMyProfile, useMyWorks } from "../profile/useMyProfile";
 import { usePageSeo } from "../lib/usePageSeo";
-import { PinMark } from "../studio/StudioWorks";
+import { PinMark, editHref } from "../studio/StudioWorks";
+import { MAX_PINNED, useDeleteWork, useWorkOrder } from "../studio/useStudio";
+import { ts } from "../text/studio";
+import { InfoSheet } from "../upload/FieldInfo";
 import LoadError from "../shell/LoadError";
 import { tp, type ProfKey } from "../text/profile";
 import "../styles/fonts.css";
@@ -60,7 +63,7 @@ function MyProfileView({ uid }: { uid: string }) {
   const profile = useMyProfile(uid);
   const p = profile.data ?? null;
   const counts = useFollowState(uid);
-  const { q: worksQ, lock } = useMyWorks(uid);
+  const { q: worksQ } = useMyWorks(uid);
   const { q: catalogsQ, setPublic: setCatalogPublic } = useMyCatalogs(uid);
   const works = useMemo(() => worksQ.data ?? [], [worksQ.data]);
   const catalogs = useMemo(() => (catalogsQ.data ?? []).filter((c) => c.title), [catalogsQ.data]);
@@ -129,11 +132,6 @@ function MyProfileView({ uid }: { uid: string }) {
   const publicHref = profileHref({ user_id: uid, username: handle || null });
 
   const share = () => setShareOpen(true);
-
-  const toggleLock = (t: MyTile) => {
-    lock.mutate({ id: t.id, locked: !t.locked });
-    say(t.locked ? tp("mpShown") : tp("mpLocked"));
-  };
 
   const toggleCatalog = () => {
     if (!current) return;
@@ -234,7 +232,7 @@ function MyProfileView({ uid }: { uid: string }) {
                   </button>
                 </div>
               ) : null}
-              <MyPin tiles={tiles} onLock={toggleLock} />
+              <MyPin tiles={tiles} uid={uid} say={say} />
               {worksQ.isPending ? (
                 <ScLoader label={tp("pfLoadingWorks")} />
               ) : worksQ.isError && !worksQ.data ? (
@@ -287,15 +285,16 @@ function MyProfileView({ uid }: { uid: string }) {
 
 type MyTile = Tile & { locked: boolean; pin: number };
 
-/** My works: each opens over this page; the corner button is the globe (shown) / lock (only me). */
-function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void }) {
+/** My works: each opens over this page; the pencil (owner 2026-12-13) opens one sheet: Public / Only me, Pin to top, Edit, Delete. */
+function MyPin({ tiles, uid, say }: { tiles: MyTile[]; uid: string; say: (t: string) => void }) {
   const location = useLocation();
   const linkState = useMemo(() => ({ backgroundLocation: location, scList: tiles.map((t) => t.id) }), [location, tiles]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = tiles.find((t) => t.id === openId) ?? null;
   return (
     <div className="pf-pin">
       {tiles.map((t, i) => {
         const style: CSSProperties = { aspectRatio: String(t.ratio ?? 1) };
-        const label = t.locked ? tp("mpOnlyYouShow") : tp("mpSeenLock");
         return (
           <div key={t.id} className="pf-tile" style={style}>
             <img
@@ -314,16 +313,133 @@ function MyPin({ tiles, onLock }: { tiles: MyTile[]; onLock: (t: MyTile) => void
               <b>{t.title}</b>
               {t.cat ? <span>{t.cat}</span> : null}
             </span>
-            <button type="button" className="pf-sv mp-vis" aria-pressed={!t.locked} aria-label={label} title={label} data-locked={t.locked ? "" : undefined} onClick={() => onLock(t)}>
-              {t.locked ? (
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-              ) : (
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></svg>
-              )}
+            {t.locked ? (
+              <span className="mp-only" title={tp("mpOnlyMeBadge")}>
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                <span className="sc-sr">{tp("mpOnlyMeBadge")}</span>
+              </span>
+            ) : null}
+            <button type="button" className="pf-sv mp-edit" aria-haspopup="dialog" aria-label={tp("mpManageAria", { title: t.title })} title={tp("mpManageAria", { title: t.title })} onClick={() => setOpenId(t.id)}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
             </button>
           </div>
         );
       })}
+      {open ? <WorkSheet t={open} uid={uid} pinned={tiles.filter((x) => x.pin).length} say={say} onClose={() => setOpenId(null)} /> : null}
     </div>
+  );
+}
+
+const ActIcon = ({ children }: { children: React.ReactNode }) => (
+  <span className="mp-act-ic">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  </span>
+);
+
+function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; pinned: number; say: (t: string) => void; onClose: () => void }) {
+  const { lock } = useMyWorks(uid);
+  const order = useWorkOrder(uid);
+  const del = useDeleteWork(uid);
+  const [confirm, setConfirm] = useState(false);
+  const failed = () => say(ts("swSaveFailed"));
+  const setLocked = (locked: boolean) => {
+    if (locked !== t.locked) {
+      lock.mutate({ id: t.id, locked }, { onError: failed });
+      say(locked ? tp("mpLocked") : tp("mpShown"));
+    }
+    onClose();
+  };
+  const togglePin = () => {
+    onClose();
+    if (!t.pin && pinned >= MAX_PINNED) {
+      say(ts("swPinMax", { n: MAX_PINNED }));
+      return;
+    }
+    order.pin.mutate({ id: t.id, pinned: !t.pin }, { onError: failed });
+    say(ts(t.pin ? "swUnpinned" : "swPinnedTop"));
+  };
+  const remove = () => {
+    onClose();
+    del.mutate(t.id, { onSuccess: () => say(ts("stDeleted")), onError: () => say(ts("stDelFailed")) });
+  };
+  const check = (on: boolean) =>
+    on ? (
+      <svg className="mp-act-ok" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    ) : null;
+
+  if (confirm) {
+    return (
+      <InfoSheet title={ts("stDelTitle", { title: t.title || ts("stUntitled") })} onClose={onClose}>
+        <p className="mp-del-note">{ts("msDelNote")}</p>
+        <div className="mp-del-row">
+          <button type="button" className="mp-del-no" onClick={() => setConfirm(false)}>
+            {ts("stCancel")}
+          </button>
+          <button type="button" className="mp-del-yes" onClick={remove}>
+            {ts("stDelete")}
+          </button>
+        </div>
+      </InfoSheet>
+    );
+  }
+
+  return (
+    <InfoSheet title={t.title || ts("stUntitled")} onClose={onClose}>
+      <div className="mp-acts">
+        <button type="button" className="mp-act" aria-pressed={!t.locked} onClick={() => setLocked(false)}>
+          <ActIcon>
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" />
+          </ActIcon>
+          <span>
+            <b lang="en">{tp("mpVisPublic")}</b>
+            <small>{tp("mpVisPublicD")}</small>
+          </span>
+          {check(!t.locked)}
+        </button>
+        <button type="button" className="mp-act" aria-pressed={t.locked} onClick={() => setLocked(true)}>
+          <ActIcon>
+            <rect x="5" y="11" width="14" height="9.5" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </ActIcon>
+          <span>
+            <b lang="en">{tp("mpVisOnlyMe")}</b>
+            <small>{tp("mpVisOnlyMeD")}</small>
+          </span>
+          {check(t.locked)}
+        </button>
+        <span className="mp-acts-rule" aria-hidden="true" />
+        <button type="button" className="mp-act" onClick={togglePin}>
+          <ActIcon>
+            <path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2v.8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </ActIcon>
+          <span>
+            <b lang="en">{t.pin ? tp("mpUnpin") : tp("mpPinTop")}</b>
+            <small>{t.pin ? tp("mpUnpinD") : tp("mpPinTopD", { n: MAX_PINNED })}</small>
+          </span>
+        </button>
+        <Link to={editHref(t.id)} className="mp-act" onClick={onClose}>
+          <ActIcon>
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+            <path d="M13.5 6.5l4 4" />
+          </ActIcon>
+          <span>
+            <b lang="en">{tp("mpEditWork")}</b>
+            <small>{tp("mpEditWorkD")}</small>
+          </span>
+        </Link>
+        <button type="button" className="mp-act mp-act-del" onClick={() => setConfirm(true)}>
+          <ActIcon>
+            <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
+          </ActIcon>
+          <span>
+            <b lang="en">{tp("mpDelWork")}</b>
+            <small>{tp("mpDelWorkD")}</small>
+          </span>
+        </button>
+      </div>
+    </InfoSheet>
   );
 }

@@ -369,13 +369,13 @@
 }
 
 /* computers: the collect button shows while the mouse is on the card (owner 2026-11-28); saved works keep it.
-   My Profile's globe/lock (.mp-vis) is a state, not collect, and stays. */
+   My Profile's globe/lock (.mp-vis) and pencil (.mp-edit) always stay. */
 @media (hover: hover) {
   .sc-app .pf-sv {
     transition: opacity .25s ease;
   }
 
-  .sc-app .pf-tile:not(:hover, :focus-within) .pf-sv:not(.mp-vis, [aria-pressed="true"]) {
+  .sc-app .pf-tile:not(:hover, :focus-within) .pf-sv:not(.mp-vis, .mp-edit, [aria-pressed="true"]) {
     opacity: 0;
   }
 }

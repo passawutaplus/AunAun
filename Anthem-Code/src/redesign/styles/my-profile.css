@@ -777,3 +777,138 @@
   outline: 2px solid #282929;
   outline-offset: 3px;
 }
+
+/* Own work: one pencil opens Public / Only me, Pin to top, Edit, Delete (owner 2026-12-13).
+   Dark glass so the pencil reads on light and dark pictures alike. */
+.sc-app .pf-sv.mp-edit {
+  background: rgba(28, 28, 28, .42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
+}
+
+.sc-app .pf-sv.mp-edit svg {
+  fill: none;
+}
+
+.sc-app .mp-only {
+  position: absolute;
+  top: 20px;
+  right: 64px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(28, 28, 28, .6);
+  pointer-events: none;
+}
+
+.sc-app .mp-acts {
+  display: flex;
+  flex-direction: column;
+  margin: 4px -8px 0;
+}
+
+.sc-app .mp-act {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px;
+  border-radius: 16px;
+  cursor: pointer;
+  color: var(--sc-ink, #282929);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-app .mp-act:active,
+.sc-app .mp-act:hover {
+  background: var(--sc-soft, #F2F2F0);
+}
+
+.sc-app .mp-act:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: -2px;
+}
+
+.sc-app .mp-act-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--sc-soft, #F2F2F0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .mp-act > span:not(.mp-act-ic) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sc-app .mp-act b {
+  font-weight: 400;
+  font-size: 16px;
+}
+
+.sc-app .mp-act small {
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .mp-act-ok {
+  flex: none;
+  margin-right: 6px;
+}
+
+.sc-app .mp-act-del,
+.sc-app .mp-act-del .mp-act-ic {
+  color: #C8372D;
+}
+
+.sc-app .mp-act-del .mp-act-ic {
+  background: #FDECEA;
+}
+
+.sc-app .mp-acts-rule {
+  height: 1px;
+  margin: 6px 8px;
+  background: rgba(40, 41, 41, .1);
+}
+
+.sc-app .mp-del-note {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .mp-del-row {
+  display: flex;
+  gap: 10px;
+}
+
+.sc-app .mp-del-row button {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  height: 48px;
+  border-radius: 24px;
+  text-align: center;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.sc-app .mp-del-no {
+  box-shadow: inset 0 0 0 1px rgba(40, 41, 41, .2);
+}
+
+.sc-app .mp-del-yes {
+  background: #C8372D;
+  color: #FFFFFF;
+}

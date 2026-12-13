@@ -26,11 +26,31 @@ function systemIsDark(): boolean {
   }
 }
 
-export function applyScTheme(theme: ScTheme): void {
+export function applyScTheme(theme: ScTheme, fade = false): void {
   const root = document.documentElement;
   const dark = theme === "dark" || (theme === "system" && systemIsDark());
-  if (dark) root.setAttribute("data-sc-theme", "dark");
-  else root.removeAttribute("data-sc-theme");
+  if (dark === root.hasAttribute("data-sc-theme")) return;
+  const flip = () => {
+    if (dark) root.setAttribute("data-sc-theme", "dark");
+    else root.removeAttribute("data-sc-theme");
+  };
+  // Owner 2026-12-13: a soft cross-fade when switching, no flash. View Transitions where the browser has them
+  // (timing in src/index.css ::view-transition-*), else the colour filter eases over (styles/tokens.css).
+  let reduce = false;
+  try {
+    reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    /* old browser: animate */
+  }
+  if (!fade || reduce) return flip();
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (typeof doc.startViewTransition === "function") {
+    doc.startViewTransition(flip);
+    return;
+  }
+  root.classList.add("sc-theme-fading");
+  flip();
+  window.setTimeout(() => root.classList.remove("sc-theme-fading"), 500);
 }
 
 export function setScTheme(theme: ScTheme): void {
@@ -40,7 +60,7 @@ export function setScTheme(theme: ScTheme): void {
   } catch {
     /* private mode: this visit only */
   }
-  applyScTheme(theme);
+  applyScTheme(theme, true);
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -51,7 +71,7 @@ export function watchSystemTheme(): void {
   systemWatch = true;
   const mq = window.matchMedia(DARK_QUERY);
   const onChange = () => {
-    if (getScTheme() === "system") applyScTheme("system");
+    if (getScTheme() === "system") applyScTheme("system", true);
   };
   if (mq.addEventListener) mq.addEventListener("change", onChange);
   else mq.addListener(onChange);
