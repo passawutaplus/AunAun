@@ -73,7 +73,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   min-height: 100px;
   background: var(--sc-card);
   border-radius: 38px 38px 0 0;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 96px 96px 72px;
 }
 
@@ -111,8 +111,8 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-ui,
 .sc-app .wk-ui:hover {
   z-index: 3;
-  background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(40, 41, 41, .06), 0 6px 20px rgba(40, 41, 41, .1);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 2px rgba(var(--sc-shadow-rgb, 40, 41, 41), .06), 0 6px 20px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1);
 }
 
 .sc-app .wk-x {
@@ -155,7 +155,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   padding: 6px;
   background: var(--sc-card);
   border-radius: 999px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
 }
 
 .sc-app.wk-layer .wk-rail {
@@ -417,7 +417,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-tool {
   color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid #D4D4D1;
+  border-bottom: 1px solid var(--sc-line-2, #D4D4D1);
 }
 
 .sc-app .wk-tool:hover {
@@ -498,7 +498,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 }
 
 .sc-app .wk-cm-n {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .wk-ask {
@@ -547,15 +547,15 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   width: 100%;
   min-height: 140px;
   box-sizing: border-box;
-  resize: vertical;
-  border: 1px solid #D4D4D1;
+  resize: none;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   border-radius: 20px;
   padding: 20px 72px 20px 20px;
   font: inherit;
   font-size: 16px;
   line-height: 1.6;
   color: var(--sc-ink);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: var(--sc-ink);
 }
 
@@ -615,7 +615,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-c-time {
   margin-left: -6px;
   font-weight: 300;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
   white-space: pre;
 }
 
@@ -649,7 +649,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 .sc-app .wk-reply {
   margin-top: 8px;
   padding-left: 12px;
-  border-left: 1px solid #D4D4D1;
+  border-left: 1px solid var(--sc-line-2, #D4D4D1);
   display: flex;
   gap: 10px;
 }
@@ -925,9 +925,9 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   box-sizing: border-box;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 28px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -1030,13 +1030,13 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   min-width: 0;
   height: 44px;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 14px;
   padding: 0 14px;
   font: inherit;
   font-size: 13px;
   color: #4A4A4A;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: #282929;
 }
 
@@ -1175,8 +1175,8 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .12), 0 4px 12px rgba(40, 41, 41, .1);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12), 0 4px 12px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1207,12 +1207,12 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   min-width: 0;
   height: 44px;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 14px;
   padding: 0 14px;
   font: inherit;
   font-size: 14px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: #282929;
 }
 
@@ -1317,7 +1317,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   max-width: min(280px, calc(100vw - 32px));
   box-sizing: border-box;
   padding: 6px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 20px;
   box-shadow: var(--sc-shadow);
   display: flex;
@@ -1428,7 +1428,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
 }
 
 .sc-app .wk-dlg-line {
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   background: none;
   color: var(--sc-ink);
 }
@@ -1458,7 +1458,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   height: 36px;
   padding: 0 14px;
   box-sizing: border-box;
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   border-radius: 999px;
   background: none;
   font: inherit;
@@ -1485,15 +1485,15 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  resize: vertical;
-  border: 1px solid #D4D4D1;
+  resize: none;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   border-radius: 14px;
   padding: 12px 14px;
   font: inherit;
   font-size: 16px;
   line-height: 1.5;
   color: var(--sc-ink);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: var(--sc-ink);
 }
 
@@ -1615,7 +1615,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   padding: 10px 12px 10px 14px;
   border: 1px solid var(--sc-line);
   border-radius: 14px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1769,9 +1769,9 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink);
-  box-shadow: 0 1px 2px rgba(40, 41, 41, .06), 0 6px 20px rgba(40, 41, 41, .1);
+  box-shadow: 0 1px 2px rgba(var(--sc-shadow-rgb, 40, 41, 41), .06), 0 6px 20px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1975,7 +1975,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   align-items: center;
   gap: 2px;
   padding: 4px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 999px;
   box-shadow: var(--sc-shadow);
 }
@@ -2029,7 +2029,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   overflow-y: auto;
   box-sizing: border-box;
   padding: 16px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: var(--sc-r-box);
   box-shadow: var(--sc-shadow);
   display: flex;
@@ -2068,7 +2068,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   padding: 0 12px;
   border: 1px solid var(--sc-line);
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink);
   font: inherit;
   font-size: 13px;
@@ -2129,8 +2129,8 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(40, 41, 41, .2);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 2px rgba(var(--sc-shadow-rgb, 40, 41, 41), .2);
 }
 
 .sc-app .wk-lb-switch[aria-checked="true"] {
@@ -2301,7 +2301,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
     overflow-y: auto;
     box-sizing: border-box;
     padding: 6px 12px calc(14px + env(safe-area-inset-bottom, 0px));
-    background: #FFFFFF;
+    background: var(--sc-card, #FFFFFF);
     border-radius: var(--sc-r-card-m) var(--sc-r-card-m) 0 0;
     box-shadow: var(--sc-shadow);
     flex-direction: column;
@@ -2381,9 +2381,9 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   min-height: 56px;
   padding: 8px 12px;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 20px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   font: inherit;
   text-align: left;
   color: #282929;
@@ -2522,7 +2522,7 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   transform: translateX(-50%);
   padding: 4px 10px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--sc-card, #FFFFFF);
   color: #1d1d1f;
   font-size: 13px;
   white-space: nowrap;

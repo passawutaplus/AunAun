@@ -42,7 +42,7 @@
   height: 44px;
   padding: 0 18px;
   box-sizing: border-box;
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   border-radius: 999px;
   background: none;
   cursor: pointer;
@@ -106,8 +106,8 @@
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .12);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   overflow: hidden;
 }
 
@@ -222,7 +222,7 @@
   box-sizing: border-box;
   border: 1px solid var(--sc-line);
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -265,8 +265,8 @@
   padding: 6px;
   box-sizing: border-box;
   border-radius: 16px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .1), 0 12px 32px rgba(40, 41, 41, .16);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1), 0 12px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .16);
   color: var(--sc-ink);
 }
 
@@ -377,8 +377,8 @@
   margin-top: 5px;
   box-sizing: border-box;
   border-radius: 5px;
-  border: 1.5px solid #C8C8C5;
-  background: #FFFFFF;
+  border: 1.5px solid var(--sc-line-2, #C8C8C5);
+  background: var(--sc-card, #FFFFFF);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -695,10 +695,10 @@
   max-height: min(60dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--sc-line, #E2E2DF);
+  border: 1px solid var(--sc-line, var(--sc-line, #E2E2DF));
   border-radius: 14px;
   background: var(--sc-card);
-  box-shadow: 0 12px 32px rgba(40, 41, 41, .14);
+  box-shadow: 0 12px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .14);
 }
 
 .sc-app .lc-dd-opt {
@@ -793,7 +793,7 @@
 
 .sc-app .rt-road {
   fill: none;
-  stroke: #E2E2DF;
+  stroke: var(--sc-line, #E2E2DF);
   stroke-width: 10;
   stroke-linecap: round;
 }

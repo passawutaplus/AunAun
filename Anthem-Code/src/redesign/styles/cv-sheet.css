@@ -55,7 +55,7 @@
   padding: 0;
   border: 1px solid var(--sc-line);
   border-radius: 50%;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink);
   cursor: pointer;
   display: inline-flex;
@@ -129,9 +129,9 @@
 }
 
 .sc-app .cve-seg button[aria-pressed="true"] {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink);
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08);
 }
 
 /* ---------- buttons ---------- */
@@ -164,8 +164,8 @@
 }
 
 .sc-app .cve-btn-line {
-  border: 1px solid #D4D4D1;
-  background: #FFFFFF;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
+  background: var(--sc-card, #FFFFFF);
 }
 
 .sc-app .cve-btn-s {
@@ -289,7 +289,7 @@
 }
 
 .sc-app .cve-nav button[aria-current="true"] {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink);
 }
 
@@ -317,7 +317,7 @@
   min-width: 0;
   padding: 40px 40px 48px;
   border-radius: var(--sc-r-card);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   box-shadow: var(--sc-shadow);
   box-sizing: border-box;
 }
@@ -458,16 +458,16 @@
   font: inherit;
   font-size: 15px;
   color: var(--sc-ink);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: var(--sc-ink);
 }
 
 .sc-app .cve-inp:hover {
-  border-color: #C8C8C5;
+  border-color: var(--sc-line-2, #C8C8C5);
 }
 
 .sc-app .cve-inp::placeholder {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .cve-inp[aria-invalid="true"] {
@@ -492,7 +492,7 @@
 
 .sc-app .cve-sel:invalid,
 .sc-app .cve-sel[data-empty] {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .cve-sel option {
@@ -526,7 +526,7 @@
   box-sizing: border-box;
   border: 1.5px solid #B9B9B6;
   border-radius: 6px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -616,7 +616,7 @@
 }
 
 .sc-app .cve-draft .cve-inp {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
 }
 
 .sc-app .cve-acts {
@@ -680,7 +680,7 @@
   margin: 0;
   padding: 0 4px;
   font-size: 13px;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 /* ---------- live preview (outside .sc-app: values written out) ---------- */
@@ -705,8 +705,8 @@
   width: 100%;
   overflow: hidden;
   border-radius: 6px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
 }
 
 .cve-host .cve-a4 > div {
@@ -754,8 +754,8 @@
   box-sizing: border-box;
   padding: 16px;
   border-radius: 28px;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -781,9 +781,9 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 50%;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   cursor: pointer;
   display: inline-flex;
@@ -802,7 +802,7 @@
   margin: 18vh auto 0;
   padding: 28px 24px;
   border-radius: var(--sc-r-box);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   text-align: center;
   font-size: 15px;
 }
@@ -965,7 +965,7 @@
   padding: 12px;
   border: 1px solid var(--sc-line);
   border-radius: var(--sc-r-box);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   font: inherit;
   color: var(--sc-ink);
   text-align: left;
@@ -978,7 +978,7 @@
 }
 
 .sc-app :is(.cve-tpl, .cve-font):hover {
-  border-color: #C8C8C5;
+  border-color: var(--sc-line-2, #C8C8C5);
 }
 
 .sc-app :is(.cve-tpl, .cve-font)[aria-checked="true"] {
@@ -1080,7 +1080,7 @@
 
   .sc-app .cve-strip .cve-pill {
     flex: none;
-    background: #FFFFFF;
+    background: var(--sc-card, #FFFFFF);
   }
 
   .sc-app .cve-strip .cve-pill-on {

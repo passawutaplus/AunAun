@@ -160,7 +160,7 @@
   height: 22px;
   padding: 2px;
   border-radius: 6px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
 }
 
 /* ---------- social links ---------- */
@@ -272,7 +272,7 @@
   box-sizing: border-box;
   border: 1px solid var(--sc-line);
   border-radius: var(--sc-r-input);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   box-shadow: var(--sc-shadow);
   overflow: hidden;
 }

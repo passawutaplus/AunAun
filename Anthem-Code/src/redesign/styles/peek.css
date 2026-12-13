@@ -39,8 +39,8 @@
   max-height: 66dvh;
   object-fit: contain;
   border-radius: var(--sc-r-img, 5px);
-  box-shadow: 0 18px 48px rgba(40, 41, 41, .18);
-  background: #fff;
+  box-shadow: 0 18px 48px rgba(var(--sc-shadow-rgb, 40, 41, 41), .18);
+  background: var(--sc-card, #FFFFFF);
 }
 
 .sc-app .pk-hint {
@@ -90,9 +90,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--sc-card, #FFFFFF);
   color: var(--sc-ink, #282929);
-  box-shadow: 0 2px 10px rgba(40, 41, 41, .1);
+  box-shadow: 0 2px 10px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1);
 }
 
 .sc-app .pk-btn[aria-pressed="true"] {

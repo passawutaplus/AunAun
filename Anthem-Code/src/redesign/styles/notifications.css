@@ -42,9 +42,9 @@
   flex: none;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   font: inherit;
   font-size: 13px;
@@ -89,7 +89,7 @@
 .sc-app .nf-grp + .nf-grp {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid #E2E2DF;
+  border-top: 1px solid var(--sc-line, #E2E2DF);
 }
 
 .sc-app .nf-grp h2 {
@@ -105,7 +105,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 20px;
   padding: 6px;
 }

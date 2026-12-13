@@ -22,7 +22,7 @@
   padding: 16px;
   border-radius: 28px;
   background: var(--sc-card);
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 20px 56px rgba(40, 41, 41, .18);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 20px 56px rgba(var(--sc-shadow-rgb, 40, 41, 41), .18);
   transform: translate(-50%, -50%) scale(.9);
   opacity: 0;
   outline: none;
@@ -153,7 +153,7 @@
 }
 
 .sc-app .sv-mos > span + span {
-  background-color: #E2E2DF;
+  background-color: var(--sc-line, #E2E2DF);
 }
 
 .sc-app .sv-mos > .sv-a {
@@ -222,7 +222,7 @@
   align-items: center;
   flex: none;
   background: var(--sc-divider);
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .sv-create[data-on] {

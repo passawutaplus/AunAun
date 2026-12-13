@@ -8,9 +8,9 @@
 }
 
 .sc-app .hp-card {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 38px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   max-width: 920px;
   margin: 24px auto 0;
   padding: 64px;
@@ -149,7 +149,7 @@
 }
 
 .sc-app .hp-mail {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
 }
 
 .sc-app .hp-fb {
@@ -198,7 +198,7 @@
   flex-direction: column;
   gap: 12px;
   padding-top: 24px;
-  border-top: 1px solid #E2E2DF;
+  border-top: 1px solid var(--sc-line, #E2E2DF);
 }
 
 .sc-app .hp-guides > span {
@@ -219,7 +219,7 @@
   padding: 0 16px;
   box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   font-size: 13px;
   color: #282929;
   text-decoration: none;

@@ -12,7 +12,7 @@
   grid-template-columns: 200px minmax(0, 1fr);
   gap: 32px;
   padding: 28px 0;
-  border-top: 1px solid #E2E2DF;
+  border-top: 1px solid var(--sc-line, #E2E2DF);
 }
 
 .sc-app .acv-row h3 {
@@ -76,9 +76,9 @@
   gap: 7px;
   height: 38px;
   padding: 0 16px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   font-size: 14px;
   font-weight: 300;
@@ -233,7 +233,7 @@
   margin-top: 40px;
   padding: 20px 24px;
   border-radius: 20px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   font-size: 14px;
   line-height: 1.6;
   color: #4A4A4A;
@@ -271,7 +271,7 @@
 /* ---------- My Studio › Profile: the CV row ---------- */
 .sc-app .acv-studio {
   padding-top: 24px;
-  border-top: 1px solid #E2E2DF;
+  border-top: 1px solid var(--sc-line, #E2E2DF);
 }
 
 .sc-app .acv-studio-box {
@@ -321,7 +321,7 @@
 
   /* phones have no white card behind the tab */
   .sc-app .acv-chips li {
-    background: #FFFFFF;
+    background: var(--sc-card, #FFFFFF);
   }
 
   .sc-app .acv-studio-box {
