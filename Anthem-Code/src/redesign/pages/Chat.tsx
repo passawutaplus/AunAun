@@ -1567,7 +1567,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     <>
                       <div className="ch-grid">
                         {shownWorks.map((w) => (
-                          <button key={w.id} type="button" className="ch-th" aria-label={t("talkAboutWork", { title: w.title })} title={w.title} style={bg(w.cover)} onClick={() => sendWork(w)} />
+                          // opens the work over the chat (owner 2026-12-13: a tap sent it into the chat instead)
+                          <Link key={w.id} to={`/showcase/${w.id}`} state={{ backgroundLocation: location, scList: works.map((x) => x.id) }} className="ch-th" aria-label={w.title} title={w.title} style={bg(w.cover)} />
                         ))}
                       </div>
                       {works.length > 6 ? (
