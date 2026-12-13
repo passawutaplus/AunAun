@@ -33,6 +33,7 @@ const Arrow = () => (
 export default function AccountMenu({ name, handle, avatarUrl, current, leaving, onClose, onLogOut, fromTab = false }: Props) {
   const t = useT(SHELL);
   const [contactOpen, setContactOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,11 +138,22 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           </svg>
           {t("settings")}
         </Link>
+        {/* Language + light/dark/system folded under Appearance (owner 2026-12-13). */}
+        <button type="button" role="menuitem" className="am-i" aria-expanded={lookOpen} onClick={() => setLookOpen((v) => !v)}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" />
+          </svg>
+          <span className="am-grow">{t("appearance")}</span>
+          <Arrow />
+        </button>
+        {lookOpen ? (
+          <div className="am-group am-look">
+            <LangSwitch menu />
+            <ThemeSwitch menu />
+          </div>
+        ) : null}
         <span aria-hidden="true" className="am-rule" />
-        <div className="am-lang ls-pair">
-          <LangSwitch menu />
-          <ThemeSwitch menu />
-        </div>
         <button type="button" role="menuitem" className="am-i am-out" onClick={onLogOut}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4" />

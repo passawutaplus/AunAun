@@ -31,6 +31,8 @@ export const SHELL = {
   theme: { th: "ธีม", en: "Theme", zh: "主题" },
   themeLight: { th: "สว่าง", en: "Light", zh: "浅色" },
   themeDark: { th: "มืด", en: "Dark", zh: "深色" },
+  themeSystem: { th: "ตามเครื่อง", en: "System", zh: "跟随系统" },
+  appearance: { th: "Appearance", en: "Appearance", zh: "外观" },
   language: { th: "ภาษา · Language · 语言", en: "Language", zh: "语言" },
   // tab bar (phones)
   mainMenu: { th: "เมนูหลัก", en: "Main menu", zh: "主菜单" },
