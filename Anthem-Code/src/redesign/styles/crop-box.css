@@ -121,3 +121,90 @@
     height: min(44dvh, 300px);
   }
 }
+
+/* Profile cover: one crop, computer (32:9) + phone (4:3) frames shown together (owner 2026-12-13). */
+.sc-app .crp-stage.crp-stage-dual {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 8 / 3;
+}
+
+.sc-app .crp-fr {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+.sc-app .crp-fr i {
+  position: absolute;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+.sc-app .crp-fr-pc {
+  left: 0;
+  right: 0;
+  top: 12.5%;
+  bottom: 12.5%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(40, 41, 41, .35);
+}
+
+.sc-app .crp-fr-pc i {
+  left: 6px;
+  bottom: 6px;
+  background: #FFFFFF;
+  color: #282929;
+}
+
+.sc-app .crp-fr-ph {
+  left: 25%;
+  right: 25%;
+  top: 0;
+  bottom: 0;
+  border: 2px dashed #F5C542;
+}
+
+.sc-app .crp-fr-ph i {
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
+  background: #F5C542;
+  color: #282929;
+}
+
+.sc-app .crp-legend {
+  margin: -4px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #666666;
+}
+
+.sc-app .crp-key {
+  width: 18px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 2px;
+}
+
+.sc-app .crp-key + .crp-key,
+.sc-app .crp-key-ph {
+  margin-left: 10px;
+}
+
+.sc-app .crp-key-pc {
+  margin-left: 0;
+  border: 2px solid #282929;
+}
+
+.sc-app .crp-key-ph {
+  border: 2px dashed #E0A800;
+}

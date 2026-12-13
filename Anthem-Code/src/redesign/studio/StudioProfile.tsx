@@ -12,6 +12,7 @@ import { FACEBOOK_OK } from "../profile/socials";
 import { ts } from "../text/studio";
 import { cleanLinkUrl, LINKS_MAX, type LinkRow } from "./links";
 import StudioCover from "./StudioCover";
+import { CropBox } from "./CropBox";
 import StudioLinks from "./StudioLinks";
 import { refreshMine } from "./useStudio";
 import "../styles/about-cv.css";
@@ -79,6 +80,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
   const lockEnds = changedAt ? new Date(changedAt.getTime() + NAME_LOCK_DAYS * 86_400_000) : null;
   const nameLocked = !!lockEnds && lockEnds.getTime() > Date.now();
 
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
@@ -162,9 +164,12 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
   return (
     <div className="ms-pf">
       <div className="ms-pf-l">
-        <span aria-hidden="true" className={av ? "ms-pf-av" : "ms-pf-av ms-pf-av-none"} style={av ? { backgroundImage: `url("${av}")` } : undefined} />
-        <button type="button" className="ms-cpill" aria-busy={uploading} disabled={uploading} onClick={() => fileIn.current?.click()}>
-          {ts(avatar ? "pfChangePhoto" : "pfAddPhoto")}
+        {/* Camera on the photo instead of a "Change photo" button (owner 2026-12-13); a new photo is cropped first. */}
+        <button type="button" className="ms-pf-avbtn" aria-label={ts(avatar ? "pfPhotoAria" : "pfAddPhoto")} title={ts(avatar ? "pfPhotoAria" : "pfAddPhoto")} aria-busy={uploading} disabled={uploading} onClick={() => fileIn.current?.click()}>
+          <span aria-hidden="true" className={av ? "ms-pf-av" : "ms-pf-av ms-pf-av-none"} style={av ? { backgroundImage: `url("${av}")` } : undefined} />
+          <span aria-hidden="true" className="ms-pf-cam">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          </span>
         </button>
         <input
           ref={fileIn}
@@ -174,11 +179,23 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {
-            void pickPhoto(e.target.files?.[0]);
+            setPhotoFile(e.target.files?.[0] ?? null);
             e.target.value = "";
           }}
         />
       </div>
+      <CropBox
+        file={photoFile}
+        aspect="square"
+        round
+        title={ts("pfPhotoCrop")}
+        description={ts("pfPhotoCropD")}
+        onCancel={() => setPhotoFile(null)}
+        onConfirm={(f) => {
+          setPhotoFile(null);
+          void pickPhoto(f);
+        }}
+      />
       <div className="ms-pf-r">
         <StudioCover uid={uid} cover={profile?.cover_url} original={profile?.cover_original_url} phone={profile?.cover_phone_url} say={say} />
         <div className="ms-pfr">
