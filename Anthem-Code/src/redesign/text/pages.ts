@@ -252,6 +252,9 @@ export const PAGES = {
   aiExplore: { th: "Explore", en: "Explore", zh: "Explore" },
   aiSwipe: { th: "Swipe up", en: "Swipe up", zh: "向上滑动" },
   aiYou: { th: "Your name", en: "Your name", zh: "你的名字" },
+  aiHighlight: { th: "Highlight", en: "Highlight", zh: "精选" },
+  aiCloseIn: { th: "Open call · ปิดรับใน {n} วัน", en: "Open call · closes in {n} days", one: "Open call · closes in {n} day", zh: "Open Call · {n} 天后截止" },
+  aiCloseToday: { th: "Open call · ปิดรับวันนี้", en: "Open call · closes today", zh: "Open Call · 今天截止" },
   aiLabel: { th: "แนะนำ Samecor", en: "About Samecor", zh: "关于 Samecor" },
 } satisfies Dict;
 

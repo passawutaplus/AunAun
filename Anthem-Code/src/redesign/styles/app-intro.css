@@ -160,7 +160,7 @@
 }
 
 /* pictures */
-.sc-app .ai-root :is(.ai-grid span, .ai-pic, .ai-mini span, .ai-col span, .ai-av) {
+.sc-app .ai-root :is(.ai-mcol span, .ai-hl-pic, .ai-pic, .ai-mini span, .ai-col span, .ai-av) {
   display: block;
   background: #D9D9D6 center / cover no-repeat;
 }
@@ -186,16 +186,33 @@
   transform: none;
 }
 
-/* 2 · space */
-.sc-app .ai-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* 2 · space, Pinterest-like: works keep their own shape in 3 columns; the bottom fades out */
+.sc-app .ai-masonry {
+  display: flex;
+  gap: 8px;
+  height: min(46vh, 400px);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+.sc-app .ai-mcol {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.sc-app .ai-grid span {
-  aspect-ratio: 1;
-  border-radius: 5px;
+.sc-app .ai-mcol:nth-child(2) {
+  margin-top: 22px; /* staggered start, like a feed already scrolled */
+}
+
+.sc-app .ai-mcol span {
+  display: block;
+  flex: none;
+  width: 100%;
+  border-radius: 8px;
 }
 
 /* 3 · people */
@@ -346,6 +363,46 @@
   border-radius: 999px;
   background: #FDECEA;
   color: #B8291A;
+}
+
+/* 4 · the highlighted event (Bangkok Design Week) on top of the open calls */
+.sc-app .ai-hl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.sc-app .ai-hl-pic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.9;
+  margin-bottom: 6px;
+  border-radius: 14px;
+}
+
+.sc-app .ai-hl-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sc-red, #EE3D29);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sc-app .ai-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.sc-app .ai-row-tx {
+  min-width: 0;
 }
 
 /* 5 · profile */
@@ -506,6 +563,14 @@
 
   .sc-app .ai-col span {
     aspect-ratio: 1;
+  }
+
+  .sc-app .ai-masonry {
+    height: 40vh;
+  }
+
+  .sc-app .ai-hl-pic {
+    aspect-ratio: 2.6;
   }
 }
 
