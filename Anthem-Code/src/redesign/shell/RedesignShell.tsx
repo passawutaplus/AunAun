@@ -33,6 +33,7 @@ import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
 import "../styles/app-wide.css";
+import "../styles/app-rail.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";

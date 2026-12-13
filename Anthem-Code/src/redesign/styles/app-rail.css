@@ -1,0 +1,75 @@
+/* Store app, unfolded foldables / iPad (owner 2026-12-13, option B): the tab bar becomes a rail down the right
+   edge on screens wider than 600px, portrait and landscape. Folded phones keep the bottom bar.
+   Loaded after app-wide.css (the phone bar copied to wide screens); `.sc-tb.sc-tb` only lifts these rules over
+   those copies. Icons only: the current tab is a filled circle (no room for its name in a 72px rail). */
+
+@media (min-width: 601px) {
+  html[data-native-app] .sc-app[data-tab="on"] {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    padding-right: calc(100px + env(safe-area-inset-right, 0px));
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb {
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    width: 72px;
+    height: auto;
+    flex-direction: column;
+    gap: 12px;
+    translate: 0 -50%;
+  }
+
+  /* the joined glass outline is drawn for a horizontal bar (TabBarGlass.tsx); the rail uses plain boxes */
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb > .sc-tb-bg {
+    display: none;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb .sc-tb-pill,
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb a[data-k="add"] {
+    background: rgba(255, 255, 255, .9);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .14);
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb .sc-tb-pill {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    width: 72px;
+    height: auto;
+    padding: 10px 0;
+    gap: 10px;
+    border-radius: 36px;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb .sc-tb-pill a,
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb .sc-tb-pill a[aria-current="page"] {
+    width: 52px;
+    min-width: 0;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb .sc-tb-lb {
+    display: none;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb a[data-k="add"] {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+  }
+
+  /* the account menu opens beside the rail instead of above the bottom bar */
+  html[data-native-app] .sc-app .am-box[data-at="tab"].am-box {
+    top: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    left: auto;
+    right: calc(100px + env(safe-area-inset-right, 0px));
+    width: min(380px, calc(100% - 124px));
+  }
+}
