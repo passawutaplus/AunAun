@@ -168,7 +168,7 @@ function MyProfileView({ uid }: { uid: string }) {
             </Link>
             {/* My Studio, icon only on phones (owner 2026-12-13). */}
             <Link to={SC_LINKS.myStudio} className="mp-share mp-studio" aria-label={tp("mpStudio")} title={tp("mpStudio")}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20.5l-6.5-8.5L9 4h6l3.5 8z" /><circle cx="12" cy="11" r="1.6" /><path d="M12 4v5.4" /></svg>
               <span>{tp("mpStudio")}</span>
             </Link>
             <button type="button" className="mp-share" onClick={share} aria-label={tp("mpShare")}>
@@ -349,12 +349,12 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
   const del = useDeleteWork(uid);
   const [confirm, setConfirm] = useState(false);
   const failed = () => say(ts("swSaveFailed"));
-  const setLocked = (locked: boolean) => {
-    if (locked !== t.locked) {
-      lock.mutate({ id: t.id, locked }, { onError: failed });
-      say(locked ? tp("mpLocked") : tp("mpShown"));
-    }
-    onClose();
+  const [locked, setLockedNow] = useState(t.locked);
+  const setLocked = (next: boolean) => {
+    if (next === locked) return;
+    setLockedNow(next);
+    lock.mutate({ id: t.id, locked: next }, { onError: () => { setLockedNow(!next); failed(); } });
+    say(next ? tp("mpLocked") : tp("mpShown"));
   };
   const togglePin = () => {
     onClose();
@@ -369,11 +369,6 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
     onClose();
     del.mutate(t.id, { onSuccess: () => say(ts("stDeleted")), onError: () => say(ts("stDelFailed")) });
   };
-  const check = (on: boolean) =>
-    on ? (
-      <svg className="mp-wact-ok" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-    ) : null;
-
   if (confirm) {
     return (
       <InfoSheet title={ts("stDelTitle", { title: t.title || ts("stUntitled") })} onClose={onClose}>
@@ -391,30 +386,38 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
   }
 
   return (
-    <InfoSheet title={t.title || ts("stUntitled")} onClose={onClose}>
+    <InfoSheet
+      title={t.title || ts("stUntitled")}
+      lead={t.cover ? <img className="mp-wsheet-cov" src={proxiedImageUrl(t.cover, 160)} alt="" /> : null}
+      onClose={onClose}
+    >
       <div className="mp-wacts">
-        <button type="button" className="mp-wact" aria-pressed={!t.locked} onClick={() => setLocked(false)}>
+        <div className="mp-wact mp-wact-vis">
           <ActIcon>
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" />
+            {locked ? (
+              <>
+                <rect x="5" y="11" width="14" height="9.5" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </>
+            ) : (
+              <>
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" />
+              </>
+            )}
           </ActIcon>
           <span>
-            <b lang="en">{tp("mpVisPublic")}</b>
-            <small>{tp("mpVisPublicD")}</small>
+            <b lang="en">{tp("mpVisLabel")}</b>
           </span>
-          {check(!t.locked)}
-        </button>
-        <button type="button" className="mp-wact" aria-pressed={t.locked} onClick={() => setLocked(true)}>
-          <ActIcon>
-            <rect x="5" y="11" width="14" height="9.5" rx="2" />
-            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-          </ActIcon>
-          <span>
-            <b lang="en">{tp("mpVisOnlyMe")}</b>
-            <small>{tp("mpVisOnlyMeD")}</small>
+          <span className="mp-vis-pill" role="radiogroup" aria-label={tp("mpVisLabel")}>
+            <button type="button" role="radio" aria-checked={!locked} onClick={() => setLocked(false)} lang="en">
+              {tp("mpVisPublic")}
+            </button>
+            <button type="button" role="radio" aria-checked={locked} onClick={() => setLocked(true)} lang="en">
+              {tp("mpVisOnlyMe")}
+            </button>
           </span>
-          {check(t.locked)}
-        </button>
+        </div>
         <span className="mp-wacts-rule" aria-hidden="true" />
         <button type="button" className="mp-wact" onClick={togglePin}>
           <ActIcon>
@@ -422,7 +425,6 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           </ActIcon>
           <span>
             <b lang="en">{t.pin ? tp("mpUnpin") : tp("mpPinTop")}</b>
-            <small>{t.pin ? tp("mpUnpinD") : tp("mpPinTopD", { n: MAX_PINNED })}</small>
           </span>
         </button>
         <Link to={editHref(t.id)} className="mp-wact" onClick={onClose}>
@@ -432,7 +434,6 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           </ActIcon>
           <span>
             <b lang="en">{tp("mpEditWork")}</b>
-            <small>{tp("mpEditWorkD")}</small>
           </span>
         </Link>
         <button type="button" className="mp-wact mp-wact-del" onClick={() => setConfirm(true)}>
@@ -441,7 +442,6 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           </ActIcon>
           <span>
             <b lang="en">{tp("mpDelWork")}</b>
-            <small>{tp("mpDelWorkD")}</small>
           </span>
         </button>
       </div>

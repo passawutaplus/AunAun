@@ -57,6 +57,7 @@ export const PROF = {
   mpOnlyYouShow: { th: "เห็นแค่คุณ · กดเพื่อโชว์", en: "Only you can see it · tap to show", zh: "仅你可见 · 点击显示" },
   mpSeenLock: { th: "คนอื่นเห็น · กดเพื่อล็อก", en: "Others can see it · tap to lock", zh: "他人可见 · 点击锁定" },
   mpManageAria: { th: "จัดการ {title}", en: "Manage {title}", zh: "管理 {title}" },
+  mpVisLabel: { th: "Visibility", en: "Visibility", zh: "Visibility" },
   mpVisPublic: { th: "Public", en: "Public", zh: "公开" },
   mpVisPublicD: { th: "ทุกคนเห็นงานนี้ในโปรไฟล์", en: "Everyone can see it on your profile", zh: "所有人都能在主页看到" },
   mpVisOnlyMe: { th: "Only me", en: "Only me", zh: "仅自己" },
