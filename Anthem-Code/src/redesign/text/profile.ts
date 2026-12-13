@@ -48,6 +48,7 @@ export const PROF = {
   mpCatHidden: { th: "ซ่อน {title} จากโปรไฟล์แล้ว", en: "{title} is hidden from your profile", zh: "已从主页隐藏 {title}" },
   mpCatShown: { th: "โชว์ {title} ในโปรไฟล์แล้ว", en: "{title} is shown on your profile", zh: "已在主页显示 {title}" },
   mpEdit: { th: "แก้ไขโปรไฟล์", en: "Edit profile", zh: "编辑主页" },
+  mpStudio: { th: "My Studio", en: "My Studio", zh: "我的工作室" },
   mpShare: { th: "แชร์โปรไฟล์", en: "Share profile", zh: "分享主页" },
   mpPublicView: { th: "ดูหน้าโปรไฟล์แบบคนอื่นเห็น ↗", en: "See your profile as others do ↗", zh: "以访客视角查看主页 ↗" },
   mpPublic: { th: "Public", en: "Public", zh: "公开" },

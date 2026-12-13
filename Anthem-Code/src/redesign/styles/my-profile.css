@@ -780,12 +780,12 @@
 
 /* Own work: one pencil opens Public / Only me, Pin to top, Edit, Delete (owner 2026-12-13).
    Dark glass so the pencil reads on light and dark pictures alike. */
-.sc-app .pf-sv.mp-edit {
+.sc-app .pf-sv.mp-wedit {
   background: rgba(28, 28, 28, .42);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
 }
 
-.sc-app .pf-sv.mp-edit svg {
+.sc-app .pf-sv.mp-wedit svg {
   fill: none;
 }
 
@@ -803,13 +803,13 @@
   pointer-events: none;
 }
 
-.sc-app .mp-acts {
+.sc-app .mp-wacts {
   display: flex;
   flex-direction: column;
   margin: 4px -8px 0;
 }
 
-.sc-app .mp-act {
+.sc-app .mp-wact {
   all: unset;
   box-sizing: border-box;
   display: flex;
@@ -823,17 +823,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.sc-app .mp-act:active,
-.sc-app .mp-act:hover {
+.sc-app .mp-wact:active,
+.sc-app .mp-wact:hover {
   background: var(--sc-soft, #F2F2F0);
 }
 
-.sc-app .mp-act:focus-visible {
+.sc-app .mp-wact:focus-visible {
   outline: 2px solid #282929;
   outline-offset: -2px;
 }
 
-.sc-app .mp-act-ic {
+.sc-app .mp-wact-ic {
   flex: none;
   width: 44px;
   height: 44px;
@@ -844,7 +844,7 @@
   justify-content: center;
 }
 
-.sc-app .mp-act > span:not(.mp-act-ic) {
+.sc-app .mp-wact > span:not(.mp-wact-ic) {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -852,31 +852,31 @@
   flex: 1;
 }
 
-.sc-app .mp-act b {
+.sc-app .mp-wact b {
   font-weight: 400;
   font-size: 16px;
 }
 
-.sc-app .mp-act small {
+.sc-app .mp-wact small {
   font-size: 13px;
   color: var(--sc-ink-3-text, #6B6B68);
 }
 
-.sc-app .mp-act-ok {
+.sc-app .mp-wact-ok {
   flex: none;
   margin-right: 6px;
 }
 
-.sc-app .mp-act-del,
-.sc-app .mp-act-del .mp-act-ic {
+.sc-app .mp-wact-del,
+.sc-app .mp-wact-del .mp-wact-ic {
   color: #C8372D;
 }
 
-.sc-app .mp-act-del .mp-act-ic {
+.sc-app .mp-wact-del .mp-wact-ic {
   background: #FDECEA;
 }
 
-.sc-app .mp-acts-rule {
+.sc-app .mp-wacts-rule {
   height: 1px;
   margin: 6px 8px;
   background: rgba(40, 41, 41, .1);

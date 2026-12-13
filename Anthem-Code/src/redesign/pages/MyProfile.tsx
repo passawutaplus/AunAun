@@ -166,6 +166,11 @@ function MyProfileView({ uid }: { uid: string }) {
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
               {tp("mpEdit")}
             </Link>
+            {/* My Studio, icon only on phones (owner 2026-12-13). */}
+            <Link to={SC_LINKS.myStudio} className="mp-share mp-studio" aria-label={tp("mpStudio")} title={tp("mpStudio")}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
+              <span>{tp("mpStudio")}</span>
+            </Link>
             <button type="button" className="mp-share" onClick={share} aria-label={tp("mpShare")}>
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1" /></svg>
               <span>{tp("mpShare")}</span>
@@ -319,7 +324,7 @@ function MyPin({ tiles, uid, say }: { tiles: MyTile[]; uid: string; say: (t: str
                 <span className="sc-sr">{tp("mpOnlyMeBadge")}</span>
               </span>
             ) : null}
-            <button type="button" className="pf-sv mp-edit" aria-haspopup="dialog" aria-label={tp("mpManageAria", { title: t.title })} title={tp("mpManageAria", { title: t.title })} onClick={() => setOpenId(t.id)}>
+            <button type="button" className="pf-sv mp-wedit" aria-haspopup="dialog" aria-label={tp("mpManageAria", { title: t.title })} title={tp("mpManageAria", { title: t.title })} onClick={() => setOpenId(t.id)}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
             </button>
           </div>
@@ -331,7 +336,7 @@ function MyPin({ tiles, uid, say }: { tiles: MyTile[]; uid: string; say: (t: str
 }
 
 const ActIcon = ({ children }: { children: React.ReactNode }) => (
-  <span className="mp-act-ic">
+  <span className="mp-wact-ic">
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {children}
     </svg>
@@ -366,7 +371,7 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
   };
   const check = (on: boolean) =>
     on ? (
-      <svg className="mp-act-ok" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg className="mp-wact-ok" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     ) : null;
 
   if (confirm) {
@@ -387,8 +392,8 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
 
   return (
     <InfoSheet title={t.title || ts("stUntitled")} onClose={onClose}>
-      <div className="mp-acts">
-        <button type="button" className="mp-act" aria-pressed={!t.locked} onClick={() => setLocked(false)}>
+      <div className="mp-wacts">
+        <button type="button" className="mp-wact" aria-pressed={!t.locked} onClick={() => setLocked(false)}>
           <ActIcon>
             <circle cx="12" cy="12" r="8.5" />
             <path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" />
@@ -399,7 +404,7 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           </span>
           {check(!t.locked)}
         </button>
-        <button type="button" className="mp-act" aria-pressed={t.locked} onClick={() => setLocked(true)}>
+        <button type="button" className="mp-wact" aria-pressed={t.locked} onClick={() => setLocked(true)}>
           <ActIcon>
             <rect x="5" y="11" width="14" height="9.5" rx="2" />
             <path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -410,8 +415,8 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           </span>
           {check(t.locked)}
         </button>
-        <span className="mp-acts-rule" aria-hidden="true" />
-        <button type="button" className="mp-act" onClick={togglePin}>
+        <span className="mp-wacts-rule" aria-hidden="true" />
+        <button type="button" className="mp-wact" onClick={togglePin}>
           <ActIcon>
             <path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2v.8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
           </ActIcon>
@@ -420,7 +425,7 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
             <small>{t.pin ? tp("mpUnpinD") : tp("mpPinTopD", { n: MAX_PINNED })}</small>
           </span>
         </button>
-        <Link to={editHref(t.id)} className="mp-act" onClick={onClose}>
+        <Link to={editHref(t.id)} className="mp-wact" onClick={onClose}>
           <ActIcon>
             <path d="M4 20h4L19 9l-4-4L4 16z" />
             <path d="M13.5 6.5l4 4" />
@@ -430,7 +435,7 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
             <small>{tp("mpEditWorkD")}</small>
           </span>
         </Link>
-        <button type="button" className="mp-act mp-act-del" onClick={() => setConfirm(true)}>
+        <button type="button" className="mp-wact mp-wact-del" onClick={() => setConfirm(true)}>
           <ActIcon>
             <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />
           </ActIcon>
