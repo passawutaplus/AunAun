@@ -2,10 +2,13 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 
 const RELOAD_KEY = "aplus1_chunk_reload";
 
-/** True when a Vite/SPA deploy left the tab holding a stale chunk URL (404). */
+/**
+ * True when a Vite/SPA deploy left the tab holding a stale chunk URL (404). Vite reports a missing stylesheet of a
+ * lazy chunk as "Unable to preload CSS for …" (Sentry JAVASCRIPT-REACT-K, ChatSheet-*.css), so that counts too.
+ */
 export function isChunkLoadError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? "");
-  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk [\d]+ failed|ChunkLoadError/i.test(
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Loading chunk [\d]+ failed|ChunkLoadError/i.test(
     msg,
   );
 }
