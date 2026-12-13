@@ -95,33 +95,6 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           {t("myStudio")}
         </Link>
         <span aria-hidden="true" className="am-rule" />
-        <button type="button" role="menuitem" className="am-i" aria-expanded={contactOpen} onClick={() => setContactOpen((v) => !v)}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" />
-            <rect x="3.5" y="13" width="4" height="6" rx="1.5" />
-            <rect x="16.5" y="13" width="4" height="6" rx="1.5" />
-          </svg>
-          <span className="am-grow">{t("contact")}</span>
-          <Arrow />
-        </button>
-        {contactOpen ? (
-          <div className="am-group">
-            <a href={BRAND_LINE_CONTACT_URL} target="_blank" rel="noopener" role="menuitem" className="am-sub" onClick={onClose}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 4.5c-4.9 0-8.8 3-8.8 6.8 0 2.4 1.6 4.5 4 5.7l-.7 3.3 3.9-2.6c.5.1 1 .1 1.6.1 4.9 0 8.8-3 8.8-6.8S16.9 4.5 12 4.5z" />
-              </svg>
-              {t("contactLine")}
-            </a>
-            <Link to={SC_LINKS.contact} role="menuitem" className="am-sub" onClick={onClose}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />
-                <path d="M4 6.5l8 6 8-6" />
-              </svg>
-              {t("getInTouch")}
-            </Link>
-          </div>
-        ) : null}
-        <span aria-hidden="true" className="am-rule" />
         {/* Feedback on its own, right above Settings (owner 2026-11-29; it was inside Contact). */}
         <Link to={SC_LINKS.feedback} role="menuitem" className="am-i" onClick={onClose}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -151,6 +124,33 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           <div className="am-group am-look">
             <LangSwitch menu />
             <ThemeSwitch menu />
+          </div>
+        ) : null}
+        {/* Contact under Appearance (owner 2026-12-13). */}
+        <button type="button" role="menuitem" className="am-i" aria-expanded={contactOpen} onClick={() => setContactOpen((v) => !v)}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" />
+            <rect x="3.5" y="13" width="4" height="6" rx="1.5" />
+            <rect x="16.5" y="13" width="4" height="6" rx="1.5" />
+          </svg>
+          <span className="am-grow">{t("contact")}</span>
+          <Arrow />
+        </button>
+        {contactOpen ? (
+          <div className="am-group">
+            <a href={BRAND_LINE_CONTACT_URL} target="_blank" rel="noopener" role="menuitem" className="am-sub" onClick={onClose}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 4.5c-4.9 0-8.8 3-8.8 6.8 0 2.4 1.6 4.5 4 5.7l-.7 3.3 3.9-2.6c.5.1 1 .1 1.6.1 4.9 0 8.8-3 8.8-6.8S16.9 4.5 12 4.5z" />
+              </svg>
+              {t("contactLine")}
+            </a>
+            <Link to={SC_LINKS.contact} role="menuitem" className="am-sub" onClick={onClose}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3.5" y="5.5" width="17" height="13" rx="1.5" />
+                <path d="M4 6.5l8 6 8-6" />
+              </svg>
+              {t("getInTouch")}
+            </Link>
           </div>
         ) : null}
         <span aria-hidden="true" className="am-rule" />
