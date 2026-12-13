@@ -84,7 +84,9 @@ export function wantsMetaShell(pathname) {
     pathname.startsWith("/api/") ||
     pathname.startsWith("/.well-known/") ||
     pathname === "/robots.txt" ||
-    pathname.startsWith("/sitemap")
+    pathname.startsWith("/sitemap") ||
+    // /go (NFC card / QR landing) is its own static page with its own meta (go.html): bots read it as is.
+    /^\/go\/?$/.test(pathname)
   ) {
     return false;
   }

@@ -87,7 +87,7 @@ describe("middleware: meta shell for bots", () => {
     expect(wantsMetaShell("/@john")).toBe(true);
     expect(wantsMetaShell("/showcase/7d1a2c34-0000-4000-8000-000000000000")).toBe(true);
     expect(wantsMetaShell("/")).toBe(true);
-    for (const file of ["/logo.png", "/brand/loader-mono-light.svg", "/assets/main-abc.js", "/robots.txt", "/sitemap.xml", "/api/seo-preview", "/.well-known/assetlinks.json"]) {
+    for (const file of ["/logo.png", "/brand/loader-mono-light.svg", "/assets/main-abc.js", "/robots.txt", "/sitemap.xml", "/api/seo-preview", "/.well-known/assetlinks.json", "/go", "/go/"]) {
       expect(wantsMetaShell(file), file).toBe(false);
     }
   });
