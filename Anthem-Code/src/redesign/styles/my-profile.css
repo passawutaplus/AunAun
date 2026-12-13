@@ -844,7 +844,7 @@
   justify-content: center;
 }
 
-.sc-app .mp-wact > span:not(.mp-wact-ic) {
+.sc-app .mp-wact > span:not(.mp-wact-ic, .mp-vis-pill) {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -923,31 +923,52 @@
   background: none;
 }
 
+/* Visibility switch: two halves side by side, a dark thumb slides under the picked one (owner 2026-12-13). */
 .sc-app .mp-vis-pill {
+  position: relative;
   flex: none;
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   padding: 3px;
   border-radius: 999px;
   background: var(--sc-soft, #F2F2F0);
+  white-space: nowrap;
+}
+
+.sc-app .mp-vis-pill::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: #282929;
+  transition: transform .25s cubic-bezier(.3, .7, .2, 1);
+}
+
+.sc-app .mp-vis-pill[data-on="lock"]::before {
+  transform: translateX(100%);
 }
 
 .sc-app .mp-vis-pill button {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   min-height: 36px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   border-radius: 999px;
   font-size: 14px;
   color: var(--sc-ink-3-text, #6B6B68);
   cursor: pointer;
-  transition: background .18s ease, color .18s ease;
+  transition: color .25s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
 .sc-app .mp-vis-pill button[aria-checked="true"] {
-  background: #282929;
   color: #FFFFFF;
 }
 
@@ -956,3 +977,8 @@
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .mp-vis-pill::before {
+    transition: none;
+  }
+}

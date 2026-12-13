@@ -409,7 +409,7 @@ function WorkSheet({ t, uid, pinned, say, onClose }: { t: MyTile; uid: string; p
           <span>
             <b lang="en">{tp("mpVisLabel")}</b>
           </span>
-          <span className="mp-vis-pill" role="radiogroup" aria-label={tp("mpVisLabel")}>
+          <span className="mp-vis-pill" data-on={locked ? "lock" : "public"} role="radiogroup" aria-label={tp("mpVisLabel")}>
             <button type="button" role="radio" aria-checked={!locked} onClick={() => setLocked(false)} lang="en">
               {tp("mpVisPublic")}
             </button>
