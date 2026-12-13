@@ -57,9 +57,10 @@ html[data-native-app] .sc-app .sc-main {
   display: contents; /* empty on the website: no box, no gap */
 }
 
+/* the store app keeps its phone header at every width (app-wide.css, owner 2026-12-13) */
 @media (min-width: 601px) {
-  .sc-app .sc-hd .sc-hd-slot > *,
-  .sc-app .mn .ap-active {
+  html:not([data-native-app]) .sc-app .sc-hd .sc-hd-slot > *,
+  html:not([data-native-app]) .sc-app .mn .ap-active {
     display: none;
   }
 }
