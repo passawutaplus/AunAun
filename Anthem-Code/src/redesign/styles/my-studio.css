@@ -31,11 +31,11 @@
 .sc-app .ms-dash {
   margin: 8px 0;
   font-size: 14px;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ms-mute {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ms-h3 {
@@ -79,14 +79,14 @@
 }
 
 .sc-app .ms-hb2-soft {
-  border-color: #D4D4D1;
+  border-color: var(--sc-line-2, #D4D4D1);
 }
 
 .sc-app .ms-hb2-s {
   height: 36px;
   padding: 0 16px;
   font-size: 13px;
-  border-color: #D4D4D1;
+  border-color: var(--sc-line-2, #D4D4D1);
   flex: none;
 }
 
@@ -94,7 +94,7 @@
   height: 32px;
   padding: 0 12px;
   font-size: 12px;
-  border-color: #D4D4D1;
+  border-color: var(--sc-line-2, #D4D4D1);
   flex: none;
 }
 
@@ -117,7 +117,7 @@
 .sc-app .ms-cpill {
   height: 44px;
   padding: 0 16px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 999px;
   background: none;
   font-size: 13px;
@@ -136,7 +136,7 @@
   height: 44px;
   flex: none;
   padding: 0;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 50%;
   background: none;
   display: inline-flex;
@@ -185,9 +185,9 @@
 }
 
 .sc-app .ms-card {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 38px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 48px 48px 80px;
   display: flex;
   flex-direction: column;
@@ -210,7 +210,7 @@
   font: inherit;
   font-size: 28px;
   letter-spacing: -.01em;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
   cursor: pointer;
 }
 
@@ -262,9 +262,9 @@
   width: 380px;
   max-width: 100%;
   box-sizing: border-box;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 28px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 32px;
   display: flex;
   flex-direction: column;
@@ -302,7 +302,7 @@
 }
 
 .sc-app .ms-btn-line {
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   background: none;
 }
 
@@ -386,18 +386,18 @@
   width: 100%;
   height: 48px;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 14px;
   padding: 0 16px;
   font: inherit;
   font-size: 15px;
   color: #282929;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: #282929;
 }
 
 .sc-app .ms-pfi:hover {
-  border-color: #C8C8C5;
+  border-color: var(--sc-line-2, #C8C8C5);
 }
 
 .sc-app .ms-pfi:read-only {
@@ -406,7 +406,7 @@
 }
 
 .sc-app .ms-pfi::placeholder {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ms-pfta {
@@ -489,7 +489,7 @@
   aspect-ratio: 4 / 5;
   break-inside: avoid;
   margin: 0 0 20px;
-  border: 1px dashed #C8C8C5;
+  border: 1px dashed var(--sc-line-2, #C8C8C5);
   border-radius: 5px;
   background: none;
   font-size: 14px;
@@ -522,7 +522,7 @@
 }
 
 .sc-app .ms-stc-draft {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
 }
 
@@ -709,7 +709,7 @@
   border-radius: 999px;
   background: #282929;
   color: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(40, 41, 41, .24);
+  box-shadow: 0 8px 24px rgba(var(--sc-shadow-rgb, 40, 41, 41), .24);
   font-size: 13px;
 }
 
@@ -723,7 +723,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 999px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   font: inherit;
   cursor: pointer;
@@ -815,7 +815,7 @@
   width: 40px;
   flex: none;
   text-align: center;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ms-cc {
@@ -824,7 +824,7 @@
   flex: none;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -868,9 +868,9 @@
 }
 
 .sc-app .ms-seg .ms-seg-on {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08);
 }
 
 .sc-app .ms-nums {
@@ -913,8 +913,8 @@
   font-size: 13px;
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
-  box-shadow: inset 0 0 0 1px #E2E2DF;
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: inset 0 0 0 1px var(--sc-line, #E2E2DF);
 }
 
 .sc-app .ms-met-on {
@@ -954,7 +954,7 @@
   right: 0;
   border-top: 1px solid #F0F0EE;
   font-size: 11px;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ms-gl span {
@@ -1120,6 +1120,11 @@
   margin: 0;
 }
 
+/* the empty "Post a work" tile keeps its centred + and label (ms-latest's block display broke the flex column) */
+.sc-app .ms-addt.ms-latest {
+  display: flex;
+}
+
 .sc-app .ms-eye {
   display: inline-flex;
   align-items: center;
@@ -1237,7 +1242,7 @@
   gap: 6px;
   font-size: 12px;
   line-height: 1.4;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
   transition: color .3s ease;
 }
 

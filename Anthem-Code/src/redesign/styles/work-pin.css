@@ -30,7 +30,7 @@
 }
 
 .sc-app .ms-tl2[aria-pressed="true"] {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
 }
 
 @media (max-width: 600px) {

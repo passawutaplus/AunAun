@@ -74,9 +74,9 @@
 /* ---------- Upload: AwardsField ---------- */
 .sc-app .aw-edit-list .aw-row {
   padding: 8px 4px 8px 10px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 16px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
 }
 
 .sc-app .aw-row .aw-txt {
@@ -119,9 +119,9 @@
 .sc-app .aw-form {
   margin-top: 8px;
   padding: 14px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 18px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   display: grid;
   grid-template-columns: 1fr 96px;
   gap: 10px;
@@ -143,9 +143,9 @@
 .sc-app .aw-form :is(input, select) {
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 12px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   font-size: 15px;
   min-width: 0;
@@ -170,7 +170,7 @@
 }
 
 .sc-app .aw-done:disabled {
-  background: #E2E2DF;
+  background: var(--sc-line, #E2E2DF);
   color: #8A8A87;
   cursor: default;
 }

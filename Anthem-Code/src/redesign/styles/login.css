@@ -137,7 +137,7 @@
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .lg-or::before,
@@ -190,16 +190,16 @@
   font: inherit;
   font-size: 16px; /* R3: 16px or iOS Safari zooms the page on focus */
   color: var(--sc-ink);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: var(--sc-ink);
 }
 
 .sc-app .lg-pf:hover {
-  border-color: #C8C8C5;
+  border-color: var(--sc-line-2, #C8C8C5);
 }
 
 .sc-app .lg-pf::placeholder {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .lg-pf[aria-invalid="true"] {
@@ -272,7 +272,7 @@
   position: relative;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid #C8C8C5;
+  border-bottom: 1px solid var(--sc-line-2, #C8C8C5);
   background: none;
   cursor: pointer;
   font: inherit;
@@ -354,7 +354,7 @@
   box-sizing: border-box;
   border-radius: 999px;
   border: 1px solid var(--sc-line);
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
@@ -365,7 +365,7 @@
 }
 
 .sc-app .lg-chip:hover {
-  border-color: #C8C8C5;
+  border-color: var(--sc-line-2, #C8C8C5);
 }
 
 .sc-app .lg-chip[aria-pressed="true"] {

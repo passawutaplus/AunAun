@@ -8,9 +8,9 @@
 }
 
 .sc-app .lgp-card {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 38px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   max-width: 920px;
   margin: 24px auto 0;
   padding: 64px;
@@ -30,7 +30,7 @@
   font-size: 28px;
   letter-spacing: -.01em;
   text-decoration: none;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .lgp-nav a[aria-current="page"] {
@@ -167,4 +167,13 @@
     border-radius: 24px;
     box-shadow: none;
   }
+}
+
+/* English heading with the Thai name small under it (UI rule: English headings, small Thai) */
+.sc-app .lgp-prose :is(h2, h3) small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--sc-ink-3-text, #6B6B68);
 }

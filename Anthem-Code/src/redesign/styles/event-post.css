@@ -124,9 +124,9 @@
 }
 
 .sc-app .ep-card {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 38px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 56px 64px 64px;
   display: flex;
   flex-direction: column;
@@ -200,7 +200,7 @@
 .sc-app .ep-pill {
   height: 40px;
   padding: 0 16px;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 999px;
   font-size: 14px;
   color: #4A4A4A;
@@ -217,12 +217,12 @@
 .sc-app :is(.ep-fld, .ep-ta) {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 14px;
   font: inherit;
   font-size: 14px;
   color: #282929;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   outline-color: #282929;
   margin: 0;
 }
@@ -256,7 +256,7 @@
 /* ---------- cover + details ---------- */
 .sc-app .ep-drop {
   width: 100%;
-  border: 1px dashed #C8C8C5;
+  border: 1px dashed var(--sc-line-2, #C8C8C5);
   border-radius: 20px;
   display: flex;
   flex-direction: column;
@@ -335,7 +335,7 @@
   height: 36px;
   border-radius: 50%;
   background: rgba(255, 255, 255, .92);
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -392,7 +392,7 @@
   right: 0;
   top: 50%;
   height: 1px;
-  background: #E2E2DF;
+  background: var(--sc-line, #E2E2DF);
 }
 
 .sc-app .ep-addbtn {
@@ -400,8 +400,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #FFFFFF;
-  border: 1px solid #D4D4D1;
+  background: var(--sc-card, #FFFFFF);
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -472,7 +472,7 @@
 }
 
 .sc-app .ep-dash {
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .ep-seg {
@@ -495,9 +495,9 @@
 }
 
 .sc-app .ep-seg > button[aria-pressed="true"] {
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08);
 }
 
 .sc-app .ep-venue {
@@ -537,7 +537,7 @@
   align-self: flex-start;
   height: 36px;
   padding: 0 14px;
-  border: 1px dashed #C8C8C5;
+  border: 1px dashed var(--sc-line-2, #C8C8C5);
   border-radius: 999px;
   font-size: 13px;
   display: inline-flex;
@@ -607,7 +607,7 @@
   height: 44px;
   padding: 0 16px;
   box-sizing: border-box;
-  border: 1px dashed #C8C8C5;
+  border: 1px dashed var(--sc-line-2, #C8C8C5);
   border-radius: 14px;
   font-size: 13px;
   display: flex;
@@ -632,9 +632,9 @@
   height: 52px;
   padding: 0 6px 0 14px;
   box-sizing: border-box;
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   border-radius: 14px;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -687,7 +687,7 @@
   gap: 14px;
   flex-wrap: wrap;
   padding-top: 16px;
-  border-top: 1px solid #E2E2DF;
+  border-top: 1px solid var(--sc-line, #E2E2DF);
 }
 
 .sc-app .ep-chk {
@@ -771,7 +771,7 @@
 .sc-app .ep-draft {
   height: 48px;
   border-radius: 999px;
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   font-size: 14px;
   display: flex;
   align-items: center;
@@ -803,9 +803,9 @@
   width: 400px;
   max-width: 100%;
   box-sizing: border-box;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   border-radius: 28px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -843,7 +843,7 @@
 }
 
 .sc-app .ep-btn-line {
-  border: 1px solid #D4D4D1;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
   color: #282929;
 }
 
@@ -915,7 +915,7 @@
   border-radius: 999px;
   background: #282929;
   color: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(40, 41, 41, .24);
+  box-shadow: 0 8px 24px rgba(var(--sc-shadow-rgb, 40, 41, 41), .24);
   font-size: 13px;
 }
 
@@ -939,7 +939,7 @@
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   font-weight: 400;
 }
@@ -1062,7 +1062,7 @@
   }
 
   .sc-app .ep-side {
-    background: #FFFFFF;
+    background: var(--sc-card, #FFFFFF);
     border-radius: 24px;
     padding: 20px 16px;
     gap: 20px;
@@ -1121,8 +1121,8 @@
   .sc-app .ep-sub > button {
     height: 52px;
     border: 0;
-    background: #FFFFFF;
-    box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 6px 18px rgba(40, 41, 41, .12);
+    background: var(--sc-card, #FFFFFF);
+    box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 6px 18px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
   }
 
   .sc-app .ep-sub > .ep-pv-btn {

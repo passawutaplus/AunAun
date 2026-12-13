@@ -43,7 +43,7 @@
   box-sizing: border-box;
   padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
   border-radius: 28px 28px 0 0;
-  background: #FFFFFF;
+  background: var(--sc-card, #FFFFFF);
   color: #282929;
   animation: up-info-up .28s cubic-bezier(.2, .8, .2, 1) both;
 }
@@ -229,7 +229,7 @@
 }
 
 .sc-app .up-info-cf-no {
-  border: 1px solid #E2E2DF;
+  border: 1px solid var(--sc-line, #E2E2DF);
   color: #282929;
 }
 

@@ -34,7 +34,7 @@ export default function TermsContent() {
       </p>
       <FreeLaunchMoneyNotice scope="terms" />
 
-      <h2>1. คำนิยาม</h2>
+      <h2>1. Definitions <small lang="th">คำนิยาม</small></h2>
       <ul>
         <li>
           <strong>แพลตฟอร์ม</strong> — เว็บ แอป {LEGAL_APP_NAME} บน {storePlatformsLabel()} และบริการ {LEGAL_APP_NAME} ทั้งหมด
@@ -47,7 +47,7 @@ export default function TermsContent() {
         <li><strong>คำแถลงการยืนยันสิทธิ์</strong> — การเลือกยืนยันก่อนเผยแพร่ผลงาน ตามที่ระบุใน <a href="/legal/ip#attestation">นโยบายลิขสิทธิ์</a></li>
       </ul>
 
-      <h2>2. Ecosystem — {LEGAL_APP_NAME} และ {LEGAL_SOLO_NAME}</h2>
+      <h2>2. Ecosystem — {LEGAL_APP_NAME} &amp; {LEGAL_SOLO_NAME}</h2>
       <ul>
         <li>
           <strong>{LEGAL_SOLO_NAME}</strong> ({LEGAL_SOLO_URL}) = หลังบ้านฟรีแลนซ์ (ใบเสนอราคา งาน การเงิน) ·{" "}
@@ -63,7 +63,7 @@ export default function TermsContent() {
         <li>การละเมิดข้อกำหนดฝั่งใดฝั่งหนึ่ง อาจส่งผลต่อสิทธิใช้งานทั้ง ecosystem</li>
       </ul>
 
-      <h2>3. สิทธิ์ในการใช้บริการ</h2>
+      <h2>3. Eligibility <small lang="th">สิทธิ์ในการใช้บริการ</small></h2>
       <ul>
         <li>
           คุณต้องมีอายุและสิทธิ์เพียงพอในการใช้บริการ หรือได้รับความยินยอมจากผู้ปกครองตามที่กฎหมายกำหนด
@@ -73,7 +73,7 @@ export default function TermsContent() {
         <li>ห้ามใช้บัญชีของผู้อื่นโดยไม่ได้รับอนุญาต</li>
       </ul>
 
-      <h2>4. พฤติกรรมที่ห้าม</h2>
+      <h2>4. Prohibited conduct <small lang="th">พฤติกรรมที่ห้าม</small></h2>
       <ul>
         <li>อัปโหลดเนื้อหาผิดกฎหมาย หมิ่นประมาท ลามกอนาจาร หรือละเมิดสิทธิของบุคคลที่สาม</li>
         <li>ละเมิดลิขสิทธิ์ เครื่องหมายการค้า หรือทรัพย์สินทางปัญญาของผู้อื่น</li>
@@ -88,7 +88,7 @@ export default function TermsContent() {
         และระงับบัญชีที่ละเมิด
       </p>
 
-      <h2>5. การรับรองและคำแถลงของผู้ใช้</h2>
+      <h2>5. User representations <small lang="th">การรับรองและคำแถลงของผู้ใช้</small></h2>
       <p>เมื่ออัปโหลดหรือเผยแพร่เนื้อหา คุณรับรองและยืนยันว่า:</p>
       <ul>
         <li>
@@ -123,7 +123,7 @@ export default function TermsContent() {
         และคุณอาจต้องชดใช้ค่าเสียหายตามหมวดการชดใช้ค่าเสียหายด้านล่าง
       </p>
 
-      <h2>6. เนื้อหาและทรัพย์สินทางปัญญา</h2>
+      <h2>6. Content and intellectual property <small lang="th">เนื้อหาและทรัพย์สินทางปัญญา</small></h2>
       <ul>
         <li>คุณยังเป็นเจ้าของเนื้อหาที่อัปโหลด</li>
         <li>
@@ -133,7 +133,7 @@ export default function TermsContent() {
         <li>คุณรับรองว่ามีสิทธิอัปโหลดเนื้อหานั้น และระบุสิทธิการใช้งานตาม <a href="/legal/ip">คู่มือลิขสิทธิ์</a></li>
       </ul>
 
-      <h2>7. บทบาทของแพลตฟอร์มและตัวกลางรับชำระเงิน</h2>
+      <h2>7. Role of the platform and payment intermediaries <small lang="th">บทบาทของแพลตฟอร์มและตัวกลางรับชำระเงิน</small></h2>
       <p>
         {LEGAL_APP_NAME} เป็น<strong>แพลตฟอร์มค้นพบผลงานและเริ่มบทสนทนาเรื่องโอกาส (Creative Discovery and Portfolio Platform)</strong>
         {" "}— ผู้ให้บริการกลาง (intermediary) ที่จัดพื้นที่ให้ครีเอเตอร์แสดงผลงานและเชื่อมต่อกับผู้ชม
@@ -164,7 +164,7 @@ export default function TermsContent() {
         <a href="/legal/packages">นโยบายแพ็กเกจบริการ</a>
       </p>
 
-      <h3>7.1 การเปิดเผยตามกฎหมายแพลตฟอร์มดิจิทัล (ETDA)</h3>
+      <h3>7.1 Digital platform disclosure (ETDA) <small lang="th">การเปิดเผยตามกฎหมายแพลตฟอร์มดิจิทัล (ETDA)</small></h3>
       <p>ตามที่กฎหมายไทยเกี่ยวกับแพลตฟอร์มดิจิทัลกำหนด เราเปิดเผยข้อมูลดังนี้:</p>
       <ul>
         <li>
@@ -189,7 +189,7 @@ export default function TermsContent() {
         </li>
       </ul>
 
-      <h2>8. การแจ้งลบเนื้อหา (Notice &amp; Takedown)</h2>
+      <h2>8. Notice &amp; Takedown <small lang="th">การแจ้งลบเนื้อหา (Notice &amp; Takedown)</small></h2>
       <p>หากคุณเชื่อว่ามีเนื้อหาละเมิดสิทธิของคุณ โปรดแจ้งเราที่:</p>
       <ul>
         <li>อีเมล: <a href={`mailto:${LEGAL_SUPPORT_EMAIL}`}>{LEGAL_SUPPORT_EMAIL}</a></li>
@@ -206,13 +206,13 @@ export default function TermsContent() {
         อาจลบหรือจำกัดการเข้าถึงเนื้อหา แจ้งเจ้าของผลงาน และเก็บบันทึกไว้ตามกฎหมาย
       </p>
 
-      <h2>9. นโยบายผู้ละเมิดซ้ำ (Repeat Infringer)</h2>
+      <h2>9. Repeat infringer policy <small lang="th">นโยบายผู้ละเมิดซ้ำ (Repeat Infringer)</small></h2>
       <p>
         ผู้ใช้ที่ละเมิดลิขสิทธิ์ซ้ำๆ หรือให้คำแถลงการยืนยันเท็จ อาจถูก<strong>ระงับหรือยกเลิกบัญชี</strong>ถาวร
         รวมถึงลบเนื้อหาที่เกี่ยวข้อง โดยไม่ต้องแจ้งล่วงหน้าในกรณีร้ายแรง
       </p>
 
-      <h2>10. ความสัมพันธ์ระหว่างฟรีแลนซ์กับลูกค้า (ผู้จ้าง)</h2>
+      <h2>10. Freelancers and clients <small lang="th">ความสัมพันธ์ระหว่างฟรีแลนซ์กับลูกค้า (ผู้จ้าง)</small></h2>
       <p>
         เมื่อมีการจ้างงานผ่านแพลตฟอร์ม <strong>สัญญาจ้างงานอยู่ระหว่างผู้จ้าง (ลูกค้า) กับฟรีแลนซ์ (ผู้รับจ้าง) โดยตรง</strong>
         {" "}{LEGAL_APP_NAME} และ {LEGAL_COMPANY_NAME} เป็นเพียงตัวกลางที่อำนวยความสะดวกในการค้นหา สื่อสาร บันทึกคำสั่ง
@@ -233,8 +233,8 @@ export default function TermsContent() {
         </li>
       </ul>
 
-      <h2 id="pixel-policy">11. การชำระเงิน — จ้างงาน (THB) และ PX / แพ็กเกมร่วม</h2>
-      <h3>11.1 การชำระเงินจ้างงาน (Hire — THB)</h3>
+      <h2 id="pixel-policy">11. Payments — Hire (THB) and PX / game packs <small lang="th">การชำระเงิน — จ้างงาน (THB) และ PX / แพ็กเกมร่วม</small></h2>
+      <h3>11.1 Hire payments (THB) <small lang="th">การชำระเงินจ้างงาน (Hire — THB)</small></h3>
       <ul>
         <li>
           การชำระค่าจ้างผ่าน {LEGAL_APP_NAME} ใช้ Omise (Opn Payments) เป็นผู้ให้บริการชำระเงิน (PSP)
@@ -258,7 +258,7 @@ export default function TermsContent() {
           เงินจ้างงาน (THB) แยกจากกระเป๋า PX — ไม่สามารถแปลงข้ามกันได้
         </li>
       </ul>
-      <h3>11.2 PX / ของขวัญ / โฆษณา / แพ็กเกมร่วม</h3>
+      <h3>11.2 PX, gifts, ads and game packs <small lang="th">PX / ของขวัญ / โฆษณา / แพ็กเกมร่วม</small></h3>
       <ul>
         <li>หน่วย PX / ของขวัญ / โฆษณา อยู่ภายใต้กฎของแพลตฟอร์มและอาจเปลี่ยนแปลงได้ — 1 px = 1 บาทเมื่อเติมเงิน</li>
         <li>ยอดที่เติมผ่าน Stripe ใช้ส่งของขวัญได้ทันทีหลังชำระสำเร็จ (ถอนเป็นเงินไม่ได้)</li>
@@ -278,20 +278,20 @@ export default function TermsContent() {
         </li>
       </ul>
 
-      <h2>12. การระงับและยกเลิกบัญชี</h2>
+      <h2>12. Suspension and termination <small lang="th">การระงับและยกเลิกบัญชี</small></h2>
       <p>
         เราอาจระงับหรือยกเลิกบัญชีที่ละเมิดข้อกำหนด โดยแจ้งตามสมควร
         คุณสามารถขอปิดบัญชีได้ตาม <a href="/legal/rights">สิทธิเจ้าของข้อมูล</a>
       </p>
 
-      <h2>13. ข้อจำกัดความรับผิด</h2>
+      <h2>13. Limitation of liability <small lang="th">ข้อจำกัดความรับผิด</small></h2>
       <p>
         บริการจัดให้ &quot;ตามสภาพ&quot; เราไม่รับประกันว่าบริการจะไม่หยุดชะงักหรือปราศจากข้อผิดพลาด
         ภายในขอบเขตที่กฎหมายอนุญาต เราไม่รับผิดต่อความเสียหายทางอ้อม หรือผลกำไรที่สูญเสียจากการใช้แพลตฟอร์ม
         เราไม่รับผิดชอบต่อเนื้อหาที่ผู้ใช้อัปโหลด — ผู้ใช้เป็นผู้รับผิดชอบเนื้อหาของตนเอง
       </p>
 
-      <h2>14. การชดใช้ค่าเสียหาย (Indemnity)</h2>
+      <h2>14. Indemnity <small lang="th">การชดใช้ค่าเสียหาย (Indemnity)</small></h2>
       <p>
         คุณตกลง<strong>ชดใช้และปกป้อง</strong> {LEGAL_COMPANY_NAME} ตัวแทน พนักงาน และผู้ให้บริการที่เกี่ยวข้อง
         จากความเสียหาย ค่าใช้จ่าย ค่าปรับ ค่าทนายความ และคำสั่งศาลทั้งหมด
@@ -304,17 +304,17 @@ export default function TermsContent() {
         <li>การให้คำแถลงการยืนยันสิทธิ์ที่เป็นเท็จหรือทำให้เข้าใจผิด</li>
       </ul>
 
-      <h2>15. กฎหมายที่ใช้บังคับ</h2>
+      <h2>15. Governing law <small lang="th">กฎหมายที่ใช้บังคับ</small></h2>
       <p>ข้อกำหนดนี้อยู่ภายใต้กฎหมายไทย ศาลที่มีเขตอำนาจคือศาลในประเทศไทย</p>
 
-      <h2>16. การเปลี่ยนแปลงข้อกำหนด</h2>
+      <h2>16. Changes to these terms <small lang="th">การเปลี่ยนแปลงข้อกำหนด</small></h2>
       <p>
         เราอาจแก้ไขข้อกำหนดได้ โดยแจ้งผ่านแพลตฟอร์ม
         การใช้บริการต่อหลังมีการเปลี่ยนแปลงถือว่ายอมรับข้อกำหนดฉบับใหม่
         หากมีการเปลี่ยนแปลงคำแถลงการยืนยันสิทธิ์ คุณอาจต้องยืนยันใหม่ก่อนเผยแพร่ผลงานครั้งถัดไป
       </p>
 
-      <h2>17. ติดต่อ</h2>
+      <h2>17. Contact <small lang="th">ติดต่อ</small></h2>
       <p>
         คำถามเกี่ยวกับข้อกำหนด: <a href={`mailto:${LEGAL_SUPPORT_EMAIL}`}>{LEGAL_SUPPORT_EMAIL}</a>
       </p>

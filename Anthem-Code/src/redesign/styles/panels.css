@@ -22,7 +22,7 @@
   box-sizing: border-box;
   background: var(--sc-card);
   border-radius: 34px;
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 24px 64px rgba(40, 41, 41, .22);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 24px 64px rgba(var(--sc-shadow-rgb, 40, 41, 41), .22);
   overflow: hidden;
   transform: translateX(-50%);
 }
@@ -30,7 +30,7 @@
 /* From the header (ChatDock): centred on its top line, slightly softer shadow, keeps its round ends. */
 .sc-app .sp-box[data-centred] {
   transform: translate(-50%, -50%);
-  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 20px 56px rgba(40, 41, 41, .18);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 20px 56px rgba(var(--sc-shadow-rgb, 40, 41, 41), .18);
 }
 
 .sc-app .sp-box[data-typed]:not([data-centred]) {
@@ -130,7 +130,7 @@
   flex: none;
   font-size: 11px;
   letter-spacing: .08em;
-  color: #A3A3A0;
+  color: var(--sc-faint, #A3A3A0);
 }
 
 .sc-app .sp-none {
@@ -294,7 +294,7 @@
   box-sizing: border-box;
   background: var(--sc-card);
   border-radius: 24px;
-  box-shadow: 0 1px 2px rgba(40, 41, 41, .06), 0 16px 48px rgba(40, 41, 41, .16);
+  box-shadow: 0 1px 2px rgba(var(--sc-shadow-rgb, 40, 41, 41), .06), 0 16px 48px rgba(var(--sc-shadow-rgb, 40, 41, 41), .16);
   overflow: hidden;
 }
 

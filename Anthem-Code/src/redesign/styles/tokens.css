@@ -30,7 +30,8 @@
   --sc-h-header-m: 56px;
   --sc-h-tabbar-m: 64px;
   /* shadow */
-  --sc-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .12);
+  --sc-shadow-rgb: 40, 41, 41;
+  --sc-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb), .08), 0 10px 32px rgba(var(--sc-shadow-rgb), .12);
   /* motion */
   --sc-ease: cubic-bezier(.22, 1, .36, 1);
   --sc-t-fast: .18s;
@@ -64,9 +65,62 @@ html[data-sc-theme="dark"] :is([style*="background-image"], .sc-keep-colour) :is
   filter: none;
 }
 
+/* Dark mode surfaces (owner 2026-12-13, 5-bot review). Values here are written BEFORE the page's invert, so each
+   one shows as its opposite: #E4E4E2 shows as #1B1B1D. Cards and sheets sit lighter than the page (as iOS dark),
+   shadows stay dark instead of glowing, and lines stay visible (≥3:1). */
+html[data-sc-theme="dark"] .sc-app {
+  --sc-card: #E4E4E2;      /* cards, sheets, menus: shows #1B1B1D on a #0D0D0F page */
+  --sc-line: #949491;      /* input and control borders: shows #6B6B6E */
+  --sc-shadow-rgb: 255, 255, 255; /* shows as a black shadow */
+  --sc-line-2: #8C8C89;    /* stronger borders (fields, outline buttons, dashed tiles): shows #737376 */
+  --sc-faint: #74746F;     /* faint labels, inactive tabs, placeholders: shows #8B8B90 (was #5C5C5F, under 3:1) */
+}
+
+/* Glass tab bar + veils in dark (bot review item 9): a darker veil hides the page behind menus, the bar's
+   shade stays a dark shadow (it showed as a light ghost ring behind "+"), and the rim is a faint light line. */
+html[data-sc-theme="dark"] .sc-app {
+  --sc-veil: rgba(242, 242, 240, .62); /* shows a 62% black veil */
+}
+/* :root doubles the html weight so this also beats the in-app wide-screen copy (app-wide.css) */
+html[data-sc-theme="dark"]:root .sc-app .sc-tb[data-look="light"] .sc-tb-glass {
+  background: rgba(236, 236, 234, .82);
+}
+html[data-sc-theme="dark"]:root .sc-app .sc-tb[data-look="light"] .sc-tb-shade path {
+  fill: rgba(255, 255, 255, .5);
+}
+html[data-sc-theme="dark"]:root .sc-app .sc-tb[data-look="light"] .sc-tb-rim path {
+  stroke: rgba(0, 0, 0, .14);
+}
+
+/* Selected segment: lighter than its track (it read as pressed in when it was the same black as the card). */
+html[data-sc-theme="dark"] .sc-app :is(
+  .ap-mode[aria-pressed="true"],
+  .ch-shm-sw button[aria-pressed="true"],
+  .cve-seg button[aria-pressed="true"],
+  .cve-nav button[aria-current="true"],
+  .ep-seg > button[aria-pressed="true"],
+  .fb-kinds button[aria-pressed="true"],
+  .mp-seg button[aria-pressed="true"],
+  .ms-seg .ms-seg-on,
+  .ms-seg button[aria-pressed="true"],
+  .pf-tabs button[aria-pressed="true"],
+  .st-tabs button[aria-pressed="true"],
+  .st-seg button[aria-pressed="true"],
+  .ls-b[aria-checked="true"],
+  .ls-b[aria-pressed="true"],
+  .up-mode-on,
+  .ms-tl2[aria-pressed="true"]
+) {
+  background: #C4C4C1; /* shows #3B3B3E */
+}
+
 /* the red mark turns white in dark mode (owner 2026-12-13): black under the page's invert = white */
-html[data-sc-theme="dark"] .sc-app .sc-hd-logo img {
+html[data-sc-theme="dark"] .sc-app :is(.sc-hd-logo img, .lg-hd > img, .ep-logo img, .up-logo img) {
   filter: brightness(0);
+}
+/* the big mark on Get in touch keeps the true brand red (the invert would turn it salmon) */
+html[data-sc-theme="dark"] .sc-app .gt-logo svg {
+  filter: invert(1) hue-rotate(180deg);
 }
 
 /* fallback fade when the browser has no View Transitions (lib/scTheme.ts) */
