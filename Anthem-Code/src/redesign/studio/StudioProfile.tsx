@@ -14,8 +14,10 @@ import { cleanLinkUrl, LINKS_MAX, type LinkRow } from "./links";
 import StudioCover from "./StudioCover";
 import { CropBox } from "./CropBox";
 import StudioLinks from "./StudioLinks";
+import { ToolsField } from "../upload/MetaFields";
 import { refreshMine } from "./useStudio";
 import "../styles/about-cv.css";
+import "../styles/upload.css";
 
 // The CV editor is the old full editor (templates, A4 preview…): loaded only when opened.
 const CvEditorSheet = lazy(() => import("../profile/CvEditorSheet"));
@@ -233,19 +235,21 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
             })}
           </div>
         </div>
-        <div className="ms-pf-two">
-          <div className="ms-pfr">
-            <label className="ms-pfl" htmlFor="pf-tools">
-              {ts("pfTools")}
-            </label>
-            <input id="pf-tools" className="ms-pfi" type="text" value={f.tools} onChange={(e) => set({ tools: e.target.value })} />
-          </div>
-          <div className="ms-pfr">
-            <label className="ms-pfl" htmlFor="pf-city">
-              {ts("pfCity")}
-            </label>
-            <input id="pf-city" className="ms-pfi" type="text" value={f.city} maxLength={200} onChange={(e) => set({ city: e.target.value })} />
-          </div>
+        <ToolsField
+          uid={uid}
+          id="pf-tools"
+          label={ts("pfTools")}
+          wrapClass="ms-pfr"
+          labelClass="ms-pfl"
+          fieldClass="ms-pfi"
+          tools={splitList(f.tools)}
+          onChange={(list) => set({ tools: list.join(", ") })}
+        />
+        <div className="ms-pfr">
+          <label className="ms-pfl" htmlFor="pf-city">
+            {ts("pfCity")}
+          </label>
+          <input id="pf-city" className="ms-pfi" type="text" value={f.city} maxLength={200} onChange={(e) => set({ city: e.target.value })} />
         </div>
         <div className="ms-pfr">
           <span className="ms-pfl">{ts("pfContact")}</span>

@@ -912,3 +912,47 @@
   background: #C8372D;
   color: #FFFFFF;
 }
+
+/* Visibility: one row, Public / Only me pill on the right. */
+.sc-app .mp-wact-vis {
+  cursor: default;
+}
+
+.sc-app .mp-wact-vis:hover,
+.sc-app .mp-wact-vis:active {
+  background: none;
+}
+
+.sc-app .mp-vis-pill {
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--sc-soft, #F2F2F0);
+}
+
+.sc-app .mp-vis-pill button {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--sc-ink-3-text, #6B6B68);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-app .mp-vis-pill button[aria-checked="true"] {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-app .mp-vis-pill button:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+

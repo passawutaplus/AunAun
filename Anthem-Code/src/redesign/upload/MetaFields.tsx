@@ -25,7 +25,26 @@ function ToolGlyph({ name }: { name: string }) {
  * AiDisclosureToggle and series picker (same columns), in the Upload look. Styles: upload.css `.up-tool*`, `.up-opt*`.
  */
 
-export function ToolsField({ uid, tools, onChange }: { uid: string; tools: string[]; onChange: (tools: string[]) => void }) {
+export function ToolsField({
+  uid,
+  tools,
+  onChange,
+  id = "up-tools",
+  label,
+  wrapClass = "up-f",
+  labelClass = "up-lab",
+  fieldClass = "up-fld",
+}: {
+  uid: string;
+  tools: string[];
+  onChange: (tools: string[]) => void;
+  /** My Studio › Profile reuses this picker with its own label and field look (owner 2026-12-13). */
+  id?: string;
+  label?: string;
+  wrapClass?: string;
+  labelClass?: string;
+  fieldClass?: string;
+}) {
   const [input, setInput] = useState("");
   const suggestions = useToolSuggestions(uid);
   const chosen = useMemo(() => new Set(tools.map(normalizeToolKey)), [tools]);
@@ -48,9 +67,9 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
   }, [suggestions, chosen, q]);
 
   return (
-    <div className="up-f">
-      <label htmlFor="up-tools" className="up-lab">
-        {tu("mfTools")}
+    <div className={`${wrapClass} up-tools-f`}>
+      <label htmlFor={id} className={labelClass}>
+        {label ?? tu("mfTools")}
       </label>
       {tools.length ? (
         <ul className="up-tools" aria-label={tu("mfToolsList")}>
@@ -68,8 +87,8 @@ export function ToolsField({ uid, tools, onChange }: { uid: string; tools: strin
         </ul>
       ) : null}
       <input
-        id="up-tools"
-        className="up-fld"
+        id={id}
+        className={fieldClass}
         type="text"
         value={input}
         maxLength={60}

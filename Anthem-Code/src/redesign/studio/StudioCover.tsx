@@ -174,19 +174,19 @@ export default function StudioCover({
         }}
       />
       {menu ? (
-        <InfoSheet title={ts("coMenuTitle")} onClose={() => setMenu(false)}>
+        <InfoSheet title={ts("coMenuTitle")} lead={src ? <img className="mp-wsheet-cov mp-wsheet-cov-wide" src={proxiedImageUrl(cover!.trim(), 320)} alt="" /> : null} onClose={() => setMenu(false)}>
           <div className="sc-cov-menu">
             <button type="button" onClick={() => { setMenu(false); input.current?.click(); }}>
               <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 15.5l-4.5-4.5-8 8" /></svg></span>
-              <span><b lang="en">{ts("coPickNew")}</b><small>{ts("coPickNewD")}</small></span>
+              <span><b lang="en">{ts("coPickNew")}</b></span>
             </button>
             <button type="button" onClick={() => { setMenu(false); void adjust(); }}>
               <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2.5V18h15.5" /><path d="M2.5 6H18v15.5" /></svg></span>
-              <span><b lang="en">{ts("coCropNow")}</b><small>{ts("coCropNowD")}</small></span>
+              <span><b lang="en">{ts("coCropNow")}</b></span>
             </button>
             <button type="button" className="sc-cov-mdel" onClick={() => { setMenu(false); void remove(); }}>
               <span className="sc-cov-mic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" /></svg></span>
-              <span><b lang="en">{ts("coRemoveH")}</b><small>{ts("coRemoveD")}</small></span>
+              <span><b lang="en">{ts("coRemoveH")}</b></span>
             </button>
           </div>
         </InfoSheet>
