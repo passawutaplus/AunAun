@@ -17,6 +17,7 @@ import { useOpenChatWith, useUnreadRooms } from "../chat/chatShell";
 import { SC_LINKS, shellPageFor, type ShellPage } from "../routes";
 import type { ChatDockHandle } from "./ChatDock";
 import CookieBanner from "./CookieBanner";
+import { shouldShowAppIntro } from "./appIntroGate";
 import TabBarGlass from "./TabBarGlass";
 import SearchPanel from "./SearchPanel";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
@@ -60,6 +61,7 @@ const CalendarPanel = lazy(loadCalendarPanel);
 const NotificationPanel = lazy(loadNotificationPanel);
 const ChatDock = lazy(() => import("./ChatDock"));
 const WelcomePanel = lazy(() => import("./WelcomePanel"));
+const AppIntro = lazy(() => import("./AppIntro"));
 const WorkPeek = lazy(() => import("../main/WorkPeek"));
 
 const prefetched = new Set<() => Promise<unknown>>();
@@ -138,6 +140,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
     staleTime: 5 * 60_000,
   });
   const [welcomeHidden, setWelcomeHidden] = useState(false);
+  const [introOn, setIntroOn] = useState(shouldShowAppIntro);
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
@@ -626,6 +629,11 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         <WorkPeekHost />
       </ShellPanelsContext.Provider>
       <CookieBanner />
+      {introOn ? (
+        <Suspense fallback={null}>
+          <AppIntro onDone={() => setIntroOn(false)} />
+        </Suspense>
+      ) : null}
       {user && noti.mounted ? (
         <Suspense fallback={null}>
         <NotificationPanel

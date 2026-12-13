@@ -233,6 +233,26 @@ export const PAGES = {
   // data export file (ex), site search (ss)
   exNote: { th: "ข้อมูลพื้นฐานของบัญชี · อยากได้สำเนาทั้งหมด ทักมาที่ {email}", en: "Basic account data · for a full copy, write to {email}", zh: "账户基本数据 · 如需完整副本，请联系 {email}" },
   ssUntitled: { th: "Untitled", en: "Untitled", zh: "无标题" },
+
+  // App intro on first open (ai): headings stay English in every language (owner rule), Thai lines reuse gt*
+  aiHello1: { th: "You create.", en: "You create.", zh: "You create." },
+  aiHello2: { th: "We connect.", en: "We connect.", zh: "We connect." },
+  aiSpace1: { th: "A space", en: "A space", zh: "A space" },
+  aiSpace2: { th: "for your work.", en: "for your work.", zh: "for your work." },
+  aiPeople1: { th: "People who", en: "People who", zh: "People who" },
+  aiPeople2: { th: "make things.", en: "make things.", zh: "make things." },
+  aiOpp1: { th: "Open calls and shows,", en: "Open calls and shows,", zh: "Open calls and shows," },
+  aiOpp2: { th: "all in one place.", en: "all in one place.", zh: "all in one place." },
+  aiProf1: { th: "One link,", en: "One link,", zh: "One link," },
+  aiProf2: { th: "your portfolio.", en: "your portfolio.", zh: "your portfolio." },
+  aiStudio1: { th: "See who's", en: "See who's", zh: "See who's" },
+  aiStudio2: { th: "looking.", en: "looking.", zh: "looking." },
+  aiLast1: { th: "Your work deserves", en: "Your work deserves", zh: "Your work deserves" },
+  aiLast2: { th: "to be seen.", en: "to be seen.", zh: "to be seen." },
+  aiExplore: { th: "Explore", en: "Explore", zh: "Explore" },
+  aiSwipe: { th: "Swipe up", en: "Swipe up", zh: "向上滑动" },
+  aiYou: { th: "Your name", en: "Your name", zh: "你的名字" },
+  aiLabel: { th: "แนะนำ Samecor", en: "About Samecor", zh: "关于 Samecor" },
 } satisfies Dict;
 
 export type PagesKey = keyof typeof PAGES;

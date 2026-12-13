@@ -119,7 +119,7 @@ html[data-sc-theme="dark"] .sc-app :is(.sc-hd-logo img, .lg-hd > img, .ep-logo i
   filter: brightness(0);
 }
 /* the big mark on Get in touch keeps the true brand red (the invert would turn it salmon) */
-html[data-sc-theme="dark"] .sc-app .gt-logo svg {
+html[data-sc-theme="dark"] .sc-app :is(.gt-logo svg, .ai-mark, .ai-top-mark) {
   filter: invert(1) hue-rotate(180deg);
 }
 
