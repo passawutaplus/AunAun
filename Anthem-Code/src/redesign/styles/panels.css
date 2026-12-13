@@ -282,6 +282,9 @@
   position: fixed;
   inset: 0;
   z-index: 63;
+  background: var(--sc-veil);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
 }
 
 .sc-app .nt-box {

@@ -242,6 +242,10 @@
   position: fixed;
   inset: 0;
   z-index: 39;
+  /* frosted page behind the menu (owner 2026-12-13), same as the other panels (panels.css .pv-veil) */
+  background: var(--sc-veil);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
 }
 
 .sc-app .am-box {
@@ -840,6 +844,12 @@ html:has(.sc-app) {
 
 .sc-app .am-lang {
   padding: 6px 12px 10px;
+}
+
+.sc-app .am-look {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 12px 10px 42px;
 }
 
 /* Home search in the header (owner 2026-12-11): phones only — on larger screens the home page keeps its own
