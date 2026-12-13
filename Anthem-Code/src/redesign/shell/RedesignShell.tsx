@@ -32,6 +32,7 @@ import "../styles/calendar.css";
 import "../styles/app-shell.css";
 import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
+import "../styles/app-wide.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
@@ -104,7 +105,8 @@ const DOCK_PAGES = new Set([
 ]);
 
 /** Phones (≤600px) have no floating chat (design rule B2): chat opens on the chat page. */
-const isPhone = () => !!window.matchMedia?.("(max-width: 600px)").matches;
+/** The store app behaves as a phone at every width (owner 2026-12-13: app look on unfolded foldables / iPad). */
+const isPhone = () => isNativeApp() || !!window.matchMedia?.("(max-width: 600px)").matches;
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /**
