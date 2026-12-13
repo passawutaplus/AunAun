@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ScCategory } from "../lib/categories";
@@ -7,6 +7,7 @@ import LoadError from "../shell/LoadError";
 import { useGreet } from "../shell/panels";
 import EmptyNote from "./EmptyNote";
 import ScLoader from "./ScLoader";
+import { InfoSheet } from "../upload/FieldInfo";
 import { useCreators, type Creator, type CreatorView } from "./useCreators";
 import { useFollows } from "./useFollows";
 import { enLang, u } from "../text/ui";
@@ -54,10 +55,37 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
   // Discover shows people in a different order on every visit, so nobody owns the top row.
   const seed = useRef(Math.random());
 
+  // Unfollow asks first (owner 2026-12-13); follow stays one tap.
+  const [askUnfollow, setAskUnfollow] = useState<string | null>(null);
   const onToggle = (id: string) => {
     if (!follows.signedIn) navigate(loginHref());
+    else if (follows.ids.has(id)) setAskUnfollow(id);
     else follows.toggle(id);
   };
+  const asked = askUnfollow ? (data ?? []).find((c) => c.id === askUnfollow) ?? null : null;
+  const unfollowSheet = asked ? (
+    <InfoSheet
+      title={u("crUnfollowAsk", { name: asked.name })}
+      lead={asked.avatar ? <img className="up-info-av" src={proxiedImageUrl(asked.avatar, 96)} alt="" /> : null}
+      onClose={() => setAskUnfollow(null)}
+    >
+      <div className="up-info-cf">
+        <button type="button" className="up-info-cf-no" onClick={() => setAskUnfollow(null)}>
+          {u("crCancel")}
+        </button>
+        <button
+          type="button"
+          className="up-info-cf-yes"
+          onClick={() => {
+            if (follows.ids.has(asked.id)) follows.toggle(asked.id);
+            setAskUnfollow(null);
+          }}
+        >
+          {u("crUnfollow")}
+        </button>
+      </div>
+    </InfoSheet>
+  ) : null;
 
   const inCategory = useMemo(() => (data ?? []).filter((c) => !category || c.categories.includes(category)), [data, category]);
 
@@ -92,6 +120,7 @@ export default function Creators({ view, category, find = "", onClear }: Props) 
 
   return (
     <section aria-label={u("crCreators")} className="cr">
+      {unfollowSheet}
       {fresh.length ? (
         <div className="cr-sec">
           <div className="cr-head">
