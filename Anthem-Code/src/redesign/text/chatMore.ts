@@ -1,6 +1,6 @@
 /** Words of the chat sheets and menus (ChatMore, ChatTools, MessageMenu, ReportPicker, GroupSheet, GroupExtras, UnsendConfirm), in the three app languages (Thai keeps its existing wording). */
 import { tr, type Dict, type Vars } from "@/lib/i18n";
-import type { RoomLabel } from "@/server/queries/chatExtras";
+import type { PresetLabel, RoomLabel } from "@/server/queries/chatExtras";
 
 export const CHM = {
   // shared
@@ -91,10 +91,13 @@ export const CHM = {
   // labels
   labelPrivate: { th: "เห็นแค่คุณคนเดียว", en: "Only you can see it", zh: "仅你可见" },
   labelGroup: { th: "ป้ายของแชทนี้", en: "Label for this chat", zh: "此聊天的标签" },
-  label_inquiry: { th: "สอบถาม", en: "Inquiry", zh: "咨询" },
-  label_working: { th: "กำลังทำ", en: "Working", zh: "进行中" },
-  label_awaiting_payment: { th: "รอจ่าย", en: "Awaiting payment", zh: "待付款" },
+  label_inquiry: { th: "รอตอบ", en: "To reply", zh: "待回复" },
+  label_working: { th: "กำลังทำ", en: "In progress", zh: "进行中" },
   label_done: { th: "เสร็จแล้ว", en: "Done", zh: "已完成" },
+  labelAdd: { th: "เพิ่มป้ายเอง", en: "Add your own label", zh: "添加自定义标签" },
+  labelCustomPh: { th: "ไม่เกิน 10 ตัวอักษร", en: "Up to 10 characters", zh: "最多 10 个字符" },
+  labelSave: { th: "ใช้ป้ายนี้", en: "Use this label", zh: "使用此标签" },
+  labelCancel: { th: "ยกเลิก", en: "Cancel", zh: "取消" },
   noteLabel: { th: "โน้ตส่วนตัว", en: "Private note", zh: "私人备注" },
   notePlaceholder: { th: "จดเรื่องของคนนี้ไว้ เห็นแค่คุณคนเดียว", en: "Notes about this person, only you can see them", zh: "关于此人的备注，仅你可见" },
   noteSaving: { th: "กำลังบันทึก…", en: "Saving…", zh: "正在保存…" },
@@ -199,4 +202,4 @@ export const CHM = {
 export type ChatMoreKey = keyof typeof CHM;
 
 /** Private room label in the current language (chips, tags, list filter). */
-export const labelWord = (l: RoomLabel, vars?: Vars) => tr(CHM[`label_${l}`], vars);
+export const labelWord = (l: RoomLabel, vars?: Vars) => (l.startsWith("c:") ? l.slice(2) : tr(CHM[`label_${l as PresetLabel}`], vars));

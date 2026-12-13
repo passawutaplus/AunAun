@@ -814,9 +814,69 @@
   color: #FFFFFF;
 }
 
-.sc-app .cx-ltag[data-label="awaiting_payment"] {
+.sc-app .cx-ltag[data-label="inquiry"] {
   background: #FDECEA;
   color: #C8372D;
+}
+
+.sc-app .cx-ltag[data-label="custom"] {
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 1px #E2E2DF;
+  color: #282929;
+}
+
+/* "+" and the little field for my own label (owner 2026-12-13, ≤ 10 characters) */
+.sc-app .cx-ladd-plus {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+}
+
+.sc-app .cx-ladd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 4px 0 14px;
+  border: 1px solid #282929;
+  border-radius: 999px;
+  background: #FFFFFF;
+}
+
+.sc-app .cx-ladd-in {
+  width: 11em;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: #282929;
+}
+
+.sc-app .cx-ladd-ok,
+.sc-app .cx-ladd-x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cx-ladd-ok {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-app .cx-ladd-ok:disabled {
+  background: #ECECEA;
+  color: #9A9A96;
+  cursor: default;
 }
 
 .sc-app .cx-ltag[data-label="done"] {

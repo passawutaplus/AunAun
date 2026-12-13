@@ -64,6 +64,7 @@ import { MEET_PREFIX } from "../chat/chatFormat";
 import type { RoomLabel } from "@/server/queries/chatExtras";
 import { tr, useT } from "@/lib/i18n";
 import { CHAT } from "../text/chat";
+import { labelWord } from "../text/chatMore";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -584,8 +585,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         ))}
         {!onReq
           ? usedLabels.map((l) => (
-              <button key={l} type="button" className="ch-chip" data-label={l} aria-pressed={labelF === l} onClick={() => setLabelF((v) => (v === l ? null : l))}>
-                {t(LABEL_KEY[l])}
+              <button key={l} type="button" className="ch-chip" data-label={l.startsWith("c:") ? "custom" : l} aria-pressed={labelF === l} onClick={() => setLabelF((v) => (v === l ? null : l))}>
+                {labelWord(l)}
               </button>
             ))
           : null}
@@ -1447,6 +1448,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           {!cur.request && !cur.group ? (
             <LabelChips
               value={myLabel}
+              custom={Object.values(labels.labels)}
               onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
             />
           ) : null}
@@ -1787,7 +1789,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 /** `/chat` and `/chat/:id` (old URLs). Signed-out visitors go to log in. */
 /** Short names for the composer's "+" items when they sit in the handshake menu. */
 const MORE_LABEL: Record<string, keyof typeof CHAT> = { event: "moreEvent", meetup: "moreMeetup", poll: "morePoll", quick: "moreQuick" };
-const LABEL_KEY: Record<RoomLabel, keyof typeof CHAT> = { inquiry: "labelInquiry", working: "labelWorking", awaiting_payment: "labelAwaitingPayment", done: "labelDone" };
 
 export default function Chat() {
   const { user, loading } = useAuth();

@@ -116,14 +116,32 @@ export async function saveAway(uid: string, a: Away): Promise<void> {
 
 /* ───────────── my private room labels ───────────── */
 
-export const ROOM_LABELS = ["inquiry", "working", "awaiting_payment", "done"] as const;
-export type RoomLabel = (typeof ROOM_LABELS)[number];
+/**
+ * Private room labels (owner 2026-12-13): three presets, To reply · In progress · Done (stored under the first
+ * keys: inquiry / working / done), plus the owner's own words, stored as "c:<text>" (at most CUSTOM_LABEL_MAX
+ * characters). The old "awaiting_payment" reads as In progress.
+ */
+export const ROOM_LABELS = ["inquiry", "working", "done"] as const;
+export type PresetLabel = (typeof ROOM_LABELS)[number];
+export type RoomLabel = PresetLabel | `c:${string}`;
+export const CUSTOM_LABEL_MAX = 10;
+export const isCustomLabel = (l: string): l is `c:${string}` => l.startsWith("c:");
+/** "c:" + trimmed text, or null when empty / too long (counted like Postgres char_length: code points). */
+export const customLabel = (text: string): RoomLabel | null => {
+  const t = text.trim().replace(/\s+/g, " ");
+  return t && [...t].length <= CUSTOM_LABEL_MAX ? `c:${t}` : null;
+};
+const readLabel = (raw: string): RoomLabel | null =>
+  raw === "awaiting_payment" ? "working" : (ROOM_LABELS as readonly string[]).includes(raw) || isCustomLabel(raw) ? (raw as RoomLabel) : null;
 
 export async function getMyLabels(uid: string): Promise<Record<string, RoomLabel>> {
   const { data, error } = await table("conversation_prefs").select("conversation_id, label").eq("user_id", uid).not("label", "is", null);
   if (error) return {};
   const out: Record<string, RoomLabel> = {};
-  for (const r of (data ?? []) as Array<{ conversation_id: string; label: RoomLabel }>) out[r.conversation_id] = r.label;
+  for (const r of (data ?? []) as Array<{ conversation_id: string; label: string }>) {
+    const l = readLabel(r.label);
+    if (l) out[r.conversation_id] = l;
+  }
   return out;
 }
 

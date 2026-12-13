@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEve
 import { useSignedStorageUrl } from "@/hooks/useSignedStorageUrl";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatEventDates } from "@/lib/exhibitionEvents";
-import { NOTE_MAX, ROOM_LABELS, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
+import { CUSTOM_LABEL_MAX, NOTE_MAX, ROOM_LABELS, customLabel, isCustomLabel, type Annotation, type Away, type QuickReply, type RoomLabel, type UpcomingEvent } from "@/server/queries/chatExtras";
 import { useT } from "@/lib/i18n";
 import { CHM, labelWord, type ChatMoreKey } from "../text/chatMore";
 import ChatSheet from "./ChatSheet";
@@ -518,19 +518,85 @@ export function ChatSettingsSheet({
 
 /* ───────────── private room label ───────────── */
 
-export function LabelChips({ value, onChange }: { value: RoomLabel | null; onChange: (l: RoomLabel | null) => void }) {
+/**
+ * Three preset labels, the owner's own labels already in use (`custom`), and "+" to type a new one (owner
+ * 2026-12-13: at most 10 characters). Tapping the chosen chip again clears it.
+ */
+export function LabelChips({ value, custom = [], onChange }: { value: RoomLabel | null; custom?: RoomLabel[]; onChange: (l: RoomLabel | null) => void }) {
   const t = useT(CHM);
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState("");
+  const own = [...new Set([...custom, ...(value && isCustomLabel(value) ? [value] : [])])].filter(isCustomLabel);
+  const chips: RoomLabel[] = [...ROOM_LABELS, ...own];
+  const next = customLabel(text);
+  const save = () => {
+    if (!next) return;
+    onChange(next);
+    setAdding(false);
+    setText("");
+  };
   return (
     <div className="cx-labels">
       <p className="cx-lbl">
         <span lang="en">Label</span> · {t("labelPrivate")}
       </p>
       <div role="radiogroup" aria-label={t("labelGroup")} className="ch-filters cx-days">
-        {ROOM_LABELS.map((k) => (
-          <button key={k} type="button" role="radio" className="ch-chip" data-label={k} aria-checked={value === k} aria-pressed={value === k} onClick={() => onChange(value === k ? null : k)}>
-            {t(`label_${k}`)}
+        {chips.map((k) => (
+          <button key={k} type="button" role="radio" className="ch-chip" data-label={isCustomLabel(k) ? "custom" : k} aria-checked={value === k} aria-pressed={value === k} onClick={() => onChange(value === k ? null : k)}>
+            {labelWord(k)}
           </button>
         ))}
+        {adding ? (
+          <form
+            className="cx-ladd"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            <input
+              autoFocus
+              type="text"
+              className="cx-ladd-in"
+              value={text}
+              maxLength={CUSTOM_LABEL_MAX * 2}
+              aria-label={t("labelAdd")}
+              placeholder={t("labelCustomPh")}
+              onChange={(e) => setText([...e.target.value].slice(0, CUSTOM_LABEL_MAX).join(""))}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setAdding(false);
+                  setText("");
+                }
+              }}
+            />
+            <button type="submit" className="cx-ladd-ok" disabled={!next} aria-label={t("labelSave")}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="cx-ladd-x"
+              aria-label={t("labelCancel")}
+              onClick={() => {
+                setAdding(false);
+                setText("");
+              }}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="ch-chip cx-ladd-plus" aria-label={t("labelAdd")} title={t("labelAdd")} onClick={() => setAdding(true)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -608,7 +674,7 @@ export function NoteBox({ value, onSave }: { value: string; onSave: (note: strin
 }
 
 export const LabelTag = ({ label }: { label: RoomLabel }) => (
-  <span className="cx-ltag" data-label={label}>
+  <span className="cx-ltag" data-label={isCustomLabel(label) ? "custom" : label}>
     {labelWord(label)}
   </span>
 );
