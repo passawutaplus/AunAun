@@ -738,9 +738,9 @@
 
 .sc-app .cx-evli {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
   border: 0;
   border-radius: 14px;
   background: #F5F5F3;
@@ -748,6 +748,31 @@
   text-align: left;
   color: #282929;
   cursor: pointer;
+}
+
+/* thumbnail (owner 2026-12-13): the event's cover, or a calendar / pin icon */
+.sc-app .cx-evli-th {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  background: #E9E9E6 center / cover no-repeat;
+  color: #6B6B68;
+}
+
+.sc-app .cx-evli-b {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .cx-evli-go {
+  flex: none;
+  color: #9A9A96;
 }
 
 .sc-app .cx-evli-t {
