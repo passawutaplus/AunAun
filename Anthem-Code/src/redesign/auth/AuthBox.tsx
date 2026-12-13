@@ -144,6 +144,7 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
               key={p.key}
               type="button"
               className="lg-sso"
+              data-key={p.key}
               lang="en"
               aria-label={ta("ssoVerb", { verb: ta(verb === "Continue" ? "verbContinue" : "verbSignUp"), name: p.name })}
               title={p.name}
@@ -161,10 +162,6 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
         <p className="lg-note" role="status">
           {note}
         </p>
-      ) : null}
-      {providers.some((p) => p.key === "line" && p.enabled) ? (
-        // LINE's e-mail permission requires saying why the address is asked for.
-        <p className="lg-note">{ta("lineEmail")}</p>
       ) : null}
       <div className="lg-or" aria-hidden="true">
         {ta("orEmail")}

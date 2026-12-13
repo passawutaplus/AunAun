@@ -404,3 +404,12 @@
 .sc-app .lg-sso[data-off] {
   opacity: .4;
 }
+
+/* Apple's logo is always black, also where Apple sign-in is off (owner 2026-12-13) */
+.sc-app .lg-sso[data-key="apple"] svg {
+  color: #000;
+}
+
+.sc-app .lg-sso[data-key="apple"][data-off] {
+  opacity: 1;
+}
