@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CS
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { proxiedImageUrl } from "@/lib/imageProxy";
 import { useSignedStorageUrl } from "@/hooks/useSignedStorageUrl";
 import { SC_LINKS } from "../routes";
 import LoadError from "../shell/LoadError";
@@ -1472,19 +1473,42 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                         type="button"
                         className="cx-evli"
                         onClick={() => {
+                          // an event invite opens the event page (owner 2026-12-13: tapping did nothing); a meetup has
+                          // no page, so it shows its card in the chat (the info panel covers the chat on phones)
+                          if (p.event_id) {
+                            navigate(`/exhibition/${p.event_id}`);
+                            return;
+                          }
                           const msg = items.find((m) => m.meet?.id === p.id);
-                          if (msg) jump(msg.id);
+                          if (!msg) {
+                            say(t("tooOld"));
+                            return;
+                          }
+                          if (window.matchMedia("(max-width: 1100px)").matches) setInfo(false);
+                          window.setTimeout(() => jump(msg.id), 60);
                         }}
                       >
-                        <span lang="en" className="cx-meet-k">
-                          {p.kind === "meetup" ? "Meetup" : "Event"}
+                        <span aria-hidden="true" className="cx-evli-th" data-kind={p.kind} style={p.cover_url ? { backgroundImage: `url(${JSON.stringify(proxiedImageUrl(p.cover_url, 160))})` } : undefined}>
+                          {p.cover_url ? null : (
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                              {p.kind === "meetup" ? <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /> : <path d="M4 5.5h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4" />}
+                            </svg>
+                          )}
                         </span>
-                        <span className="cx-evli-t">{p.title}</span>
-                        <span className="cx-evli-s">
-                          {[p.starts_at ? whenWords(p.starts_at, p.kind === "meetup") : "", mine === "going" ? t("rsvpGoing") : mine === "maybe" ? t("rsvpMaybe") : mine === "no" ? t("rsvpNo") : ""]
-                            .filter(Boolean)
-                            .join(" · ")}
+                        <span className="cx-evli-b">
+                          <span lang="en" className="cx-meet-k">
+                            {p.kind === "meetup" ? "Meetup" : "Event"}
+                          </span>
+                          <span className="cx-evli-t">{p.title}</span>
+                          <span className="cx-evli-s">
+                            {[p.starts_at ? whenWords(p.starts_at, p.kind === "meetup") : "", mine === "going" ? t("rsvpGoing") : mine === "maybe" ? t("rsvpMaybe") : mine === "no" ? t("rsvpNo") : ""]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
                         </span>
+                        <svg className="cx-evli-go" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M9 6l6 6-6 6" />
+                        </svg>
                       </button>
                     );
                   })}
@@ -1543,7 +1567,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                     <>
                       <div className="ch-grid">
                         {shownWorks.map((w) => (
-                          <button key={w.id} type="button" className="ch-th" aria-label={t("talkAboutWork", { title: w.title })} title={w.title} style={bg(w.cover)} onClick={() => sendWork(w)} />
+                          // opens the work over the chat (owner 2026-12-13: a tap sent it into the chat instead)
+                          <Link key={w.id} to={`/showcase/${w.id}`} state={{ backgroundLocation: location, scList: works.map((x) => x.id) }} className="ch-th" aria-label={w.title} title={w.title} style={bg(w.cover)} />
                         ))}
                       </div>
                       {works.length > 6 ? (
