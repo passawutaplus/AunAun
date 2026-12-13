@@ -5,27 +5,43 @@ import { SC_LINKS } from "../routes";
 import SamecorMark from "../text/SamecorMark";
 import { useTouchWorks, type TouchWork } from "../text/useTouchWorks";
 import { tg, type PagesKey } from "../text/pages";
-import p1 from "../assets/people/p1.jpg";
-import p2 from "../assets/people/p2.jpg";
-import p3 from "../assets/people/p3.jpg";
-import p4 from "../assets/people/p4.jpg";
-import p5 from "../assets/people/p5.jpg";
+import { formatDate, formatDateRange, getLang } from "@/lib/i18n";
 import "../styles/app-intro.css";
 import { APP_INTRO_KEY } from "./appIntroGate";
+import { useIntroContent, type IntroEvent, type IntroPerson } from "./useIntroContent";
 
 /**
  * First open of the store app (owner 2026-12-13, prototype "App first open: Get in touch").
  * Full-screen slides, one per swipe up, no Skip: the last one's Explore opens the Showcase home, and its works fly
  * into the feed's first tiles (transition B "Flow"). Shown once per install; until Explore is pressed it shows again.
- * When it shows: appIntroGate.ts.
+ * When it shows: appIntroGate.ts. Real works, profile pictures and events: useIntroContent.ts (owner 2026-12-13).
  */
-const PEOPLE = [p1, p2, p3, p4, p5];
 const line = (k: PagesKey) => tg(k).split("|").join(" ");
 const pic = (w: TouchWork | undefined, width: number): CSSProperties =>
   w ? { backgroundImage: `url("${proxiedImageUrl(w.src, width)}")` } : {};
+const face = (p: IntroPerson | null | undefined, width = 128): CSSProperties =>
+  p ? { backgroundImage: `url("${proxiedImageUrl(p.src, width)}")`, ...(p.pos ? { backgroundPosition: p.pos } : null) } : {};
+/** Month as on the app's date chips: English short names (Thai keeps them, rule "Hybrid"), Chinese "12月". */
+const mon = (iso: string) =>
+  getLang() === "zh" ? formatDate(iso, { month: "short" }) : new Intl.DateTimeFormat("en-GB", { month: "short" }).format(new Date(`${iso.slice(0, 10)}T00:00:00`));
+const closes = (e: IntroEvent) =>
+  e.daysLeft == null ? tg("gtExhibition") : e.daysLeft <= 0 ? tg("aiCloseToday") : tg("aiCloseIn", { n: e.daysLeft });
+
+/** Pinterest-like columns: each work keeps its own shape and goes to the shortest column (reading order kept). */
+function masonry(list: TouchWork[], cols: number): TouchWork[][] {
+  const out: TouchWork[][] = Array.from({ length: cols }, () => []);
+  const h = new Array<number>(cols).fill(0);
+  for (const w of list) {
+    const k = h.indexOf(Math.min(...h));
+    out[k].push(w);
+    h[k] += 1 / Math.min(1.8, Math.max(0.5, w.ratio || 1));
+  }
+  return out;
+}
 
 export default function AppIntro({ onDone }: { onDone: () => void }) {
   const works = useTouchWorks();
+  const real = useIntroContent();
   const navigate = useNavigate();
   const deckRef = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
@@ -34,9 +50,18 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
 
   const n = works.length;
   const pick = (i: number): TouchWork | undefined => (n ? works[((i % n) + n) % n] : undefined);
-  const space = [0, 1, 2, 3, 4, 5].map(pick);
+  const space = real.space.length >= 6 ? real.space : [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((i) => pick(i) ?? []);
+  const spaceCols = masonry(space, 3);
   const opp = [6, 7, 8].map(pick);
-  const prof = [9, 10, 11].map(pick);
+  const prof = real.profile?.works.length ? real.profile.works : [9, 10, 11].map(pick);
+  // no AI-made people: real profile pictures of the app, else works as graphic circles
+  const people: IntroPerson[] = real.people.length >= 3 ? real.people : [0, 1, 2, 3, 4].flatMap((i) => (pick(i + 20) ? [{ src: pick(i + 20)!.src }] : []));
+  const chip = real.chip ?? people[1];
+  const fallbackRows = [
+    { d: "30", m: tg("gtNov"), label: tg("gtOppClose"), red: true, title: "Riso Poster Open Call" },
+    { d: "06", m: tg("gtDec"), label: tg("gtWorkshop"), red: false, title: "Zine Making Workshop" },
+    { d: "29", m: tg("gtOct"), label: tg("gtExhibition"), red: false, title: "Bangkok Art Biennale 2026" },
+  ];
   const last = [12, 13, 14, 15, 16, 17, 18, 19].map(pick);
 
   const SLIDES = 7;
@@ -168,9 +193,17 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
             <b>{tg("aiSpace2")}</b>
           </h2>
           <p className="ai-tx ai-r">{line("gtSpaceTx")}</p>
-          <div className="ai-vis ai-grid" aria-hidden="true">
-            {space.map((w, i) => (
-              <span key={i} className="ai-pop" style={{ ...pic(w, 384), transitionDelay: `${0.1 + i * 0.06}s` }} />
+          <div className="ai-vis ai-masonry" aria-hidden="true">
+            {spaceCols.map((col, c) => (
+              <div key={c} className="ai-mcol">
+                {col.map((w, i) => (
+                  <span
+                    key={w.id}
+                    className="ai-pop"
+                    style={{ ...pic(w, 384), aspectRatio: String(Math.min(1.8, Math.max(0.5, w.ratio || 1))), transitionDelay: `${0.1 + (i * 3 + c) * 0.05}s` }}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         </section>
@@ -184,8 +217,8 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
           <p className="ai-tx ai-r">{line("gtFriendTx")}</p>
           <div className="ai-vis" aria-hidden="true">
             <div className="ai-people ai-pop">
-              {PEOPLE.map((src) => (
-                <span key={src} className="ai-av" style={{ backgroundImage: `url("${src}")` }} />
+              {people.map((p) => (
+                <span key={p.src} className="ai-av" style={face(p)} />
               ))}
               <span className="ai-more">+4</span>
             </div>
@@ -194,7 +227,7 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
               <span className="ai-bub ai-me ai-pop">{tg("gtBubble2")}</span>
             </div>
             <span className="ai-chip ai-pop">
-              <span className="ai-av" style={{ backgroundImage: `url("${PEOPLE[3]}")` }} />
+              <span className="ai-av" style={face(chip)} />
               {tg("gtFollowed")}
               <i />
             </span>
@@ -209,23 +242,45 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
           </h2>
           <p className="ai-tx ai-r">{line("gtOppTx")}</p>
           <div className="ai-vis ai-card ai-opp" aria-hidden="true">
-            {[
-              { d: "30", m: tg("gtNov"), label: tg("gtOppClose"), red: true, title: "Riso Poster Open Call" },
-              { d: "06", m: tg("gtDec"), label: tg("gtWorkshop"), red: false, title: "Zine Making Workshop" },
-              { d: "29", m: tg("gtOct"), label: tg("gtExhibition"), red: false, title: "Bangkok Art Biennale 2026" },
-            ].map((r, k) => (
-              <div key={r.title} className="ai-row ai-pop" style={{ transitionDelay: `${0.15 + k * 0.12}s` }}>
-                <span className="ai-date">
-                  <b>{r.d}</b>
-                  <small>{r.m}</small>
+            {real.highlight && (
+              <div className="ai-hl ai-pop" style={{ transitionDelay: ".1s" }}>
+                <span className="ai-hl-pic" style={{ backgroundImage: `url("${proxiedImageUrl(real.highlight.cover_url!, 640)}")` }}>
+                  <span className="ai-hl-tag">{tg("aiHighlight")}</span>
                 </span>
-                <span className="ai-pic" style={pic(opp[k], 256)} />
-                <span className="ai-row-tx">
-                  <span className="ai-row-t">{r.title}</span>
-                  <span className={r.red ? "ai-tag" : "ai-row-k"}>{r.label}</span>
+                <span className="ai-row-t">{real.highlight.title}</span>
+                <span className="ai-row-k">
+                  {real.highlight.starts_on ? formatDateRange(real.highlight.starts_on, real.highlight.ends_on) : ""}
+                  {real.highlight.location_name ? ` · ${real.highlight.location_name}` : ""}
                 </span>
               </div>
-            ))}
+            )}
+            {real.openCalls.length
+              ? real.openCalls.map((e, k) => (
+                  <div key={e.id} className="ai-row ai-pop" style={{ transitionDelay: `${0.25 + k * 0.12}s` }}>
+                    <span className="ai-date">
+                      <b>{e.ends_on!.slice(8, 10)}</b>
+                      <small>{mon(e.ends_on!)}</small>
+                    </span>
+                    <span className="ai-pic" style={{ backgroundImage: `url("${proxiedImageUrl(e.cover_url!, 256)}")` }} />
+                    <span className="ai-row-tx">
+                      <span className="ai-row-t ai-clamp">{e.title}</span>
+                      <span className="ai-tag">{closes(e)}</span>
+                    </span>
+                  </div>
+                ))
+              : fallbackRows.slice(0, real.highlight ? 2 : 3).map((r, k) => (
+                  <div key={r.title} className="ai-row ai-pop" style={{ transitionDelay: `${0.15 + k * 0.12}s` }}>
+                    <span className="ai-date">
+                      <b>{r.d}</b>
+                      <small>{r.m}</small>
+                    </span>
+                    <span className="ai-pic" style={pic(opp[k], 256)} />
+                    <span className="ai-row-tx">
+                      <span className="ai-row-t">{r.title}</span>
+                      <span className={r.red ? "ai-tag" : "ai-row-k"}>{r.label}</span>
+                    </span>
+                  </div>
+                ))}
           </div>
         </section>
 
@@ -237,15 +292,15 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
           </h2>
           <p className="ai-tx ai-r">{line("gtProfileTx")}</p>
           <div className="ai-vis ai-card ai-prof ai-pop" aria-hidden="true">
-            <span className="ai-av ai-av-l" style={{ backgroundImage: `url("${PEOPLE[1]}")` }} />
-            <span className="ai-prof-n">{tg("aiYou")}</span>
+            <span className="ai-av ai-av-l" style={real.profile?.avatar ? face({ src: real.profile.avatar, pos: "50% 25%" }, 192) : face(people[0], 192)} />
+            <span className="ai-prof-n">{real.profile?.name ?? tg("aiYou")}</span>
             <span className="ai-mini">
               {prof.map((w, i) => (
                 <span key={i} style={pic(w, 256)} />
               ))}
             </span>
             <span className="ai-link">
-              <span>samecor.com/@you</span>
+              <span>samecor.com/@{real.profile?.handle ?? "you"}</span>
             </span>
           </div>
         </section>
