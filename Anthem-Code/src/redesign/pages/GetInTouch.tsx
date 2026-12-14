@@ -8,13 +8,7 @@ import { usePageSeo } from "../lib/usePageSeo";
 import SamecorMark from "../text/SamecorMark";
 import { useTouchWorks, type TouchWork } from "../text/useTouchWorks";
 import { tg, type PagesKey } from "../text/pages";
-import p1 from "../assets/people/p1.jpg";
-import p2 from "../assets/people/p2.jpg";
-import p3 from "../assets/people/p3.jpg";
-import p4 from "../assets/people/p4.jpg";
-import p5 from "../assets/people/p5.jpg";
-import p6 from "../assets/people/p6.jpg";
-import p7 from "../assets/people/p7.jpg";
+import { useIntroContent, type IntroPerson } from "../shell/useIntroContent";
 import "../styles/get-in-touch.css";
 
 /**
@@ -49,13 +43,15 @@ const DECO = (() => {
 })();
 
 /**
- * People in the illustrations: the mock's portraits (img/people p1–p7, made in Magnific), used for now on the
- * owner's word (2026-11-28, Beam 21) until real photos come.
+ * People in the illustrations (owner 2026-12-14, "แก้ Get in touch ด้วย"): the same real profile pictures as the app
+ * intro, mixed with works as graphic circles; no AI-made people. Without them, works stand in as graphic circles.
  */
-const PEOPLE = [p1, p2, p3, p4, p5, p6, p7];
-const person = (n: number, extra?: CSSProperties): CSSProperties => ({
-  background: `#D9D9D6 url("${PEOPLE[n - 1]}") center / cover no-repeat`,
-  ...extra,
+const person = (p: IntroPerson | TouchWork | null | undefined, width = 128): CSSProperties => ({
+  backgroundColor: "#D9D9D6",
+  backgroundImage: p ? `url("${proxiedImageUrl(p.src, width)}")` : undefined,
+  backgroundPosition: (p && "pos" in p && p.pos) || "center",
+  backgroundSize: "cover",
+  backgroundRepeat: "no-repeat",
 });
 
 function Work({ work, width, className, style, step, fx }: { work?: TouchWork; width: number; className?: string; style?: CSSProperties; step?: number; fx?: string }) {
@@ -112,6 +108,12 @@ export default function GetInTouch() {
   const invSum = inv.reduce((s, v) => s + v, 0);
   const prof = [0, 1, 2].map((k) => pick(-9 + k));
   const opp = [0, 1, 2].map((k) => pick(-12 + k));
+  const real = useIntroContent();
+  const people: (IntroPerson | TouchWork | undefined)[] = real.people.length >= 3 ? real.people : [pick(20), pick(21), pick(22)];
+  // the chips carry made-up names, so they get works as graphic circles, never a member's own picture
+  const chips = [pick(23), pick(24), pick(25)];
+  const me = real.profile;
+  const meWorks = me?.works.length ? me.works : prof;
 
   // Camera: follows the scroll with easing and rests at each chapter (mock componentDidMount).
   useEffect(() => {
@@ -368,13 +370,13 @@ export default function GetInTouch() {
               </div>
               <div className="gt-vis gt-fr" aria-hidden="true">
                 <div className="gt-fr-people">
-                  <span data-step={0} data-fx="pop" style={person(1)} />
-                  <span data-step={1} data-fx="pop" style={person(2)} />
-                  <span data-step={2} data-fx="pop" style={person(3)} />
+                  <span data-step={0} data-fx="pop" style={person(people[0])} />
+                  <span data-step={1} data-fx="pop" style={person(people[1])} />
+                  <span data-step={2} data-fx="pop" style={person(people[2])} />
                   <span data-step={3} data-fx="pop" className="gt-fr-more">+4</span>
                 </div>
                 <span className="gt-bob gt-chip gt-c1" data-step={4} data-fx="pop">
-                  <span className="gt-chip-av" style={person(5)} />
+                  <span className="gt-chip-av" style={person(chips[0], 64)} />
                   <b>nok.studio</b> {tg("gtFollowed")}
                   <span className="gt-dot" />
                 </span>
@@ -382,12 +384,12 @@ export default function GetInTouch() {
                 <span className="gt-bob gt-bubble gt-me gt-c3" data-step={6} data-fx="pop">{tg("gtBubble2")}</span>
                 <span className="gt-bob gt-bubble gt-c4" data-step={7} data-fx="pop">{tg("gtBubble3")}</span>
                 <span className="gt-bob gt-chip gt-c5" data-step={8} data-fx="pop">
-                  <span className="gt-chip-av" style={person(6)} />
+                  <span className="gt-chip-av" style={person(chips[1], 64)} />
                   <b>mintra.k</b> {tg("gtSaidHi")}
                   <span className="gt-dot" />
                 </span>
                 <span className="gt-bob gt-chip gt-c6" data-step={9} data-fx="pop">
-                  <span className="gt-chip-av" style={person(7)} />
+                  <span className="gt-chip-av" style={person(chips[2], 64)} />
                   <b>ploy.draws</b> {tg("gtLiked", { work: "Night Bus" })}
                 </span>
                 <span className="gt-bob gt-hi gt-c7" data-step={10} data-fx="pop">{tg("gtSayHi")}</span>
@@ -404,17 +406,17 @@ export default function GetInTouch() {
               </div>
               <div className="gt-vis gt-prof" aria-hidden="true">
                 <div data-step={0} data-fx="rise" className="gt-prof-card">
-                  <span className="gt-prof-av" style={person(4)} />
-                  <span className="gt-prof-name">Beam</span>
-                  <span className="gt-prof-handle">@beam.riso</span>
+                  <span className="gt-prof-av" style={person(me?.avatar ? { src: me.avatar, pos: "50% 25%" } : people[0], 192)} />
+                  <span className="gt-prof-name">{me?.name ?? "Beam"}</span>
+                  <span className="gt-prof-handle">@{me?.handle ?? "beam.riso"}</span>
                   <span className="gt-prof-works">
-                    {prof.map((w, k) => (
+                    {meWorks.map((w, k) => (
                       <Work key={k} work={w} width={256} step={k + 1} fx="pop" className="gt-prof-w" style={{ flex: `${w?.ratio ?? 1} 1 0`, aspectRatio: String(w?.ratio ?? 1) }} />
                     ))}
                   </span>
                 </div>
                 <span data-step={4} data-fx="slide" className="gt-prof-url">
-                  samecor.com/<span>@beam.riso</span>
+                  samecor.com/<span>@{me?.handle ?? "beam.riso"}</span>
                 </span>
               </div>
             </div>
