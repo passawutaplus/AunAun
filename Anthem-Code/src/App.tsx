@@ -31,6 +31,7 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage.tsx"));
 // Old site chrome (LegacyChrome): never on a page of the new design, so loaded only where an old page shows.
 const CookieConsent = lazy(() => import("./components/CookieConsent.tsx"));
 const AndroidAppBanner = lazy(() => import("./components/AndroidAppBanner.tsx"));
+const UpdateRequiredGate = lazy(() => import("./components/UpdateRequiredScreen.tsx"));
 import GoogleAnalytics from "./components/seo/GoogleAnalytics.tsx";
 // Re-consent popup: renders nothing until a policy changed, so it loads after the page.
 const PolicyReconsentGate = lazy(() => import("./components/legal/PolicyReconsentGate.tsx"));
@@ -1669,6 +1670,10 @@ const App = () => (
                     <AndroidAppBanner />
                   </Suspense>
                 </LegacyChrome>
+                {/* Store app older than APP_UPDATE.minimum (src/lib/appUpdate.ts): must update before going on. */}
+                <Suspense fallback={null}>
+                  <UpdateRequiredGate />
+                </Suspense>
                 <Suspense fallback={null}>
                   <AuthDialogWhenOpened />
                 </Suspense>
