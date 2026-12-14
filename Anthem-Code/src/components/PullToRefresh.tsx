@@ -38,7 +38,7 @@ function overlayOpen(): boolean {
 }
 
 /**
- * Android app only: pull down at the very top of a page to refresh it, with the SAMECOR loader as the
+ * App only (iOS and Android): pull down at the very top of a page to refresh it, with the SAMECOR loader as the
  * indicator. "Refresh" = refetch every active query (no full reload, no flash); if the page has no
  * query data at all it falls back to a reload so the gesture never does nothing.
  * Sits on window touch events, so it works on every page without wiring.
@@ -145,8 +145,10 @@ export default function PullToRefresh() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[120] flex justify-center"
+      className="pointer-events-none fixed inset-x-0 z-[120] flex justify-center"
       style={{
+        // Below the status bar / notch (the iOS app draws edge to edge).
+        top: "env(safe-area-inset-top, 0px)",
         transform: `translateY(${Math.max(0, pull - 44)}px)`,
         opacity: refreshing ? 1 : 0.35 + progress * 0.65,
         transition: refreshing || pull === 0 ? "transform 0.2s ease-out, opacity 0.2s" : "none",
