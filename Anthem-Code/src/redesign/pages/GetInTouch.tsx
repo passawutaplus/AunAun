@@ -110,10 +110,8 @@ export default function GetInTouch() {
   const opp = [0, 1, 2].map((k) => pick(-12 + k));
   const real = useIntroContent();
   const people: (IntroPerson | TouchWork | undefined)[] = real.people.length >= 3 ? real.people : [pick(20), pick(21), pick(22)];
-  // the chips carry made-up names, so they get works as graphic circles, never a member's own picture
+  // the chips and the profile card carry made-up names, so they get works as graphic circles, never a member's own picture
   const chips = [pick(23), pick(24), pick(25)];
-  const me = real.profile;
-  const meWorks = me?.works.length ? me.works : prof;
 
   // Camera: follows the scroll with easing and rests at each chapter (mock componentDidMount).
   useEffect(() => {
@@ -406,17 +404,17 @@ export default function GetInTouch() {
               </div>
               <div className="gt-vis gt-prof" aria-hidden="true">
                 <div data-step={0} data-fx="rise" className="gt-prof-card">
-                  <span className="gt-prof-av" style={person(me?.avatar ? { src: me.avatar, pos: "50% 25%" } : people[0], 192)} />
-                  <span className="gt-prof-name">{me?.name ?? "Beam"}</span>
-                  <span className="gt-prof-handle">@{me?.handle ?? "beam.riso"}</span>
+                  <span className="gt-prof-av" style={person(pick(26), 192)} />
+                  <span className="gt-prof-name">Beam</span>
+                  <span className="gt-prof-handle">@beam.riso</span>
                   <span className="gt-prof-works">
-                    {meWorks.map((w, k) => (
+                    {prof.map((w, k) => (
                       <Work key={k} work={w} width={256} step={k + 1} fx="pop" className="gt-prof-w" style={{ flex: `${w?.ratio ?? 1} 1 0`, aspectRatio: String(w?.ratio ?? 1) }} />
                     ))}
                   </span>
                 </div>
                 <span data-step={4} data-fx="slide" className="gt-prof-url">
-                  samecor.com/<span>@{me?.handle ?? "beam.riso"}</span>
+                  samecor.com/<span>@beam.riso</span>
                 </span>
               </div>
             </div>
