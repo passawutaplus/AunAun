@@ -1,6 +1,6 @@
 # Notes for App Review
 
-Version 1.1.0. Paste the block below into App Store Connect → App Review Information → Notes. The demo account's email and password go
+Version 1.2.0. Paste the block below into App Store Connect → App Review Information → Notes. The demo account's email and password go
 in the Sign-in fields there (the owner types the password; it is never written in this repo).
 
 **Demo account (not for pasting):** `tester@samecor.com`. Email confirmed, profile complete with a published project,
@@ -22,7 +22,10 @@ Native features in this build:
 - Universal links: samecor.com links to projects, profiles and events open in the app.
 - Native share sheet, print sheet and file saving (Save to Files / Save Image) for exports, PDFs and images.
 - Rating requests use SKStoreReviewController only (no custom rating prompt), after a positive moment such as publishing the first project.
-- Camera and video capture for posting work, swipe-back navigation, pull to refresh, light and dark appearance that follows the page.
+- Rich notifications: chat and weekly-pick notifications can show a picture; chat notifications show the sender's photo
+  (Communication Notifications) and have Reply (ตอบ) and Open chat buttons. A chat can be muted from its "…" menu.
+- Camera and video capture for posting work, swipe-back navigation, pull to refresh. The app always uses a light appearance,
+  matching the site's new design, also when the phone is in dark mode.
 
 User-generated content (1.2):
 - Report: every project, comment, profile and chat message has Report (รายงาน) in its "…" menu. Reports reach our moderation team
