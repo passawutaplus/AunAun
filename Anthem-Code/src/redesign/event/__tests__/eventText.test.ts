@@ -88,14 +88,23 @@ describe("mainAction", () => {
   };
   const today = "2026-11-28";
 
-  it("hides the button once the event is over", () => {
-    expect(mainAction({ ...ev, ends_on: "2026-11-27" }, null, today)).toEqual({ kind: "ended", label: "งานนี้จบแล้ว" });
-    expect(mainAction({ ...ev, starts_on: "2026-11-20", ends_on: null }, null, today)?.kind).toBe("ended");
+  it("keeps only the event site once the event is over", () => {
+    const site = { kind: "go", href: "https://example.org", label: "ไปเว็บไซต์งาน", counts: false };
+    expect(mainAction({ ...ev, ends_on: "2026-11-27" }, null, today)).toEqual(site);
+    expect(mainAction({ ...ev, ends_on: "2026-11-27", fee_type: "paid", ticket_url: "https://t.example.org" }, null, today)).toEqual(site);
+    expect(mainAction({ ...ev, ends_on: "2026-11-27", website_url: null, source_url: "https://src.example.org" }, null, today)).toMatchObject({ href: "https://src.example.org" });
+  });
+
+  it("says ended when the event is over and has no site of its own", () => {
+    const noSite = { ...ev, website_url: null, ticket_url: "https://t.example.org" };
+    expect(mainAction({ ...noSite, ends_on: "2026-11-27" }, null, today)).toEqual({ kind: "ended", label: "งานนี้จบแล้ว" });
+    expect(mainAction({ ...noSite, starts_on: "2026-11-20", ends_on: null }, null, today)?.kind).toBe("ended");
   });
 
   it("closes an open call after its deadline, even if the event runs on", () => {
-    const oc = { ...ev, category: "open_call", registration_url: "https://apply.example.org", registration_open: true };
+    const oc = { ...ev, category: "open_call", website_url: null, registration_url: "https://apply.example.org", registration_open: true };
     expect(mainAction(oc, parseEventInsights({ deadline: "2026-11-20" }), today)).toEqual({ kind: "closed", label: "ปิดรับแล้ว" });
+    expect(mainAction({ ...oc, website_url: "https://example.org" }, parseEventInsights({ deadline: "2026-11-20" }), today)).toMatchObject({ kind: "go", label: "ไปเว็บไซต์งาน", counts: false });
     expect(mainAction(oc, parseEventInsights({ deadline: "2026-12-01" }), today)).toMatchObject({ kind: "go", href: "https://apply.example.org", label: "ไปสมัครที่เว็บผู้จัด", counts: true });
   });
 

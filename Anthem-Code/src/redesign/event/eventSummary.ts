@@ -90,19 +90,23 @@ const isHttp = (u: string | null | undefined): u is string => !!u && /^https?:\/
 
 /**
  * Same order as the old page (eventPrimaryAction): tickets for a paid event, then the sign-up link while
- * registration_open, then tickets, then the event's own site. Nothing to press once the event is over or the open
- * call has closed (`today` YYYY-MM-DD).
+ * registration_open, then tickets, then the event's own site. Once the event is over or the open call has closed
+ * (`today` YYYY-MM-DD) only the event's own site stays, for photos and recaps (owner 2026-12-14); with no site the
+ * ended / closed line shows in its place.
  */
 export function mainAction(e: ActionEvent, insights: EventInsights | null, today: string): MainAction | null {
   const openCall = e.category === "open_call";
+  const go = (href: string, label: string, counts = true): MainAction => ({ kind: "go", href, label, counts });
+  const site = [e.website_url, e.source_url].find(isHttp);
+  let over: MainAction | null = null;
   if (openCall) {
     const closes = closingDay(insights, e.ends_on, e.starts_on);
-    if (closes && closes < today) return { kind: "closed", label: u("suClosed") };
+    if (closes && closes < today) over = { kind: "closed", label: u("suClosed") };
   } else {
     const last = e.ends_on ?? e.starts_on;
-    if (last && last < today) return { kind: "ended", label: u("suEnded") };
+    if (last && last < today) over = { kind: "ended", label: u("suEnded") };
   }
-  const go = (href: string, label: string, counts = true): MainAction => ({ kind: "go", href, label, counts });
+  if (over) return site ? go(site, u("ppSite"), false) : over;
   const tickets = isHttp(e.ticket_url) ? e.ticket_url : null;
   if (tickets && e.fee_type !== "free") return go(tickets, u("suTickets"));
   if (isHttp(e.registration_url)) {
@@ -110,7 +114,6 @@ export function mainAction(e: ActionEvent, insights: EventInsights | null, today
     if (!tickets) return { kind: "closed", label: u("suClosed") };
   }
   if (tickets) return go(tickets, u("suTickets"));
-  const site = [e.website_url, e.source_url].find(isHttp);
   return site ? go(site, u(openCall ? "ppApply" : "ppSite"), openCall) : null;
 }
 
