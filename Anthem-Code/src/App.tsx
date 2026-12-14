@@ -1675,9 +1675,13 @@ const App = () => (
                 <Suspense fallback={null}>
                   <FeedbackWhenOpen />
                 </Suspense>
+                {/* Pull down at the top of any page to refresh it (iOS and Android app only), on the new
+                    design's pages too: it lived inside LegacyChrome and vanished when the new look went live. */}
+                <Suspense fallback={null}>
+                  <PullToRefresh />
+                </Suspense>
                 <LegacyChrome>
                   <Suspense fallback={null}>
-                    <PullToRefresh />
                     <RatingPrompt />
                   </Suspense>
                 </LegacyChrome>
