@@ -79,7 +79,7 @@ Remove-Item Env:SAMECOR_KEYSTORE_PASSWORD
 
 - TH: `หน้าตาใหม่ทั้งแอป ดูผลงานชัดขึ้น ใช้ง่ายขึ้น · แจ้งเตือนมีรูป ตอบแชทจากแจ้งเตือนได้เลย · ปิดแจ้งเตือนเฉพาะแชทได้`
 - EN: `A fresh new look across the app · Notifications show pictures, and you can reply to chats right from them · Mute a single chat`
-- ถ้า iOS 1.1.1 เคยปล่อยไปแล้ว ตัดท่อน "แจ้งเตือนมีรูป ตอบแชท" ออก เหลือหน้าตาใหม่ + ปิดแจ้งเตือนเฉพาะแชท
+- iOS 1.1.1 ไม่เคยอัปโหลด (อีเมลจาก App Store Connect หลัง 1.1.0 ไม่มี build ใหม่) จึงใช้ข้อความเต็มด้านบนได้เลย
 - Review notes / บัญชี tester / App Privacy ใช้ของเดิม (ไม่มีข้อมูลใหม่ที่เก็บ)
 
 ### ภาพหน้าจอ (เปลี่ยนชุดเก่าทั้งหมด)
