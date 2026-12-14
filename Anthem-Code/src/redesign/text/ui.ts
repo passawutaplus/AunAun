@@ -53,6 +53,7 @@ export const UI = {
   asPressSearch: { th: "กดค้นหาเพื่อดูทั้งหมดได้เลย", en: "Press search to see everything", zh: "按搜索即可查看全部" },
   asClose: { th: "ปิดการค้นหา", en: "Close search", zh: "关闭搜索" },
   lmMap: { th: "แผนที่สถานที่จัด", en: "Map of venues", zh: "场地地图" },
+  lmNoMap: { th: "เครื่องนี้แสดงแผนที่ไม่ได้ เปิดเส้นทางใน Google Maps แทนได้", en: "This device can't show the map. Open the route in Google Maps instead.", zh: "此设备无法显示地图，请在 Google Maps 中打开路线。" },
   lmZoomIn: { th: "ซูมเข้า", en: "Zoom in", zh: "放大" },
   lmZoomOut: { th: "ซูมออก", en: "Zoom out", zh: "缩小" },
   spClose: { th: "ปิด", en: "Close", zh: "关闭" },

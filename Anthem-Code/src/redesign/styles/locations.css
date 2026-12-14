@@ -98,6 +98,19 @@
   inset: 0;
 }
 
+.sc-app .lc-map-off {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
 .sc-app .lc-zoombox {
   position: absolute;
   z-index: 2;

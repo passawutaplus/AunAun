@@ -64,23 +64,32 @@ export default function LocationsMap({ pins, route, onToggle }: Props) {
   const fitRef = useRef<() => void>(() => {});
   const userMoved = useRef(false);
   const [zoom, setZoom] = useState(12);
+  // No WebGL (GPU off, some old Android WebViews): the map cannot start, so show a quiet note instead of letting
+  // the error take the whole event page down to the 500 screen.
+  const [failed, setFailed] = useState(false);
 
   const placed = pins.filter((p) => p.lat != null && p.lng != null);
   const placedKey = placed.map((p) => `${p.id}:${p.lat},${p.lng}:${p.n}`).join("|");
 
   useEffect(() => {
     if (!box.current) return;
-    const m = new maplibregl.Map({
-      container: box.current,
-      style: STYLE,
-      center: [100.515, 13.745],
-      zoom: 12,
-      minZoom: MIN_ZOOM,
-      maxZoom: MAX_ZOOM,
-      attributionControl: { compact: true },
-      dragRotate: false,
-      pitchWithRotate: false,
-    });
+    let m: maplibregl.Map;
+    try {
+      m = new maplibregl.Map({
+        container: box.current,
+        style: STYLE,
+        center: [100.515, 13.745],
+        zoom: 12,
+        minZoom: MIN_ZOOM,
+        maxZoom: MAX_ZOOM,
+        attributionControl: { compact: true },
+        dragRotate: false,
+        pitchWithRotate: false,
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
     m.scrollZoom.disable();
     m.touchZoomRotate.disableRotation();
     m.on("style.load", () => quietStyle(m));
@@ -170,6 +179,14 @@ export default function LocationsMap({ pins, route, onToggle }: Props) {
     if (d > 0) m.zoomIn();
     else m.zoomOut();
   };
+
+  if (failed) {
+    return (
+      <p className="lc-map-off" role="note">
+        {u("lmNoMap")}
+      </p>
+    );
+  }
 
   return (
     <>
