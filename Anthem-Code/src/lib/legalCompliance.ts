@@ -36,6 +36,10 @@ export async function flushPendingSignupConsent(): Promise<void> {
 /** บันทึก consent ตอนสมัคร — ไม่บล็อก signup แต่ส่ง error เข้า Sentry; คืน true เมื่อบันทึกได้ */
 export async function recordSignupConsents(): Promise<boolean> {
   try {
+    // Sign-up that still waits for the e-mail code has no session yet: the RPC would refuse with
+    // "ต้องเข้าสู่ระบบก่อน" (Sentry JAVASCRIPT-REACT-J). The pending flag stays and useAuth flushes it after sign-in.
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase.rpc as any)("record_signup_consents", {
       _terms_version: LEGAL_TERMS_VERSION,

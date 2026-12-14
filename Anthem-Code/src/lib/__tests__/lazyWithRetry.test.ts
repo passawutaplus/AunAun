@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadChunk } from "@/lib/lazyWithRetry";
+import { isChunkLoadError, loadChunk } from "@/lib/lazyWithRetry";
 
 const PENDING = Symbol("pending");
 const settleOrPending = <T>(p: Promise<T>) =>
@@ -18,5 +18,15 @@ describe("loadChunk", () => {
 
   it("still throws errors that are not chunk load errors", async () => {
     await expect(loadChunk(() => Promise.reject(new Error("boom")))).rejects.toThrow("boom");
+  });
+});
+
+describe("isChunkLoadError", () => {
+  it("counts a missing lazy-chunk stylesheet (Vite CSS preload) as a stale deploy", () => {
+    expect(isChunkLoadError(new Error("Unable to preload CSS for /assets/ChatSheet-D0qUm5Of.css"))).toBe(true);
+  });
+
+  it("does not count other errors", () => {
+    expect(isChunkLoadError(new Error("boom"))).toBe(false);
   });
 });
