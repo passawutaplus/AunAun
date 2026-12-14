@@ -8,12 +8,43 @@ import {
 
 const ANON_COOKIE_KEY = "anthem-cookie-anon-id";
 
+/**
+ * localStorage can be null or throw on some iOS browsers with storage off, even after runtimePolyfills
+ * (Sentry JAVASCRIPT-REACT-3, Chrome iOS on /auth/callback). Consent bookkeeping must never break sign-in.
+ */
+function storage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readItem(key: string): string | null {
+  try {
+    return storage()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeItem(key: string, value: string | null): void {
+  try {
+    const s = storage();
+    if (!s) return;
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, value);
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
 function getAnonymousId(): string {
   if (typeof window === "undefined") return "";
-  let id = localStorage.getItem(ANON_COOKIE_KEY);
+  let id = readItem(ANON_COOKIE_KEY);
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem(ANON_COOKIE_KEY, id);
+    writeItem(ANON_COOKIE_KEY, id);
   }
   return id;
 }
@@ -22,15 +53,15 @@ const PENDING_SIGNUP_CONSENT_KEY = "anthem-pending-signup-consent";
 
 export function markPendingSignupConsent(): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(PENDING_SIGNUP_CONSENT_KEY, "1");
+  writeItem(PENDING_SIGNUP_CONSENT_KEY, "1");
 }
 
 /** เรียกหลัง login สำเร็จ — บันทึก consent ที่ค้างจาก signup (กรณียืนยันอีเมลทีหลัง) */
 export async function flushPendingSignupConsent(): Promise<void> {
   if (typeof window === "undefined") return;
-  if (!localStorage.getItem(PENDING_SIGNUP_CONSENT_KEY)) return;
+  if (!readItem(PENDING_SIGNUP_CONSENT_KEY)) return;
   // Keep the flag on failure so the next login tries again.
-  if (await recordSignupConsents()) localStorage.removeItem(PENDING_SIGNUP_CONSENT_KEY);
+  if (await recordSignupConsents()) writeItem(PENDING_SIGNUP_CONSENT_KEY, null);
 }
 
 /** บันทึก consent ตอนสมัคร — ไม่บล็อก signup แต่ส่ง error เข้า Sentry; คืน true เมื่อบันทึกได้ */

@@ -3,6 +3,7 @@ import { CHAT } from "@/lib/i18n/chat";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { captureException } from "@/lib/errorMonitoring";
+import { isReloadPending } from "@/lib/lazyWithRetry";
 
 type Props = {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ export class ChatErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    if (isReloadPending()) return; // the page is reloading onto a new build
     console.error("[ChatErrorBoundary]", error, info.componentStack);
     captureException(error, { boundary: "chat", componentStack: info.componentStack ?? "" });
   }

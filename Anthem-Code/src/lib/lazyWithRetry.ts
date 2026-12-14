@@ -3,6 +3,23 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 const RELOAD_KEY = "aplus1_chunk_reload";
 
 /**
+ * Set once this tab has started a reload to pick up a new build. Until the page goes away, imports cancelled by
+ * that reload resolve with undefined, so a lazy loader like `import(…).then((m) => ({ default: m.ReconsentBox }))`
+ * throws "undefined is not an object (evaluating 'e.ReconsentBox')" (Sentry JAVASCRIPT-REACT-M). Error boundaries
+ * read this to wait for the reload instead of showing (and reporting) a crash.
+ */
+let reloadPending = false;
+
+export function isReloadPending(): boolean {
+  return reloadPending;
+}
+
+function reloadForNewBuild() {
+  reloadPending = true;
+  window.location.reload();
+}
+
+/**
  * True when a Vite/SPA deploy left the tab holding a stale chunk URL (404). Vite reports a missing stylesheet of a
  * lazy chunk as "Unable to preload CSS for …" (Sentry JAVASCRIPT-REACT-K, ChatSheet-*.css), so that counts too.
  */
@@ -34,7 +51,7 @@ export function installChunkReload() {
       return;
     }
     event.preventDefault();
-    window.location.reload();
+    reloadForNewBuild();
   });
 }
 
@@ -65,11 +82,13 @@ export async function loadChunk<T>(factory: () => Promise<{ default: T }>): Prom
     }
     return mod;
   } catch (err) {
+    // A loader that maps a named export fails on the cancelled import while the reload is under way: wait for it.
+    if (reloadPending) return await new Promise<{ default: T }>(() => {});
     if (isChunkLoadError(err)) {
       try {
         if (!sessionStorage.getItem(RELOAD_KEY)) {
           sessionStorage.setItem(RELOAD_KEY, "1");
-          window.location.reload();
+          reloadForNewBuild();
           return await new Promise<{ default: T }>(() => {});
         }
       } catch {

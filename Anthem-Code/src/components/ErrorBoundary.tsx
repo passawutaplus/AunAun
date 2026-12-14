@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { HttpErrorPage } from '@/components/HttpErrorPage'
 import { captureException } from '@/lib/errorMonitoring'
-import { isChunkLoadError } from '@/lib/lazyWithRetry'
+import { isChunkLoadError, isReloadPending } from '@/lib/lazyWithRetry'
 import { isRedesignEnabled } from '@/redesign/flag'
 import { isRedesignPath } from '@/redesign/routes'
 import { CrashPage } from '@/redesign/shell/CrashPage'
@@ -19,6 +19,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { hasError: false }
 
   static getDerivedStateFromError(error: Error): State {
+    // The page is already reloading onto the new build: errors from cancelled imports are not crashes.
+    if (isReloadPending()) return { hasError: true, message: error.message, reloading: true }
     if (isChunkLoadError(error)) {
       try {
         if (!sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
@@ -34,6 +36,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    if (isReloadPending()) return
     console.error('[ErrorBoundary]', error, info.componentStack)
     captureException(error, { boundary: 'app', componentStack: info.componentStack ?? '' })
   }
