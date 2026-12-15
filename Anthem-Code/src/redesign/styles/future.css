@@ -187,7 +187,7 @@
 .sc-app .fu .apply .athumb b { position:absolute;left:50%;top:40%;width:34%;aspect-ratio:1;background:#F2F2F0;border-radius:50% }
 .sc-app .fu .apply .al { font-size:11px;color:#6B6B68;text-transform:uppercase;letter-spacing:.06em }
 .sc-app .fu .apply .at { display:block;font-size:15px;font-weight:500;line-height:1.3 }
-.sc-app .fu .apply .as { display:block;font-size:12px;color:#5E5E5B }
+.sc-app .fu .apply .ajs { display:block;font-size:12px;color:#5E5E5B }
 .sc-app .fu .apply .ah { display:flex;justify-content:space-between;font-size:12px;color:#5E5E5B;margin:14px 0 8px;padding-top:12px;border-top:1px solid #EFEFEC }
 .sc-app .fu .apply .ah b { color:#282929;font-weight:500 }
 .sc-app .fu .apply .aw { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px }

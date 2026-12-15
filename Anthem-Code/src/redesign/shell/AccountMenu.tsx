@@ -11,7 +11,7 @@ type Props = {
   name: string;
   handle: string | null;
   avatarUrl: string;
-  current: "profile" | "studio" | "settings" | "";
+  current: "profile" | "studio" | "future" | "settings" | "";
   /** Fading out; the shell unmounts it right after. */
   leaving: boolean;
   onClose: () => void;
@@ -93,6 +93,14 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
             <path d="M12 4v5.4" />
           </svg>
           {t("myStudio")}
+        </Link>
+        {/* Future Feature (owner 2026-12-15): Jobs and Shops coming in 2027, right under My Studio. */}
+        <Link to={SC_LINKS.future} role="menuitem" className="am-i" aria-current={page("future")} onClick={onClose}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+            <path d="M11 3c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5C8.4 8.9 10.4 6.9 11 3z" />
+            <path d="M18.5 14.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" />
+          </svg>
+          {t("futureFeature")}
         </Link>
         <span aria-hidden="true" className="am-rule" />
         {/* Feedback on its own, right above Settings (owner 2026-11-29; it was inside Contact). */}

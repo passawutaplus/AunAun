@@ -42,6 +42,8 @@ export const SHELL = {
   // account menu
   myProfile: { th: "My Profile", en: "My Profile", zh: "我的主页" },
   myStudio: { th: "My Studio", en: "My Studio", zh: "我的工作室" },
+  /** Account menu, under My Studio (owner 2026-12-15): the coming features page. */
+  futureFeature: { th: "Future Feature", en: "Future Feature", zh: "Future Feature" },
   contact: { th: "Contact", en: "Contact", zh: "联系" },
   contactLine: { th: "Contact us on LINE", en: "Contact us on LINE", zh: "通过 LINE 联系我们" },
   settings: { th: "Settings", en: "Settings", zh: "设置" },
@@ -121,8 +123,6 @@ export const SHELL = {
   turnOn: { th: "Turn on", en: "Turn on", zh: "开启" },
   tabEvent: { th: "Event", en: "Event", zh: "活动" },
   tabChat: { th: "Chat", en: "Chat", zh: "聊天" },
-  tabFuture: { th: "Future", en: "Future", zh: "Future" },
-  tabFutureNew: { th: "Future, ของใหม่", en: "Future, new", zh: "Future，新" },
   tabHomeLb: { th: "Home", en: "Home", zh: "首页" },
   tabMeLb: { th: "Me", en: "Me", zh: "我的" },
   today: { th: "วันนี้", en: "today", zh: "今天" },

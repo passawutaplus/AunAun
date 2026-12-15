@@ -15,11 +15,10 @@ import { loginHref } from "../lib/loginHref";
 import { SC_LINKS } from "../routes";
 import SamecorMark from "../text/SamecorMark";
 import { JobsApply, JobsChat, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
-import { FUTURE_SEEN_KEY } from "./futureSeen";
 import "../styles/future.css";
 
 /**
- * Future tab (owner 2026-12-15, prototype "Future Feature"): what SAMECOR is building next, for the GroundControl ad.
+ * Future Feature (owner 2026-12-15, in the account menu under My Studio, prototype "Future Feature"): what SAMECOR is building next, for the GroundControl ad.
  * Two views, Jobs (Q2 2027) and Shops (Q4 2027), switched by a pill; each is one full-screen slide per swipe up like
  * the app intro (AppIntro.tsx). English only (owner). The last slide of each lets a signed-in member join the
  * waitlist by role (anthem.future_waitlist); a guest is sent to log in first and comes back here.
@@ -235,16 +234,6 @@ export default function FuturePage() {
     retry: false,
   });
   const joined = (v: View): WaitlistRow | undefined => rows?.find((r) => r.feature === FEATS[v].key);
-
-  // the tab's red dot goes once the page is seen
-  useEffect(() => {
-    try {
-      localStorage.setItem(FUTURE_SEEN_KEY, "1");
-      window.dispatchEvent(new Event("sc-future-seen"));
-    } catch {
-      /* private mode */
-    }
-  }, []);
 
   // the page under this one stays still
   useEffect(() => {
