@@ -44,6 +44,7 @@ export const SHELL = {
   myStudio: { th: "My Studio", en: "My Studio", zh: "我的工作室" },
   /** Account menu, under My Studio (owner 2026-12-15): the coming features page. */
   futureFeature: { th: "Future Feature", en: "Future Feature", zh: "Future Feature" },
+  futureFeatureNew: { th: "Future Feature, ของใหม่", en: "Future Feature, new", zh: "Future Feature，新" },
   contact: { th: "Contact", en: "Contact", zh: "联系" },
   contactLine: { th: "Contact us on LINE", en: "Contact us on LINE", zh: "通过 LINE 联系我们" },
   settings: { th: "Settings", en: "Settings", zh: "设置" },

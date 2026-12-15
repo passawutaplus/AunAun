@@ -15,6 +15,7 @@ import { loginHref } from "../lib/loginHref";
 import { SC_LINKS } from "../routes";
 import SamecorMark from "../text/SamecorMark";
 import { JobsApply, JobsChat, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
+import { FUTURE_SEEN_KEY } from "./futureSeen";
 import "../styles/future.css";
 
 /**
@@ -234,6 +235,16 @@ export default function FuturePage() {
     retry: false,
   });
   const joined = (v: View): WaitlistRow | undefined => rows?.find((r) => r.feature === FEATS[v].key);
+
+  // the red dot on Future Feature (account menu) goes once the page is seen
+  useEffect(() => {
+    try {
+      localStorage.setItem(FUTURE_SEEN_KEY, "1");
+      window.dispatchEvent(new Event("sc-future-seen"));
+    } catch {
+      /* private mode: no dot anyway */
+    }
+  }, []);
 
   // the page under this one stays still
   useEffect(() => {
