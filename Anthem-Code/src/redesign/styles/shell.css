@@ -289,6 +289,24 @@
   flex: none;
 }
 
+/* red dot on Future Feature's icon until /future is first opened (owner 2026-12-15, as the old Future tab had) */
+.sc-app .am-i[data-new] {
+  position: relative;
+}
+
+.sc-app .am-i[data-new]::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 25px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #EE3D29;
+  box-shadow: 0 0 0 2px var(--sc-card, #FFFFFF);
+  pointer-events: none;
+}
+
 .sc-app .am-i.am-me {
   height: 68px;
   gap: 14px;

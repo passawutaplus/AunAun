@@ -4,6 +4,7 @@ import { BRAND_LINE_CONTACT_URL } from "@/lib/brandConfig";
 import { SC_LINKS } from "../routes";
 import { useT } from "@/lib/i18n";
 import { SHELL } from "../text/shell";
+import { useFutureIsNew } from "../future/futureSeen";
 import LangSwitch from "./LangSwitch";
 import ThemeSwitch from "./ThemeSwitch";
 
@@ -32,6 +33,8 @@ const Arrow = () => (
  */
 export default function AccountMenu({ name, handle, avatarUrl, current, leaving, onClose, onLogOut, fromTab = false }: Props) {
   const t = useT(SHELL);
+  // red dot on Future Feature until /future has been opened on this device (owner 2026-12-15)
+  const futureNew = useFutureIsNew() && current !== "future";
   const [contactOpen, setContactOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -95,7 +98,15 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           {t("myStudio")}
         </Link>
         {/* Future Feature (owner 2026-12-15): Jobs and Shops coming in 2027, right under My Studio. */}
-        <Link to={SC_LINKS.future} role="menuitem" className="am-i" aria-current={page("future")} onClick={onClose}>
+        <Link
+          to={SC_LINKS.future}
+          role="menuitem"
+          className="am-i"
+          data-new={futureNew ? "" : undefined}
+          aria-label={futureNew ? t("futureFeatureNew") : undefined}
+          aria-current={page("future")}
+          onClick={onClose}
+        >
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
             <path d="M11 3c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5C8.4 8.9 10.4 6.9 11 3z" />
             <path d="M18.5 14.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" />
