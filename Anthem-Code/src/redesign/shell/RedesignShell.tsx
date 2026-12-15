@@ -19,7 +19,6 @@ import type { ChatDockHandle } from "./ChatDock";
 import CookieBanner from "./CookieBanner";
 import { shouldShowAppIntro } from "./appIntroGate";
 import TabBarGlass from "./TabBarGlass";
-import { useFutureIsNew } from "../future/futureSeen";
 import SearchPanel from "./SearchPanel";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { usePeek } from "../main/peekStore";
@@ -145,7 +144,6 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
-  const futureNew = useFutureIsNew();
   const openChatWith = useOpenChatWith();
   const dockRef = useRef<ChatDockHandle>(null);
   const dockOn = !!user && DOCK_PAGES.has(cfg.page);
@@ -341,9 +339,11 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
     ? "profile"
     : pathname.startsWith(SC_LINKS.myStudio)
       ? "studio"
-      : pathname.startsWith(SC_LINKS.settings)
-        ? "settings"
-        : "";
+      : pathname.startsWith(SC_LINKS.future)
+        ? "future"
+        : pathname.startsWith(SC_LINKS.settings)
+          ? "settings"
+          : "";
 
   const logOut = async () => {
     closeMenu();
@@ -525,20 +525,6 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               <path d="M3.5 10h17M8 3v4M16 3v4" />
             </svg>
             <span className="sc-tb-lb" aria-hidden="true">{t("tabEvent")}</span>
-          </Link>
-          {/* Future (owner 2026-12-15): coming features, between Event and Chat; a red dot until first opened. */}
-          <Link
-            to={SC_LINKS.future}
-            data-k="future"
-            data-new={futureNew && tab !== "future" ? "" : undefined}
-            aria-label={futureNew ? t("tabFutureNew") : t("tabFuture")}
-            aria-current={tab === "future" ? "page" : undefined}
-          >
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinejoin="round">
-              <path d="M11 3c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5C8.4 8.9 10.4 6.9 11 3z" />
-              <path d="M18.5 14.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z" />
-            </svg>
-            <span className="sc-tb-lb" aria-hidden="true">{t("tabFuture")}</span>
           </Link>
           <Link
             to={user ? SC_LINKS.chat : loginTo(SC_LINKS.chat)}

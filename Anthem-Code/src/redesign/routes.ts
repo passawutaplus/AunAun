@@ -2,7 +2,7 @@
  * Pages of the new design and how the shared frame behaves on each of them.
  * A path listed here renders inside RedesignShell and the old site chrome stays off.
  */
-export type ShellTab = "home" | "event" | "future" | "chat" | "me" | "";
+export type ShellTab = "home" | "event" | "chat" | "me" | "";
 
 export type ShellPage = {
   /** Mock route name (`data-page`), e.g. "my-profile"; some phone rules depend on it. */
@@ -82,8 +82,9 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/similar\/[^/]+\/?$/, page: { page: "similar", tabbar: true, tab: "home", footer: true, back: true } },
   // Post / edit a work (step 9): the page has its own header (logo · New Work · ↶ ↷ · ×); no tab bar, no footer on phones (mock).
   { match: /^\/portfolio\/(new|[^/]+\/edit)\/?$/, page: { page: "upload", tabbar: false, tab: "", footer: true, header: "none" } },
-  // Future (owner 2026-12-15): a tab of its own; full-screen slides with their own top bar, no header or footer.
-  { match: /^\/future\/?$/, page: { page: "future", tabbar: true, tab: "future", footer: false, header: "none" } },
+  // Future Feature (owner 2026-12-15): opened from the account menu under My Studio ("ฉัน" stays current);
+  // full-screen slides with their own top bar, no header or footer.
+  { match: /^\/future\/?$/, page: { page: "future", tabbar: true, tab: "me", footer: false, header: "none" } },
   // Chat (step 12): the list keeps the tab bar on phones (chat button current); an open room hides header + tab bar (chat.css).
   { match: /^\/chat(\/[^/]+)?\/?$/, page: { page: "chat", tabbar: true, tab: "chat", footer: false } },
   // Notifications (owner 2026-11-29; was the old dark page): its own ← on phones, tab bar kept.
