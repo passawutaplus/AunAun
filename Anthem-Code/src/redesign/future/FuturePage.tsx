@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BAHT } from "./baht";
@@ -14,7 +14,8 @@ import {
 import { loginHref } from "../lib/loginHref";
 import { SC_LINKS } from "../routes";
 import SamecorMark from "../text/SamecorMark";
-import { JobsApply, JobsChat, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
+import { JobsApply, JobsChat, ShopFront, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
+import { ToolCard } from "./FutureTools";
 import { FUTURE_SEEN_KEY } from "./futureSeen";
 import "../styles/future.css";
 
@@ -49,7 +50,7 @@ const FEATS: Record<View, Feat> = {
     ],
   },
 };
-const LAST: Record<View, number> = { jobs: 3, shop: 4 };
+const LAST: Record<View, number> = { jobs: 5, shop: 5 };
 const other = (v: View): View => (v === "jobs" ? "shop" : "jobs");
 
 const Check = ({ size = 14 }: { size?: number }) => (
@@ -280,6 +281,46 @@ export default function FuturePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** A slide still taller than the screen (short phones) shrinks its parts a little, never below 78%. */
+  const fit = useCallback(() => {
+    const deck = decks[viewRef.current].current;
+    if (!deck) return;
+    deck.querySelectorAll<HTMLElement>(".fs").forEach((sl) => {
+      if (sl.matches(".feedpg, .storepg, .last")) return;
+      const box = sl.matches(".chatpg") ? sl.querySelector<HTMLElement>(".chatv") : sl;
+      if (!box) return;
+      const kids = Array.from(box.children) as HTMLElement[];
+      kids.forEach((c) => c.style.removeProperty("zoom"));
+      let room: number;
+      let need: number;
+      if (box === sl) {
+        const cs = getComputedStyle(sl);
+        room = sl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        need = kids.reduce((a, c) => {
+          const m = getComputedStyle(c);
+          return a + c.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom);
+        }, 0);
+      } else {
+        room = box.clientHeight;
+        need = box.scrollHeight;
+      }
+      if (room > 0 && need > room + 1) {
+        const z = String(Math.max(0.78, Math.floor((room / need) * 100) / 100));
+        kids.forEach((c) => c.style.setProperty("zoom", z));
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const id = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(id);
+  }, [fit, view, cur]);
+  useEffect(() => {
+    const on = () => requestAnimationFrame(fit);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [fit]);
+
   const reduce = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   /** Switch view: the other one starts again at its first slide. */
@@ -462,7 +503,31 @@ export default function FuturePage() {
           </h2>
           <JobsChat />
         </section>
-        <section data-k="3" className={cls("jobs", 3, "last")}>
+        <section data-k="3" className={cls("jobs", 3, "tslide")}>
+          <span className="pill r">SAMECOR tools for you</span>
+          <h2 className="r">
+            Quote and file,
+            <br />
+            <b>in seconds.</b>
+          </h2>
+          <div className="vis tcs">
+            <ToolCard k={0} delay={0} active={view === "jobs" && cur === 3} />
+            <ToolCard k={1} delay={260} active={view === "jobs" && cur === 3} />
+          </div>
+        </section>
+        <section data-k="4" className={cls("jobs", 4, "tslide")}>
+          <span className="pill r">SAMECOR tools for you</span>
+          <h2 className="r">
+            Tax and clients,
+            <br />
+            <b>in one place.</b>
+          </h2>
+          <div className="vis tcs">
+            <ToolCard k={2} delay={0} active={view === "jobs" && cur === 4} />
+            <ToolCard k={3} delay={260} active={view === "jobs" && cur === 4} />
+          </div>
+        </section>
+        <section data-k="5" className={cls("jobs", 5, "last")}>
           <span className="pill r">Jobs · Q2 2027</span>
           <h2 className="r">
             Be the first
@@ -493,23 +558,41 @@ export default function FuturePage() {
           </h2>
           <ShopProduct />
         </section>
-        <section data-k="2" className={cls("shop", 2)}>
+        <section data-k="2" className={cls("shop", 2, "storepg")}>
+          <h2 className="r">
+            Your own
+            <br />
+            <b>shop front.</b>
+          </h2>
+          <ShopFront />
+        </section>
+        <section data-k="3" className={cls("shop", 3)}>
           <h2 className="r">
             Made by
             <br />
             <b>creatives only.</b>
           </h2>
-          <ShopMadeBy />
+          <ShopMadeBy onToggle={() => window.setTimeout(fit, 340)} />
         </section>
-        <section data-k="3" className={cls("shop", 3)}>
-          <h2 className="r">
+        <section data-k="4" className={cls("shop", 4)}>
+          <h2 className="r fu-oh">
             Orders in
             <br />
             <b>your pocket.</b>
+            <span className="o-bell" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+                <path d="M12 3v2" />
+                <g className="o-clap">
+                  <path d="M10 20.5a2 2 0 0 0 4 0" />
+                </g>
+              </svg>
+              <i className="o-dot" />
+            </span>
           </h2>
           <ShopOrders />
         </section>
-        <section data-k="4" className={cls("shop", 4, "last")}>
+        <section data-k="5" className={cls("shop", 5, "last")}>
           <span className="pill r">Shops · Q4 2027</span>
           <h2 className="r">
             See you
