@@ -121,6 +121,8 @@ export const SHELL = {
   turnOn: { th: "Turn on", en: "Turn on", zh: "开启" },
   tabEvent: { th: "Event", en: "Event", zh: "活动" },
   tabChat: { th: "Chat", en: "Chat", zh: "聊天" },
+  tabFuture: { th: "Future", en: "Future", zh: "Future" },
+  tabFutureNew: { th: "Future, ของใหม่", en: "Future, new", zh: "Future，新" },
   tabHomeLb: { th: "Home", en: "Home", zh: "首页" },
   tabMeLb: { th: "Me", en: "Me", zh: "我的" },
   today: { th: "วันนี้", en: "today", zh: "今天" },

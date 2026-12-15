@@ -453,6 +453,7 @@ const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"))
 const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
 const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
 const RedesignStudioPeople = lazy(() => import("./redesign/pages/StudioPeople.tsx"));
+const RedesignFuture = lazy(() => import("./redesign/future/FuturePage.tsx"));
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -634,6 +635,8 @@ const App = () => (
                         <Route path="/chat/:id" element={<RedesignChat />} />
                         {/* Notifications in the new look (owner 2026-11-29; was the old dark page). */}
                         <Route path="/notifications" element={<RedesignNotifications />} />
+                        {/* Future tab (owner 2026-12-15): Jobs and Shops, coming in 2027, with their waitlist. */}
+                        <Route path="/future" element={<RedesignFuture />} />
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
                       </Route>
