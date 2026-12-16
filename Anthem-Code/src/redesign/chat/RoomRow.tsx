@@ -4,7 +4,7 @@ import { CHAT } from "../text/chat";
 import { CHL } from "../text/chatList";
 import { listTime } from "./chatFormat";
 import { DEL_D, PIN_D, UNPIN_D } from "./RoomMenu";
-import { createRowGesture, ROW_ACTIONS_W } from "./rowGesture";
+import { createRowGesture, ROW_ACTIONS_W, ROW_SLOP } from "./rowGesture";
 import type { ChatRoom } from "./useChatStore";
 import "../styles/chat-list.css";
 
@@ -78,6 +78,36 @@ export default function RoomRow({
 
   const g = gesture.current;
   const swipeable = !snippet;
+  /* A sideways finger move belongs to the row: stop the page or the app around it (Android WebView, a parent pager)
+     from taking it, which would cancel the drag. React's touch handlers are passive, so this listens natively. */
+  const rowRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el || !swipeable) return;
+    let sx = 0;
+    let sy = 0;
+    let side: boolean | null = null;
+    const start = (e: TouchEvent) => {
+      const p = e.touches[0];
+      sx = p.clientX;
+      sy = p.clientY;
+      side = null;
+    };
+    const move = (e: TouchEvent) => {
+      const p = e.touches[0];
+      const dx = Math.abs(p.clientX - sx);
+      const dy = Math.abs(p.clientY - sy);
+      if (side === null && (dx > ROW_SLOP / 2 || dy > ROW_SLOP / 2)) side = dx > dy;
+      if (side && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+    };
+  }, [swipeable]);
+
   const offset = drag ?? (open && swipeable ? -ROW_ACTIONS_W : 0);
   const unread = room.unread;
   const label = room.other.name + (unread ? t("unread") : "") + (pinned ? `, ${tl("pinnedTag")}` : "");
@@ -166,6 +196,7 @@ export default function RoomRow({
         </div>
       ) : null}
       <button
+        ref={rowRef}
         type="button"
         className="ch-row cl-row"
         aria-current={active ? "true" : undefined}
