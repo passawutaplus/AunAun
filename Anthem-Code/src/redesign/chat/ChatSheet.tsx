@@ -29,6 +29,8 @@ export default function ChatSheet({
   const anchorRef = useRef<HTMLSpanElement>(null);
   const backRef = useRef<HTMLElement | null>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
+  /** A long-press opens a box while the finger is still down; lifting it must not close the box at once. */
+  const hitDown = useRef(false);
 
   useLayoutEffect(() => {
     backRef.current = document.activeElement as HTMLElement | null;
@@ -51,7 +53,17 @@ export default function ChatSheet({
 
   const veil = (
     <div className="cs-veil" data-blur={blur || undefined} onKeyDown={onKey}>
-      <div aria-hidden="true" className="cs-hit" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="cs-hit"
+        onPointerDown={() => {
+          hitDown.current = true;
+        }}
+        onClick={(e) => {
+          if (e.detail !== 0 && !hitDown.current) return;
+          onClose();
+        }}
+      />
       <div
         ref={boxRef}
         className="cs-box"

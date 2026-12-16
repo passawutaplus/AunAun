@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { useT } from "@/lib/i18n";
 import { CHL } from "../text/chatList";
 import { useBackCloses } from "../shell/panels";
@@ -36,6 +36,10 @@ export function RoomSheet({
   const t = useT(CHL);
   const id = useId();
   useBackCloses(true, onClose);
+  // The box opens while the finger is still down (long-press), so lifting it would tap whatever option sits
+  // under it (owner 2026-12-16). An option counts only after a fresh press inside the box; keyboard clicks
+  // (detail 0) always count.
+  const pressed = useRef(false);
   const acts = [
     { key: "pin", label: pinned ? t("unpin") : t("pinTop"), d: pinned ? UNPIN_D : PIN_D, run: onPin },
     { key: "mute", label: room.muted ? t("unmute") : t("mute"), d: room.muted ? BELL_D : MUTE_D, run: onMute },
@@ -47,14 +51,20 @@ export function RoomSheet({
         <span className="sc-sr">{t("chatOptions", { name: room.other.name })}</span>
         <span aria-hidden="true">{room.other.name}</span>
       </h2>
-      <div className="cx-acts">
+      <div
+        className="cx-acts"
+        onPointerDown={() => {
+          pressed.current = true;
+        }}
+      >
         {acts.map((a) => (
           <button
             key={a.key}
             type="button"
             className="cr-opt"
             data-danger={a.danger || undefined}
-            onClick={() => {
+            onClick={(e) => {
+              if (e.detail !== 0 && !pressed.current) return;
               onClose();
               a.run();
             }}

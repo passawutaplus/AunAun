@@ -348,14 +348,17 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [menuRoom, setMenuRoom] = useState<ChatRoom | null>(null);
   const [delRoom, setDelRoom] = useState<ChatRoom | null>(null);
   const [undoOf, setUndoOf] = useState<{ room: ChatRoom; pinned: boolean } | null>(null);
+  const [srNote, setSrNote] = useState("");
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   useEffect(() => setOpenRow(null), [filter, query]);
 
   const togglePin = (r: ChatRoom) => {
     const on = !pins.pins[r.id];
+    // No visible notice (owner 2026-12-16): the row moving to the top with its pin says it. Screen readers
+    // still hear it.
     pins.setPin(r.id, on).then(
-      () => say(on ? tl("pinned") : tl("unpinned")),
+      () => setSrNote(on ? tl("pinned") : tl("unpinned")),
       () => say(tl("failed")),
     );
   };
@@ -732,6 +735,9 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             ) : null}
           </div>
         ) : null}
+        <p role="status" className="sc-sr">
+          {srNote}
+        </p>
         {undoOf ? (
           <div role="status" className="cl-toast">
             <span>{tl("deleted")}</span>
