@@ -11,12 +11,18 @@ export default function ChatSheet({
   label,
   onClose,
   wide = false,
+  blur = false,
+  role = "dialog",
   children,
 }: {
   /** id of the heading inside, or the dialog name. */
   label: { id: string } | { text: string };
   onClose: () => void;
   wide?: boolean;
+  /** Blurred light veil instead of the grey one (chat list boxes, owner 2026-12-16). */
+  blur?: boolean;
+  /** "alertdialog" for a box that asks before deleting. */
+  role?: "dialog" | "alertdialog";
   children: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -44,13 +50,13 @@ export default function ChatSheet({
   };
 
   const veil = (
-    <div className="cs-veil" onKeyDown={onKey}>
+    <div className="cs-veil" data-blur={blur || undefined} onKeyDown={onKey}>
       <div aria-hidden="true" className="cs-hit" onClick={onClose} />
       <div
         ref={boxRef}
         className="cs-box"
         data-wide={wide || undefined}
-        role="dialog"
+        role={role}
         aria-modal="true"
         {...("id" in label ? { "aria-labelledby": label.id } : { "aria-label": label.text })}
       >

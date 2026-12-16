@@ -1,0 +1,209 @@
+/* Chat list extras (chat/RoomRow.tsx, owner 2026-12-16): swipe-left Pin / Delete, pin mark, online dot, typing dots,
+   unread count, "no reply for N days" tag, message search hits. All classes start with cl- (none in the app shell). */
+
+.sc-app .cl-sw {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.sc-app .cl-acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 124px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  visibility: hidden;
+}
+
+.sc-app .cl-acts[data-show] {
+  visibility: visible;
+}
+
+.sc-app .cl-ab {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  background: #282929;
+  cursor: pointer;
+}
+
+.sc-app .cl-ab[data-k="del"] {
+  background: #C8372D;
+}
+
+.sc-app .cl-ab:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+.sc-app .cl-sw .cl-row {
+  position: relative;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background .2s ease, transform .32s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* The wrapper clips, so the focus ring sits inside the row. */
+.sc-app .cl-sw .cl-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.sc-app .cl-sw .cl-row[data-drag] {
+  transition: none;
+}
+
+/* While moved, the row covers the buttons behind it. */
+.sc-app .cl-sw[data-moved] .cl-row {
+  background: var(--sc-card, #FFFFFF);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .cl-sw .cl-row {
+    transition: background .2s ease;
+  }
+}
+
+.sc-app .cl-avw {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.sc-app .cl-on {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #2E9E5B;
+  border: 2px solid var(--sc-card, #FFFFFF);
+  box-sizing: border-box;
+}
+
+.sc-app .cl-pin {
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: #8A8A87;
+}
+
+.sc-app .cl-tp .cx-dots {
+  margin-left: 0;
+  gap: 4px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #E3F4EA;
+}
+
+.sc-app .cl-tp .cx-dots i {
+  width: 5px;
+  height: 5px;
+  background: #2E9E5B;
+}
+
+.sc-app .cl-n {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sc-red, #C8372D);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-app .cl-n[data-muted] {
+  background: #B9B9B6;
+}
+
+.sc-app .cl-late {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FFF1D1;
+  color: #7A5200;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sc-app .cl-mark {
+  background: #FFE9A8;
+  color: #282929;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.sc-app .cl-sec {
+  margin: 12px 12px 4px;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .cl-none {
+  margin: 4px 12px 8px;
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .ch-chip .cl-cn {
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sc-red, #C8372D);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-style: normal;
+  vertical-align: 1px;
+}
+
+/* Toast with Undo after a chat is deleted (bottom of the list). */
+.sc-app .cl-toast {
+  position: sticky;
+  bottom: 12px;
+  z-index: 3;
+  margin: 8px auto 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(40, 41, 41, .2);
+}
+
+.sc-app .cl-toast button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, .14);
+  color: #FFFFFF;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
