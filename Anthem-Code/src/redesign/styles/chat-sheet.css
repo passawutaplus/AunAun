@@ -11,6 +11,12 @@
   background: rgba(40, 41, 41, .24);
 }
 
+.sc-app .cs-veil[data-blur] {
+  background: var(--sc-veil, rgba(242, 242, 240, .35));
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+
 .sc-app .cs-hit {
   position: absolute;
   inset: 0;

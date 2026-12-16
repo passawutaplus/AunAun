@@ -80,6 +80,8 @@ export type ChatPersonRow = {
   display_name: string | null;
   avatar_url: string | null;
   sc_categories: string[] | null;
+  /** Last time the app was open (bumped every few minutes while it is on screen): the green "online" dot. */
+  last_active_at?: string | null;
 };
 
 export const otherOf = (room: Pick<RoomRow, "client_id" | "freelancer_id">, me: string) =>
@@ -189,9 +191,12 @@ export async function getLastMessages(ids: string[]): Promise<Record<string, Las
 
 export async function getChatPeople(ids: string[]): Promise<Record<string, ChatPersonRow>> {
   if (!ids.length) return {};
-  const { data, error } = await profilesPublicFrom()
-    .select("user_id, username, display_name, avatar_url, sc_categories" as "*")
+  const cols = "user_id, username, display_name, avatar_url, sc_categories";
+  let { data, error } = await profilesPublicFrom()
+    .select(`${cols}, last_active_at` as "*")
     .in("user_id", ids);
+  // Without the column (older view) the list still loads, only with no online dots.
+  if (error && isBenignQueryError(error)) ({ data, error } = await profilesPublicFrom().select(cols as "*").in("user_id", ids));
   if (error) throw error;
   const out: Record<string, ChatPersonRow> = {};
   for (const p of (data ?? []) as unknown as ChatPersonRow[]) out[p.user_id] = p;
@@ -291,4 +296,41 @@ export function subscribeRoom(roomId: string, onChange: () => void): () => void 
     .on("postgres_changes", { event: "*", schema: "shared", table: "messages", filter: `conversation_id=eq.${roomId}` }, onChange)
     .subscribe();
   return () => void supabase.removeChannel(ch);
+}
+
+/** Rooms I pinned to the top of the chat list (newest pin first). Empty before the table exists. */
+export async function getMyRoomPins(me: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase
+    .from("conversation_pins")
+    .select("conversation_id, pinned_at")
+    .eq("user_id", me)
+    .order("pinned_at", { ascending: false });
+  if (error) {
+    if (isBenignQueryError(error)) return {};
+    throw error;
+  }
+  const out: Record<string, string> = {};
+  for (const p of (data ?? []) as { conversation_id: string; pinned_at: string }[]) out[p.conversation_id] = p.pinned_at;
+  return out;
+}
+
+export type MessageHit = LastMessageRow & { id: string };
+
+/** Chat list search inside message text, only in the given rooms (mine). Newest first. */
+export async function searchMyMessages(roomIds: string[], q: string, limit = 30): Promise<MessageHit[]> {
+  const term = q.trim().replace(/[%_\\,()]/g, " ").trim();
+  if (term.length < 2 || !roomIds.length) return [];
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, conversation_id, content, attachment_url, sender_id, created_at, message_type, deleted_at")
+    .in("conversation_id", roomIds.slice(0, 100))
+    .is("deleted_at", null)
+    .ilike("content", `%${term}%`)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    if (isBenignQueryError(error)) return [];
+    throw error;
+  }
+  return ((data ?? []) as unknown as MessageHit[]).filter((m) => !!m.content);
 }

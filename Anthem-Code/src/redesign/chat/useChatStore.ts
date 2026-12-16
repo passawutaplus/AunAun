@@ -71,6 +71,8 @@ export type ChatPerson = {
   /** First CATEGORY of the person (mock: "3D", "Photography"). */
   field: string;
   href: string;
+  /** Last time their app was open (green dot when recent); null for groups or when unknown. */
+  activeAt?: string | null;
 };
 
 export type ChatRoom = {
@@ -165,6 +167,7 @@ const person = (id: string, p: ChatPersonRow | undefined): ChatPerson => {
     avatarBig: proxiedImageUrl(p?.avatar_url, 192),
     field: p?.sc_categories?.[0] ?? "",
     href: profileHref({ user_id: id, username: p?.username ?? null }),
+    activeAt: p?.last_active_at ?? null,
   };
 };
 
@@ -256,6 +259,8 @@ export function useChatRooms(enabled = true) {
     queryKey: chatKeys.rooms(uid),
     enabled: enabled && !!uid,
     staleTime: 15_000,
+    // Online dots follow `last_active_at`, so the open list reads again every minute.
+    refetchInterval: 60_000,
     queryFn: async () => loadRooms(uid!, await getMyRooms(uid!)),
   });
 

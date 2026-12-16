@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +29,18 @@ import {
   type ChatWork,
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
+import RoomRow from "../chat/RoomRow";
+import { DeleteRoomConfirm, RoomSheet } from "../chat/RoomMenu";
+import {
+  isOnline,
+  noReplyDays,
+  pinnedFirst,
+  snippetAround,
+  useChatPins,
+  useHideRoom,
+  useListTyping,
+  useMessageSearch,
+} from "../chat/useChatList";
 import { ForwardSheet, MessageSheet, ReactionChips, type MessageAction } from "../chat/MessageMenu";
 import { isTouchFirst, useLongPress } from "../chat/useLongPress";
 import {
@@ -65,6 +77,7 @@ import { MEET_PREFIX } from "../chat/chatFormat";
 import type { RoomLabel } from "@/server/queries/chatExtras";
 import { tr, useT } from "@/lib/i18n";
 import { CHAT } from "../text/chat";
+import { CHL } from "../text/chatList";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -164,7 +177,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (stateWork && params.id) setAbout({ room: params.id, work: stateWork });
   }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [filter, setFilter] = useState<"all" | "req">("all");
+  const [filter, setFilter] = useState<"all" | "req" | "unread">("all");
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
   // Computers (owner 2026-11-29): a room opens with the side panel open and Works open. The panel only shows above
@@ -210,7 +223,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 
   // A request opened by link (e.g. from a notification) shows under Requests.
   useEffect(() => {
-    if (cur) setFilter(cur.request ? "req" : "all");
+    if (cur) setFilter((f) => (cur.request ? "req" : f === "req" ? "all" : f));
   }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opening a room reads it (a request is only "seen": the sender does not learn it was read until Accept).
@@ -315,16 +328,70 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   };
 
   const onReq = filter === "req";
+  const onUnread = filter === "unread";
   const reqN = rooms.filter((r) => r.request).length;
+  const unreadN = rooms.filter((r) => !r.request && r.unread > 0).length;
   const query = q.trim().toLowerCase();
   const [labelF, setLabelF] = useState<RoomLabel | null>(null);
   const usedLabels = [...new Set(rooms.filter((r) => !r.request).map((r) => labels.labels[r.id]).filter((x): x is RoomLabel => !!x))];
-  const list = rooms.filter(
-    (r) =>
-      (onReq ? r.request : !r.request) &&
-      (!query || r.other.name.toLowerCase().includes(query)) &&
-      (onReq || !labelF || labels.labels[r.id] === labelF),
+  // Chat list extras (owner 2026-12-16): pins on top, Unread chip, search inside messages, delete with Undo.
+  const pins = useChatPins(user?.id);
+  const hider = useHideRoom(user?.id);
+  const tl = useT(CHL);
+  const list = pinnedFirst(
+    rooms.filter(
+      (r) =>
+        (onReq ? r.request : !r.request) &&
+        (!query || r.other.name.toLowerCase().includes(query)) &&
+        (!onUnread || query || r.unread > 0 || r.id === activeId) &&
+        (onReq || !labelF || labels.labels[r.id] === labelF),
+    ),
+    onReq ? {} : pins.pins,
   );
+  const msgSearch = useMessageSearch(rooms, q, user?.id);
+  const pairIds = useMemo(() => rooms.filter((r) => !r.group && !r.request).map((r) => r.id), [rooms]);
+  const typingRooms = useListTyping(pairIds, cur && !cur.group && !cur.request ? cur.id : null, user?.id);
+  /** The row slid open (Pin / Delete showing), the chat whose box is open, the one asking before delete. */
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [menuRoom, setMenuRoom] = useState<ChatRoom | null>(null);
+  const [delRoom, setDelRoom] = useState<ChatRoom | null>(null);
+  const [undoOf, setUndoOf] = useState<{ room: ChatRoom; pinned: boolean } | null>(null);
+  const undoTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  useEffect(() => setOpenRow(null), [filter, query, labelF]);
+
+  const togglePin = (r: ChatRoom) => {
+    const on = !pins.pins[r.id];
+    pins.setPin(r.id, on).then(
+      () => say(on ? tl("pinned") : tl("unpinned")),
+      () => say(tl("failed")),
+    );
+  };
+  const toggleMute = (r: ChatRoom) => {
+    actions.setMuted(r.id, !r.muted).then(
+      () => say(r.muted ? tl("unmuted") : tl("muted")),
+      () => say(tl("failed")),
+    );
+  };
+  const deleteRoom = (r: ChatRoom) => {
+    const pinned = !!pins.pins[r.id];
+    if (activeId === r.id) go(null);
+    hider.hide(r.id, pinned).then(
+      () => {
+        window.clearTimeout(undoTimer.current);
+        setUndoOf({ room: r, pinned });
+        undoTimer.current = window.setTimeout(() => setUndoOf(null), 5000);
+      },
+      () => say(tl("failed")),
+    );
+  };
+  const undoDelete = () => {
+    if (!undoOf) return;
+    window.clearTimeout(undoTimer.current);
+    const { room: r, pinned } = undoOf;
+    setUndoOf(null);
+    hider.undo(r.id, pinned).catch(() => say(tl("failed")));
+  };
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     if (busy) return;
@@ -509,6 +576,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const works = theirWorks.data ?? [];
   const showInfo = info && !!cur;
   const now = new Date();
+  const nowMs = now.getTime();
   // Phones: a room opened by link shows its column while it loads (or says it is not there).
   const chv = (embedded ? "e" : "") + (cur || activeId ? "conv" : "list");
 
@@ -554,22 +622,23 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </button>
       ) : null}
       <div className="ch-q">
-        <label htmlFor="ch-q" className="sc-sr">{t("searchPeople")}</label>
+        <label htmlFor="ch-q" className="sc-sr">{tl("searchAll")}</label>
         <div>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
           </svg>
-          <input id="ch-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPeople")} />
+          <input id="ch-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tl("searchAll")} />
         </div>
       </div>
       <div role="group" aria-label={t("filterChats")} lang="en" className="ch-filters">
         {(
           [
-            ["all", "Messages"],
-            ["req", `Requests${reqN ? ` ${reqN}` : ""}`],
+            ["all", "Messages", 0],
+            ["unread", "Unread", unreadN],
+            ["req", `Requests${reqN ? ` ${reqN}` : ""}`, 0],
           ] as const
-        ).map(([k, label]) => (
+        ).map(([k, label, n]) => (
           <button
             key={k}
             type="button"
@@ -581,6 +650,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             }}
           >
             {label}
+            {n ? <i className="cl-cn">{n}</i> : null}
           </button>
         ))}
         {!onReq
@@ -598,56 +668,106 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
         </p>
       ) : null}
       <div className="ch-rows">
-        {list.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            className="ch-row"
-            aria-current={r.id === activeId ? "true" : undefined}
-            aria-label={r.other.name + (r.unread ? t("unread") : "")}
-            onClick={() => go(r.id)}
-          >
-            <Avatar room={r} size={52} />
-            <span className="ch-rt">
-              <span className="ch-r1">
-                <span className="ch-name" data-unread={r.unread ? "" : undefined}>
-                  {r.other.name}
-                </span>
-                {r.kind === "collab" ? (
-                  <span lang="en" className="ct-tag">
-                    Collab
-                  </span>
-                ) : null}
-                {labels.labels[r.id] ? <LabelTag label={labels.labels[r.id]} /> : null}
-                {r.muted ? (
-                  <svg role="img" aria-label={t("muted")} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="ch-mut">
-                    <path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8" />
-                    <path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16" />
-                  </svg>
-                ) : null}
-                <span className="ch-time">{listTime(r.lastAt, now)}</span>
-              </span>
-              <span className="ch-r2">
-                <span className="ch-last" data-unread={r.unread ? "" : undefined}>
-                  {(r.lastMine && r.last ? t("youPrefix") : "") + r.last}
-                </span>
-                {r.unread ? <span aria-hidden="true" className="ch-dot" /> : null}
-              </span>
-            </span>
-          </button>
-        ))}
+        {query && (list.length || msgSearch.active) ? <p className="cl-sec">{tl("people")}</p> : null}
+        {msgSearch.active && !list.length ? <p className="cl-none">{tl("noName")}</p> : null}
+        {list.map((r) => {
+          const pairOnly = !r.group && !r.request;
+          return (
+            <RoomRow
+              key={r.id}
+              room={r}
+              now={now}
+              active={r.id === activeId}
+              pinned={!onReq && !!pins.pins[r.id]}
+              online={pairOnly && isOnline(r.other.activeAt, nowMs)}
+              typing={pairOnly && typingRooms.has(r.id)}
+              noReply={noReplyDays(r, nowMs)}
+              tags={
+                <>
+                  {r.kind === "collab" ? (
+                    <span lang="en" className="ct-tag">
+                      Collab
+                    </span>
+                  ) : null}
+                  {labels.labels[r.id] ? <LabelTag label={labels.labels[r.id]} /> : null}
+                </>
+              }
+              open={openRow === r.id}
+              onOpenChange={(o) => setOpenRow(o ? r.id : null)}
+              onSelect={() => {
+                setOpenRow(null);
+                go(r.id);
+              }}
+              onMenu={() => {
+                setOpenRow(null);
+                setMenuRoom(r);
+              }}
+              onPin={() => togglePin(r)}
+              onDelete={() => setDelRoom(r)}
+            />
+          );
+        })}
+        {msgSearch.active ? (
+          <>
+            <p className="cl-sec" aria-live="polite">
+              {msgSearch.loading ? tl("searching") : tl("hitsN", { n: msgSearch.hits.length })}
+            </p>
+            {!msgSearch.loading && !msgSearch.hits.length ? <p className="cl-none">{tl("noHits")}</p> : null}
+            {msgSearch.hits.map((h) => {
+              const [before, match, after] = snippetAround(h.text, msgSearch.term);
+              return (
+                <RoomRow
+                  key={h.id}
+                  room={h.room}
+                  now={now}
+                  active={false}
+                  pinned={false}
+                  online={false}
+                  typing={false}
+                  noReply={0}
+                  snippet={{ before, match, after, at: h.at, mine: h.mine }}
+                  open={false}
+                  onOpenChange={() => undefined}
+                  onSelect={() => go(h.room.id)}
+                  onMenu={() => setMenuRoom(h.room)}
+                  onPin={() => togglePin(h.room)}
+                  onDelete={() => setDelRoom(h.room)}
+                />
+              );
+            })}
+          </>
+        ) : null}
         {listError && !rooms.length ? <LoadError label={t("listLoadError")} onRetry={() => void refetchList()} /> : null}
-        {!loading && !listError && !list.length ? (
+        {!loading && !listError && !list.length && !msgSearch.active ? (
           <div className="ch-empty">
-            <p>{query ? t("noMatch") : onReq ? t("noRequests") : t("noChats")}</p>
-            {!query && !onReq ? (
+            <p>{query ? t("noMatch") : onReq ? t("noRequests") : onUnread && rooms.length ? tl("allRead") : t("noChats")}</p>
+            {!query && !onReq && !(onUnread && rooms.length) ? (
               <Link to={CREATORS} onClick={toProfile}>
                 {t("browseCreators")}
               </Link>
             ) : null}
           </div>
         ) : null}
+        {undoOf ? (
+          <div role="status" className="cl-toast">
+            <span>{tl("deleted")}</span>
+            <button type="button" onClick={undoDelete}>
+              {tl("undo")}
+            </button>
+          </div>
+        ) : null}
       </div>
+      {menuRoom ? (
+        <RoomSheet
+          room={menuRoom}
+          pinned={!!pins.pins[menuRoom.id]}
+          onPin={() => togglePin(menuRoom)}
+          onMute={() => toggleMute(menuRoom)}
+          onDelete={() => setDelRoom(menuRoom)}
+          onClose={() => setMenuRoom(null)}
+        />
+      ) : null}
+      {delRoom ? <DeleteRoomConfirm room={delRoom} onYes={() => deleteRoom(delRoom)} onClose={() => setDelRoom(null)} /> : null}
     </aside>
   );
 

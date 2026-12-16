@@ -60,6 +60,32 @@ export function typingChannel(roomId: string, onTyping: (p: TypingPayload) => vo
   };
 }
 
+type RtChannel = ReturnType<typeof supabase.channel>;
+export type TypingWatch = { topic: string; channel: RtChannel; owned: boolean };
+
+/**
+ * Chat list (owner 2026-12-16): listen for "typing" in a room on the same topic as the open chat. supabase hands back
+ * the existing channel for a topic, so this joins one that is already there instead of opening a second one, and
+ * returns null while an old one is still closing (try again later).
+ */
+export function watchTyping(roomId: string, onTyping: (p: TypingPayload) => void): TypingWatch | null {
+  const topic = `realtime:sc-typing-${roomId}`;
+  const existing = supabase.getChannels().find((c) => c.topic === topic);
+  if (existing && existing.state !== "joined" && existing.state !== "joining") return null;
+  const channel = existing ?? supabase.channel(`sc-typing-${roomId}`, { config: { broadcast: { self: false } } });
+  channel.on("broadcast", { event: "typing" }, ({ payload }) => onTyping(payload as TypingPayload));
+  if (!existing) channel.subscribe();
+  return { topic, channel, owned: !existing };
+}
+
+/** False once the channel was closed (e.g. the open chat that shared it left): watch again. */
+export const typingWatchAlive = (w: TypingWatch) => supabase.getChannels().some((c) => c === w.channel);
+
+/** Closes the channel only if the list opened it. */
+export function unwatchTyping(w: TypingWatch) {
+  if (w.owned) void supabase.removeChannel(w.channel);
+}
+
 /* ───────────── edit (15 minutes) ───────────── */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

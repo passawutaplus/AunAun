@@ -40,6 +40,16 @@ export async function unhideRoom(me: string, roomId: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Pin a room to the top of my chat list, or take the pin off (only I see it). */
+export async function setRoomPin(me: string, roomId: string, on: boolean): Promise<void> {
+  const { error } = on
+    ? await supabase
+        .from("conversation_pins")
+        .upsert({ user_id: me, conversation_id: roomId, pinned_at: new Date().toISOString() } as never)
+    : await supabase.from("conversation_pins").delete().eq("user_id", me).eq("conversation_id", roomId);
+  if (error) throw error;
+}
+
 /** Unsend one of my messages (old chat: within 24 hours; the server checks too). */
 export const UNSEND_HOURS = 24;
 export async function unsendMessage(messageId: string, createdAt: string): Promise<void> {
