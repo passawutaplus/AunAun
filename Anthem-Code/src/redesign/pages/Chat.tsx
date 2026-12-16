@@ -53,7 +53,6 @@ import {
   usePlans,
   useQuickReplies,
   useReactions,
-  useRoomLabels,
   useRoomNotes,
   useTyping,
   whenWords,
@@ -65,8 +64,6 @@ import {
   MORE_ITEMS,
   EventExtras,
   EventPickSheet,
-  LabelChips,
-  LabelTag,
   NoteBox,
   MeetCard,
   MeetupSheet,
@@ -74,7 +71,6 @@ import {
   type MoreTool,
 } from "../chat/ChatMore";
 import { MEET_PREFIX } from "../chat/chatFormat";
-import type { RoomLabel } from "@/server/queries/chatExtras";
 import { tr, useT } from "@/lib/i18n";
 import { CHAT } from "../text/chat";
 import { CHL } from "../text/chatList";
@@ -261,7 +257,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [fwd, setFwd] = useState<ChatMsg | null>(null);
   const plans = usePlans(cur?.id ?? null, user?.id);
   const notes = useAnnotations(cur?.id ?? null, user?.id);
-  const labels = useRoomLabels(user?.id);
   const roomNotes = useRoomNotes(user?.id);
   const [settings, setSettings] = useState(false);
   const quick = useQuickReplies(user?.id);
@@ -332,8 +327,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const reqN = rooms.filter((r) => r.request).length;
   const unreadN = rooms.filter((r) => !r.request && r.unread > 0).length;
   const query = q.trim().toLowerCase();
-  const [labelF, setLabelF] = useState<RoomLabel | null>(null);
-  const usedLabels = [...new Set(rooms.filter((r) => !r.request).map((r) => labels.labels[r.id]).filter((x): x is RoomLabel => !!x))];
   // Chat list extras (owner 2026-12-16): pins on top, Unread chip, search inside messages, delete with Undo.
   const pins = useChatPins(user?.id);
   const hider = useHideRoom(user?.id);
@@ -343,8 +336,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       (r) =>
         (onReq ? r.request : !r.request) &&
         (!query || r.other.name.toLowerCase().includes(query)) &&
-        (!onUnread || query || r.unread > 0 || r.id === activeId) &&
-        (onReq || !labelF || labels.labels[r.id] === labelF),
+        (!onUnread || query || r.unread > 0 || r.id === activeId),
     ),
     onReq ? {} : pins.pins,
   );
@@ -358,7 +350,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [undoOf, setUndoOf] = useState<{ room: ChatRoom; pinned: boolean } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
-  useEffect(() => setOpenRow(null), [filter, query, labelF]);
+  useEffect(() => setOpenRow(null), [filter, query]);
 
   const togglePin = (r: ChatRoom) => {
     const on = !pins.pins[r.id];
@@ -653,13 +645,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             {n ? <i className="cl-cn">{n}</i> : null}
           </button>
         ))}
-        {!onReq
-          ? usedLabels.map((l) => (
-              <button key={l} type="button" className="ch-chip" data-label={l} aria-pressed={labelF === l} onClick={() => setLabelF((v) => (v === l ? null : l))}>
-                {t(LABEL_KEY[l])}
-              </button>
-            ))
-          : null}
       </div>
       {onReq && reqN > 0 ? <p className="ch-hint">{t("requestsHint")}</p> : null}
       {notice && !cur ? (
@@ -689,7 +674,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                       Collab
                     </span>
                   ) : null}
-                  {labels.labels[r.id] ? <LabelTag label={labels.labels[r.id]} /> : null}
                 </>
               }
               open={openRow === r.id}
@@ -1041,7 +1025,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       setMoreTool(null);
     }, p.kind === "meetup" ? t("meetupSent") : t("eventSent"));
   };
-  const myLabel: RoomLabel | null = cur ? labels.labels[cur.id] ?? null : null;
   const roomPlans = plans.list.filter((p) => !p.cancelled_at);
 
   const whoInner = cur ? (
@@ -1565,12 +1548,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               onChange={(m) => void notify.set(m).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
             />
           ) : null}
-          {!cur.request && !cur.group ? (
-            <LabelChips
-              value={myLabel}
-              onChange={(l) => void labels.set(cur.id, l).catch((e: unknown) => say(e instanceof Error ? e.message : t("failed")))}
-            />
-          ) : null}
+          {/* Chat labels (owner 2026-12-16): hidden for now; to be designed again with the Jobs feature. Data is kept. */}
           {/* Private note (owner 2026-12-12): hidden until the database has the note column. */}
           {!cur.request && !cur.group && roomNotes.notes ? (
             <NoteBox key={cur.id} value={roomNotes.notes[cur.id] ?? ""} onSave={(n) => roomNotes.set(cur.id, n)} />
@@ -1932,7 +1910,6 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
 /** `/chat` and `/chat/:id` (old URLs). Signed-out visitors go to log in. */
 /** Short names for the composer's "+" items when they sit in the handshake menu. */
 const MORE_LABEL: Record<string, keyof typeof CHAT> = { event: "moreEvent", meetup: "moreMeetup", poll: "morePoll", quick: "moreQuick" };
-const LABEL_KEY: Record<RoomLabel, keyof typeof CHAT> = { inquiry: "labelInquiry", working: "labelWorking", awaiting_payment: "labelAwaitingPayment", done: "labelDone" };
 
 export default function Chat() {
   const { user, loading } = useAuth();
