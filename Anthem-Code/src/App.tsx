@@ -635,7 +635,7 @@ const App = () => (
                         <Route path="/chat/:id" element={<RedesignChat />} />
                         {/* Notifications in the new look (owner 2026-11-29; was the old dark page). */}
                         <Route path="/notifications" element={<RedesignNotifications />} />
-                        {/* Future tab (owner 2026-12-15): Jobs and Shops, coming in 2027, with their waitlist. */}
+                        {/* Future tab (owner 2026-12-15): Desk and Shops (Jobs parked 2026-12-16), coming in 2027, with their waitlist. */}
                         <Route path="/future" element={<RedesignFuture />} />
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />

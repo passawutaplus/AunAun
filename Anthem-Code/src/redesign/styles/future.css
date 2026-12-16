@@ -374,19 +374,13 @@
 .sc-app .fu .sf-it .sf-p { font-size:12px;font-weight:700;margin:1px 1px 0;display:flex;align-items:baseline;gap:4px;white-space:nowrap }
 .sc-app .fu .sf-it .sf-p small { font-size:9.5px;font-weight:500;color:#EE3D29 }
 .sc-app .fu .sf-it .sf-p small.one { color:#fff;background:#EE3D29;border-radius:6px;padding:0 4px }
+/* Desk (owner 2026-12-16): one tool a page, each a short picture whose parts pop in once, like Shops */
 .sc-app .fu .tcs { display:flex;flex-direction:column;gap:10px;margin-top:20px }
 .sc-app .fu .tc { background:#fff;border-radius:22px;padding:10px 10px 10px;box-shadow:0 1px 2px rgba(40,41,41,.05),0 10px 30px rgba(40,41,41,.06) }
 .sc-app .fu .tc-h { margin:0 2px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600 }
 .sc-app .fu .tc .mg { height:166px;margin-top:8px;border-radius:16px;cursor:pointer }
 .sc-app .fu .tc .mg-b { transform:scale(.65) }
-.sc-app .fu .q-card { left:52px;top:14px;width:196px;height:222px;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(40,41,41,.06),0 10px 28px rgba(40,41,41,.10) }
-.sc-app .fu .q-ic { left:16px;top:15px;color:#EE3D29 }
 .sc-app .fu .q-tt { left:40px;top:20px;width:92px;height:9px;border-radius:5px;background:#282929;transform-origin:left }
-.sc-app .fu .q-r { left:16px;right:16px;height:8px }
-.sc-app .fu .q-r b { left:0;top:0;height:8px;border-radius:4px;background:#DCDBD6;transform-origin:left }
-.sc-app .fu .q-r s { right:0;top:0;width:38px;height:8px;border-radius:4px;background:#9A9A96 }
-.sc-app .fu .q-ln { left:16px;right:16px;top:128px;height:1px;background:#E6E6E3;transform-origin:left }
-.sc-app .fu .q-tot { left:16px;top:142px;font-size:21px;font-weight:700;color:#282929;letter-spacing:-.01em;white-space:nowrap }
 .sc-app .fu .i-back { left:60px;top:112px;width:180px;height:122px;border-radius:6px 14px 14px 14px;background:#5A5A57 }
 .sc-app .fu .i-back::before { content:"";position:absolute;left:0;top:-14px;width:72px;height:20px;border-radius:9px 11px 0 0;background:#5A5A57 }
 .sc-app .fu .i-rc { top:84px;width:72px;height:100px;background:#fff;clip-path:polygon(0 0,100% 0,100% 92%,87.5% 100%,75% 92%,62.5% 100%,50% 92%,37.5% 100%,25% 92%,12.5% 100%,0 92%) }
@@ -398,9 +392,6 @@
 .sc-app .fu .i-n { left:222px;top:128px;width:32px;height:32px;border-radius:16px;background:#EE3D29;color:#fff;font-size:14px;font-weight:700;box-shadow:0 0 0 3px #F2F2F0;opacity:0 }
 .sc-app .fu .i-n span { left:0;right:0;top:0;text-align:center;line-height:32px }
 .sc-app .fu .i-ok { left:222px;top:128px;width:32px;height:32px;border-radius:16px;background:#2E9E5B;color:#fff;box-shadow:0 0 0 3px #F2F2F0;display:flex;align-items:center;justify-content:center }
-.sc-app .fu .t-base { left:14px;top:214px;width:160px;height:2px;border-radius:1px;background:#D6D5D0 }
-.sc-app .fu .t-bar { width:18px;border-radius:5px 5px 2px 2px;background:#282929;transform-origin:bottom }
-.sc-app .fu .t-cut { left:0;right:0;top:0;border-radius:5px 5px 0 0;background:#EE3D29;transform-origin:top }
 .sc-app .fu .t-donut { left:186px;top:66px }
 .sc-app .fu .t-pct { left:214px;top:98px;width:48px;text-align:center;font-size:24px;font-weight:700;color:#282929;line-height:40px }
 .sc-app .fu .t-ok { left:262px;top:148px;width:28px;height:28px;border-radius:14px;background:#2E9E5B;color:#fff;box-shadow:0 0 0 3px #F2F2F0;display:flex;align-items:center;justify-content:center }
@@ -415,6 +406,95 @@
 .sc-app .fu .c-mv { left:16px;top:84px;transform:translate(192px,46px);box-shadow:0 0 0 2px #EE3D29 }
 .sc-app .fu .c-ok { right:-7px;top:-7px;width:20px;height:20px;border-radius:10px;background:#2E9E5B;color:#fff;display:flex;align-items:center;justify-content:center }
 .sc-app .fu .c-hand { left:43px;top:95px;width:22px;height:22px;border-radius:11px;background:rgba(40,41,41,.16);border:2px solid rgba(40,41,41,.4);opacity:0 }
+.sc-app .fu .tcs.one { margin-top:26px }
+.sc-app .fu .tcs.one .tc { background:none;box-shadow:none;padding:0;border-radius:0 }
+.sc-app .fu .tcs.one .tc-h { display:none }
+.sc-app .fu .tcs.one .tc .mg { height:290px;margin-top:0;background:transparent;border-radius:0 }
+.sc-app .fu .tcs.one .tc .mg-b { transform:none }
+.sc-app .fu .c-paid { left:150px;top:10px;height:30px;padding:0 12px 0 10px;border-radius:15px;background:#fff;box-shadow:0 1px 2px rgba(40,41,41,.06),0 8px 20px rgba(40,41,41,.10);font-size:12px;font-weight:600;color:#282929;display:flex;align-items:center;gap:6px;white-space:nowrap }
+.sc-app .fu .v-th { left:16px;width:46px;height:62px;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(40,41,41,.06),0 4px 12px rgba(40,41,41,.08);overflow:hidden }
+.sc-app .fu .v-th i { left:0;top:0;bottom:0;width:14px;background:#D6D5D0 }
+.sc-app .fu .v-th b { left:19px;top:9px;width:20px;height:4px;border-radius:2px;background:#3A3A38 }
+.sc-app .fu .v-th s { left:19px;top:18px;width:16px;height:3px;border-radius:2px;background:#D6D5D0;box-shadow:0 6px 0 #D6D5D0,0 12px 0 #D6D5D0,0 18px 0 #D6D5D0 }
+.sc-app .fu .v-t0 i { width:46px;height:16px;bottom:auto }
+.sc-app .fu .v-t0 b { left:6px;top:22px }
+.sc-app .fu .v-t0 s { left:6px;top:31px }
+.sc-app .fu .v-t1 i { background:#282929 }
+.sc-app .fu .v-t2 i { left:auto;right:0 }
+.sc-app .fu .v-t2 b,.sc-app .fu .v-t2 s { left:6px }
+.sc-app .fu .v-ring { left:12px;top:18px;width:54px;height:70px;border-radius:9px;box-shadow:0 0 0 2px #EE3D29 }
+.sc-app .fu .v-sh { left:86px;top:8px;width:168px;height:234px;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(40,41,41,.06),0 10px 28px rgba(40,41,41,.10);overflow:hidden }
+.sc-app .fu .v-side { left:0;top:0;bottom:0;width:50px;background:#282929;transform-origin:top }
+.sc-app .fu .v-ph { left:11px;top:16px;width:28px;height:28px;border-radius:14px;background:#EE3D29;box-shadow:0 0 0 2px #fff }
+.sc-app .fu .v-sl { left:11px;height:4px;border-radius:2px;background:rgba(255,255,255,.5);transform-origin:left }
+.sc-app .fu .v-nm { left:62px;top:18px;width:80px;height:10px;border-radius:5px;background:#282929;transform-origin:left }
+.sc-app .fu .v-sub { left:62px;top:36px;width:46px;height:6px;border-radius:3px;background:#EE3D29;transform-origin:left }
+.sc-app .fu .v-ln { left:62px;height:5px;border-radius:3px;background:#DCDBD6;transform-origin:left }
+.sc-app .fu .v-qr { left:132px;top:198px }
+.sc-app .fu .v-web,.sc-app .fu .v-pdf { height:28px;padding:0 11px 0 9px;border-radius:14px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 1px 2px rgba(40,41,41,.06),0 8px 20px rgba(40,41,41,.12) }
+.sc-app .fu .v-web svg,.sc-app .fu .v-pdf svg { position:static }
+.sc-app .fu .v-web { left:122px;top:150px;background:#fff;color:#282929 }
+.sc-app .fu .v-pdf { left:212px;top:186px;background:#282929;color:#fff }
+.sc-app .fu .tcs.one .tc .mg[data-mg="quote"] { height:350px }
+.sc-app .fu .mg-b.qc-st { height:330px;margin-top:-165px }
+.sc-app .fu .qc-me { right:8px;background:#EE3D29;color:#fff;border-bottom-right-radius:4px }
+.sc-app .fu .qc-m1 { top:42px }
+.sc-app .fu .qc-m2 { top:296px }
+.sc-app .fu .qc-row { left:14px;right:14px;height:14px;display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:rgba(255,255,255,.72);white-space:nowrap }
+.sc-app .fu .qc-row b,.sc-app .fu .qc-row s { position:static;font-weight:400;text-decoration:none }
+.sc-app .fu .qc-row s { color:#fff }
+.sc-app .fu .qc-av { left:8px;top:4px;width:28px;height:28px;border-radius:14px;background:#6B4E3D;color:#fff;font-size:10px;font-weight:700;line-height:28px;text-align:center }
+.sc-app .fu .qc-b { height:28px;padding:0 12px;border-radius:14px;font-size:11.5px;line-height:28px;white-space:nowrap }
+.sc-app .fu .qc-in { left:42px;top:4px;background:#fff;color:#282929;border-bottom-left-radius:4px }
+.sc-app .fu .qc-re { left:42px;top:256px;background:#fff;color:#282929;border-bottom-left-radius:4px }
+.sc-app .fu .qc-q { left:96px;top:86px;width:196px;height:152px;background:#282929;border-radius:16px;border-bottom-right-radius:4px;box-shadow:0 10px 26px rgba(40,41,41,.16) }
+.sc-app .fu .qc-q .q-ic { left:14px;top:12px;color:#EE3D29 }
+.sc-app .fu .qc-t { left:38px;top:13px;font-size:12px;font-weight:600;color:#fff }
+.sc-app .fu .qc-q .q-r { left:14px;right:14px }
+.sc-app .fu .qc-q .q-r b { background:rgba(255,255,255,.28) }
+.sc-app .fu .qc-q .q-r s { background:rgba(255,255,255,.55) }
+.sc-app .fu .qc-ln { left:14px;right:14px;top:78px;height:1px;background:rgba(255,255,255,.16);transform-origin:left }
+.sc-app .fu .qc-tot { left:14px;top:86px;font-size:20px;font-weight:700;color:#fff;white-space:nowrap }
+.sc-app .fu .qc-ft { left:14px;top:124px;font-size:9.5px;color:rgba(255,255,255,.6);display:flex;align-items:center;gap:5px;white-space:nowrap }
+.sc-app .fu .qc-ft i { position:static;width:7px;height:7px;border-radius:2px;background:#EE3D29 }
+.sc-app .fu .qc-ok { right:-8px;top:-12px;height:26px;padding:0 10px 0 8px;border-radius:13px;background:#2E9E5B;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px;box-shadow:0 0 0 3px #E4E3DE }
+.sc-app .fu .qc-ok svg { position:static }
+.sc-app .fu .ba-c { top:14px;width:118px;height:222px;border-radius:18px }
+.sc-app .fu .ba-l { left:14px;background:#fff;box-shadow:0 1px 2px rgba(40,41,41,.06),0 8px 22px rgba(40,41,41,.08) }
+.sc-app .fu .ba-r { left:168px;background:#282929;box-shadow:0 12px 28px rgba(40,41,41,.22) }
+.sc-app .fu .ba-h { left:12px;top:13px;font-size:11px;font-weight:700;color:#8A8A86;white-space:nowrap }
+.sc-app .fu .ba-r .ba-h { color:#EE3D29 }
+.sc-app .fu .ba-row { left:8px;right:8px;height:28px;border-radius:8px;background:#F2F2F0;display:flex;align-items:center;gap:5px;padding-left:6px;font-size:10px;font-weight:600;color:#7A7A76;white-space:nowrap }
+.sc-app .fu .ba-row svg { position:static;color:#A9A8A4;flex:none }
+.sc-app .fu .ba-big { left:10px;top:40px;width:44px;height:44px;border-radius:12px;background:#EE3D29;color:#fff;display:flex;align-items:center;justify-content:center }
+.sc-app .fu .ba-big svg { position:static }
+.sc-app .fu .ba-t { left:10px;top:92px;font-size:20px;font-weight:700;color:#fff }
+.sc-app .fu .ba-s { left:10px;top:120px;font-size:10.5px;color:rgba(255,255,255,.6);white-space:nowrap }
+.sc-app .fu .ba-g { width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.08);color:#EE3D29;display:flex;align-items:center;justify-content:center }
+.sc-app .fu .ba-g svg { position:static }
+.sc-app .fu .ba-ar { left:135px;top:110px;width:30px;height:30px;border-radius:15px;background:#EE3D29;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(238,61,41,.3) }
+.sc-app .fu .ba-ar svg { position:static }
+.sc-app .fu .ba-ok { left:262px;top:4px;width:28px;height:28px;border-radius:14px;background:#2E9E5B;color:#fff;box-shadow:0 0 0 3px #F2F2F0;display:flex;align-items:center;justify-content:center }
+.sc-app .fu .m-cd { left:6px;top:26px;width:174px;height:200px;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(40,41,41,.06),0 10px 26px rgba(40,41,41,.10) }
+.sc-app .fu .m-h { left:12px;top:11px;font-size:10.5px;font-weight:600;color:#8A8A86;white-space:nowrap }
+.sc-app .fu .m-r { left:10px;right:10px;height:30px;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:#282929;white-space:nowrap }
+.sc-app .fu .m-r i { position:static;width:22px;height:22px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff }
+.sc-app .fu .m-r i svg { position:static }
+.sc-app .fu .m-r em { position:static;margin-left:auto;font-style:normal;font-weight:700 }
+.sc-app .fu .m-r.in i { background:#2E9E5B }
+.sc-app .fu .m-r.in em { color:#2E9E5B }
+.sc-app .fu .m-r.out i { background:#EE3D29 }
+.sc-app .fu .m-r.out em { color:#EE3D29 }
+.sc-app .fu .m-ln { left:12px;right:12px;top:146px;height:1px;background:#E2E2DF;transform-origin:left }
+.sc-app .fu .m-nl { left:12px;top:156px;font-size:10.5px;color:#8A8A86;white-space:nowrap }
+.sc-app .fu .m-nt { left:12px;top:170px;font-size:21px;font-weight:700;color:#282929;white-space:nowrap }
+.sc-app .fu .t-lb { left:190px;top:182px;width:96px;text-align:center;font-size:11px;font-weight:600;color:#5E5E5B;white-space:nowrap }
+.sc-app .fu .t-lb b { position:static;color:#282929 }
+.sc-app .fu .i-tags { left:0;right:0;top:2px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 16px }
+.sc-app .fu .i-tags span { position:static;height:26px;padding:0 11px;border-radius:13px;background:#fff;color:#282929;font-size:11.5px;font-weight:600;line-height:26px;white-space:nowrap;box-shadow:0 1px 2px rgba(40,41,41,.06),0 4px 12px rgba(40,41,41,.08) }
+.sc-app .fu .i-tags span.i-wh { background:#EE3D29;color:#fff }
+.sc-app .fu .i-tags span.i-more { background:none;box-shadow:inset 0 0 0 1px #C9C8C3;color:#5E5E5B }
+.sc-app .fu .c-paid i { position:static;width:8px;height:8px;border-radius:4px;background:#2E9E5B }
 .sc-app .fu .o-bell { position:absolute;right:6px;bottom:8px;width:34px;height:34px;color:#282929;display:flex;align-items:center;justify-content:center }
 .sc-app .fu .o-bell svg { transform-origin:50% 3px;animation:fu-o-ring 2.8s ease-in-out infinite }
 .sc-app .fu .o-bell .o-clap { transform-box:fill-box;transform-origin:50% 0;animation:fu-o-clap 2.8s ease-in-out infinite }

@@ -14,30 +14,30 @@ import {
 import { loginHref } from "../lib/loginHref";
 import { SC_LINKS } from "../routes";
 import SamecorMark from "../text/SamecorMark";
-import { JobsApply, JobsChat, ShopFront, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
-import { ToolCard } from "./FutureTools";
+import { ShopFront, ShopMadeBy, ShopOrders, ShopProduct } from "./FutureSlides";
+import { DeskCard, type DeskKey } from "./FutureTools";
 import { FUTURE_SEEN_KEY } from "./futureSeen";
 import "../styles/future.css";
 
 /**
  * Future Feature (owner 2026-12-15, in the account menu under My Studio, prototype "Future Feature"): what SAMECOR is building next, for the GroundControl ad.
- * Two views, Jobs and Shops (both 2027; owner 2026-12-16 dropped the quarters), switched by a pill; each is one full-screen slide per swipe up like
+ * Two views, Desk and Shops (both 2027; owner 2026-12-16 dropped the quarters and parked Jobs), switched by a pill; each is one full-screen slide per swipe up like
  * the app intro (AppIntro.tsx). English only (owner). The last slide of each lets a signed-in member join the
  * waitlist by role (anthem.future_waitlist); a guest is sent to log in first and comes back here.
  * The pictures are drawn examples, not real works or prices.
  */
 
-type View = "jobs" | "shop";
+type View = "desk" | "shop";
 type Feat = { key: FutureFeature; name: string; when: string; roles: ReadonlyArray<readonly [FutureRole, string, string]> };
 
 const FEATS: Record<View, Feat> = {
-  jobs: {
-    key: "jobs",
-    name: "Jobs",
+  desk: {
+    key: "desk",
+    name: "Desk",
     when: "2027",
     roles: [
-      ["seek", "I'm looking for work", "Freelance, full-time or one-off gigs"],
-      ["hire", "I'm hiring", "Studios, brands or anyone looking for a designer"],
+      ["free", "I work freelance", "Quotes, documents, tax and clients in one place"],
+      ["studio", "I run a studio", "Keep the whole team on the same clients"],
     ],
   },
   shop: {
@@ -50,8 +50,8 @@ const FEATS: Record<View, Feat> = {
     ],
   },
 };
-const LAST: Record<View, number> = { jobs: 5, shop: 5 };
-const other = (v: View): View => (v === "jobs" ? "shop" : "jobs");
+const LAST: Record<View, number> = { desk: 6, shop: 5 };
+const other = (v: View): View => (v === "desk" ? "shop" : "desk");
 
 const Check = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -59,77 +59,15 @@ const Check = ({ size = 14 }: { size?: number }) => (
   </svg>
 );
 
-/* ---------- Jobs feed: two columns of job cards (drawn examples) ---------- */
-type Job = {
-  badge: readonly [string, string];
-  title: string;
-  pay: string;
-  unit: string;
-  ini: string;
-  studio: string;
-  h: number;
-  bg: string;
-  art: "cafe" | "dot" | "blobs" | { word: string; color: string };
-  hot?: string;
-};
-const JOBS: Job[] = [
-  { badge: ["Freelance", "#EE3D29"], title: "Logo and CI for a new café", pay: BAHT + "15k–25k", unit: "", ini: "MS", studio: "Moho Studio", h: 150, bg: "#E9E4DA", art: "cafe" },
-  { badge: ["Full-time", "#282929"], title: "Graphic Designer, brand team", pay: BAHT + "25k–32k", unit: "/mo", ini: "BR", studio: "Baan Roast", h: 110, bg: "#282929", art: { word: "Graphic|Designer", color: "#F2F2F0" } },
-  { badge: ["Part-time", "#2F6FDB"], title: "Motion designer for short clips", pay: BAHT + "250", unit: "/hr", ini: "SF", studio: "Sanam Films", h: 120, bg: "#DDE6F4", art: "dot" },
-  { badge: ["Freelance", "#EE3D29"], title: "LINE stickers, 8 characters", pay: BAHT + "4,000", unit: "", ini: "NN", studio: "Nok Noi Toys", h: 140, bg: "#FFF1C9", art: "blobs", hot: "Urgent" },
-  { badge: ["Internship", "#3C9A5F"], title: "UI/UX intern, 3 months", pay: BAHT + "9,000", unit: "/mo", ini: "HD", studio: "Hok Design", h: 100, bg: "#E4EBE3", art: { word: "UI/UX|Intern", color: "#2E5B3C" } },
-  { badge: ["Freelance", "#EE3D29"], title: "Live music poster, A2", pay: BAHT + "3,500", unit: "", ini: "LR", studio: "Lantern Room", h: 120, bg: "#EE3D29", art: { word: "Live|Poster", color: "#fff" } },
+/* ---------- Desk: one tool a page, in the order the owner chose (2026-12-16) ---------- */
+const DESK: ReadonlyArray<readonly [DeskKey, string, string]> = [
+  ["intro", "Your back office,", "made easy."],
+  ["cv", "Your CV,", "ready to share."],
+  ["quote", "Quote right", "in the chat."],
+  ["crm", "Every client,", "at a glance."],
+  ["docs", "Every document,", "in one place."],
+  ["money", "Money in, money out,", "tax worked out."],
 ];
-
-function JobArt({ art }: { art: Job["art"] }) {
-  if (art === "cafe")
-    return (
-      <>
-        <i style={{ left: "16%", top: "22%", width: "42%", height: "52%", background: "#6B4E3D", borderRadius: 4 }} />
-        <i style={{ left: "50%", top: "40%", width: "34%", aspectRatio: "1", background: "#F2F2F0", borderRadius: "50%" }} />
-      </>
-    );
-  if (art === "dot") return <i style={{ left: "24%", top: "16%", width: "52%", aspectRatio: "1", background: "#2F6FDB", borderRadius: "50%" }} />;
-  if (art === "blobs")
-    return (
-      <>
-        <i style={{ left: "12%", top: "16%", width: "46%", aspectRatio: "1", background: "#F29A1F", borderRadius: "46% 54% 40% 60%" }} />
-        <i style={{ left: "46%", top: "44%", width: "38%", aspectRatio: "1", background: "#282929", borderRadius: "60% 40% 55% 45%" }} />
-      </>
-    );
-  const [a, b] = art.word.split("|");
-  return (
-    <span className="wd" style={{ color: art.color }}>
-      {a}
-      <br />
-      {b}
-    </span>
-  );
-}
-
-function JobCard({ j, k }: { j: Job; k: number }) {
-  return (
-    <div className="jc pop" style={{ transitionDelay: `${(0.12 + k * 0.08).toFixed(2)}s` }}>
-      <div className="cv" style={{ height: j.h, background: j.bg }}>
-        <JobArt art={j.art} />
-        <span className="bd">
-          <b style={{ background: j.badge[1] }} />
-          {j.badge[0]}
-        </span>
-        {j.hot ? <span className="ht">{j.hot}</span> : null}
-      </div>
-      <div className="ct">{j.title}</div>
-      <div className="cp">
-        {j.pay}
-        <small>{j.unit}</small>
-      </div>
-      <div className="cf">
-        <u>{j.ini}</u>
-        {j.studio}
-      </div>
-    </div>
-  );
-}
 
 /* ---------- Shops feed: categories and two columns of works for sale (drawn examples) ---------- */
 type Prod = {
@@ -209,17 +147,17 @@ export default function FuturePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const decks = { jobs: useRef<HTMLDivElement>(null), shop: useRef<HTMLDivElement>(null) };
-  const [view, setView] = useState<View>("jobs");
+  const decks = { desk: useRef<HTMLDivElement>(null), shop: useRef<HTMLDivElement>(null) };
+  const [view, setView] = useState<View>("desk");
   const [cur, setCur] = useState(0);
-  const [seen, setSeen] = useState<Record<View, Set<number>>>(() => ({ jobs: new Set([0]), shop: new Set() }));
+  const [seen, setSeen] = useState<Record<View, Set<number>>>(() => ({ desk: new Set([0]), shop: new Set() }));
   const [fresh, setFresh] = useState(false);
   const viewRef = useRef(view);
   viewRef.current = view;
 
   // sheet: which feature, the roles ticked, "email me too", sending, error, done
   const [sheet, setSheet] = useState<View | null>(null);
-  const [shown, setShown] = useState<View>("jobs"); // what the sheet shows, kept while it slides away
+  const [shown, setShown] = useState<View>("desk"); // what the sheet shows, kept while it slides away
   const [pick, setPick] = useState<FutureRole[]>([]);
   const [emailOk, setEmailOk] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -402,8 +340,8 @@ export default function FuturePage() {
     <div className="switch" role="group" aria-label="Switch view">
       <p>Keep exploring</p>
       <div className="mini big">
-        <button type="button" aria-pressed={view === "jobs"} onClick={() => show("jobs")}>
-          Jobs
+        <button type="button" aria-pressed={view === "desk"} onClick={() => show("desk")}>
+          Desk
         </button>
         <button type="button" aria-pressed={view === "shop"} onClick={() => show("shop")}>
           Shops
@@ -445,8 +383,8 @@ export default function FuturePage() {
           <SamecorMark />
         </Link>
         <div className="mini" role="group" aria-label="Switch view">
-          <button type="button" aria-pressed={view === "jobs"} onClick={() => show("jobs")}>
-            Jobs
+          <button type="button" aria-pressed={view === "desk"} onClick={() => show("desk")}>
+            Desk
           </button>
           <button type="button" aria-pressed={view === "shop"} onClick={() => show("shop")}>
             Shops
@@ -465,76 +403,29 @@ export default function FuturePage() {
         Swipe up
       </div>
 
-      {/* ---------- Jobs ---------- */}
-      <div ref={decks.jobs} className={view === "jobs" && fresh ? "deck in" : "deck"} hidden={view !== "jobs"} aria-label="Jobs">
-        <section data-k="0" className={cls("jobs", 0, "feedpg")}>
-          <span className="pill r">Jobs · 2027</span>
-          <h2 className="r">
-            Find work
-            <br />
-            <b>with your work.</b>
-          </h2>
-          <div className="vis jfeed" aria-hidden="true">
-            <div className="col">
-              {[0, 2, 4].map((i) => (
-                <JobCard key={i} j={JOBS[i]} k={i} />
-              ))}
+      {/* ---------- Desk ---------- */}
+      <div ref={decks.desk} className={view === "desk" && fresh ? "deck in" : "deck"} hidden={view !== "desk"} aria-label="Desk">
+        {DESK.map(([k, a, b], i) => (
+          <section key={k} data-k={i} className={cls("desk", i, "tslide")}>
+            {i === 0 ? <span className="pill r">Desk · Free · 2027</span> : null}
+            <h2 className="r">
+              {a}
+              <br />
+              <b>{b}</b>
+            </h2>
+            <div className="vis tcs one">
+              <DeskCard k={k} active={view === "desk" && cur === i} />
             </div>
-            <div className="col">
-              {[1, 3, 5].map((i) => (
-                <JobCard key={i} j={JOBS[i]} k={i} />
-              ))}
-            </div>
-          </div>
-        </section>
-        <section data-k="1" className={cls("jobs", 1)}>
+          </section>
+        ))}
+        <section data-k={DESK.length} className={cls("desk", DESK.length, "last")}>
+          <span className="pill r">Desk · Free · 2027</span>
           <h2 className="r">
-            Apply with
+            Your own Desk,
             <br />
-            <b>your portfolio.</b>
+            <b>free to start.</b>
           </h2>
-          <JobsApply />
-        </section>
-        <section data-k="2" className={cls("jobs", 2, "chatpg")}>
-          <h2 className="r">
-            Get hired
-            <br />
-            <b>in chat.</b>
-          </h2>
-          <JobsChat />
-        </section>
-        <section data-k="3" className={cls("jobs", 3, "tslide")}>
-          <span className="pill r">SAMECOR tools for you</span>
-          <h2 className="r">
-            Quote and file,
-            <br />
-            <b>in seconds.</b>
-          </h2>
-          <div className="vis tcs">
-            <ToolCard k={0} delay={0} active={view === "jobs" && cur === 3} />
-            <ToolCard k={1} delay={260} active={view === "jobs" && cur === 3} />
-          </div>
-        </section>
-        <section data-k="4" className={cls("jobs", 4, "tslide")}>
-          <span className="pill r">SAMECOR tools for you</span>
-          <h2 className="r">
-            Tax and clients,
-            <br />
-            <b>in one place.</b>
-          </h2>
-          <div className="vis tcs">
-            <ToolCard k={2} delay={0} active={view === "jobs" && cur === 4} />
-            <ToolCard k={3} delay={260} active={view === "jobs" && cur === 4} />
-          </div>
-        </section>
-        <section data-k="5" className={cls("jobs", 5, "last")}>
-          <span className="pill r">Jobs · 2027</span>
-          <h2 className="r">
-            Be the first
-            <br />
-            <b>to know.</b>
-          </h2>
-          {join("jobs")}
+          {join("desk")}
           {switcher()}
         </section>
       </div>

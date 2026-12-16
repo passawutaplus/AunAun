@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const table = () => supabase.from("future_waitlist" as never) as any;
 
-export type FutureFeature = "jobs" | "shops";
-export type FutureRole = "seek" | "hire" | "sell" | "buy";
+/** "jobs" is parked (owner 2026-12-16) but its rows stay. */
+export type FutureFeature = "desk" | "shops" | "jobs";
+export type FutureRole = "free" | "studio" | "sell" | "buy" | "seek" | "hire";
 export type WaitlistRow = { feature: FutureFeature; roles: FutureRole[]; email_ok: boolean };
 
 /** The signed-in person's own rows (RLS shows no one else's). */

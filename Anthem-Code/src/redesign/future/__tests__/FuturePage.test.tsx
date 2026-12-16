@@ -46,7 +46,10 @@ function showSlide(sec: HTMLElement) {
   }
 }
 
-const animate = vi.fn(() => ({ cancel: vi.fn(), finish: vi.fn() }));
+const animate = vi.fn(() => {
+  const a = { cancel: vi.fn(), finish: vi.fn(), pause: vi.fn(), currentTime: 0 as number | null };
+  return a;
+});
 
 beforeEach(() => {
   observers.length = 0;
@@ -82,24 +85,34 @@ function renderPage() {
   );
 }
 
-describe("FuturePage (prototype Dec 15)", () => {
-  it("has two tools slides in Jobs and plays a tool's motion when its slide is on screen", () => {
+describe("FuturePage (Desk and Shops, Dec 16)", () => {
+  it("opens on Desk: six tool pages, each held still until its page is on screen, then played", () => {
     const { container } = renderPage();
-    expect(screen.getAllByText("SAMECOR tools for you")).toHaveLength(2);
-    for (const name of ["Quotation", "Document", "Tax", "Mini CRM"]) {
-      expect(
-        screen.getByRole("button", { name: `Replay ${name}` }),
-      ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Your back office/ })).toBeTruthy();
+    for (const name of ["Desk", "CV", "Quotation", "Mini CRM", "Document", "Income and tax"]) {
+      expect(screen.getByRole("button", { name: `Replay ${name}` })).toBeTruthy();
     }
-    const tools = container.querySelector<HTMLElement>(
-      '.fs.tslide[data-k="3"]',
-    );
-    expect(tools).toBeTruthy();
-    act(() => showSlide(tools!));
+    expect(screen.queryByText(/Jobs/)).toBeNull();
+    // before any page is seen, every picture waits at its first frame
+    const held = animate.mock.results.map((r) => r.value as { pause: ReturnType<typeof vi.fn> });
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.every((a) => a.pause.mock.calls.length === 1)).toBe(true);
+    animate.mockClear();
+    const crm = container.querySelector<HTMLElement>('.fs.tslide[data-k="3"]');
+    expect(crm).toBeTruthy();
+    act(() => showSlide(crm!));
     act(() => {
       vi.advanceTimersByTime(800);
     });
-    expect(animate).toHaveBeenCalled();
+    const played = animate.mock.results.map((r) => r.value as { pause: ReturnType<typeof vi.fn> });
+    expect(played.length).toBeGreaterThan(0);
+    expect(played.some((a) => a.pause.mock.calls.length === 0)).toBe(true);
+  });
+
+  it("shows Desk's two ways to join on its last page", () => {
+    renderPage();
+    expect(screen.getByRole("button", { name: "I work freelance" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I run a studio" })).toBeTruthy();
   });
 
   it("switches the shop front's tabs", () => {
