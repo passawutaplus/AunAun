@@ -39,6 +39,12 @@
   background: #C8372D;
 }
 
+/* chat.css resets every button in the chat card to color: inherit at the same weight and loads later, which
+   turned both icons dark (live check 2026-12-16). The extra class keeps them white, as in the mockup. */
+.sc-app .cl-acts .cl-ab {
+  color: #FFFFFF;
+}
+
 .sc-app .cl-ab:focus-visible {
   outline: 2px solid #282929;
   outline-offset: 2px;
@@ -206,4 +212,12 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* Dark mode (owner 2026-12-16): the page is inverted at the root (tokens.css), which turned the red Delete
+   button and the red unread counts into a different red with black marks. Inverting them back keeps the
+   brand red with white marks, as in light mode. The rest (black Pin button, green typing bubble, online dot,
+   yellow "no reply" tag) reads well inverted, like the page's other black buttons and tags. */
+html[data-sc-theme="dark"] .sc-app :is(.cl-acts .cl-ab[data-k="del"], .cl-n:not([data-muted]), .ch-chip .cl-cn) {
+  filter: invert(1) hue-rotate(180deg);
 }
