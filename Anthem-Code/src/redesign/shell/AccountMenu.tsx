@@ -97,7 +97,7 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           </svg>
           {t("myStudio")}
         </Link>
-        {/* Future Feature (owner 2026-12-15): Jobs and Shops coming in 2027, right under My Studio. */}
+        {/* Future Feature (owner 2026-12-15): Desk and Shops coming in 2027, right under My Studio. */}
         <Link
           to={SC_LINKS.future}
           role="menuitem"

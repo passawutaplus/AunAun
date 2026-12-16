@@ -22,7 +22,7 @@ export type ShellPage = {
 export const SC_LINKS = {
   home: "/",
   events: "/?tab=event",
-  /** Coming features, Jobs and Shops, with their waitlist (owner 2026-12-15). */
+  /** Coming features, Desk and Shops, with their waitlist (owner 2026-12-15). */
   future: "/future",
   getInTouch: "/learn",
   /** "Get in Touch" links land on the contact card, past the long scroll story (R14). */

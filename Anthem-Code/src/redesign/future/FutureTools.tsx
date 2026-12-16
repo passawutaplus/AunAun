@@ -1,482 +1,299 @@
-/* SAMECOR tools slides of the Future page (prototype "Future Feature", owner 2026-12-15): two tools a slide, each a
-   short motion picture with no words. It plays once when its slide comes into view and holds the last frame; a tap
-   plays it again. Drawn examples, no real data. */
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+/* Desk slides of the Future page (prototype "Future Feature", owner 2026-12-16): Desk is a coming set of free
+   back-office tools (CV, quotation in chat, mini CRM, documents, income and tax), one tool a page. Each page has a
+   short picture with no motion words: its parts pop in once, in order, like the Shops pages, when the page comes
+   into view, and hold the last frame; a tap plays it again. Drawn examples, no real data. The pictures are fixed
+   markup built here from constants (no user text), so they are set as HTML, the same as the prototype. */
+import { useCallback, useEffect, useRef } from "react";
 import { BAHT } from "./baht";
 
 const EASE = "cubic-bezier(.2,.8,.2,1)";
-const DUR = [1800, 3400, 4200, 4200];
 type Frame = [number, Keyframe];
 
-const Tick = ({ w }: { w: number }) => (
-  <svg
-    width={w}
-    height={w}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="3"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </svg>
-);
+const sv = (p: string, w: number, sw = 2) =>
+  `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const tick = (w: number) => sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', w, 3);
 
-const ICONS: ReactNode[] = [
-  <svg
-    key="q"
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M9 8h6M9 12h6M9 16h3" />
-  </svg>,
-  <svg
-    key="d"
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M9 9h6M9 13h6M12 16.5v.01" />
-  </svg>,
-  <svg
-    key="t"
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M7 17L17 7" />
-    <circle cx="8" cy="8" r="2" />
-    <circle cx="16" cy="16" r="2" />
-  </svg>,
-  <svg
-    key="c"
-    width="13"
-    height="13"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="9" cy="8" r="3" />
-    <path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6" />
-  </svg>,
-];
-export const TOOLS = ["Quotation", "Document", "Tax", "Mini CRM"] as const;
+const P = {
+  desk: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/>',
+  cv: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.5"/><path d="M8.5 17a3.5 3.5 0 0 1 7 0"/>',
+  quote: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  crm: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+  folder: '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>',
+  tax: '<path d="M7 17L17 7"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/>',
+  sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  chat: '<path d="M4 12a8 8 0 1 1 3.5 6.6L4 20l1.3-3.6A8 8 0 0 1 4 12z"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+};
 
-const TAXH = [70, 96, 82, 120, 104, 134];
-const RECEIPTS: ReadonlyArray<readonly [number, number]> = [
-  [84, -8],
-  [112, 3],
-  [140, 11],
-];
+export type DeskKey = "intro" | "cv" | "quote" | "crm" | "docs" | "money";
 
-/* the pictures, one per tool */
-function Stage({ k }: { k: number }) {
-  if (k === 0)
-    return (
-      <div className="mg-b">
-        <div className="q-card">
-          <i className="q-ic">
-            <svg
-              width="16"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="5" y="3" width="14" height="18" rx="2" />
-              <path d="M9 8h6M9 12h6M9 16h3" />
-            </svg>
-          </i>
-          <i className="q-tt" />
-          {[
-            [52, 76],
-            [74, 58],
-            [96, 66],
-          ].map(([t, w]) => (
-            <i key={t} className="q-r" style={{ top: t }}>
-              <b style={{ width: w }} />
-              <s />
-            </i>
-          ))}
-          <i className="q-ln" />
-          <span className="q-tot">{BAHT}25,000</span>
-        </div>
-      </div>
-    );
-  if (k === 1)
-    return (
-      <div className="mg-b">
-        <i className="i-back" />
-        {RECEIPTS.map(([l, r]) => (
-          <div
-            key={l}
-            className="i-rc"
-            style={{ left: l, transform: `rotate(${r}deg)` }}
-            data-r={r}
-          >
-            <b style={{ top: 14, width: 40 }} />
-            <b style={{ top: 24, width: 30 }} />
-            <b style={{ top: 34, width: 46 }} />
-            <b className="i-red" style={{ top: 54, width: 24 }} />
-            <b className="i-dk" style={{ top: 54, width: 16 }} />
-          </div>
-        ))}
-        <i className="i-front" />
-        <i className="i-n">
-          <span>1</span>
-          <span>2</span>
-          <span>3</span>
-        </i>
-        <i className="i-ok">
-          <Tick w={16} />
-        </i>
-      </div>
-    );
-  if (k === 2)
-    return (
-      <div className="mg-b">
-        <i className="t-base" />
-        {TAXH.map((h, i) => (
-          <i
-            key={i}
-            className="t-bar"
-            style={{ left: 20 + 26 * i, top: 212 - h, height: h }}
-          >
-            <b className="t-cut" style={{ height: Math.round(h * 0.26) }} />
-          </i>
-        ))}
-        <svg
-          className="t-donut"
-          width="104"
-          height="104"
-          viewBox="0 0 104 104"
-          aria-hidden="true"
-          style={{ position: "absolute" }}
-        >
-          <circle
-            cx="52"
-            cy="52"
-            r="40"
-            fill="none"
-            stroke="#E2E2DF"
-            strokeWidth="14"
-          />
-          <circle
-            className="t-arc"
-            cx="52"
-            cy="52"
-            r="40"
-            fill="none"
-            stroke="#EE3D29"
-            strokeWidth="14"
-            strokeDasharray="251.3"
-            strokeDashoffset="181"
-            transform="rotate(-90 52 52)"
-          />
-        </svg>
-        <span className="t-pct">%</span>
-        <i className="t-ok">
-          <Tick w={15} />
-        </i>
-      </div>
-    );
-  return (
-    <div className="mg-b">
-      {[
+/** Each page's name (for the replay button) and its picture. */
+const STAGES: Record<DeskKey, { name: string; html: string }> = {
+  intro: {
+    name: "Desk",
+    html:
+      '<div class="mg-b"><div class="ba-c ba-l"><span class="ba-h">Before</span>' +
+      (
+        [
+          ["Spreadsheet", P.sheet, -2],
+          ["Paper receipts", P.receipt, 2],
+          ["Word file", P.quote, -1.5],
+          ["Chat notes", P.chat, 2.5],
+          ["Calculator", P.calc, -2],
+        ] as const
+      )
+        .map(([n, p, r], k) => `<span class="ba-row" data-r="${r}" style="top:${40 + 34 * k}px;transform:rotate(${r}deg)">${sv(p, 13)}${n}</span>`)
+        .join("") +
+      `</div><div class="ba-c ba-r"><span class="ba-h">With Desk</span><i class="ba-big">${sv(P.desk, 22, 2.2)}</i><span class="ba-t">Desk</span><span class="ba-s">All in one place</span>` +
+      [P.cv, P.quote, P.crm, P.folder, P.wallet, P.tax]
+        .map((p, k) => `<i class="ba-g" style="left:${10 + 36 * (k % 3)}px;top:${146 + 36 * Math.floor(k / 3)}px">${sv(p, 14)}</i>`)
+        .join("") +
+      `</div><i class="ba-ar">${sv('<path d="M5 12h13M13 6l6 6-6 6"/>', 16, 2.6)}</i><i class="ba-ok">${tick(15)}</i></div>`,
+  },
+  cv: {
+    name: "CV",
+    html:
+      '<div class="mg-b">' +
+      [0, 1, 2].map((k) => `<div class="v-th v-t${k}" style="top:${22 + 70 * k}px"><i></i><b></b><s></s></div>`).join("") +
+      '<i class="v-ring"></i>' +
+      '<div class="v-sh"><i class="v-side"></i><i class="v-ph"></i><b class="v-sl" style="top:74px;width:26px"></b><b class="v-sl" style="top:84px;width:20px"></b><b class="v-sl" style="top:94px;width:24px"></b>' +
+      '<i class="v-nm"></i><i class="v-sub"></i>' +
+      [
+        [64, 74],
+        [76, 60],
+        [96, 78],
+        [108, 66],
+        [120, 54],
+        [140, 72],
+        [152, 58],
+      ]
+        .map(([t, w]) => `<i class="v-ln" style="top:${t}px;width:${w}px"></i>`)
+        .join("") +
+      '<svg class="v-qr" width="26" height="26" viewBox="0 0 7 7" aria-hidden="true"><path fill="#282929" d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM1 1v1h1V1zM5 1v1h1V1zM1 5v1h1V5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z" fill-rule="evenodd"/></svg></div>' +
+      `<span class="v-web">${sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 12, 2.2)}samecor.com/you</span>` +
+      `<span class="v-pdf">${sv('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 12, 2.4)}PDF</span></div>`,
+  },
+  quote: {
+    name: "Quotation",
+    html:
+      '<div class="mg-b qc-st"><span class="qc-av">BR</span><span class="qc-b qc-in">Hi! How much for a logo?</span>' +
+      "<span class=\"qc-b qc-me qc-m1\">Sure! Here's my quote.</span>" +
+      `<div class="qc-q"><i class="q-ic">${sv(P.quote, 18)}</i><span class="qc-t">Quotation</span>` +
+      (
+        [
+          ["Logo design", BAHT + "20,000", 42],
+          ["Brand guide", BAHT + "5,000", 60],
+        ] as const
+      )
+        .map(([n, v, t]) => `<span class="qc-row" style="top:${t}px"><b>${n}</b><s>${v}</s></span>`)
+        .join("") +
+      `<i class="qc-ln"></i><span class="qc-tot">${BAHT}25,000</span><span class="qc-ft"><i></i>Made with SAMECOR</span><span class="qc-ok">${tick(11)}Accepted</span></div>` +
+      "<span class=\"qc-b qc-re\">Looks great, let's go!</span>" +
+      "<span class=\"qc-b qc-me qc-m2\">Thank you! I'll start on Monday.</span></div>",
+  },
+  crm: {
+    name: "Mini CRM",
+    html:
+      '<div class="mg-b">' +
+      [
         ["#6B4A3A", "BR"],
         ["#2D5C8A", "KT"],
         ["#3E7A72", "NP"],
         ["#EE3D29", "+"],
-      ].map(([c, t], i) => (
-        <span
-          key={t}
-          className="c-av"
-          style={{ left: 10 + 26 * i, background: c }}
-        >
-          {t}
-        </span>
-      ))}
-      {["#9A9A96", "#E0A526", "#2E9E5B"].map((c, i) => (
-        <div key={c} className="c-col" style={{ left: 10 + 96 * i }}>
-          <i style={{ background: c }} />
-          <b />
-        </div>
-      ))}
-      {(
+      ]
+        .map(([c, t], k) => `<span class="c-av" style="left:${10 + 26 * k}px;background:${c}">${t}</span>`)
+        .join("") +
+      ["#9A9A96", "#E0A526", "#2E9E5B"].map((c, k) => `<div class="c-col" style="left:${10 + 96 * k}px"><i style="background:${c}"></i><b></b></div>`).join("") +
+      (
         [
           [16, 130, "#2D5C8A"],
           [112, 84, "#3E7A72"],
           [208, 84, "#6B4A3A"],
         ] as const
-      ).map(([l, t, c]) => (
-        <div key={l} className="c-card c-st" style={{ left: l, top: t }}>
-          <i style={{ background: c }} />
-          <b />
-          <s />
-        </div>
-      ))}
-      <div className="c-card c-mv">
-        <i style={{ background: "#EE3D29" }} />
-        <b />
-        <s />
-        <i className="c-ok">
-          <Tick w={11} />
-        </i>
-      </div>
-      <i className="c-hand" />
-    </div>
-  );
-}
+      )
+        .map(([l, t, c]) => `<div class="c-card c-st" style="left:${l}px;top:${t}px"><i style="background:${c}"></i><b></b><s></s></div>`)
+        .join("") +
+      `<div class="c-card c-mv"><i style="background:#EE3D29"></i><b></b><s></s><i class="c-ok">${tick(11)}</i></div><i class="c-hand"></i><span class="c-paid"><i></i>Paid ${BAHT}25,000</span></div>`,
+  },
+  docs: {
+    name: "Document",
+    html:
+      '<div class="mg-b"><i class="i-back"></i>' +
+      [
+        [84, -8],
+        [112, 3],
+        [140, 11],
+      ]
+        .map(
+          ([l, r]) =>
+            `<div class="i-rc" style="left:${l}px;transform:rotate(${r}deg)" data-r="${r}"><b style="top:14px;width:40px"></b><b style="top:24px;width:30px"></b><b style="top:34px;width:46px"></b><b class="i-red" style="top:54px;width:24px"></b><b class="i-dk" style="top:54px;width:16px"></b></div>`,
+        )
+        .join("") +
+      `<i class="i-front"></i><i class="i-ok">${tick(16)}</i>` +
+      '<div class="i-tags">' +
+      ["Quotation", "Invoice", "Receipt", "Withholding tax 3%", "+ more"]
+        .map((t, k) => `<span${k === 3 ? ' class="i-wh"' : k === 4 ? ' class="i-more"' : ""}>${t}</span>`)
+        .join("") +
+      "</div></div>",
+  },
+  money: {
+    name: "Income and tax",
+    html:
+      '<div class="mg-b"><div class="m-cd"><span class="m-h">Income &amp; costs · Dec</span>' +
+      (
+        [
+          ["in", "Logo · BR", "+" + BAHT + "25,000", 38],
+          ["out", "Adobe CC", "−" + BAHT + "1,200", 74],
+          ["out", "Riso printing", "−" + BAHT + "2,000", 110],
+        ] as const
+      )
+        .map(
+          ([c, n, v, t]) =>
+            `<span class="m-r ${c}" style="top:${t}px"><i>${sv(c === "in" ? '<path d="M17 7L7 17M7 9v8h8"/>' : '<path d="M7 17L17 7M9 7h8v8"/>', 12, 2.6)}</i>${n}<em>${v}</em></span>`,
+        )
+        .join("") +
+      `<i class="m-ln"></i><span class="m-nl">Net this month</span><span class="m-nt">${BAHT}21,800</span></div>` +
+      '<svg class="t-donut" width="104" height="104" viewBox="0 0 104 104" aria-hidden="true" style="position:absolute"><circle cx="52" cy="52" r="40" fill="none" stroke="#E2E2DF" stroke-width="14"/><circle cx="52" cy="52" r="40" fill="none" stroke="#EE3D29" stroke-width="14" stroke-dasharray="251.3" stroke-dashoffset="181" transform="rotate(-90 52 52)"/></svg>' +
+      `<span class="t-pct">3%</span><i class="t-ok">${tick(15)}</i><span class="t-lb">Tax set aside <b>${BAHT}750</b></span></div>`,
+  },
+};
 
-/* the motion, one per tool: everything fades in and stays (no loop) */
-function run(k: number, st: HTMLElement): Animation[] {
+const DUR: Record<DeskKey, number> = { intro: 3600, cv: 3200, quote: 3600, crm: 4400, docs: 3200, money: 3400 };
+
+/** The motion: each part pops in once, in order, and stays. */
+function run(k: DeskKey, st: HTMLElement): Animation[] {
   const out: Animation[] = [];
-  const dur = DUR[k];
   const anim = (el: Element | null, fr: Frame[]) => {
-    if (el)
-      out.push(
-        el.animate(
-          fr.map(([offset, p]) => ({ offset, easing: EASE, ...p })),
-          { duration: dur, iterations: 1, fill: "both" },
-        ),
-      );
+    if (el) out.push(el.animate(fr.map(([offset, p]) => ({ offset, easing: EASE, ...p })), { duration: DUR[k], iterations: 1, fill: "both" }));
   };
-  const stay = (el: Element | null, a: number, f: string, to = "none") =>
+  const pp = (el: Element | null, a: number, to = "none") => {
+    const from = `scale(.85)${to === "none" ? "" : ` ${to}`}`;
     anim(el, [
-      [0, { opacity: 0, transform: f }],
-      [a, { opacity: 0, transform: f }],
-      [a + 0.05, { opacity: 1, transform: to }],
+      [0, { opacity: 0, transform: from }],
+      [a, { opacity: 0, transform: from }],
+      [a + 0.16, { opacity: 1, transform: to }],
       [1, { opacity: 1, transform: to }],
     ]);
-  const io = (el: Element | null, a: number, f: string, to = "none") =>
-    anim(el, [
-      [0, { opacity: 0, transform: f }],
-      [a, { opacity: 0, transform: f }],
-      [a + 0.06, { opacity: 1, transform: to }],
-      [1, { opacity: 1, transform: to }],
-    ]);
+  };
+  const seq = (els: (Element | null)[], a: number, d: number) => els.forEach((e, i) => pp(e, a + d * i));
   const q = (s: string) => st.querySelector(s);
   const qa = (s: string) => Array.from(st.querySelectorAll<HTMLElement>(s));
 
-  if (k === 0) {
-    // quotation: the document fills in, line by line
-    anim(q(".q-card"), [
-      [0, { opacity: 0, transform: "translateY(16px)" }],
-      [0.12, { opacity: 1, transform: "translateY(0)" }],
-      [1, { opacity: 1, transform: "translateY(0)" }],
-    ]);
-    stay(q(".q-tt"), 0.14, "scaleX(0)");
-    qa(".q-r").forEach((r, i) => {
-      stay(r.querySelector("b"), 0.24 + 0.1 * i, "scaleX(0)");
-      stay(r.querySelector("s"), 0.28 + 0.1 * i, "translateX(8px)");
-    });
-    stay(q(".q-ln"), 0.56, "scaleX(0)");
-    stay(q(".q-tot"), 0.64, "translateY(8px)");
-  } else if (k === 1) {
-    // document: receipts drop into the folder, counted, then ticked
-    io(q(".i-back"), 0.01, "translateY(16px)");
-    io(q(".i-front"), 0.01, "translateY(16px)");
-    qa(".i-rc").forEach((r, i) => {
-      const d = Number(r.dataset.r);
-      const L = 0.12 + 0.16 * i;
-      const up = `translateY(-200px) rotate(${d - 18}deg)`;
-      anim(r, [
-        [0, { opacity: 0, transform: up }],
-        [L - 0.08, { opacity: 0, transform: up }],
-        [L - 0.07, { opacity: 1, transform: up }],
-        [L, { opacity: 1, transform: `translateY(6px) rotate(${d}deg)` }],
-        [L + 0.03, { opacity: 1, transform: `translateY(0) rotate(${d}deg)` }],
-        [1, { opacity: 1, transform: `translateY(0) rotate(${d}deg)` }],
-      ]);
-    });
-    const s = (v: number) => `scale(${v})`;
-    anim(q(".i-n"), [
-      [0, { opacity: 0, transform: s(0) }],
-      [0.12, { opacity: 0, transform: s(0) }],
-      [0.15, { opacity: 1, transform: s(1.2) }],
-      [0.17, { opacity: 1, transform: s(1) }],
-      [0.28, { opacity: 1, transform: s(1) }],
-      [0.3, { opacity: 1, transform: s(1.2) }],
-      [0.32, { opacity: 1, transform: s(1) }],
-      [0.44, { opacity: 1, transform: s(1) }],
-      [0.46, { opacity: 1, transform: s(1.2) }],
-      [0.48, { opacity: 1, transform: s(1) }],
-      [0.64, { opacity: 1, transform: s(1) }],
-      [0.67, { opacity: 0, transform: s(0.6) }],
-      [1, { opacity: 0, transform: s(0.6) }],
-    ]);
-    qa(".i-n span").forEach((x, i) => {
-      const a = 0.12 + 0.16 * i;
-      const b = i < 2 ? a + 0.16 : 0.68;
-      anim(x, [
-        [0, { opacity: 0 }],
-        [a, { opacity: 0 }],
-        [a + 0.01, { opacity: 1 }],
-        [b, { opacity: 1 }],
-        [b + 0.01, { opacity: 0 }],
-        [1, { opacity: 0 }],
-      ]);
-    });
-    anim(q(".i-ok"), [
-      [0, { opacity: 0, transform: s(0) }],
-      [0.66, { opacity: 0, transform: s(0) }],
-      [0.7, { opacity: 1, transform: s(1.15) }],
-      [0.72, { opacity: 1, transform: s(1) }],
-      [1, { opacity: 1, transform: s(1) }],
-    ]);
-  } else if (k === 2) {
-    // tax: income bars rise, the tax part peels off into the ring
-    io(q(".t-base"), 0.01, "scaleX(0)");
-    qa(".t-bar").forEach((b, i) => io(b, 0.04 + 0.035 * i, "scaleY(0)"));
-    qa(".t-cut").forEach((c, i) => {
-      const a = 0.36 + 0.025 * i;
-      const f = `translate(${238 - (29 + 26 * i)}px,-40px) scale(.3)`;
-      anim(c, [
-        [0, { opacity: 0, transform: "translate(0,0) scaleY(0)" }],
-        [a, { opacity: 0, transform: "translate(0,0) scaleY(0)" }],
-        [a + 0.04, { opacity: 1, transform: "translate(0,0) scaleY(1)" }],
-        [0.55, { opacity: 1, transform: "translate(0,0) scaleY(1)" }],
-        [0.63, { opacity: 0, transform: f }],
-        [1, { opacity: 0, transform: f }],
-      ]);
-    });
-    io(q(".t-donut"), 0.28, "scale(.6)");
-    anim(q(".t-arc"), [
-      [0, { strokeDashoffset: 251.3 }],
-      [0.59, { strokeDashoffset: 251.3 }],
-      [0.72, { strokeDashoffset: 181 }],
-      [1, { strokeDashoffset: 181 }],
-    ]);
-    io(q(".t-pct"), 0.64, "scale(.4)");
-    io(q(".t-ok"), 0.76, "scale(0)");
-  } else {
-    // mini crm: clients come in, a deal moves across to won
-    qa(".c-av").forEach((a, i) => io(a, 0.02 + 0.035 * i, "scale(0)"));
-    qa(".c-col").forEach((c, i) => io(c, 0.02 + 0.03 * i, "translateY(14px)"));
-    qa(".c-st").forEach((c, i) => io(c, 0.1 + 0.03 * i, "translateY(8px)"));
-    const P = (x: number, y: number, sc: number) =>
-      `translate(${x}px,${y}px) scale(${sc})`;
-    const sh0 = "0 0 0 2px #EE3D29";
-    const sh1 = "0 0 0 2px #EE3D29,0 12px 24px rgba(40,41,41,.18)";
+  if (k === "intro") {
+    pp(q(".ba-l"), 0);
+    qa(".ba-row").forEach((r, i) => pp(r, 0.08 + 0.07 * i, `rotate(${r.dataset.r}deg)`));
+    pp(q(".ba-ar"), 0.42);
+    pp(q(".ba-r"), 0.5);
+    seq([".ba-big", ".ba-t", ".ba-s"].map(q), 0.56, 0.05);
+    seq(qa(".ba-g"), 0.7, 0.03);
+    pp(q(".ba-ok"), 0.84);
+  } else if (k === "cv") {
+    seq(qa(".v-th"), 0, 0.06);
+    pp(q(".v-ring"), 0.18, "translateY(70px)");
+    pp(q(".v-sh"), 0.28);
+    seq([".v-qr", ".v-web", ".v-pdf"].map(q), 0.48, 0.1);
+  } else if (k === "quote") {
+    seq([".qc-av", ".qc-in", ".qc-m1", ".qc-q", ".qc-re", ".qc-ok", ".qc-m2"].map(q), 0, 0.1);
+  } else if (k === "crm") {
+    seq([...qa(".c-av"), ...qa(".c-col")], 0, 0.04);
+    seq(qa(".c-st"), 0.28, 0.06);
+    // the red card is picked up and moved two columns along, to Paid
+    const at = (x: number, y: number, s: number) => `translate(${x}px,${y}px) scale(${s})`;
+    const s0 = "0 0 0 2px #EE3D29";
+    const s1 = "0 0 0 2px #EE3D29,0 12px 24px rgba(40,41,41,.18)";
     anim(q(".c-mv"), [
-      [0, { opacity: 0, transform: P(0, 8, 1), boxShadow: sh0 }],
-      [0.16, { opacity: 0, transform: P(0, 8, 1), boxShadow: sh0 }],
-      [0.2, { opacity: 1, transform: P(0, 0, 1), boxShadow: sh0 }],
-      [0.3, { opacity: 1, transform: P(0, 0, 1), boxShadow: sh0 }],
-      [0.32, { opacity: 1, transform: P(0, 0, 1.06), boxShadow: sh1 }],
-      [0.42, { opacity: 1, transform: P(96, 46, 1.06), boxShadow: sh1 }],
-      [0.44, { opacity: 1, transform: P(96, 46, 1), boxShadow: sh0 }],
-      [0.54, { opacity: 1, transform: P(96, 46, 1), boxShadow: sh0 }],
-      [0.56, { opacity: 1, transform: P(96, 46, 1.06), boxShadow: sh1 }],
-      [0.66, { opacity: 1, transform: P(192, 46, 1.06), boxShadow: sh1 }],
-      [0.68, { opacity: 1, transform: P(192, 46, 1), boxShadow: sh0 }],
-      [1, { opacity: 1, transform: P(192, 46, 1), boxShadow: sh0 }],
+      [0, { opacity: 0, transform: at(0, 0, 0.85), boxShadow: s0 }],
+      [0.34, { opacity: 0, transform: at(0, 0, 0.85), boxShadow: s0 }],
+      [0.4, { opacity: 1, transform: at(0, 0, 1), boxShadow: s0 }],
+      [0.44, { opacity: 1, transform: at(0, 0, 1.06), boxShadow: s1 }],
+      [0.54, { opacity: 1, transform: at(96, 46, 1.06), boxShadow: s1 }],
+      [0.57, { opacity: 1, transform: at(96, 46, 1), boxShadow: s0 }],
+      [0.6, { opacity: 1, transform: at(96, 46, 1.06), boxShadow: s1 }],
+      [0.7, { opacity: 1, transform: at(192, 46, 1.06), boxShadow: s1 }],
+      [0.73, { opacity: 1, transform: at(192, 46, 1), boxShadow: s0 }],
+      [1, { opacity: 1, transform: at(192, 46, 1), boxShadow: s0 }],
     ]);
     anim(q(".c-hand"), [
-      [0, { opacity: 0, transform: P(0, 0, 1) }],
-      [0.27, { opacity: 0, transform: P(0, 0, 1) }],
-      [0.3, { opacity: 1, transform: P(0, 0, 1) }],
-      [0.31, { opacity: 1, transform: P(0, 0, 0.8) }],
-      [0.42, { opacity: 1, transform: P(96, 46, 0.8) }],
-      [0.44, { opacity: 1, transform: P(96, 46, 1) }],
-      [0.47, { opacity: 0, transform: P(96, 46, 1) }],
-      [0.52, { opacity: 0, transform: P(96, 46, 1) }],
-      [0.54, { opacity: 1, transform: P(96, 46, 1) }],
-      [0.55, { opacity: 1, transform: P(96, 46, 0.8) }],
-      [0.66, { opacity: 1, transform: P(192, 46, 0.8) }],
-      [0.68, { opacity: 1, transform: P(192, 46, 1) }],
-      [0.71, { opacity: 0, transform: P(192, 46, 1) }],
-      [1, { opacity: 0, transform: P(192, 46, 1) }],
+      [0, { opacity: 0, transform: at(0, 0, 1) }],
+      [0.42, { opacity: 0, transform: at(0, 0, 1) }],
+      [0.44, { opacity: 1, transform: at(0, 0, 0.8) }],
+      [0.54, { opacity: 1, transform: at(96, 46, 0.8) }],
+      [0.57, { opacity: 1, transform: at(96, 46, 1) }],
+      [0.6, { opacity: 1, transform: at(96, 46, 0.8) }],
+      [0.7, { opacity: 1, transform: at(192, 46, 0.8) }],
+      [0.73, { opacity: 0, transform: at(192, 46, 1) }],
+      [1, { opacity: 0, transform: at(192, 46, 1) }],
     ]);
-    io(q(".c-ok"), 0.7, "scale(0)");
+    pp(q(".c-ok"), 0.76);
+    pp(q(".c-paid"), 0.82);
+  } else if (k === "docs") {
+    pp(q(".i-back"), 0);
+    pp(q(".i-front"), 0);
+    qa(".i-rc").forEach((r, i) => pp(r, 0.08 + 0.08 * i, `rotate(${r.dataset.r}deg)`));
+    seq(qa(".i-tags span"), 0.3, 0.06);
+    pp(q(".i-ok"), 0.66);
+  } else {
+    pp(q(".m-cd"), 0);
+    seq(qa(".m-r"), 0.08, 0.07);
+    pp(q(".m-nt"), 0.3);
+    seq([".t-donut", ".t-pct", ".t-ok", ".t-lb"].map(q), 0.4, 0.1);
   }
   return out;
 }
 
-/** One tool card: its name and its picture. Plays when `active` turns on; a tap or Enter plays it again. */
-export function ToolCard({
-  k,
-  active,
-  delay,
-}: {
-  k: number;
-  active: boolean;
-  delay: number;
-}) {
+/** One Desk picture. Waits at its first frame, plays when `active` turns on; a tap or Enter plays it again. */
+export function DeskCard({ k, active }: { k: DeskKey; active: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const anims = useRef<Animation[]>([]);
-  const play = useCallback(() => {
-    const st = box.current;
-    if (!st || typeof st.animate !== "function") return;
-    anims.current.forEach((a) => a.cancel());
-    anims.current = run(k, st);
-    // reduced motion: show the last frame straight away
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-      anims.current.forEach((a) => a.finish());
-  }, [k]);
+  const play = useCallback(
+    (hold = false) => {
+      const st = box.current;
+      if (!st || typeof st.animate !== "function") return;
+      anims.current.forEach((a) => a.cancel());
+      anims.current = run(k, st);
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        // reduced motion: the last frame straight away
+        anims.current.forEach((a) => a.finish());
+      } else if (hold) {
+        // before its page is seen: hold the first frame, so nothing shows ahead of its turn
+        anims.current.forEach((a) => {
+          a.pause();
+          a.currentTime = 0;
+        });
+      }
+    },
+    [k],
+  );
   useEffect(() => {
-    if (!active) return;
-    const t = window.setTimeout(play, 180 + delay);
+    if (!active) {
+      play(true);
+      return;
+    }
+    const t = window.setTimeout(() => play(), 180);
     return () => window.clearTimeout(t);
-  }, [active, play, delay]);
+  }, [active, play]);
   useEffect(() => () => anims.current.forEach((a) => a.cancel()), []);
-  const name = TOOLS[k];
+  const s = STAGES[k];
   return (
-    <div
-      className="tc pop"
-      style={{ transitionDelay: `${(0.1 + delay / 2600).toFixed(2)}s` }}
-    >
-      <p className="tc-h">
-        {ICONS[k]}
-        {name}
-      </p>
+    <div className="tc pop" style={{ transitionDelay: "0.10s" }}>
       <div
         ref={box}
         className="mg"
+        data-mg={k}
         role="button"
         tabIndex={0}
-        aria-label={`Replay ${name}`}
-        onClick={play}
+        aria-label={`Replay ${s.name}`}
+        onClick={() => play()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             play();
           }
         }}
-      >
-        <Stage k={k} />
-      </div>
+        dangerouslySetInnerHTML={{ __html: s.html }}
+      />
     </div>
   );
 }
