@@ -99,9 +99,15 @@
 
 .sc-app .cl-tp .cx-dots {
   margin-left: 0;
+  gap: 4px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #E3F4EA;
 }
 
 .sc-app .cl-tp .cx-dots i {
+  width: 5px;
+  height: 5px;
   background: #2E9E5B;
 }
 
