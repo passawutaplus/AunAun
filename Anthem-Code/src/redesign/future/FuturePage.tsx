@@ -21,7 +21,7 @@ import "../styles/future.css";
 
 /**
  * Future Feature (owner 2026-12-15, in the account menu under My Studio, prototype "Future Feature"): what SAMECOR is building next, for the GroundControl ad.
- * Two views, Jobs (Q2 2027) and Shops (Q4 2027), switched by a pill; each is one full-screen slide per swipe up like
+ * Two views, Jobs and Shops (both 2027; owner 2026-12-16 dropped the quarters), switched by a pill; each is one full-screen slide per swipe up like
  * the app intro (AppIntro.tsx). English only (owner). The last slide of each lets a signed-in member join the
  * waitlist by role (anthem.future_waitlist); a guest is sent to log in first and comes back here.
  * The pictures are drawn examples, not real works or prices.
@@ -34,7 +34,7 @@ const FEATS: Record<View, Feat> = {
   jobs: {
     key: "jobs",
     name: "Jobs",
-    when: "Q2 2027",
+    when: "2027",
     roles: [
       ["seek", "I'm looking for work", "Freelance, full-time or one-off gigs"],
       ["hire", "I'm hiring", "Studios, brands or anyone looking for a designer"],
@@ -43,7 +43,7 @@ const FEATS: Record<View, Feat> = {
   shop: {
     key: "shops",
     name: "Shops",
-    when: "Q4 2027",
+    when: "2027",
     roles: [
       ["sell", "I want to sell my work", "Prints, art toys, crafts, digital files"],
       ["buy", "I want to shop", "Buy work from people you follow"],
@@ -468,7 +468,7 @@ export default function FuturePage() {
       {/* ---------- Jobs ---------- */}
       <div ref={decks.jobs} className={view === "jobs" && fresh ? "deck in" : "deck"} hidden={view !== "jobs"} aria-label="Jobs">
         <section data-k="0" className={cls("jobs", 0, "feedpg")}>
-          <span className="pill r">Jobs · Q2 2027</span>
+          <span className="pill r">Jobs · 2027</span>
           <h2 className="r">
             Find work
             <br />
@@ -528,7 +528,7 @@ export default function FuturePage() {
           </div>
         </section>
         <section data-k="5" className={cls("jobs", 5, "last")}>
-          <span className="pill r">Jobs · Q2 2027</span>
+          <span className="pill r">Jobs · 2027</span>
           <h2 className="r">
             Be the first
             <br />
@@ -542,7 +542,7 @@ export default function FuturePage() {
       {/* ---------- Shops ---------- */}
       <div ref={decks.shop} className={view === "shop" && fresh ? "deck in" : "deck"} hidden={view !== "shop"} aria-label="Shops">
         <section data-k="0" className={cls("shop", 0, "feedpg")}>
-          <span className="pill r">Shops · Q4 2027</span>
+          <span className="pill r">Shops · 2027</span>
           <h2 className="r">
             Your shop,
             <br />
@@ -593,7 +593,7 @@ export default function FuturePage() {
           <ShopOrders />
         </section>
         <section data-k="5" className={cls("shop", 5, "last")}>
-          <span className="pill r">Shops · Q4 2027</span>
+          <span className="pill r">Shops · 2027</span>
           <h2 className="r">
             See you
             <br />
