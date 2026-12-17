@@ -46,7 +46,17 @@ function showSlide(sec: HTMLElement) {
   }
 }
 
-const animate = vi.fn(() => {
+// Like Chrome: keyframe offsets out of order or past 1 throw, and the whole page falls to the crash screen.
+const animate = vi.fn((frames: Keyframe[], opts?: KeyframeAnimationOptions) => {
+  let last = 0;
+  for (const f of frames ?? []) {
+    const o = f.offset;
+    if (typeof o === "number") {
+      if (o < last || o > 1) throw new TypeError("Offsets must be monotonically non-decreasing.");
+      last = o;
+    }
+  }
+  void opts;
   const a = { cancel: vi.fn(), finish: vi.fn(), pause: vi.fn(), currentTime: 0 as number | null };
   return a;
 });
@@ -85,7 +95,7 @@ function renderPage() {
   );
 }
 
-describe("FuturePage (Desk and Shops, Dec 16)", () => {
+describe("FuturePage (Desk and Shops, Dec 17)", () => {
   it("opens on Desk: six tool pages, each held still until its page is on screen, then played", () => {
     const { container } = renderPage();
     expect(screen.getByRole("heading", { name: /Your back office/ })).toBeTruthy();
@@ -94,8 +104,13 @@ describe("FuturePage (Desk and Shops, Dec 16)", () => {
     }
     expect(screen.queryByText(/Jobs/)).toBeNull();
     // before any page is seen, every picture waits at its first frame
-    const held = animate.mock.results.map((r) => r.value as { pause: ReturnType<typeof vi.fn> });
+    const held = animate.mock.results.filter((r) => r.type === "return").map((r) => r.value as { pause: ReturnType<typeof vi.fn> });
     expect(held.length).toBeGreaterThan(0);
+    // every picture finishes within 3 seconds (user, Dec 17)
+    const durations = animate.mock.calls.map((c) => Number((c[1] as KeyframeAnimationOptions).duration));
+    expect(Math.max(...durations)).toBeLessThanOrEqual(3000);
+    // and no picture's keyframes are out of order (Chrome on PC showed the crash page, Dec 17)
+    expect(animate.mock.results.every((r) => r.type === "return")).toBe(true);
     expect(held.every((a) => a.pause.mock.calls.length === 1)).toBe(true);
     animate.mockClear();
     const crm = container.querySelector<HTMLElement>('.fs.tslide[data-k="3"]');

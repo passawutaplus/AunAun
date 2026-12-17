@@ -160,15 +160,23 @@ const STAGES: Record<DeskKey, { name: string; html: string }> = {
   },
 };
 
-const DUR: Record<DeskKey, number> = { intro: 3600, cv: 3200, quote: 3600, crm: 4400, docs: 3200, money: 3400 };
+/** Each picture plays once, within 3 seconds (user, Dec 17). */
+const DUR: Record<DeskKey, number> = { intro: 2800, cv: 2500, quote: 2800, crm: 3000, docs: 2500, money: 2700 };
 
 /** The motion: each part pops in once, in order, and stays. */
 function run(k: DeskKey, st: HTMLElement): Animation[] {
   const out: Animation[] = [];
   const anim = (el: Element | null, fr: Frame[]) => {
-    if (el) out.push(el.animate(fr.map(([offset, p]) => ({ offset, easing: EASE, ...p })), { duration: DUR[k], iterations: 1, fill: "both" }));
+    if (!el) return;
+    try {
+      out.push(el.animate(fr.map(([offset, p]) => ({ offset, easing: EASE, ...p })), { duration: DUR[k], iterations: 1, fill: "both" }));
+    } catch {
+      // a picture that cannot move still shows; it never takes the page down
+    }
   };
-  const pp = (el: Element | null, a: number, to = "none") => {
+  const pp = (el: Element | null, at: number, to = "none") => {
+    // the pop must end by 1: offsets past it make Chrome throw ("Offsets must be monotonically non-decreasing")
+    const a = Math.min(Math.max(at, 0), 0.84);
     const from = `scale(.85)${to === "none" ? "" : ` ${to}`}`;
     anim(el, [
       [0, { opacity: 0, transform: from }],
