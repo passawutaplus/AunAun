@@ -5,7 +5,11 @@
  *    redirects, so the old site keeps its pages while the flag is off.
  * 2. Known crawlers / social bots get server-rendered meta HTML (api/seo-preview); people get the Vite SPA.
  *    Uses rewrite (not redirect) so indexed URLs stay clean.
+ * 3. Partner smart links (/go/<slug>, smart-links.js) answer first with a 302 to the right store or the website;
+ *    the click is counted after the answer has gone (waitUntil), so it never slows the hop.
  */
+import { clientIp, deviceOf, destinationFor, logSmartLinkClick, smartLinkFor, visitorKey } from "./smart-links.js";
+
 export const config = {
   matcher: [
     "/",
@@ -95,8 +99,26 @@ export function wantsMetaShell(pathname) {
   return !/\.[a-z0-9]+$/i.test(pathname);
 }
 
-export default async function middleware(request) {
+export default async function middleware(request, context) {
   const url = new URL(request.url);
+  const link = smartLinkFor(url.pathname);
+  if (link) {
+    const ua = request.headers.get("user-agent") || "";
+    const device = deviceOf(ua);
+    if (device !== "bot") {
+      const env = envOf();
+      const counting = visitorKey(link, clientIp(request.headers), ua, env)
+        .then((visitor) => logSmartLinkClick(link, device, env, fetch, visitor))
+        .catch(() => undefined);
+      if (context && typeof context.waitUntil === "function") context.waitUntil(counting);
+    }
+    return new Response(null, {
+      status: 302,
+      // Never cached: the same link answers iPhone, Android and computers differently, and each tap counts.
+      headers: { Location: destinationFor(link, device === "bot" ? "web" : device), "Cache-Control": "no-store" },
+    });
+  }
+
   const moved = redesignRedirectFor(url.pathname, url.search);
   if (moved) {
     return new Response(null, {
