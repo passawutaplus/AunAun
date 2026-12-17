@@ -8,7 +8,8 @@
  *   1. Pick a short slug for the link people tap: samecor.com/go/<slug> (letters, digits, - or _, up to 32).
  *      It must not be "badges" or "works" (folders under public/go/). Tests check this.
  *   2. Add one line to LINKS: source = who sent them (lower case, stays the same for that page forever),
- *      medium = what kind of place (social, newsletter, event, ...), campaign = which push (launch2027, ...).
+ *      medium = what kind of place (social, newsletter, event, ...), campaign = which push (launch2027, ...),
+ *      page = the page's name as people know it (shown on the daily "Stat จากเพจ" LINE card).
  *   3. A second post on the same page for another push: give it its own slug with the same source and a new
  *      campaign, so each post is counted apart and the page's total is still one source.
  * Taps, unique people per day and sign-ups are then counted per slug and per source with no other change.
@@ -17,8 +18,9 @@
 /** slug -> who it is for. `source` is the tag every store and the website sees. */
 export const LINKS = {
   // Facebook page กรรมกรกราฟิก, first launch post (owner, 2026-12-17).
-  kk: { source: "kammakorngraphic", medium: "social", campaign: "launch2027" },
-  // Next page, for example:  gc: { source: "groundcontrol", medium: "social", campaign: "launch2027" },
+  kk: { source: "kammakorngraphic", medium: "social", campaign: "launch2027", page: "กรรมกรกราฟิก" },
+  // Next page, for example:
+  //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
 
 export const APP_STORE = "https://apps.apple.com/th/app/samecor/id6836398087";
@@ -131,6 +133,7 @@ export async function logSmartLinkClick(link, device, env, fetchImpl = fetch, vi
           slug: link.slug,
           source: link.source,
           campaign: link.campaign,
+          ...(link.page ? { page: link.page } : {}),
           device,
           day: bangkokDay(now),
           ...(visitor ? { visitor } : {}),

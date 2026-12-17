@@ -1042,3 +1042,212 @@ export function flexWaitlist(w: WaitlistInfo): LineMessage {
     ),
   );
 }
+
+// ---------------------------------------------------------------------------
+// "Stat จากเพจ": one card a day (09:00 Bangkok) for every partner page link (samecor.com/go/<slug>),
+// the day before in full. Data: public.admin_line_page_stats() over product_events (landing = smart_link)
+// and sign-ups tagged with user_metadata.signup_source. Owner asked 2026-12-17.
+// ---------------------------------------------------------------------------
+
+export type PageStat = {
+  source: string;
+  label: string | null;
+  taps: number;
+  people: number;
+  signups: number;
+  taps_prev?: number;
+  devices?: Record<string, number>;
+  taps_total: number;
+  signups_total: number;
+};
+
+export type PageStatsInfo = { day: string; pages: PageStat[] };
+
+const PAGE_DEVICE_LABEL: [string, string][] = [
+  ["ios", "iPhone / iPad"],
+  ["android", "Android"],
+  ["web", "คอมพิวเตอร์"],
+];
+
+const MAX_PAGE_CARDS = 6;
+
+function thaiDay(day: string): string {
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${day}T12:00:00+07:00`));
+}
+
+const pageName = (p: PageStat) => p.label?.trim() || p.source;
+
+export function formatPageStats(s: PageStatsInfo): string {
+  const taps = s.pages.reduce((a, p) => a + p.taps, 0);
+  const people = s.pages.reduce((a, p) => a + p.people, 0);
+  const signups = s.pages.reduce((a, p) => a + p.signups, 0);
+  const lines = [
+    `Stat จากเพจ ${thaiDay(s.day)}: กด ${taps} ครั้ง · ${people} คน · สมัคร ${signups} คน`,
+    ...s.pages
+      .filter((p) => p.taps > 0 || p.signups > 0)
+      .map((p) => `${pageName(p)}: กด ${p.taps} · ${p.people} คน · สมัคร ${p.signups}`),
+  ];
+  return lines.join("\n");
+}
+
+const smallTile = (
+  label: string,
+  value: string,
+  sub: { text: string; color: string } | null,
+): Box => ({
+  type: "box",
+  layout: "vertical",
+  flex: 1,
+  paddingAll: "10px",
+  cornerRadius: "10px",
+  backgroundColor: "#FFFFFF",
+  contents: [
+    text(label, { size: "xxs", color: MUTED }),
+    text(value, { size: "xl", weight: "bold", margin: "xs" }),
+    sub
+      ? text(sub.text, { size: "xxs", color: sub.color, weight: "bold" })
+      : text(" ", { size: "xxs" }),
+  ],
+});
+
+function pageCard(p: PageStat, rank: number): Box {
+  const devices = p.devices ?? {};
+  const devTotal = PAGE_DEVICE_LABEL.reduce((a, [k]) => a + (devices[k] ?? 0), 0);
+  const delta = deltaText(p.taps, p.taps_prev);
+  const head: Box = {
+    type: "box",
+    layout: "horizontal",
+    contents: [
+      text(`${rank}. ${clip(pageName(p), 26)}`, { size: "md", weight: "bold", flex: 5 }),
+      text(delta ? delta.text : " ", {
+        size: "xs",
+        color: delta?.color ?? MUTED,
+        weight: "bold",
+        align: "end",
+        flex: 2,
+      }),
+    ],
+  };
+  const stats: Box = {
+    type: "box",
+    layout: "horizontal",
+    margin: "md",
+    contents: [
+      ["กด", `${p.taps}`],
+      ["คนไม่ซ้ำ", `${p.people}`],
+      ["สมัคร", `${p.signups}`],
+    ].map(([l, v]) => ({
+      type: "box",
+      layout: "vertical",
+      flex: 1,
+      contents: [
+        text(l, { size: "xxs", color: MUTED }),
+        text(v, { size: "lg", weight: "bold", color: l === "สมัคร" && p.signups > 0 ? UP : INK }),
+      ],
+    })),
+  };
+  const bars =
+    devTotal > 0
+      ? PAGE_DEVICE_LABEL.filter(([k]) => (devices[k] ?? 0) > 0).map(([k, l]) =>
+          bar(l, devices[k], devTotal),
+        )
+      : [];
+  return {
+    type: "box",
+    layout: "vertical",
+    margin: "md",
+    paddingAll: "14px",
+    cornerRadius: "12px",
+    backgroundColor: "#FFFFFF",
+    contents: [
+      head,
+      stats,
+      ...bars,
+      text(`รวมตั้งแต่เริ่ม กด ${p.taps_total} ครั้ง · สมัคร ${p.signups_total} คน`, {
+        size: "xxs",
+        color: MUTED,
+        margin: "md",
+      }),
+    ],
+  };
+}
+
+export function flexPageStats(s: PageStatsInfo): LineMessage {
+  const pages = [...s.pages].sort(
+    (a, b) => b.taps - a.taps || b.signups - a.signups || b.taps_total - a.taps_total,
+  );
+  const active = pages.filter((p) => p.taps > 0 || p.signups > 0);
+  const quiet = pages.filter((p) => p.taps === 0 && p.signups === 0);
+  const taps = pages.reduce((a, p) => a + p.taps, 0);
+  const tapsPrev = pages.reduce((a, p) => a + (p.taps_prev ?? 0), 0);
+  const people = pages.reduce((a, p) => a + p.people, 0);
+  const signups = pages.reduce((a, p) => a + p.signups, 0);
+  const conv = people > 0 ? Math.round((signups / people) * 100) : 0;
+
+  const blocks: Box[] = [
+    {
+      type: "box",
+      layout: "horizontal",
+      spacing: "sm",
+      contents: [
+        smallTile("กดทั้งหมด", `${taps}`, deltaText(taps, tapsPrev)),
+        smallTile("คนไม่ซ้ำ", `${people}`, null),
+        smallTile(
+          "สมัครใหม่",
+          `${signups}`,
+          people > 0 ? { text: `${conv}% ของคนกด`, color: MUTED } : null,
+        ),
+      ],
+    },
+  ];
+  active.slice(0, MAX_PAGE_CARDS).forEach((p, i) => blocks.push(pageCard(p, i + 1)));
+  const rest = [...active.slice(MAX_PAGE_CARDS), ...quiet];
+  if (active.length === 0)
+    blocks.push(
+      text("เมื่อวานยังไม่มีคนกดลิงก์จากเพจไหนเลย", {
+        size: "sm",
+        color: MUTED,
+        margin: "lg",
+        align: "center",
+      }),
+    );
+  if (rest.length > 0)
+    blocks.push(
+      text(
+        `${active.length > MAX_PAGE_CARDS ? "เพจอื่น" : "ไม่มีคนกดเมื่อวาน"}: ${rest.map((p) => `${clip(pageName(p), 18)} (${p.taps})`).join(", ")}`,
+        { size: "xxs", color: MUTED, margin: "lg" },
+      ),
+    );
+
+  return flex(formatPageStats({ ...s, pages }), {
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "18px",
+      backgroundColor: INK,
+      contents: [
+        text("SAMECOR", { size: "xs", color: BRAND, weight: "bold" }),
+        text("Stat จากเพจ", { size: "xl", weight: "bold", color: "#FFFFFF", margin: "xs" }),
+        text(`${thaiDay(s.day)} · ทั้งวัน · ${pages.length} เพจ`, {
+          size: "xs",
+          color: "#BDBDBD",
+          margin: "xs",
+        }),
+      ],
+    },
+    body: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "14px",
+      backgroundColor: CREAM,
+      contents: blocks,
+    },
+  });
+}
