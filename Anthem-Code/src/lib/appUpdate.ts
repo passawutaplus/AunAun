@@ -15,7 +15,7 @@ import { getNativeAppVersion, isIosApp, isWebViewApp } from "@/lib/appShell";
  */
 export const APP_UPDATE = {
   ios: { minimum: "1.2.0" as string | null, latest: "1.2.0" },
-  android: { minimum: null as string | null, latest: "1.3.0" },
+  android: { minimum: "1.3.0" as string | null, latest: "1.3.0" },
 } as const;
 
 export const PLAY_STORE_APP_URL = "https://play.google.com/store/apps/details?id=com.samecor.app";
