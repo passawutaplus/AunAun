@@ -147,7 +147,8 @@ describe("signup source", () => {
 
 describe("smart link registry (pattern for every partner page)", () => {
   it("every entry has a usable slug and plain tags", () => {
-    for (const [slug, link] of Object.entries(LINKS)) {
+    const entries = Object.entries(LINKS) as [string, { source: string; medium: string; campaign: string }][];
+    for (const [slug, link] of entries) {
       expect(slug).toMatch(/^[a-z0-9_-]{1,32}$/);
       expect(["badges", "works"]).not.toContain(slug);
       for (const tag of [link.source, link.medium, link.campaign]) expect(tag).toMatch(/^[a-z0-9._-]{1,40}$/);
