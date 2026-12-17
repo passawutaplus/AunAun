@@ -4,13 +4,21 @@
  * website. Every hop carries the partner's campaign tags so App Store Connect, Play Console and our own
  * page views can count who came from where. Used by the edge middleware (middleware.js).
  *
- * Add a partner: one line in LINKS. The slug must not be "badges" or "works" (folders under public/go/).
+ * Add a partner page (the pattern for every promotion):
+ *   1. Pick a short slug for the link people tap: samecor.com/go/<slug> (letters, digits, - or _, up to 32).
+ *      It must not be "badges" or "works" (folders under public/go/). Tests check this.
+ *   2. Add one line to LINKS: source = who sent them (lower case, stays the same for that page forever),
+ *      medium = what kind of place (social, newsletter, event, ...), campaign = which push (launch2027, ...).
+ *   3. A second post on the same page for another push: give it its own slug with the same source and a new
+ *      campaign, so each post is counted apart and the page's total is still one source.
+ * Taps, unique people per day and sign-ups are then counted per slug and per source with no other change.
  */
 
 /** slug -> who it is for. `source` is the tag every store and the website sees. */
 export const LINKS = {
   // Facebook page กรรมกรกราฟิก, first launch post (owner, 2026-12-17).
   kk: { source: "kammakorngraphic", medium: "social", campaign: "launch2027" },
+  // Next page, for example:  gc: { source: "groundcontrol", medium: "social", campaign: "launch2027" },
 };
 
 export const APP_STORE = "https://apps.apple.com/th/app/samecor/id6836398087";
@@ -70,11 +78,42 @@ export function destinationFor(link, device, providerToken = APPLE_PROVIDER_TOKE
   return u.toString();
 }
 
+/** Today's date in Bangkok (YYYY-MM-DD): the day a visitor key belongs to. */
+export function bangkokDay(now = new Date()) {
+  return new Date(now.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * One person per day, without cookies (owner chose 2026-12-17): a keyed hash of link + Bangkok day + IP +
+ * user agent, cut to 16 hex characters. The key is a server secret, so the hash cannot be turned back into
+ * an IP, and the day inside it means the same person gets a new key tomorrow. Nothing is stored on the phone
+ * and the IP itself is never saved. Returns null when no secret is set (previews), so nothing is counted wrong.
+ */
+export async function visitorKey(link, ip, ua, env, now = new Date()) {
+  const secret = env.SMART_LINK_SALT || env.CRON_SECRET || env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!secret || !ip) return null;
+  try {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${link.slug}|${bangkokDay(now)}|${ip}|${ua}`));
+    return Array.from(new Uint8Array(sig).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
+/** The caller's IP as Vercel's edge reports it (first hop of x-forwarded-for). */
+export function clientIp(headers) {
+  const fwd = headers.get("x-forwarded-for") || "";
+  return (fwd.split(",")[0] || headers.get("x-real-ip") || "").trim();
+}
+
 /**
  * Anonymous click count in product_events (event cta_ecosystem, props.landing = "smart_link"): no cookie,
- * no IP, a fresh random session id per click. Never throws.
+ * no IP saved, a fresh random session id per click. props.visitor (when set) is the per-day visitor key, so
+ * unique people per day = count(distinct props.visitor) by props.day. Never throws.
  */
-export async function logSmartLinkClick(link, device, env, fetchImpl = fetch) {
+export async function logSmartLinkClick(link, device, env, fetchImpl = fetch, visitor = null, now = new Date()) {
   const url = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "";
   if (!url || !key) return;
@@ -87,7 +126,15 @@ export async function logSmartLinkClick(link, device, env, fetchImpl = fetch) {
         _session_id: `link-${crypto.randomUUID()}`,
         _path: `/go/${link.slug}`,
         _referrer: null,
-        _props: { landing: "smart_link", slug: link.slug, source: link.source, campaign: link.campaign, device },
+        _props: {
+          landing: "smart_link",
+          slug: link.slug,
+          source: link.source,
+          campaign: link.campaign,
+          device,
+          day: bangkokDay(now),
+          ...(visitor ? { visitor } : {}),
+        },
         _app: "aplus1",
       }),
     });

@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import middleware from "../../../middleware.js";
-import { deviceOf, destinationFor, LINKS, smartLinkFor } from "../../../smart-links.js";
+import {
+  bangkokDay,
+  clientIp,
+  deviceOf,
+  destinationFor,
+  LINKS,
+  logSmartLinkClick,
+  smartLinkFor,
+  visitorKey,
+} from "../../../smart-links.js";
 import { shouldTag, sourceFromSearch } from "@/lib/signupSource";
 
 const IPHONE_FB =
@@ -133,5 +142,58 @@ describe("signup source", () => {
     expect(shouldTag({ created_at: "2026-11-01T00:00:00Z", user_metadata: {} }, stored)).toBe(false);
     expect(shouldTag({ created_at: "2026-12-20T10:05:00Z", user_metadata: { signup_source: {} } }, stored)).toBe(false);
     expect(shouldTag({ created_at: "2026-12-20T10:05:00Z", user_metadata: {} }, null)).toBe(false);
+  });
+});
+
+describe("smart link registry (pattern for every partner page)", () => {
+  it("every entry has a usable slug and plain tags", () => {
+    for (const [slug, link] of Object.entries(LINKS)) {
+      expect(slug).toMatch(/^[a-z0-9_-]{1,32}$/);
+      expect(["badges", "works"]).not.toContain(slug);
+      for (const tag of [link.source, link.medium, link.campaign]) expect(tag).toMatch(/^[a-z0-9._-]{1,40}$/);
+      expect(smartLinkFor(`/go/${slug}`)?.source).toBe(link.source);
+    }
+  });
+});
+
+describe("unique people per day without cookies", () => {
+  const env = { CRON_SECRET: "test-secret" };
+  const link = { slug: "kk", source: "kammakorngraphic", medium: "social", campaign: "launch2027" };
+  const noon = new Date("2026-12-17T05:00:00Z");
+
+  it("uses the Bangkok date", () => {
+    expect(bangkokDay(new Date("2026-12-17T17:30:00Z"))).toBe("2026-12-18");
+    expect(bangkokDay(new Date("2026-12-17T16:59:00Z"))).toBe("2026-12-17");
+  });
+
+  it("same person, same day gives the same key; a new day, phone or link gives another", async () => {
+    const a = await visitorKey(link, "1.2.3.4", "UA", env, noon);
+    expect(a).toMatch(/^[0-9a-f]{16}$/);
+    expect(await visitorKey(link, "1.2.3.4", "UA", env, new Date("2026-12-17T09:00:00Z"))).toBe(a);
+    expect(await visitorKey(link, "1.2.3.4", "UA", env, new Date("2026-12-18T05:00:00Z"))).not.toBe(a);
+    expect(await visitorKey(link, "1.2.3.5", "UA", env, noon)).not.toBe(a);
+    expect(await visitorKey({ ...link, slug: "gc" }, "1.2.3.4", "UA", env, noon)).not.toBe(a);
+    expect(a).not.toContain("1.2.3.4");
+  });
+
+  it("no secret or no IP means no key", async () => {
+    expect(await visitorKey(link, "1.2.3.4", "UA", {}, noon)).toBeNull();
+    expect(await visitorKey(link, "", "UA", env, noon)).toBeNull();
+  });
+
+  it("reads the first hop of x-forwarded-for", () => {
+    expect(clientIp(new Headers({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }))).toBe("9.9.9.9");
+    expect(clientIp(new Headers({ "x-real-ip": "8.8.8.8" }))).toBe("8.8.8.8");
+  });
+
+  it("sends day and visitor with the click", async () => {
+    const calls: { body: string }[] = [];
+    const fake = (async (_u: string, init: { body: string }) => {
+      calls.push(init);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    await logSmartLinkClick(link, "ios", { VITE_SUPABASE_URL: "https://x.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: "k" }, fake, "abcd", noon);
+    const props = JSON.parse(calls[0].body)._props;
+    expect(props).toMatchObject({ day: "2026-12-17", visitor: "abcd", slug: "kk", device: "ios" });
   });
 });
