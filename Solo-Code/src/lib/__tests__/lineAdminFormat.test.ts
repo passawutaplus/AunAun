@@ -317,7 +317,13 @@ describe("batchWindow", () => {
 });
 
 describe("Stat จากเพจ (daily partner page card)", () => {
-  const page = (source: string, label: string | null, taps: number, people: number, signups: number) => ({
+  const page = (
+    source: string,
+    label: string | null,
+    taps: number,
+    people: number,
+    signups: number,
+  ) => ({
     source,
     label,
     taps,
@@ -332,7 +338,11 @@ describe("Stat จากเพจ (daily partner page card)", () => {
   it("puts every page in one card, busiest first, quiet pages on one line", () => {
     const m = flexPageStats({
       day: "2026-12-17",
-      pages: [page("groundcontrol", "GroundControl", 42, 35, 2), page("kammakorngraphic", "กรรมกรกราฟิก", 128, 97, 9), page("quiet", null, 0, 0, 0)],
+      pages: [
+        page("groundcontrol", "GroundControl", 42, 35, 2),
+        page("kammakorngraphic", "กรรมกรกราฟิก", 128, 97, 9),
+        page("quiet", null, 0, 0, 0),
+      ],
     });
     expect(m.type).toBe("flex");
     if (m.type !== "flex") return;
@@ -347,7 +357,10 @@ describe("Stat จากเพจ (daily partner page card)", () => {
   });
 
   it("says so when no page had a tap", () => {
-    const m = flexPageStats({ day: "2026-12-17", pages: [page("kammakorngraphic", null, 0, 0, 0)] });
+    const m = flexPageStats({
+      day: "2026-12-17",
+      pages: [page("kammakorngraphic", null, 0, 0, 0)],
+    });
     const json = JSON.stringify(m);
     expect(json).toContain("เมื่อวานยังไม่มีคนกดลิงก์จากเพจไหนเลย");
     expect(json).toContain("kammakorngraphic");

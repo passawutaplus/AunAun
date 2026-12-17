@@ -1095,7 +1095,11 @@ export function formatPageStats(s: PageStatsInfo): string {
   return lines.join("\n");
 }
 
-const smallTile = (label: string, value: string, sub: { text: string; color: string } | null): Box => ({
+const smallTile = (
+  label: string,
+  value: string,
+  sub: { text: string; color: string } | null,
+): Box => ({
   type: "box",
   layout: "vertical",
   flex: 1,
@@ -1105,7 +1109,9 @@ const smallTile = (label: string, value: string, sub: { text: string; color: str
   contents: [
     text(label, { size: "xxs", color: MUTED }),
     text(value, { size: "xl", weight: "bold", margin: "xs" }),
-    sub ? text(sub.text, { size: "xxs", color: sub.color, weight: "bold" }) : text(" ", { size: "xxs" }),
+    sub
+      ? text(sub.text, { size: "xxs", color: sub.color, weight: "bold" })
+      : text(" ", { size: "xxs" }),
   ],
 });
 
@@ -1118,7 +1124,13 @@ function pageCard(p: PageStat, rank: number): Box {
     layout: "horizontal",
     contents: [
       text(`${rank}. ${clip(pageName(p), 26)}`, { size: "md", weight: "bold", flex: 5 }),
-      text(delta ? delta.text : " ", { size: "xs", color: delta?.color ?? MUTED, weight: "bold", align: "end", flex: 2 }),
+      text(delta ? delta.text : " ", {
+        size: "xs",
+        color: delta?.color ?? MUTED,
+        weight: "bold",
+        align: "end",
+        flex: 2,
+      }),
     ],
   };
   const stats: Box = {
@@ -1139,7 +1151,12 @@ function pageCard(p: PageStat, rank: number): Box {
       ],
     })),
   };
-  const bars = devTotal > 0 ? PAGE_DEVICE_LABEL.filter(([k]) => (devices[k] ?? 0) > 0).map(([k, l]) => bar(l, devices[k], devTotal)) : [];
+  const bars =
+    devTotal > 0
+      ? PAGE_DEVICE_LABEL.filter(([k]) => (devices[k] ?? 0) > 0).map(([k, l]) =>
+          bar(l, devices[k], devTotal),
+        )
+      : [];
   return {
     type: "box",
     layout: "vertical",
@@ -1161,7 +1178,9 @@ function pageCard(p: PageStat, rank: number): Box {
 }
 
 export function flexPageStats(s: PageStatsInfo): LineMessage {
-  const pages = [...s.pages].sort((a, b) => b.taps - a.taps || b.signups - a.signups || b.taps_total - a.taps_total);
+  const pages = [...s.pages].sort(
+    (a, b) => b.taps - a.taps || b.signups - a.signups || b.taps_total - a.taps_total,
+  );
   const active = pages.filter((p) => p.taps > 0 || p.signups > 0);
   const quiet = pages.filter((p) => p.taps === 0 && p.signups === 0);
   const taps = pages.reduce((a, p) => a + p.taps, 0);
@@ -1178,14 +1197,25 @@ export function flexPageStats(s: PageStatsInfo): LineMessage {
       contents: [
         smallTile("กดทั้งหมด", `${taps}`, deltaText(taps, tapsPrev)),
         smallTile("คนไม่ซ้ำ", `${people}`, null),
-        smallTile("สมัครใหม่", `${signups}`, people > 0 ? { text: `${conv}% ของคนกด`, color: MUTED } : null),
+        smallTile(
+          "สมัครใหม่",
+          `${signups}`,
+          people > 0 ? { text: `${conv}% ของคนกด`, color: MUTED } : null,
+        ),
       ],
     },
   ];
   active.slice(0, MAX_PAGE_CARDS).forEach((p, i) => blocks.push(pageCard(p, i + 1)));
   const rest = [...active.slice(MAX_PAGE_CARDS), ...quiet];
   if (active.length === 0)
-    blocks.push(text("เมื่อวานยังไม่มีคนกดลิงก์จากเพจไหนเลย", { size: "sm", color: MUTED, margin: "lg", align: "center" }));
+    blocks.push(
+      text("เมื่อวานยังไม่มีคนกดลิงก์จากเพจไหนเลย", {
+        size: "sm",
+        color: MUTED,
+        margin: "lg",
+        align: "center",
+      }),
+    );
   if (rest.length > 0)
     blocks.push(
       text(
@@ -1205,7 +1235,11 @@ export function flexPageStats(s: PageStatsInfo): LineMessage {
       contents: [
         text("SAMECOR", { size: "xs", color: BRAND, weight: "bold" }),
         text("Stat จากเพจ", { size: "xl", weight: "bold", color: "#FFFFFF", margin: "xs" }),
-        text(`${thaiDay(s.day)} · ทั้งวัน · ${pages.length} เพจ`, { size: "xs", color: "#BDBDBD", margin: "xs" }),
+        text(`${thaiDay(s.day)} · ทั้งวัน · ${pages.length} เพจ`, {
+          size: "xs",
+          color: "#BDBDBD",
+          margin: "xs",
+        }),
       ],
     },
     body: {
