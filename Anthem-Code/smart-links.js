@@ -21,6 +21,8 @@ export const LINKS = {
   kk: { source: "kammakorngraphic", medium: "social", campaign: "launch2027", page: "กรรมกรกราฟิก" },
   // Facebook page ChangPhlat, launch post (owner, 2026-12-17).
   cp: { source: "changphlat", medium: "social", campaign: "launch2027", page: "ChangPhlat" },
+  // Banner in the email signature of info@samecor.com (owner, 2026-12-17). Image: public/email/signature-banner.jpg.
+  mail: { source: "email-signature", medium: "email", campaign: "signature", page: "ลายเซ็นอีเมล" },
   // Next page, for example:
   //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
