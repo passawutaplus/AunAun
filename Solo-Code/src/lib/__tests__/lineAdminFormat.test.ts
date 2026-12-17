@@ -3,6 +3,8 @@ import {
   clip,
   deltaText,
   flexDigest,
+  flexPageStats,
+  formatPageStats,
   flexFeedback,
   flexMember,
   batchWindow,
@@ -311,5 +313,52 @@ describe("batchWindow", () => {
     expect(json).toContain("ช่วง 14:00–16:00 น.");
     expect(json).toContain("สมัคร 16:05 น.");
     expect(json).toContain("separator");
+  });
+});
+
+describe("Stat จากเพจ (daily partner page card)", () => {
+  const page = (source: string, label: string | null, taps: number, people: number, signups: number) => ({
+    source,
+    label,
+    taps,
+    people,
+    signups,
+    taps_prev: 0,
+    devices: { ios: Math.ceil(taps / 2), web: Math.floor(taps / 2) },
+    taps_total: taps * 3,
+    signups_total: signups,
+  });
+
+  it("puts every page in one card, busiest first, quiet pages on one line", () => {
+    const m = flexPageStats({
+      day: "2026-12-17",
+      pages: [page("groundcontrol", "GroundControl", 42, 35, 2), page("kammakorngraphic", "กรรมกรกราฟิก", 128, 97, 9), page("quiet", null, 0, 0, 0)],
+    });
+    expect(m.type).toBe("flex");
+    if (m.type !== "flex") return;
+    const json = JSON.stringify(m.contents);
+    expect(json).toContain("Stat จากเพจ");
+    expect(json.indexOf("กรรมกรกราฟิก")).toBeLessThan(json.indexOf("GroundControl"));
+    expect(json).toContain("ไม่มีคนกดเมื่อวาน: quiet (0)");
+    expect(json).toContain("iPhone / iPad");
+    expect(json).toContain("170");
+    expect(m.altText).toContain("กด 170 ครั้ง");
+    expect(m.altText.length).toBeLessThanOrEqual(400);
+  });
+
+  it("says so when no page had a tap", () => {
+    const m = flexPageStats({ day: "2026-12-17", pages: [page("kammakorngraphic", null, 0, 0, 0)] });
+    const json = JSON.stringify(m);
+    expect(json).toContain("เมื่อวานยังไม่มีคนกดลิงก์จากเพจไหนเลย");
+    expect(json).toContain("kammakorngraphic");
+  });
+
+  it("altText lists only pages with activity", () => {
+    const t = formatPageStats({
+      day: "2026-12-17",
+      pages: [page("a", "เพจ A", 3, 2, 1), page("b", "เพจ B", 0, 0, 0)],
+    });
+    expect(t).toContain("เพจ A: กด 3");
+    expect(t).not.toContain("เพจ B");
   });
 });

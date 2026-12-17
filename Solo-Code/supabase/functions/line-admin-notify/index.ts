@@ -14,6 +14,7 @@ import {
   type EventInfo,
   type FeedbackInfo,
   type MemberInfo,
+  type PageStatsInfo,
   type ReportInfo,
   type ShopOrderInfo,
   type SponsorInfo,
@@ -26,6 +27,7 @@ import {
   flexEvent,
   flexFeedback,
   flexMembersBatch,
+  flexPageStats,
   flexReport,
   flexShopOrder,
   flexSponsor,
@@ -47,7 +49,8 @@ type OutboxRow = {
     | "sponsor"
     | "shop_order"
     | "donation"
-    | "waitlist";
+    | "waitlist"
+    | "page_stats";
   ref_id: string | null;
   attempts: number;
 };
@@ -197,6 +200,13 @@ Deno.serve(async (req) => {
       const { data } = await admin.rpc("admin_line_digest");
       if (data) {
         texts.push(flexDigest(data as DigestInfo));
+        sentIds.push(r.id);
+      } else skippedIds.push(r.id);
+    } else if (r.kind === "page_stats") {
+      const { data } = await admin.rpc("admin_line_page_stats");
+      const ps = data as PageStatsInfo | null;
+      if (ps && Array.isArray(ps.pages) && ps.pages.length > 0) {
+        texts.push(flexPageStats(ps));
         sentIds.push(r.id);
       } else skippedIds.push(r.id);
     }
