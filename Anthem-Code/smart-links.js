@@ -19,6 +19,8 @@
 export const LINKS = {
   // Facebook page กรรมกรกราฟิก, first launch post (owner, 2026-12-17).
   kk: { source: "kammakorngraphic", medium: "social", campaign: "launch2027", page: "กรรมกรกราฟิก" },
+  // Facebook page ChangPhlat, launch post (owner, 2026-12-17).
+  cp: { source: "changphlat", medium: "social", campaign: "launch2027", page: "ChangPhlat" },
   // Next page, for example:
   //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
