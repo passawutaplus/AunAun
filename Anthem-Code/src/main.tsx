@@ -13,6 +13,7 @@ import { installBootGate } from "./lib/bootGate";
 import { installChunkReload } from "./lib/lazyWithRetry";
 import { installNativePush } from "./lib/nativePush";
 import { installSocialAvatarImport } from "./lib/socialAvatar";
+import { installSignupSource } from "./lib/signupSource";
 import { installImageProxyFallback } from "./lib/imageProxy";
 
 installChunkReload();
@@ -34,6 +35,11 @@ try {
   installSocialAvatarImport();
 } catch (err) {
   console.error("installSocialAvatarImport failed", err);
+}
+try {
+  installSignupSource();
+} catch (err) {
+  console.error("installSignupSource failed", err);
 }
 installBootGate();
 
