@@ -251,6 +251,10 @@ export const PAGES = {
   aiLast2: { th: "to be seen.", en: "to be seen.", zh: "to be seen." },
   aiExplore: { th: "Explore", en: "Explore", zh: "Explore" },
   aiSwipe: { th: "Swipe up", en: "Swipe up", zh: "向上滑动" },
+  aiHighlight: { th: "Design Week", en: "Design Week", zh: "Design Week" },
+  aiClosesIn: { th: "Open call · ปิดรับใน {n} วัน", en: "Open call · closes in {n} days", zh: "Open Call · {n} 天后截止" },
+  aiClosesTomorrow: { th: "Open call · ปิดรับพรุ่งนี้", en: "Open call · closes tomorrow", zh: "Open Call · 明天截止" },
+  aiClosesToday: { th: "Open call · ปิดรับวันนี้", en: "Open call · closes today", zh: "Open Call · 今天截止" },
   aiYou: { th: "Your name", en: "Your name", zh: "你的名字" },
   aiLabel: { th: "แนะนำ Samecor", en: "About Samecor", zh: "关于 Samecor" },
 } satisfies Dict;
