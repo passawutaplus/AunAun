@@ -72,10 +72,12 @@ export default function CookieBanner() {
                 </Link>
               </p>
               <div className="ck-pop-btns">
-                <button type="button" className="ck-b" onClick={() => acceptEssentialOnly()}>
+                {/* the question is only about stats, so the answer changes only stats (functional stays on;
+                    Settings › Cookies changes it) — owner 2026-12-19 */}
+                <button type="button" className="ck-b" onClick={() => writeCookieConsent({ functional: true, analytics: false })}>
                   {t("ckNo")}
                 </button>
-                <button type="button" className="ck-b ck-b-pri" onClick={() => acceptAllCookies()}>
+                <button type="button" className="ck-b ck-b-pri" onClick={() => writeCookieConsent({ functional: true, analytics: true })}>
                   {t("ckYes")}
                 </button>
               </div>
