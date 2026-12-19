@@ -8,9 +8,7 @@ import { tg, type PagesKey } from "../text/pages";
 import { formatDate, formatDateRange, getLang } from "@/lib/i18n";
 import "../styles/app-intro.css";
 import { APP_INTRO_KEY } from "./appIntroGate";
-import { acceptAllCookies, acceptEssentialOnly, hasConsentBannerPending } from "@/lib/cookieConsent";
-import { useT } from "@/lib/i18n";
-import { SHELL } from "../text/shell";
+import { APP_INTRO_DONE_EVENT } from "./appIntroGate";
 import { useIntroContent, type IntroEvent, type IntroPerson } from "./useIntroContent";
 
 /**
@@ -50,9 +48,6 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
   const [cur, setCur] = useState(0);
   const [seen, setSeen] = useState<Set<number>>(() => new Set([0]));
   const [leaving, setLeaving] = useState(false);
-  // owner 2026-12-19: the usage-stats question is one clean screen after the slides, never a bar over the feed
-  const [asking, setAsking] = useState(false);
-  const ts = useT(SHELL);
 
   const n = works.length;
   const pick = (i: number): TouchWork | undefined => (n ? works[((i % n) + n) % n] : undefined);
@@ -102,16 +97,6 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
 
   const explore = () => {
     if (leaving) return;
-    if (!asking && hasConsentBannerPending()) {
-      setAsking(true);
-      return;
-    }
-    go();
-  };
-
-  const answer = (yes: boolean) => {
-    if (yes) acceptAllCookies();
-    else acceptEssentialOnly();
     go();
   };
 
@@ -142,6 +127,8 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
     const finish = () => {
       flies.forEach((d) => d.remove());
       onDone();
+      // owner 2026-12-19: the usage-stats question pops up in the middle, over the blurred home (CookieBanner)
+      window.dispatchEvent(new Event(APP_INTRO_DONE_EVENT));
     };
     if (!flies.length) {
       window.setTimeout(finish, reduce ? 0 : 450);
@@ -181,26 +168,6 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div className={leaving ? "ai-root ai-leaving" : "ai-root"} role="dialog" aria-modal="true" aria-label={tg("aiLabel")}>
-      {asking ? (
-        <section className={leaving ? "ai-ask ai-ask-out" : "ai-ask"} role="dialog" aria-modal="true" aria-labelledby="ai-ask-h">
-          <svg className="ai-ask-ic" aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5 3.8 3.8 0 0 1-4.8-4.7A3.8 3.8 0 0 1 12 2.5z" />
-            <path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01M11 16.5v.01M7.5 13.5v.01" strokeWidth="2.2" />
-          </svg>
-          <h2 id="ai-ask-h">{ts("ckStatsAsk")}</h2>
-          <p>
-            {ts("ckStatsWhy")} {ts("ckStatsLater")}
-          </p>
-          <div className="ai-ask-btns">
-            <button type="button" className="ai-ask-b" onClick={() => answer(false)}>
-              {ts("ckNo")}
-            </button>
-            <button type="button" className="ai-ask-b ai-ask-pri" onClick={() => answer(true)}>
-              {ts("ckYes")}
-            </button>
-          </div>
-        </section>
-      ) : null}
       <div className="ai-top" aria-hidden="true">
         <SamecorMark className="ai-top-mark" />
       </div>

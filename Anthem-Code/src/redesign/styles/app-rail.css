@@ -1,9 +1,20 @@
-/* Store app, unfolded foldables / iPad (owner 2026-12-13, option B): the tab bar becomes a rail down the right
-   edge on screens wider than 600px, portrait and landscape. Folded phones keep the bottom bar.
-   Loaded after app-wide.css (the phone bar copied to wide screens); `.sc-tb.sc-tb` only lifts these rules over
-   those copies. Icons only: the current tab is a filled circle (no room for its name in a 72px rail). */
+/* Store app on wide screens.
+   Owner 2026-12-19: iPad, Android tablets and unfolded foldables use the same bottom bar as phones, kept at
+   phone width and centred (app-wide.css copies the phone bar edge to edge). The right-side rail
+   (2026-12-13, option B) is only for two-screen devices like Surface Duo: Viewport Segments, side by side.
+   `.sc-tb.sc-tb` only lifts these rules over those copies. */
 
 @media (min-width: 601px) {
+  html[data-native-app] .sc-app[data-tab] .sc-tb.sc-tb {
+    left: 50%;
+    right: auto;
+    width: min(520px, calc(100% - 24px));
+    translate: -50% 0;
+  }
+}
+
+/* Surface Duo (two screens side by side): the tab bar is a rail down the right edge, icons only. */
+@media (min-width: 601px) and (horizontal-viewport-segments: 2) {
   html[data-native-app] .sc-app[data-tab="on"] {
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     padding-right: calc(100px + env(safe-area-inset-right, 0px));
