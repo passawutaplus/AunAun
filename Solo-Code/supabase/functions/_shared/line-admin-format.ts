@@ -145,6 +145,20 @@ function eventDates(e: EventInfo): string {
   return e.ends_on && e.ends_on !== e.starts_on ? `${e.starts_on} – ${e.ends_on}` : e.starts_on;
 }
 
+const PROVIDER_LABEL: Record<string, string> = {
+  google: "Google",
+  apple: "Apple",
+  line: "LINE",
+  "custom:line": "LINE",
+  facebook: "Facebook",
+  email: "อีเมล",
+};
+
+/** How an account signed in, in words: Google, Apple, LINE, Facebook or อีเมล. */
+export function providerLabel(provider: string | null | undefined): string {
+  return PROVIDER_LABEL[provider ?? "email"] ?? clip(provider, 16);
+}
+
 /** Single line, trimmed, with an ellipsis; strips control characters and collapses whitespace. */
 export function clip(text: string | null | undefined, max: number): string {
   const flat = (text ?? "")
@@ -173,7 +187,7 @@ export function bkkTime(iso: string): string {
 export function formatMember(m: MemberInfo): string {
   const name = m.display_name || m.username || "(ไม่มีชื่อ)";
   const handle = m.username ? ` (@${m.username})` : "";
-  const via = m.provider === "google" ? "Google" : "อีเมล";
+  const via = providerLabel(m.provider);
   const lines = [
     "🆕 สมาชิกใหม่",
     `${name}${handle}`,
@@ -190,7 +204,7 @@ export function formatMembersBurst(members: MemberInfo[]): string {
   const lines = [`🆕 สมาชิกใหม่ ${members.length} คน`];
   for (const m of members.slice(0, 10)) {
     lines.push(
-      `• ${m.display_name || m.username || "(ไม่มีชื่อ)"} — ${m.email ?? "-"} (${m.provider === "google" ? "Google" : "อีเมล"})`,
+      `• ${m.display_name || m.username || "(ไม่มีชื่อ)"} — ${m.email ?? "-"} (${providerLabel(m.provider)})`,
     );
   }
   if (members.length > 10) lines.push(`…และอีก ${members.length - 10} คน`);
@@ -202,7 +216,7 @@ export function formatMembersBatch(members: MemberInfo[], now: Date = new Date()
   const lines = [`🆕 สมาชิกใหม่ ${members.length} คน (ช่วง ${batchWindow(now)})`];
   for (const m of members.slice(0, 15)) {
     lines.push(
-      `• ${m.display_name || m.username || "(ไม่มีชื่อ)"} — ${m.email ?? "-"} (${m.provider === "google" ? "Google" : "อีเมล"})`,
+      `• ${m.display_name || m.username || "(ไม่มีชื่อ)"} — ${m.email ?? "-"} (${providerLabel(m.provider)})`,
     );
   }
   if (members.length > 15) lines.push(`…และอีก ${members.length - 15} คน`);
@@ -386,10 +400,11 @@ const DEVICE_LABEL: [string, string][] = [
 export function deltaText(
   now: number,
   prev: number | undefined,
+  same = "เท่าเมื่อวาน",
 ): { text: string; color: string } | null {
   if (prev === undefined || prev <= 0) return null;
   const pct = Math.round(((now - prev) / prev) * 100);
-  if (pct === 0) return { text: "เท่าเมื่อวาน", color: MUTED };
+  if (pct === 0) return { text: same, color: MUTED };
   return pct > 0 ? { text: `▲ ${pct}%`, color: UP } : { text: `▼ ${Math.abs(pct)}%`, color: BRAND };
 }
 
@@ -597,7 +612,7 @@ export function flexDigest(d: DigestInfo, now: Date = new Date()): LineMessage {
 
 export function flexMember(m: MemberInfo): LineMessage {
   const name = m.display_name || m.username || "(ไม่มีชื่อ)";
-  const via = m.provider === "google" ? "Google" : "อีเมล";
+  const via = providerLabel(m.provider);
   const details = [`อีเมล: ${m.email ?? "-"}`, `สมัครด้วย ${via} · ${bkkTime(m.joined_at)}`];
   if (m.works > 0) details.push(`ลงผลงานแล้ว ${m.works} ชิ้น`);
   return flex(
@@ -678,7 +693,7 @@ export function flexMembersBatch(members: MemberInfo[], now: Date = new Date()):
         },
         text(m.email ?? "-", { size: "sm", color: "#444444", margin: "xs" }),
         text(
-          `${m.provider === "google" ? "Google" : "อีเมล"} · สมัคร ${String(t.h).padStart(2, "0")}:${String(t.m).padStart(2, "0")} น.`,
+          `${providerLabel(m.provider)} · สมัคร ${String(t.h).padStart(2, "0")}:${String(t.m).padStart(2, "0")} น.`,
           { size: "xs", color: MUTED, margin: "xs" },
         ),
       ],
@@ -1249,5 +1264,532 @@ export function flexPageStats(s: PageStatsInfo): LineMessage {
       backgroundColor: CREAM,
       contents: blocks,
     },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Admin reports (owner asked 2026-12-19; Picker left out):
+//   "morning"  one card at 09:00 Bangkok, replaces "สรุปประจำวัน" + "Stat จากเพจ" (public.admin_line_morning)
+//   "weekly"   Mondays 09:01, the 7 days before (public.admin_line_weekly)
+//   "monthly"  the 1st at 09:02, the whole previous month (public.admin_line_monthly)
+// ---------------------------------------------------------------------------
+
+const GOOD = UP;
+const WARN = "#B26A00";
+
+export type LoginCounts = Record<string, number>;
+
+export type MorningInfo = {
+  digest: DigestInfo;
+  pages: PageStatsInfo;
+  logins: LoginCounts;
+  pending: {
+    feedback: number;
+    reports: number;
+    invites: number;
+    orders: number;
+    sponsors: number;
+    donations: number;
+  };
+  uptime: { url: string; up: boolean; since: string | null }[];
+};
+
+export type RangePage = {
+  source: string;
+  label: string | null;
+  taps: number;
+  people: number;
+  signups: number;
+};
+export type TopWork = { title: string; owner: string | null; views: number };
+export type TopCreator = {
+  name: string | null;
+  username: string | null;
+  views: number;
+  works: number;
+};
+
+export type WeeklyInfo = {
+  from: string;
+  to: string;
+  total_members: number;
+  new_members: number;
+  new_members_prev: number;
+  logins: LoginCounts;
+  active: number;
+  active_prev: number;
+  cohort: number;
+  cohort_posted: number;
+  new_works: number;
+  pages: RangePage[];
+  top_works: TopWork[];
+  top_creators: TopCreator[];
+};
+
+export type MonthlyInfo = {
+  month: string;
+  total_members: number;
+  total_members_prev: number;
+  new_members: number;
+  new_members_prev: number;
+  logins: LoginCounts;
+  active: number;
+  active_prev: number;
+  cohort: number;
+  retained: number;
+  new_works: number;
+  orders: number;
+  orders_thb: number;
+  donations: number;
+  donations_thb: number;
+  sponsors: number;
+  top_creators: TopCreator[];
+};
+
+/** Dates the owner must act on, shown in the monthly card while they are coming up (owner's own items). */
+export const ADMIN_DEADLINES: { date: string; label: string }[] = [
+  { date: "2027-02-01", label: "ประกาศสถานะผู้ค้าใน Play Console" },
+  { date: "2027-06-01", label: "สร้างรหัสลับ Apple ใหม่ (หมดราวกลาง มิ.ย.)" },
+];
+
+const LOGIN_ORDER = ["google", "apple", "line", "facebook", "email"];
+
+const pct = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+const thb = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
+
+function thaiDate(day: string, month: "short" | "long" = "short", year = false): string {
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    day: "numeric",
+    month,
+    ...(year ? { year: "numeric" } : {}),
+  }).format(new Date(`${day}T12:00:00+07:00`));
+}
+
+function thaiMonth(month: string): string {
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${month}-15T12:00:00+07:00`));
+}
+
+function reportHeader(title: string, sub: string): Box {
+  return {
+    type: "box",
+    layout: "vertical",
+    paddingAll: "18px",
+    backgroundColor: INK,
+    contents: [
+      text("SAMECOR", { size: "xs", color: BRAND, weight: "bold" }),
+      text(title, { size: "xl", weight: "bold", color: "#FFFFFF", margin: "xs" }),
+      text(sub, { size: "xs", color: "#BDBDBD", margin: "xs" }),
+    ],
+  };
+}
+
+function reportBubble(
+  altText: string,
+  header: Box,
+  blocks: Box[],
+  link?: { label: string; uri: string },
+): LineMessage {
+  const contents: Box = {
+    type: "bubble",
+    size: "mega",
+    header,
+    body: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "14px",
+      backgroundColor: CREAM,
+      contents: blocks,
+    },
+  };
+  if (link)
+    contents.footer = {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "12px",
+      backgroundColor: CREAM,
+      contents: [
+        {
+          type: "button",
+          style: "primary",
+          height: "sm",
+          color: INK,
+          action: { type: "uri", ...link },
+        },
+      ],
+    };
+  return flex(altText, contents);
+}
+
+const tiles = (items: Box[]): Box => ({
+  type: "box",
+  layout: "horizontal",
+  spacing: "sm",
+  contents: items,
+});
+
+const muted = (t: string, o: Box = {}): Box =>
+  text(t, { size: "sm", color: MUTED, margin: "sm", ...o });
+
+function loginBars(logins: LoginCounts, empty: string): Box[] {
+  const keys = [...LOGIN_ORDER, ...Object.keys(logins).filter((k) => !LOGIN_ORDER.includes(k))];
+  const total = keys.reduce((a, k) => a + (logins[k] ?? 0), 0);
+  if (total === 0) return [muted(empty)];
+  return keys
+    .filter((k) => (logins[k] ?? 0) > 0)
+    .map((k) => bar(providerLabel(k), logins[k], total));
+}
+
+/** Small table: name | กด | คน | สมัคร, one row per partner page. */
+function pageTable(rows: { name: string; taps: number; people: number; signups: number }[]): Box[] {
+  const cell = (t: string, o: Box = {}): Box =>
+    text(t, { size: "xs", align: "end", flex: 2, ...o });
+  const head: Box = {
+    type: "box",
+    layout: "horizontal",
+    margin: "md",
+    contents: [
+      text("เพจ", { size: "xxs", color: MUTED, flex: 5 }),
+      cell("กด", { size: "xxs", color: MUTED }),
+      cell("คน", { size: "xxs", color: MUTED }),
+      cell("สมัคร", { size: "xxs", color: MUTED }),
+    ],
+  };
+  return [
+    head,
+    ...rows.map((r) => ({
+      type: "box",
+      layout: "horizontal",
+      margin: "sm",
+      contents: [
+        text(clip(r.name, 20), { size: "sm", flex: 5 }),
+        cell(`${r.taps}`, { size: "sm" }),
+        cell(`${r.people}`, { size: "sm" }),
+        cell(`${r.signups}`, { size: "sm", weight: "bold", color: r.signups > 0 ? GOOD : INK }),
+      ],
+    })),
+  ];
+}
+
+const workRows = (works: TopWork[]): Box[] =>
+  works.map((w, i) =>
+    kv(
+      `${i + 1}. ${clip(w.title, 22)}${w.owner ? ` @${clip(w.owner, 14)}` : ""}`,
+      `${w.views} ครั้ง`,
+    ),
+  );
+
+const creatorRows = (cs: TopCreator[]): Box[] =>
+  cs.map((c, i) =>
+    kv(
+      `${i + 1}. ${clip(c.name || c.username || "(ไม่มีชื่อ)", 24)}`,
+      `${c.views} ครั้ง · ${c.works} ชิ้น`,
+    ),
+  );
+
+function siteStatus(uptime: MorningInfo["uptime"], now: Date): Box {
+  if (uptime.length === 0) return muted("ยังไม่มีข้อมูลสถานะเว็บ", { size: "xs" });
+  return {
+    type: "box",
+    layout: "vertical",
+    contents: uptime.map((u) => {
+      const host = u.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      const recent = u.since ? now.getTime() - Date.parse(u.since) < 24 * 3600_000 : false;
+      const when = u.since ? bkkTime(u.since) : "";
+      const [color, words] = !u.up
+        ? [BRAND, `${host} ล่มอยู่ ตั้งแต่ ${when}`]
+        : recent
+          ? [WARN, `${host} กลับมาใช้ได้เมื่อ ${when} (มีช่วงล่มใน 24 ชม.)`]
+          : [GOOD, `${host} ปกติ ต่อเนื่องตั้งแต่ ${when}`];
+      return {
+        type: "box",
+        layout: "baseline",
+        spacing: "sm",
+        margin: "sm",
+        contents: [
+          text("●", { size: "xs", color, flex: 0 }),
+          text(words, { size: "xs", color: "#444444" }),
+        ],
+      };
+    }),
+  };
+}
+
+const PENDING_LABEL: [keyof MorningInfo["pending"], string][] = [
+  ["orders", "ออเดอร์ร้านที่ยังไม่ตอบ"],
+  ["invites", "ใบสมัครครีเอเตอร์รอตรวจ"],
+  ["reports", "รายงานเนื้อหาที่ค้างอยู่"],
+  ["sponsors", "สปอนเซอร์ที่ยังไม่ตอบ"],
+  ["donations", "เงินสนับสนุนรอยืนยันว่าได้รับ"],
+  ["feedback", "ฟีดแบ็กที่ยังไม่ได้อ่าน"],
+];
+
+export function formatMorning(m: MorningInfo, now: Date = new Date()): string {
+  const d = m.digest;
+  const taps = m.pages.pages.reduce((a, p) => a + p.taps, 0);
+  const signups = m.pages.pages.reduce((a, p) => a + p.signups, 0);
+  const date = new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    day: "numeric",
+    month: "short",
+  }).format(now);
+  return `สรุปเช้า ${date}: สมาชิกใหม่ ${d.new_members} คน · ผู้เข้าชม ${d.sessions_24h} · ลิงก์เพจ กด ${taps} สมัคร ${signups}`;
+}
+
+export function flexMorning(m: MorningInfo, now: Date = new Date()): LineMessage {
+  const d = m.digest;
+  const views = d.views_24h ?? 0;
+  const date = new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(now);
+
+  const blocks: Box[] = [
+    tiles([
+      smallTile("สมาชิกใหม่", `${d.new_members}`, {
+        text: `รวม ${d.total_members} คน`,
+        color: MUTED,
+      }),
+      smallTile("ผู้เข้าชม", `${d.sessions_24h}`, deltaText(d.sessions_24h, d.sessions_prev)),
+      smallTile("ยอดดูหน้า", `${views}`, deltaText(views, d.views_prev)),
+    ]),
+    card(
+      "user-plus",
+      "คนใหม่เข้าทางไหน",
+      loginBars(m.logins, "24 ชม.ที่ผ่านมายังไม่มีคนสมัครใหม่"),
+    ),
+  ];
+
+  const pages = [...(m.pages.pages ?? [])].sort((a, b) => b.taps - a.taps || b.signups - a.signups);
+  if (pages.length > 0) {
+    const taps = pages.reduce((a, p) => a + p.taps, 0);
+    const tapsPrev = pages.reduce((a, p) => a + (p.taps_prev ?? 0), 0);
+    const delta = deltaText(taps, tapsPrev);
+    blocks.push(
+      card("flag", `ลิงก์โปรโมต · ${thaiDate(m.pages.day)}`, [
+        ...pageTable(pages.slice(0, 6).map((p) => ({ name: pageName(p), ...p }))),
+        muted(
+          `รวม กด ${taps} ครั้ง${delta ? ` (${delta.text} จากวันก่อน)` : ""} · ตั้งแต่เริ่ม สมัคร ${pages.reduce((a, p) => a + p.signups_total, 0)} คน`,
+          { size: "xxs", margin: "md" },
+        ),
+      ]),
+    );
+  }
+
+  const sources = d.sources ?? [];
+  const srcTotal = sources.reduce((a, s) => a + s.n, 0);
+  const devices = d.devices ?? {};
+  const devTotal = Object.values(devices).reduce((a, b) => a + b, 0);
+  const devLine = DEVICE_LABEL.filter(([k]) => (devices[k] ?? 0) > 0)
+    .map(([k, l]) => `${l} ${pct(devices[k], devTotal)}%`)
+    .join(" · ");
+  if (srcTotal > 0 || devTotal > 0)
+    blocks.push(
+      card("chart", "คนเข้ามาจากไหน", [
+        ...sources.map((s) => bar(s.label, s.n, srcTotal)),
+        ...(devLine ? [muted(devLine, { size: "xxs", margin: "md" })] : []),
+      ]),
+    );
+
+  const top = (d.top_works ?? []).slice(0, 3);
+  blocks.push(
+    card("image", "ผลงาน", [
+      kv("ผลงานใหม่ 24 ชม.", `${d.new_works} ชิ้น`),
+      ...(top.length > 0
+        ? [muted("คนดูมากสุด", { size: "xxs", margin: "md" }), ...workRows(top)]
+        : []),
+    ]),
+  );
+
+  const waiting = PENDING_LABEL.filter(([k]) => (m.pending?.[k] ?? 0) > 0);
+  blocks.push(
+    card(
+      "message",
+      "รอคุณจัดการ",
+      waiting.length > 0
+        ? waiting.map(([k, l]) => kv(l, `${m.pending[k]}`))
+        : [text("ไม่มีเรื่องค้าง", { size: "sm", color: GOOD, weight: "bold", margin: "sm" })],
+    ),
+  );
+  blocks.push({
+    type: "box",
+    layout: "vertical",
+    margin: "lg",
+    paddingStart: "4px",
+    contents: [siteStatus(m.uptime ?? [], now)],
+  });
+
+  return reportBubble(
+    formatMorning(m, now),
+    reportHeader("สรุปเช้า", `${date} · 24 ชม.ที่ผ่านมา`),
+    blocks,
+    { label: "เปิดหน้าแอดมิน", uri: `${ADMIN_SITE}/admin` },
+  );
+}
+
+export function formatWeekly(w: WeeklyInfo): string {
+  return `สรุปสัปดาห์ ${thaiDate(w.from)} – ${thaiDate(w.to)}: สมาชิกใหม่ ${w.new_members} คน · คนใช้งาน ${w.active} คน · ผลงานใหม่ ${w.new_works} ชิ้น`;
+}
+
+export function flexWeekly(w: WeeklyInfo): LineMessage {
+  const blocks: Box[] = [
+    tiles([
+      smallTile(
+        "สมาชิกใหม่",
+        `${w.new_members}`,
+        deltaText(w.new_members, w.new_members_prev, "เท่าสัปดาห์ก่อน"),
+      ),
+      smallTile(
+        "คนใช้งานจริง",
+        `${w.active}`,
+        deltaText(w.active, w.active_prev, "เท่าสัปดาห์ก่อน"),
+      ),
+      smallTile("ผลงานใหม่", `${w.new_works}`, null),
+    ]),
+    card("user-plus", "คนใหม่เข้าทางไหน", loginBars(w.logins, "สัปดาห์นี้ยังไม่มีคนสมัครใหม่")),
+  ];
+
+  const pages = (w.pages ?? []).filter((p) => p.taps > 0 || p.signups > 0);
+  if (pages.length > 0) {
+    const best = [...pages].sort((a, b) => b.signups - a.signups || b.taps - a.taps)[0];
+    blocks.push(
+      card("flag", "เพจไหนพาคนมาสมัครจริง", [
+        ...pageTable(pages.slice(0, 6).map((p) => ({ name: p.label?.trim() || p.source, ...p }))),
+        muted(
+          best.signups > 0
+            ? `${clip(best.label?.trim() || best.source, 20)} พาคนมาสมัครมากสุด ${best.signups} คน (${pct(best.signups, best.people)}% ของคนที่กด)`
+            : "สัปดาห์นี้ยังไม่มีใครสมัครจากลิงก์เพจ",
+          { size: "xxs", margin: "md" },
+        ),
+      ]),
+    );
+  }
+
+  blocks.push(
+    card("chart", "คนใหม่เริ่มใช้ไหม", [
+      w.cohort > 0
+        ? text(
+            `คนที่สมัครสัปดาห์ก่อน ${w.cohort} คน ลงผลงานชิ้นแรกภายใน 7 วัน ${w.cohort_posted} คน`,
+            { size: "sm", margin: "sm" },
+          )
+        : muted("สัปดาห์ก่อนยังไม่มีคนสมัครใหม่ให้ติดตาม"),
+      ...(w.cohort > 0
+        ? [
+            text(`${pct(w.cohort_posted, w.cohort)}%`, {
+              size: "xxl",
+              weight: "bold",
+              color: w.cohort_posted > 0 ? GOOD : INK,
+            }),
+          ]
+        : []),
+    ]),
+  );
+  if ((w.top_works ?? []).length > 0)
+    blocks.push(card("image", "ผลงานที่คนดูมากสุด", workRows(w.top_works.slice(0, 5))));
+  if ((w.top_creators ?? []).length > 0)
+    blocks.push(card("users", "ครีเอเตอร์เด่น", creatorRows(w.top_creators.slice(0, 3))));
+  blocks.push(
+    muted(`สมาชิกทั้งหมด ${w.total_members} คน`, { size: "xs", margin: "lg", align: "center" }),
+  );
+
+  return reportBubble(
+    formatWeekly(w),
+    reportHeader("สรุปรายสัปดาห์", `${thaiDate(w.from)} – ${thaiDate(w.to, "short", true)}`),
+    blocks,
+    { label: "เปิดหน้าแอดมิน", uri: `${ADMIN_SITE}/admin` },
+  );
+}
+
+export function upcomingDeadlines(
+  now: Date,
+  withinDays = 150,
+): { label: string; date: string; days: number }[] {
+  return ADMIN_DEADLINES.map((d) => ({
+    ...d,
+    days: Math.ceil((Date.parse(`${d.date}T00:00:00+07:00`) - now.getTime()) / 86_400_000),
+  })).filter((d) => d.days >= 0 && d.days <= withinDays);
+}
+
+export function formatMonthly(m: MonthlyInfo): string {
+  return `สรุปเดือน${thaiMonth(m.month)}: สมาชิกทั้งหมด ${m.total_members} คน (ใหม่ ${m.new_members}) · คนใช้งาน ${m.active} คน · รายได้ ${thb(m.orders_thb + m.donations_thb)}`;
+}
+
+export function flexMonthly(m: MonthlyInfo, now: Date = new Date()): LineMessage {
+  const growth = deltaText(m.total_members, m.total_members_prev, "เท่าเดือนก่อน");
+  const blocks: Box[] = [
+    tiles([
+      smallTile("สมาชิกทั้งหมด", `${m.total_members}`, growth),
+      smallTile(
+        "สมาชิกใหม่",
+        `${m.new_members}`,
+        deltaText(m.new_members, m.new_members_prev, "เท่าเดือนก่อน"),
+      ),
+      smallTile("คนใช้งาน", `${m.active}`, deltaText(m.active, m.active_prev, "เท่าเดือนก่อน")),
+    ]),
+    card("users", "คนยังอยู่ไหม", [
+      m.cohort > 0
+        ? text(`สมัครเดือนก่อน ${m.cohort} คน กลับมาใช้เดือนนี้ ${m.retained} คน`, {
+            size: "sm",
+            margin: "sm",
+          })
+        : muted("เดือนก่อนยังไม่มีคนสมัครใหม่ให้ติดตาม"),
+      ...(m.cohort > 0
+        ? [
+            text(`${pct(m.retained, m.cohort)}%`, {
+              size: "xxl",
+              weight: "bold",
+              color: m.retained > 0 ? GOOD : INK,
+            }),
+          ]
+        : []),
+    ]),
+    card("user-plus", "คนใหม่เข้าทางไหน", loginBars(m.logins, "เดือนนี้ยังไม่มีคนสมัครใหม่")),
+    card("bag", "รายได้", [
+      kv(`ออเดอร์ร้าน ${m.orders} รายการ`, thb(m.orders_thb)),
+      kv(`เงินสนับสนุน ${m.donations} ครั้ง`, thb(m.donations_thb)),
+      kv("สปอนเซอร์ติดต่อมา", `${m.sponsors} ราย`),
+      {
+        type: "box",
+        layout: "horizontal",
+        margin: "md",
+        contents: [
+          text("รวม", { size: "sm", weight: "bold", flex: 5 }),
+          text(thb(m.orders_thb + m.donations_thb), {
+            size: "md",
+            weight: "bold",
+            align: "end",
+            flex: 3,
+          }),
+        ],
+      },
+    ]),
+    card("image", `ผลงานใหม่ ${m.new_works} ชิ้น`, [
+      ...((m.top_creators ?? []).length > 0
+        ? [
+            muted("ครีเอเตอร์ที่คนดูมากสุด", { size: "xxs" }),
+            ...creatorRows(m.top_creators.slice(0, 3)),
+          ]
+        : [muted("ยังไม่มีข้อมูลคนดูผลงาน")]),
+    ]),
+  ];
+  const soon = upcomingDeadlines(now);
+  if (soon.length > 0)
+    blocks.push(
+      card(
+        "coffee",
+        "วันสำคัญที่ใกล้ถึง",
+        soon.map((d) => kv(clip(d.label, 44), `${thaiDate(d.date)} · อีก ${d.days} วัน`)),
+      ),
+    );
+
+  return reportBubble(formatMonthly(m), reportHeader("สรุปรายเดือน", thaiMonth(m.month)), blocks, {
+    label: "เปิดหน้าแอดมิน",
+    uri: `${ADMIN_SITE}/admin`,
   });
 }
