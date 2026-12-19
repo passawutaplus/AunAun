@@ -294,19 +294,10 @@
   align-items: center;
   text-align: center;
   gap: 12px;
-  padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 28px 24px calc(24px + env(safe-area-inset-bottom, 0px));
   border-radius: 28px 28px 0 0;
   box-shadow: 0 -8px 40px rgba(40, 41, 41, .14);
   animation: ck-pop-up .45s cubic-bezier(.2, .8, .2, 1) .25s both;
-}
-
-.sc-app .ck-pop-box::before {
-  content: "";
-  width: 36px;
-  height: 5px;
-  margin-bottom: 12px;
-  border-radius: 3px;
-  background: var(--sc-line, #DCDCD8);
 }
 
 @media (min-width: 601px) {
@@ -316,7 +307,7 @@
 
   .sc-app .ck-pop-box {
     width: 440px;
-    padding: 12px 28px 28px;
+    padding: 28px;
     border-radius: 28px;
   }
 }
