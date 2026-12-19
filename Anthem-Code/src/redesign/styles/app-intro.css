@@ -601,3 +601,88 @@
   background: #D9D9D6 center / cover no-repeat;
   pointer-events: none;
 }
+
+/* usage-stats question after Explore (owner 2026-12-19): one clean screen, same choice as the cookie bar */
+.sc-app .ai-ask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 24px calc(40px + env(safe-area-inset-bottom, 0px));
+  background: var(--sc-bg, #F2F2F0);
+  animation: ai-ask-in .3s ease both;
+}
+
+.sc-app .ai-ask.ai-ask-out {
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+.sc-app .ai-ask h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+.sc-app .ai-ask p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .ai-ask-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.sc-app .ai-ask-b {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  height: 56px;
+  border-radius: 999px;
+  border: 1px solid var(--sc-line, #D9D9D6);
+  background: #FFFFFF;
+  font-size: 17px;
+  text-align: center;
+  line-height: 54px;
+  cursor: pointer;
+}
+
+.sc-app .ai-ask-b.ai-ask-pri {
+  border-color: transparent;
+  background: var(--sc-ink, #282929);
+  color: #FFFFFF;
+}
+
+.sc-app .ai-ask-b:focus-visible {
+  outline: 2px solid var(--sc-ink, #282929);
+  outline-offset: 3px;
+}
+
+@media (min-width: 601px) {
+  .sc-app .ai-ask {
+    align-items: center;
+    text-align: center;
+  }
+
+  .sc-app .ai-ask-btns {
+    width: min(420px, 100%);
+  }
+}
+
+@keyframes ai-ask-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .ai-ask {
+    animation: none;
+  }
+}
