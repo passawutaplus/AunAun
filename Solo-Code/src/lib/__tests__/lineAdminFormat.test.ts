@@ -375,3 +375,217 @@ describe("Stat จากเพจ (daily partner page card)", () => {
     expect(t).not.toContain("เพจ B");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Admin reports: morning card, weekly and monthly summaries (owner 2026-12-19)
+// ---------------------------------------------------------------------------
+import {
+  flexMorning,
+  flexWeekly,
+  flexMonthly,
+  formatMorning,
+  formatWeekly,
+  formatMonthly,
+  providerLabel,
+  upcomingDeadlines,
+  type MorningInfo,
+  type WeeklyInfo,
+  type MonthlyInfo,
+} from "../../../supabase/functions/_shared/line-admin-format";
+
+const NOW = new Date("2026-12-19T02:00:00Z"); // 09:00 Bangkok
+
+const allTexts = (node: unknown, out: string[] = []): string[] => {
+  if (Array.isArray(node)) node.forEach((n) => allTexts(n, out));
+  else if (node && typeof node === "object") {
+    const o = node as Record<string, unknown>;
+    if (o.type === "text") out.push(String(o.text));
+    Object.values(o).forEach((v) => allTexts(v, out));
+  }
+  return out;
+};
+
+const morning: MorningInfo = {
+  digest: {
+    total_members: 30,
+    new_members: 4,
+    new_works: 2,
+    new_works_list: [],
+    feedback_24h: 1,
+    feedback_open: 3,
+    reports_open: 0,
+    sessions_24h: 37,
+    sessions_prev: 20,
+    android_sessions_24h: 5,
+    views_24h: 210,
+    views_prev: 210,
+    devices: { mobile: 20, desktop: 12, android: 5 },
+    top_works: [{ title: "Kwanrapee - Branding Design", owner: "design", views: 13 }],
+    sources: [
+      { label: "Facebook", n: 18 },
+      { label: "เข้าตรง", n: 9 },
+    ],
+  },
+  pages: {
+    day: "2026-12-18",
+    pages: [
+      {
+        source: "kammakorngraphic",
+        label: "กรรมกรกราฟิก",
+        taps: 9,
+        people: 9,
+        signups: 0,
+        taps_prev: 11,
+        taps_total: 60,
+        signups_total: 1,
+      },
+      {
+        source: "changphlat",
+        label: "ChangPhlat",
+        taps: 4,
+        people: 2,
+        signups: 1,
+        taps_prev: 3,
+        taps_total: 8,
+        signups_total: 1,
+      },
+    ],
+  },
+  logins: { google: 3, apple: 1 },
+  pending: { feedback: 3, reports: 0, invites: 0, orders: 1, sponsors: 0, donations: 0 },
+  uptime: [{ url: "https://samecor.com/", up: true, since: "2026-12-16T10:25:02Z" }],
+};
+
+describe("morning card", () => {
+  it("puts the day's numbers in one card and the gist in the alt text", () => {
+    const m = flexMorning(morning, NOW);
+    expect(m.type).toBe("flex");
+    if (m.type !== "flex") return;
+    const t = allTexts(m.contents);
+    expect(t).toContain("สรุปเช้า");
+    expect(t).toContain("Apple");
+    expect(t).toContain("กรรมกรกราฟิก");
+    expect(t).toContain("ออเดอร์ร้านที่ยังไม่ตอบ");
+    expect(t).not.toContain("รายงานเนื้อหาที่ค้างอยู่"); // zero counts are left out
+    expect(t.some((x) => x.includes("samecor.com ปกติ"))).toBe(true);
+    expect(t.every((x) => x.length > 0)).toBe(true); // LINE rejects empty text
+    expect(formatMorning(morning, NOW)).toContain("สมาชิกใหม่ 4 คน");
+    expect(JSON.stringify(m).length).toBeLessThan(30_000);
+  });
+
+  it("says there is nothing waiting, and warns when the site is down", () => {
+    const quiet = {
+      ...morning,
+      pending: { feedback: 0, reports: 0, invites: 0, orders: 0, sponsors: 0, donations: 0 },
+      uptime: [{ url: "https://samecor.com/", up: false, since: "2026-12-19T01:30:00Z" }],
+      logins: {},
+    };
+    const m = flexMorning(quiet, NOW);
+    if (m.type !== "flex") throw new Error("flex expected");
+    const t = allTexts(m.contents);
+    expect(t).toContain("ไม่มีเรื่องค้าง");
+    expect(t.some((x) => x.includes("ล่มอยู่"))).toBe(true);
+    expect(t).toContain("24 ชม.ที่ผ่านมายังไม่มีคนสมัครใหม่");
+  });
+});
+
+const weekly: WeeklyInfo = {
+  from: "2026-12-12",
+  to: "2026-12-18",
+  total_members: 30,
+  new_members: 8,
+  new_members_prev: 4,
+  logins: { google: 8 },
+  active: 8,
+  active_prev: 2,
+  cohort: 4,
+  cohort_posted: 1,
+  new_works: 9,
+  pages: [
+    { source: "changphlat", label: "ChangPhlat", taps: 7, people: 5, signups: 1 },
+    { source: "kammakorngraphic", label: "กรรมกรกราฟิก", taps: 20, people: 20, signups: 0 },
+  ],
+  top_works: [{ title: "Kwanrapee - Branding Design", owner: "design", views: 13 }],
+  top_creators: [{ name: "Blank Space", username: "design", views: 31, works: 3 }],
+};
+
+describe("weekly summary", () => {
+  it("compares with the week before and names the page that brought sign-ups", () => {
+    const m = flexWeekly(weekly);
+    if (m.type !== "flex") throw new Error("flex expected");
+    const t = allTexts(m.contents);
+    expect(t).toContain("สรุปรายสัปดาห์");
+    expect(t).toContain("▲ 100%");
+    expect(t.some((x) => x.startsWith("ChangPhlat พาคนมาสมัครมากสุด 1 คน"))).toBe(true);
+    expect(t).toContain("25%");
+    expect(t.every((x) => x.length > 0)).toBe(true);
+    expect(formatWeekly(weekly)).toContain("สมาชิกใหม่ 8 คน");
+  });
+
+  it("handles a week with no one new", () => {
+    const m = flexWeekly({
+      ...weekly,
+      cohort: 0,
+      cohort_posted: 0,
+      pages: [],
+      top_works: [],
+      top_creators: [],
+    });
+    if (m.type !== "flex") throw new Error("flex expected");
+    expect(allTexts(m.contents)).toContain("สัปดาห์ก่อนยังไม่มีคนสมัครใหม่ให้ติดตาม");
+  });
+});
+
+const monthly: MonthlyInfo = {
+  month: "2026-11",
+  total_members: 22,
+  total_members_prev: 16,
+  new_members: 6,
+  new_members_prev: 2,
+  logins: { email: 1, google: 4, facebook: 1 },
+  active: 6,
+  active_prev: 11,
+  cohort: 2,
+  retained: 1,
+  new_works: 0,
+  orders: 2,
+  orders_thb: 1250,
+  donations: 1,
+  donations_thb: 100,
+  sponsors: 0,
+  top_creators: [{ name: "Goodnight", username: "goodnight", views: 36, works: 1 }],
+};
+
+describe("monthly summary", () => {
+  it("shows growth, retention, income and coming deadlines", () => {
+    const m = flexMonthly(monthly, new Date("2026-12-01T02:02:00Z"));
+    if (m.type !== "flex") throw new Error("flex expected");
+    const t = allTexts(m.contents);
+    expect(t).toContain("สรุปรายเดือน");
+    expect(t).toContain("▲ 38%");
+    expect(t).toContain("50%");
+    expect(t).toContain("฿1,350");
+    expect(t).toContain("ประกาศสถานะผู้ค้าใน Play Console");
+    expect(t.every((x) => x.length > 0)).toBe(true);
+    expect(formatMonthly(monthly)).toContain("รายได้ ฿1,350");
+  });
+
+  it("lists only deadlines that are coming within the window", () => {
+    expect(upcomingDeadlines(new Date("2026-12-01T00:00:00Z")).map((d) => d.date)).toEqual([
+      "2027-02-01",
+    ]);
+    expect(upcomingDeadlines(new Date("2027-03-01T00:00:00Z")).map((d) => d.date)).toEqual([
+      "2027-06-01",
+    ]);
+    expect(upcomingDeadlines(new Date("2027-07-01T00:00:00Z"))).toEqual([]);
+  });
+});
+
+describe("sign-in method labels", () => {
+  it("names every provider, LINE included", () => {
+    expect(providerLabel("google")).toBe("Google");
+    expect(providerLabel("apple")).toBe("Apple");
+    expect(providerLabel("custom:line")).toBe("LINE");
+    expect(providerLabel(null)).toBe("อีเมล");
+  });
+});

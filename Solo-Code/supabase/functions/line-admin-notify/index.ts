@@ -20,6 +20,9 @@ import {
   type SponsorInfo,
   type TrendInfo,
   type WaitlistInfo,
+  type MorningInfo,
+  type WeeklyInfo,
+  type MonthlyInfo,
   type LineMessage,
   flexCreatorInvite,
   flexDigest,
@@ -33,6 +36,9 @@ import {
   flexSponsor,
   flexTrend,
   flexWaitlist,
+  flexMorning,
+  flexWeekly,
+  flexMonthly,
   isIgnoredEmail,
 } from "../_shared/line-admin-format.ts";
 
@@ -50,7 +56,10 @@ type OutboxRow = {
     | "shop_order"
     | "donation"
     | "waitlist"
-    | "page_stats";
+    | "page_stats"
+    | "morning"
+    | "weekly"
+    | "monthly";
   ref_id: string | null;
   attempts: number;
 };
@@ -200,6 +209,20 @@ Deno.serve(async (req) => {
       const { data } = await admin.rpc("admin_line_digest");
       if (data) {
         texts.push(flexDigest(data as DigestInfo));
+        sentIds.push(r.id);
+      } else skippedIds.push(r.id);
+    } else if (r.kind === "morning" || r.kind === "weekly" || r.kind === "monthly") {
+      // Admin reports (owner 2026-12-19): one morning card, a Monday summary, a monthly summary.
+      const { data, error } = await admin.rpc(`admin_line_${r.kind}`);
+      if (error) console.error(`[line-admin] ${r.kind}`, error.message);
+      if (data && typeof data === "object") {
+        texts.push(
+          r.kind === "morning"
+            ? flexMorning(data as MorningInfo)
+            : r.kind === "weekly"
+              ? flexWeekly(data as WeeklyInfo)
+              : flexMonthly(data as MonthlyInfo),
+        );
         sentIds.push(r.id);
       } else skippedIds.push(r.id);
     } else if (r.kind === "page_stats") {
