@@ -81,6 +81,13 @@
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
+	<!-- App-bound domains: lets WKWebView run samecor.com's service worker (offline + faster repeat loads).
+	     Navigation is limited to these hosts; every other host already opens in Safari (ShellWebFeatures.swift). -->
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>samecor.com</string>
+		<string>www.samecor.com</string>
+	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSUserActivityTypes</key>
