@@ -66,9 +66,21 @@ export function allSignInProviders(nativeApple: boolean): SignInProvider[] {
   return order.map((key) => ({ key, id: info[key].id, name: info[key].name, enabled: on.has(key) }));
 }
 
+/**
+ * Inside the browser of a social app (Facebook, Messenger, Instagram, LINE, TikTok, KakaoTalk). Google refuses
+ * sign-in there (403 disallowed_useragent), so its button explains instead of opening Google's error page
+ * (2026-12-19, promo posts on Facebook pages). Same list as IN_APP_UA in smart-links.js.
+ */
+export function isSocialInAppBrowser(ua: string = typeof navigator === "undefined" ? "" : navigator.userAgent || ""): boolean {
+  return /FBAN|FBAV|FB_IAB|FBIOS|Instagram|\bLine\/|musical_ly|BytedanceWebview|KAKAOTALK/i.test(ua);
+}
+
 /** Friendly note for a button that cannot start a sign-in here, or null when it can. */
 export function signInUnavailableNote(p: SignInProvider, nativeApple: boolean): string | null {
+  if (p.key === "google" && isSocialInAppBrowser()) {
+    return "Google ไม่ให้เข้าสู่ระบบในแอป Facebook, IG หรือ LINE กด ⋯ มุมขวาบนแล้วเลือกเปิดในเบราว์เซอร์ (Safari หรือ Chrome) หรือใช้ LINE หรืออีเมลแทนได้เลย";
+  }
   if (p.key === "apple" && !nativeApple && !isAppleDevice()) return "เข้าสู่ระบบด้วย Apple ใช้ได้เฉพาะ iPhone, iPad และ Mac เท่านั้น ลองใช้ Google, LINE หรืออีเมลแทนได้";
-  if (!p.enabled) return `เข้าสู่ระบบด้วย ${p.name} เร็วๆ นี้ ตอนนี้ใช้ Google หรืออีเมลไปก่อนได้เลย`;
+  if (!p.enabled) return isSocialInAppBrowser() ? `เข้าสู่ระบบด้วย ${p.name} เร็วๆ นี้ ตอนนี้ใช้อีเมลไปก่อนได้เลย` : `เข้าสู่ระบบด้วย ${p.name} เร็วๆ นี้ ตอนนี้ใช้ Google หรืออีเมลไปก่อนได้เลย`;
   return null;
 }
