@@ -272,3 +272,68 @@
     border-radius: var(--sc-r-card-m);
   }
 }
+
+/* ---------- store app: usage-stats question as a centre popup over the blurred home (owner 2026-12-19) ---------- */
+/* the fade runs on the veil itself: on its parent it would stop the blur (backdrop root) */
+.sc-app .ck-pop .pv-veil {
+  animation: ck-pop-in .35s ease .25s both;
+  background: rgba(242, 242, 240, .35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.sc-app .ck-pop-box {
+  width: 400px;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 32px 24px 24px;
+  border-radius: 28px;
+  animation: ck-pop-up .4s cubic-bezier(.2, .8, .2, 1) .25s both;
+}
+
+.sc-app .ck-pop-ic {
+  color: var(--sc-ink, #282929);
+}
+
+.sc-app .ck-pop-box h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.sc-app .ck-pop-tx {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .ck-pop-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.sc-app .ck-pop-btns .ck-b {
+  height: 48px;
+  justify-content: center;
+}
+
+@keyframes ck-pop-in {
+  from { opacity: 0; }
+}
+
+@keyframes ck-pop-up {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .ck-pop .pv-veil,
+  .sc-app .ck-pop-box {
+    animation: none;
+  }
+}

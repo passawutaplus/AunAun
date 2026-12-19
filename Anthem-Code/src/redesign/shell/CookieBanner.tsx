@@ -12,7 +12,7 @@ import {
   type CookieConsentPreferences,
 } from "@/lib/cookieConsent";
 import { isNativeApp } from "@/lib/appShell";
-import { shouldShowAppIntro } from "./appIntroGate";
+import { APP_INTRO_DONE_EVENT, shouldShowAppIntro } from "./appIntroGate";
 import { onEscape } from "./panels";
 import "../styles/cookie.css";
 import { useT } from "@/lib/i18n";
@@ -30,8 +30,15 @@ export default function CookieBanner() {
   const [pending, setPending] = useState(() => hasConsentBannerPending());
   const [prefsOpen, setPrefsOpen] = useState(false);
   const inApp = isNativeApp();
-  // first open with the intro: the intro asks after its last slide (owner 2026-12-19), so no bar under it
-  const [introAsks] = useState(() => inApp && shouldShowAppIntro());
+  // first open with the intro: wait until Explore has opened the home (owner 2026-12-19)
+  const [introOn, setIntroOn] = useState(() => inApp && shouldShowAppIntro());
+
+  useEffect(() => {
+    if (!introOn) return;
+    const done = () => setIntroOn(false);
+    window.addEventListener(APP_INTRO_DONE_EVENT, done);
+    return () => window.removeEventListener(APP_INTRO_DONE_EVENT, done);
+  }, [introOn]);
 
   useEffect(() => {
     const sync = () => setPending(hasConsentBannerPending());
@@ -48,31 +55,32 @@ export default function CookieBanner() {
   if (inApp) {
     return (
       <>
-        {pending && !prefsOpen && !introAsks ? (
-          <section className="ck-bar ck-app" aria-label={t("ckStatsLabel")}>
-            <div className="ck-row">
-              <p className="ck-tx">
-                <b>{t("ckStatsAsk")}</b>
-                <br />
-                {t("ckStatsWhy")}{" "}
+        {pending && !prefsOpen && !introOn ? (
+          // owner 2026-12-19: a popup in the middle, the home blurred behind it (not a bar over the feed)
+          <div className="ck-wrap ck-pop">
+            <div className="pv-veil" aria-hidden="true" />
+            <section className="ck-box ck-pop-box" role="dialog" aria-modal="true" aria-labelledby="sc-ck-ask">
+              <svg className="ck-pop-ic" aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5 3.8 3.8 0 0 1-4.8-4.7A3.8 3.8 0 0 1 12 2.5z" />
+                <path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01M11 16.5v.01M7.5 13.5v.01" strokeWidth="2.2" />
+              </svg>
+              <h2 id="sc-ck-ask">{t("ckStatsAsk")}</h2>
+              <p className="ck-pop-tx">
+                {t("ckStatsWhy")} {t("ckStatsLater")}{" "}
                 <Link to={POLICY} className="ck-ln">
                   {t("ckPolicy")}
                 </Link>
               </p>
-              <svg className="ck-ic" aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5 3.8 3.8 0 0 1-4.8-4.7A3.8 3.8 0 0 1 12 2.5z" />
-                <path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01M11 16.5v.01M7.5 13.5v.01" strokeWidth="2.2" />
-              </svg>
-            </div>
-            <div className="ck-btns">
-              <button type="button" className="ck-b" onClick={() => acceptEssentialOnly()}>
-                {t("ckNo")}
-              </button>
-              <button type="button" className="ck-b ck-b-pri" onClick={() => acceptAllCookies()}>
-                {t("ckYes")}
-              </button>
-            </div>
-          </section>
+              <div className="ck-pop-btns">
+                <button type="button" className="ck-b" onClick={() => acceptEssentialOnly()}>
+                  {t("ckNo")}
+                </button>
+                <button type="button" className="ck-b ck-b-pri" onClick={() => acceptAllCookies()}>
+                  {t("ckYes")}
+                </button>
+              </div>
+            </section>
+          </div>
         ) : null}
         {prefsOpen ? <CookiePrefs onClose={() => setPrefsOpen(false)} /> : null}
       </>
