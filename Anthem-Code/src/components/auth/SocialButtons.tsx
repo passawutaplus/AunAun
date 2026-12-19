@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { openOAuthPopup, signInWithApple, signInWithOAuth, type OAuthProviderId } from "@/integrations/oauth";
-import { allSignInProviders, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
+import { allSignInProviders, isSocialInAppBrowser, openGoogleOutsideInAppBrowser, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
 import { GoogleIcon, PROVIDER_ICONS } from "@/components/auth/ProviderIcons";
 import { isWebViewApp } from "@/lib/appShell";
 import { hasShellFeature } from "@/lib/nativeShell";
@@ -41,6 +41,10 @@ export function SocialButtons({
     // Old store-app builds cannot hand sign-in to the phone's browser: show the buttons anyway, explain on tap.
     if (isWebViewApp() && !hasShellFeature("auth")) {
       toast.info("แอปเวอร์ชันนี้ยังเข้าสู่ระบบด้วย Google / Apple / LINE / Facebook ไม่ได้ กรุณาอัปเดตแอปเป็นเวอร์ชันล่าสุด หรือเข้าที่ samecor.com ในเบราว์เซอร์");
+      return;
+    }
+    if (p.key === "google" && isSocialInAppBrowser()) {
+      toast.info(openGoogleOutsideInAppBrowser());
       return;
     }
     const unavailable = signInUnavailableNote(p, nativeApple);

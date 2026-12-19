@@ -44,7 +44,7 @@ export function signInProviders(nativeApple: boolean): { key: "google" | ExtraPr
 
 export type SignInProvider = { key: "google" | ExtraProviderKey; id: OAuthProviderId; name: string; enabled: boolean };
 
-/** Apple's web sign-in works on iPhone, iPad and Mac only; Windows/Android visitors get a note instead (owner 2026-11-29). */
+/** iPhone, iPad or Mac. No longer gates Apple sign-in (owner 2026-12-19); kept for callers that order buttons. */
 export function isAppleDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
@@ -75,12 +75,55 @@ export function isSocialInAppBrowser(ua: string = typeof navigator === "undefine
   return /FBAN|FBAV|FB_IAB|FBIOS|Instagram|\bLine\/|musical_ly|BytedanceWebview|KAKAOTALK/i.test(ua);
 }
 
+/**
+ * Where to send this page so it opens outside a social app's browser, or null when there is no known way.
+ * - LINE (Android and iPhone): LINE's own `openExternalBrowser=1` query opens the page in the phone's browser.
+ * - Android (Facebook, Instagram, TikTok…): an intent:// link opens the same address in Chrome.
+ * - iPhone on iOS 17+: `x-safari-https://` asks iOS to open the page in Safari. Some apps ignore it.
+ * The page's own path and query are kept, so /admin or /auth?redirect=… come back where they were.
+ */
+export function externalBrowserUrl(href: string, ua: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(href);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  if (/\bLine\//i.test(ua)) {
+    u.searchParams.set("openExternalBrowser", "1");
+    return u.toString();
+  }
+  if (/android/i.test(ua)) {
+    return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end`;
+  }
+  const ios = /(?:iPhone|iPad|iPod).*? OS (\d+)_/i.exec(ua);
+  if (ios && Number(ios[1]) >= 17) return `x-safari-${u.toString()}`;
+  return null;
+}
+
+/**
+ * Google refuses sign-in inside social apps' browsers (403 disallowed_useragent). The Google button stays
+ * tappable there (owner 2026-12-19: "มันต้องกดเข้าได้ดิ"): a tap opens this same page in the phone's browser,
+ * where Google works, and returns the note to show in case the app did not let the page out.
+ */
+export function openGoogleOutsideInAppBrowser(
+  go: (url: string) => void = (url) => {
+    window.location.href = url;
+  },
+): string {
+  const url = typeof window === "undefined" ? null : externalBrowserUrl(window.location.href, navigator.userAgent || "");
+  if (url) {
+    go(url);
+    return "Google ไม่ให้ล็อกอินในแอปนี้ เลยเปิดหน้านี้ใน Chrome หรือ Safari ให้แล้ว ล็อกอินด้วย Google ต่อในนั้นได้เลย ถ้าไม่เปิดขึ้นมา ให้กดเมนูของแอป (⋮ หรือ ⋯) แล้วเลือกเปิดในเบราว์เซอร์ หรือใช้ LINE หรืออีเมลแทน";
+  }
+  return "Google ไม่ให้ล็อกอินในแอปนี้ ให้กดเมนูของแอป (⋮ หรือ ⋯) แล้วเลือกเปิดในเบราว์เซอร์ หรือใช้ LINE หรืออีเมลแทน";
+}
+
 /** Friendly note for a button that cannot start a sign-in here, or null when it can. */
 export function signInUnavailableNote(p: SignInProvider, nativeApple: boolean): string | null {
-  if (p.key === "google" && isSocialInAppBrowser()) {
-    return "Google ไม่ให้เข้าสู่ระบบในแอป Facebook, IG หรือ LINE กด ⋯ มุมขวาบนแล้วเลือกเปิดในเบราว์เซอร์ (Safari หรือ Chrome) หรือใช้ LINE หรืออีเมลแทนได้เลย";
-  }
-  if (p.key === "apple" && !nativeApple && !isAppleDevice()) return "เข้าสู่ระบบด้วย Apple ใช้ได้เฉพาะ iPhone, iPad และ Mac เท่านั้น ลองใช้ Google, LINE หรืออีเมลแทนได้";
+  // Apple's web sign-in works in any browser, Android and Windows included, so its button is live everywhere
+  // it is switched on (owner 2026-12-19: every sign-in button must be tappable everywhere).
   if (!p.enabled) return isSocialInAppBrowser() ? `เข้าสู่ระบบด้วย ${p.name} เร็วๆ นี้ ตอนนี้ใช้อีเมลไปก่อนได้เลย` : `เข้าสู่ระบบด้วย ${p.name} เร็วๆ นี้ ตอนนี้ใช้ Google หรืออีเมลไปก่อนได้เลย`;
   return null;
 }

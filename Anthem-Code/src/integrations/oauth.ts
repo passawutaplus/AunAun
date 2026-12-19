@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isStandaloneDisplay, isWebViewApp } from "@/lib/appShell";
+import { isSocialInAppBrowser } from "@/lib/authProviders";
 import {
   appReturnUrl,
   hasShellFeature,
@@ -30,6 +31,9 @@ export function openOAuthPopup(): Window | null {
   // session back, so sign-in uses the full-page redirect instead.
   // Store apps open sign-in in the phone's browser instead (signInWithOAuth below).
   if (isStandaloneDisplay() || isWebViewApp()) return null;
+  // Facebook, IG, LINE and similar in-app browsers open window.open as a new view that never hands the session
+  // back either, so Apple and LINE sign-in there use the full-page redirect too (owner 2026-12-19).
+  if (isSocialInAppBrowser()) return null;
   const width = 480;
   const height = 640;
   const left = window.screenX + Math.max(0, (window.outerWidth - width) / 2);
