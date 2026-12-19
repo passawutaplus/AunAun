@@ -93,6 +93,11 @@ export default function CookieBanner() {
     <>
       {pending && !prefsOpen ? (
         <section className="ck-bar" aria-label={t("ckBarLabel")}>
+          {/* owner 2026-12-19: same cookie mark as the app question, at the front of the bar (computer) */}
+          <svg className="ck-ic-web" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5 3.8 3.8 0 0 1-4.8-4.7A3.8 3.8 0 0 1 12 2.5z" />
+            <path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01M11 16.5v.01M7.5 13.5v.01" strokeWidth="2.2" />
+          </svg>
           <p className="ck-tx">
             {t("ckBarText")}{" "}
             <Link to={POLICY} className="ck-ln">

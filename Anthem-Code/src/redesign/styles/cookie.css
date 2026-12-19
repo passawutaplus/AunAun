@@ -338,3 +338,15 @@
     animation: none;
   }
 }
+
+/* computer: cookie mark at the front of the bar (owner 2026-12-19); phones keep the bar compact */
+.sc-app .ck-ic-web {
+  flex: none;
+  color: var(--sc-ink, #282929);
+}
+
+@media (max-width: 600px) {
+  .sc-app .ck-ic-web {
+    display: none;
+  }
+}
