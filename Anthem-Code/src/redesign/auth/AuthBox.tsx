@@ -6,7 +6,7 @@ import { SC_LINKS } from "../routes";
 import { AppleIcon, FacebookIcon } from "@/components/auth/ProviderIcons";
 import { openOAuthPopup, signInWithApple, signInWithOAuth, type OAuthProviderId } from "@/integrations/oauth";
 import { isWebViewApp } from "@/lib/appShell";
-import { allSignInProviders, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
+import { allSignInProviders, isSocialInAppBrowser, openGoogleOutsideInAppBrowser, signInUnavailableNote, type SignInProvider } from "@/lib/authProviders";
 import { hasShellFeature } from "@/lib/nativeShell";
 import logoUrl from "../assets/logo.svg";
 import { onEscape } from "../shell/panels";
@@ -114,6 +114,10 @@ export function SsoButtons({ verb, redirectTo, onError }: { verb: "Continue" | "
   const start = async (p: SignInProvider) => {
     const { id, name } = p;
     if (busy) return;
+    if (p.key === "google" && isSocialInAppBrowser()) {
+      setNote(openGoogleOutsideInAppBrowser());
+      return;
+    }
     const unavailable = signInUnavailableNote(p, nativeApple);
     if (unavailable) {
       setNote(unavailable);
