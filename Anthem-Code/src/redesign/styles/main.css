@@ -275,6 +275,11 @@
   user-select: none;
 }
 
+/* Android shows the link's URL and a grey drag ghost on press and hold: no dragging from a tile */
+.sc-app .mn-tile :is(img, a) {
+  -webkit-user-drag: none;
+}
+
 .sc-app .mn-tile > img {
   position: absolute;
   inset: 0;

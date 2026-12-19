@@ -97,6 +97,8 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         },
         onPointerUp: cancelHold,
         onPointerCancel: cancelHold,
+        // Android: press and hold on a link starts a drag (URL bubble + grey picture ghost) before the quick view
+        onDragStart: (e: ReactMouseEvent) => e.preventDefault(),
         onContextMenu: (e: ReactMouseEvent) => {
           if (held.current || hold.current) e.preventDefault(); // no phone image menu over the quick view
         },
@@ -147,10 +149,11 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         srcSet={proxiedImageSrcSet(work.cover, TILE_WIDTHS) || undefined}
         sizes={sizes}
         alt=""
+        draggable={false}
         {...imageLoadingProps(priority)}
       />
       <span className="mn-shade" aria-hidden="true" />
-      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={u("wtOpen", { label })} className="mn-open" onClick={onOpen} />
+      <Link to={`/showcase/${work.id}`} state={linkState} aria-label={u("wtOpen", { label })} className="mn-open" onClick={onOpen} draggable={false} />
       {burst ? (
         <span key={burst} className="mn-heart" aria-hidden="true">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
