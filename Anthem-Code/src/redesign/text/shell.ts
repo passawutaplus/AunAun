@@ -84,6 +84,7 @@ export const SHELL = {
   ckStatsAsk: { th: "ให้เรานับสถิติการใช้งานไหม", en: "Can we count usage stats?", zh: "是否允许统计使用情况？" },
   ckStatsWhy: { th: "ช่วยให้เราปรับแอปให้ดีขึ้นนะ", en: "It helps us improve the app.", zh: "帮助我们改进应用。" },
   ckPolicy: { th: "นโยบาย", en: "Policy", zh: "政策" },
+  ckStatsLater: { th: "เปลี่ยนได้ทุกเมื่อในตั้งค่า", en: "You can change this anytime in Settings.", zh: "可随时在设置中更改。" },
   ckNo: { th: "ไม่เป็นไร", en: "No thanks", zh: "不用了" },
   ckYes: { th: "ได้เลย", en: "Sure", zh: "好的" },
   ckBarLabel: { th: "คุกกี้", en: "Cookies", zh: "Cookie" },

@@ -9,7 +9,8 @@
   },
   "ios": {
     "appendUserAgent": "SamecorApp SamecorIos",
-    "contentInset": "never"
+    "contentInset": "never",
+    "allowsLinkPreview": false
   },
   "android": {
     "appendUserAgent": "SamecorApp SamecorRichPush",

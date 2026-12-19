@@ -12,6 +12,7 @@ import {
   type CookieConsentPreferences,
 } from "@/lib/cookieConsent";
 import { isNativeApp } from "@/lib/appShell";
+import { shouldShowAppIntro } from "./appIntroGate";
 import { onEscape } from "./panels";
 import "../styles/cookie.css";
 import { useT } from "@/lib/i18n";
@@ -29,6 +30,8 @@ export default function CookieBanner() {
   const [pending, setPending] = useState(() => hasConsentBannerPending());
   const [prefsOpen, setPrefsOpen] = useState(false);
   const inApp = isNativeApp();
+  // first open with the intro: the intro asks after its last slide (owner 2026-12-19), so no bar under it
+  const [introAsks] = useState(() => inApp && shouldShowAppIntro());
 
   useEffect(() => {
     const sync = () => setPending(hasConsentBannerPending());
@@ -45,7 +48,7 @@ export default function CookieBanner() {
   if (inApp) {
     return (
       <>
-        {pending && !prefsOpen ? (
+        {pending && !prefsOpen && !introAsks ? (
           <section className="ck-bar ck-app" aria-label={t("ckStatsLabel")}>
             <div className="ck-row">
               <p className="ck-tx">
