@@ -89,7 +89,7 @@ export const SHELL = {
   ckYes: { th: "ได้เลย", en: "Sure", zh: "好的" },
   ckBarLabel: { th: "คุกกี้", en: "Cookies", zh: "Cookie" },
   ckStatsLabel: { th: "สถิติการใช้งาน", en: "Usage stats", zh: "使用统计" },
-  ckBarText: { th: "ใช้คุกกี้ให้เว็บทำงานและนับสถิตินะ", en: "We use cookies to run the site and count visits.", zh: "我们使用 Cookie 来运行网站并统计访问。" },
+  ckBarText: { th: "เราใช้คุกกี้ให้เว็บทำงาน ขอนับสถิติการใช้งานด้วยได้ไหม จะได้ปรับเว็บให้ดีขึ้น", en: "We use cookies to run the site. Can we also count usage stats? It helps us improve.", zh: "我们使用 Cookie 来运行网站。是否也允许统计使用情况？这有助于我们改进。" },
   ckSettings: { th: "ตั้งค่า", en: "Settings", zh: "设置" },
   ckEssential: { th: "เฉพาะที่จำเป็น", en: "Essential only", zh: "仅必要项" },
   ckAcceptAll: { th: "ยอมรับทั้งหมด", en: "Accept all", zh: "全部接受" },

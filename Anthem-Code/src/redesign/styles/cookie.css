@@ -282,34 +282,15 @@
   backdrop-filter: blur(18px) saturate(1.1);
 }
 
-/* owner 2026-12-19: a sheet that slides up from the bottom (phone: full width, iPad: a floating card) */
-.sc-app .ck-pop {
-  align-items: flex-end;
-  padding: 0;
-}
-
+/* owner 2026-12-19: a popup in the middle (a bottom sheet put the buttons too near the screen edge) */
 .sc-app .ck-pop-box {
-  width: 100%;
-  max-width: 100%;
+  width: 400px;
   align-items: center;
   text-align: center;
   gap: 12px;
-  padding: 28px 24px calc(24px + env(safe-area-inset-bottom, 0px));
-  border-radius: 28px 28px 0 0;
-  box-shadow: 0 -8px 40px rgba(40, 41, 41, .14);
-  animation: ck-pop-up .45s cubic-bezier(.2, .8, .2, 1) .25s both;
-}
-
-@media (min-width: 601px) {
-  .sc-app .ck-pop {
-    padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .sc-app .ck-pop-box {
-    width: 440px;
-    padding: 28px;
-    border-radius: 28px;
-  }
+  padding: 32px 24px 24px;
+  border-radius: 28px;
+  animation: ck-pop-up .4s cubic-bezier(.2, .8, .2, 1) .25s both;
 }
 
 .sc-app .ck-pop-ic {
@@ -348,7 +329,7 @@
 }
 
 @keyframes ck-pop-up {
-  from { transform: translateY(110%); }
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
 }
 
 @media (prefers-reduced-motion: reduce) {
