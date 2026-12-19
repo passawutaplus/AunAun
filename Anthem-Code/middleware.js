@@ -8,7 +8,7 @@
  * 3. Partner smart links (/go/<slug>, smart-links.js) answer first with a 302 to the right store or the website;
  *    the click is counted after the answer has gone (waitUntil), so it never slows the hop.
  */
-import { clientIp, deviceOf, destinationFor, logSmartLinkClick, smartLinkFor, visitorKey } from "./smart-links.js";
+import { clientIp, deviceOf, destinationFor, isInAppBrowser, logSmartLinkClick, smartLinkFor, visitorKey } from "./smart-links.js";
 
 export const config = {
   matcher: [
@@ -105,17 +105,21 @@ export default async function middleware(request, context) {
   if (link) {
     const ua = request.headers.get("user-agent") || "";
     const device = deviceOf(ua);
+    const inApp = isInAppBrowser(ua);
     if (device !== "bot") {
       const env = envOf();
       const counting = visitorKey(link, clientIp(request.headers), ua, env)
-        .then((visitor) => logSmartLinkClick(link, device, env, fetch, visitor))
+        .then((visitor) => logSmartLinkClick(link, device, env, fetch, visitor, new Date(), inApp))
         .catch(() => undefined);
       if (context && typeof context.waitUntil === "function") context.waitUntil(counting);
     }
     return new Response(null, {
       status: 302,
       // Never cached: the same link answers iPhone, Android and computers differently, and each tap counts.
-      headers: { Location: destinationFor(link, device === "bot" ? "web" : device), "Cache-Control": "no-store" },
+      headers: {
+        Location: destinationFor(link, device === "bot" ? "web" : device, undefined, inApp),
+        "Cache-Control": "no-store",
+      },
     });
   }
 

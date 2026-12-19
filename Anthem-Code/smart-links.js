@@ -50,6 +50,18 @@ export function smartLinkFor(pathname) {
   return Object.prototype.hasOwnProperty.call(LINKS, slug) ? { slug, ...LINKS[slug] } : null;
 }
 
+/**
+ * In-app browsers of social apps (Facebook, Messenger, Instagram, LINE, TikTok, KakaoTalk). On iPhone these
+ * often won't hand a server redirect to the App Store over without a tap, so the visitor sees a blank page or
+ * the link reloads (2026-12-19: one iPhone visitor on /go/kk loaded it 10 times in a minute).
+ */
+const IN_APP_UA = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|\bLine\/|musical_ly|BytedanceWebview|KAKAOTALK/i;
+
+/** True inside a social app's own browser (see IN_APP_UA). */
+export function isInAppBrowser(ua = "") {
+  return IN_APP_UA.test(ua);
+}
+
 /** "ios" | "android" | "web" | "bot", from the user agent alone. iPads that ask for desktop sites get "web". */
 export function deviceOf(ua = "") {
   if (PREVIEW_BOT_UA.test(ua)) return "bot";
@@ -62,8 +74,17 @@ function utm(link) {
   return { utm_source: link.source, utm_medium: link.medium, utm_campaign: link.campaign };
 }
 
-/** Where this visitor goes, with the partner's tags. */
-export function destinationFor(link, device, providerToken = APPLE_PROVIDER_TOKEN) {
+/**
+ * Where this visitor goes, with the partner's tags. An iPhone inside a social app's browser (inApp) gets the
+ * /go landing instead, whose App Store button opens the store on the visitor's own tap.
+ */
+export function destinationFor(link, device, providerToken = APPLE_PROVIDER_TOKEN, inApp = false) {
+  if (device === "ios" && inApp) {
+    const u = new URL("/go", WEBSITE);
+    u.searchParams.set("src", "link");
+    for (const [k, v] of Object.entries(utm(link))) u.searchParams.set(k, v);
+    return u.toString();
+  }
   if (device === "ios") {
     const u = new URL(APP_STORE);
     if (providerToken) u.searchParams.set("pt", providerToken);
@@ -119,7 +140,7 @@ export function clientIp(headers) {
  * no IP saved, a fresh random session id per click. props.visitor (when set) is the per-day visitor key, so
  * unique people per day = count(distinct props.visitor) by props.day. Never throws.
  */
-export async function logSmartLinkClick(link, device, env, fetchImpl = fetch, visitor = null, now = new Date()) {
+export async function logSmartLinkClick(link, device, env, fetchImpl = fetch, visitor = null, now = new Date(), inApp = false) {
   const url = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "";
   if (!url || !key) return;
@@ -141,6 +162,7 @@ export async function logSmartLinkClick(link, device, env, fetchImpl = fetch, vi
           device,
           day: bangkokDay(now),
           ...(visitor ? { visitor } : {}),
+          ...(inApp ? { inapp: true } : {}),
         },
         _app: "aplus1",
       }),

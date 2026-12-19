@@ -1,6 +1,7 @@
 /**
  * /go — landing page behind the NFC business card (`/go?src=card`) and printed QR codes
- * (`?src=qr|poster|flyer|booth`). Kept outside the React app so it stays tiny (no app bundle).
+ * (`?src=qr|poster|flyer|booth`), and the stop for iPhones inside a social app's browser that tapped a
+ * partner link (`?src=link&utm_source=…`, see smart-links.js). Kept outside the React app so it stays tiny.
  */
 import "../lib/runtimePolyfills";
 import "./go.css";
@@ -44,16 +45,45 @@ const config = {
   liveWorks: 12,
 };
 
-const SOURCES = new Set(["card", "qr", "poster", "flyer", "booth"]);
-const rawSrc = new URLSearchParams(location.search).get("src") ?? "";
+const SOURCES = new Set(["card", "qr", "poster", "flyer", "booth", "link"]);
+const params = new URLSearchParams(location.search);
+const rawSrc = params.get("src") ?? "";
 const src = SOURCES.has(rawSrc) ? rawSrc : "direct";
 
-/** Our own links carry `src` on, so the web app's page_view records where the visit came from. */
+/** A partner link's campaign tags (utm_*), kept only when plain, so they can ride on to the stores and the web. */
+const TAG = /^[a-z0-9._-]{1,40}$/;
+const utm: Record<string, string> = {};
+for (const k of ["utm_source", "utm_medium", "utm_campaign"]) {
+  const v = (params.get(k) ?? "").toLowerCase();
+  if (TAG.test(v)) utm[k] = v;
+}
+
+/** Our own links carry `src` (and a partner's utm tags) on, so the web app records where the visit came from. */
 function withSrc(url: string): string {
   const u = new URL(url);
-  if (u.hostname.endsWith("samecor.com")) u.searchParams.set("src", src);
+  if (u.hostname.endsWith("samecor.com")) {
+    u.searchParams.set("src", src);
+    for (const [k, v] of Object.entries(utm)) u.searchParams.set(k, v);
+  }
   return u.toString();
 }
+
+/** Store links carry a partner's tag too: Apple reads `ct`, Google Play reads utm_* and the install referrer. */
+function storeHref(name: string, href: string): string {
+  if (!utm.utm_source) return href;
+  const u = new URL(href);
+  if (name === "App Store") {
+    u.searchParams.set("ct", utm.utm_source);
+    u.searchParams.set("mt", "8");
+  } else {
+    for (const [k, v] of Object.entries(utm)) u.searchParams.set(k, v);
+    u.searchParams.set("referrer", new URLSearchParams(utm).toString());
+  }
+  return u.toString();
+}
+
+/** iPhone and iPad visitors see the App Store first. */
+const onApple = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -72,10 +102,11 @@ function render() {
   drawCta();
   new ResizeObserver(drawCta).observe(web);
 
-  document.getElementById("stores")!.innerHTML = config.stores
+  const stores = onApple ? [...config.stores].reverse() : config.stores;
+  document.getElementById("stores")!.innerHTML = stores
     .map((s) =>
       s.live && s.href
-        ? `<a class="store" href="${escapeAttr(s.href)}" rel="noopener" data-store="${escapeAttr(s.name)}"><img src="${s.img}" alt="Get it on ${escapeAttr(s.name)}"></a>`
+        ? `<a class="store" href="${escapeAttr(storeHref(s.name, s.href))}" rel="noopener" data-store="${escapeAttr(s.name)}"><img src="${s.img}" alt="Get it on ${escapeAttr(s.name)}"></a>`
         : `<span class="store" aria-disabled="true"><img src="${s.img}" alt="${escapeAttr(s.name)} — coming soon"><span class="soon">Coming soon</span></span>`,
     )
     .join("");
@@ -152,7 +183,7 @@ function track(event: "page_view" | "cta_ecosystem", props: Record<string, strin
       _session_id: sessionId,
       _path: `/go?src=${src}`,
       _referrer: document.referrer ? document.referrer.slice(0, 500) : null,
-      _props: { landing: "go", src, ...props },
+      _props: { landing: "go", src, ...(utm.utm_source ? { source: utm.utm_source } : {}), ...props },
       _app: "aplus1",
     }),
   }).catch(() => {

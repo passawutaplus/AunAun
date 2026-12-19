@@ -5,6 +5,7 @@ import {
   clientIp,
   deviceOf,
   destinationFor,
+  isInAppBrowser,
   LINKS,
   logSmartLinkClick,
   smartLinkFor,
@@ -16,6 +17,10 @@ const IPHONE_FB =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/490.0]";
 const ANDROID_FB =
   "Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0;]";
+const IPHONE_SAFARI =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+const IPHONE_IG =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0";
 const PC = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const FB_PREVIEW = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
 
@@ -51,6 +56,18 @@ describe("deviceOf", () => {
   });
 });
 
+describe("isInAppBrowser", () => {
+  it("spots Facebook, Instagram and LINE browsers, not Safari or Chrome", () => {
+    expect(isInAppBrowser(IPHONE_FB)).toBe(true);
+    expect(isInAppBrowser(IPHONE_IG)).toBe(true);
+    expect(isInAppBrowser(ANDROID_FB)).toBe(true);
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Line/14.20.0")).toBe(true);
+    expect(isInAppBrowser(IPHONE_SAFARI)).toBe(false);
+    expect(isInAppBrowser(PC)).toBe(false);
+    expect(isInAppBrowser("")).toBe(false);
+  });
+});
+
 describe("destinationFor", () => {
   const link = smartLinkFor("/go/kk")!;
 
@@ -70,6 +87,17 @@ describe("destinationFor", () => {
     expect(new URLSearchParams(u.searchParams.get("referrer")!).get("utm_source")).toBe("kammakorngraphic");
   });
 
+  it("iPhone inside a social app's browser: the /go landing with the partner's tags", () => {
+    const u = new URL(destinationFor(link, "ios", "", true));
+    expect(u.origin + u.pathname).toBe("https://samecor.com/go");
+    expect(u.searchParams.get("src")).toBe("link");
+    expect(u.searchParams.get("utm_source")).toBe("kammakorngraphic");
+    expect(u.searchParams.get("utm_campaign")).toBe("launch2027");
+    // Android and computers are not changed by inApp.
+    expect(new URL(destinationFor(link, "android", "", true)).hostname).toBe("play.google.com");
+    expect(new URL(destinationFor(link, "web", "", true)).pathname).toBe("/");
+  });
+
   it("website with utm tags", () => {
     const u = new URL(destinationFor(link, "web"));
     expect(u.origin).toBe("https://samecor.com");
@@ -87,23 +115,26 @@ describe("middleware: /go/<slug>", () => {
     const waits: Promise<unknown>[] = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) };
 
-    for (const [ua, host] of [
-      [IPHONE_FB, "apps.apple.com"],
-      [ANDROID_FB, "play.google.com"],
-      [PC, "samecor.com"],
+    for (const [ua, where] of [
+      [IPHONE_FB, "samecor.com/go"],
+      [IPHONE_SAFARI, "apps.apple.com/th/app/samecor/id6836398087"],
+      [ANDROID_FB, "play.google.com/store/apps/details"],
+      [PC, "samecor.com/"],
     ] as const) {
       const res = (await middleware(new Request("https://samecor.com/go/kk", { headers: { "user-agent": ua } }), ctx))!;
       expect(res.status).toBe(302);
-      expect(new URL(res.headers.get("location")!).hostname).toBe(host);
+      const to = new URL(res.headers.get("location")!);
+      expect(to.hostname + to.pathname).toBe(where);
       expect(res.headers.get("cache-control")).toBe("no-store");
     }
     await Promise.all(waits);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(fetchMock.mock.calls[0][0]).toBe("https://db.example.co/rest/v1/rpc/log_product_event");
     expect(body._event_name).toBe("cta_ecosystem");
     expect(body._path).toBe("/go/kk");
-    expect(body._props).toMatchObject({ landing: "smart_link", slug: "kk", device: "ios" });
+    expect(body._props).toMatchObject({ landing: "smart_link", slug: "kk", device: "ios", inapp: true });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)._props.inapp).toBeUndefined();
   });
 
   it("gives link-preview bots the website and does not count them", async () => {
