@@ -64,6 +64,7 @@ export function FirstStepInfo({ onJoin, onClose }: InfoProps) {
             Creative <i>First Step.</i> Open Call 2027
           </h2>
           <p>{tu("fsAbout")}</p>
+          <p>{tu("fsPrompt")}</p>
           <div className="fsc-dates">
             <div>
               {tu("fsOpenLbl")}
