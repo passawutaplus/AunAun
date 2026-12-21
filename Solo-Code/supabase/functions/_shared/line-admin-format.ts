@@ -1292,7 +1292,32 @@ export type MorningInfo = {
     donations: number;
   };
   uptime: { url: string; up: boolean; since: string | null }[];
+  /** Only while First Step entries are open (15 Jan – 25 Feb 2027, and the 26 Feb card); null otherwise. */
+  first_step?: FirstStepInfo | null;
 };
+
+/** SAMECOR Creative First Step · Open Call 2027 (public.admin_line_first_step, owner 2026-12-21). */
+export type FirstStepInfo = {
+  opens: string;
+  closes: string;
+  day: number;
+  days: number;
+  days_left: number;
+  /** Entries the card had not seen before (a tag added to an older work counts too). */
+  new_works: number;
+  /** People whose first entry is among the new ones. */
+  new_people: number;
+  total_works: number;
+  total_people: number;
+  /** New members since entries opened. */
+  signups: number;
+  /** The newest of the new entries, at most 8; older = an older work that only now got the tag. */
+  works: { id: string; title: string | null; owner: string | null; older: boolean }[];
+};
+
+/** The First Step tab on Showcase. */
+export const FIRST_STEP_URL = `${ADMIN_SITE}/?cat=firststep`;
+const FIRST_STEP_LIST_MAX = 5;
 
 export type RangePage = {
   source: string;
@@ -1388,12 +1413,15 @@ function reportHeader(title: string, sub: string): Box {
   };
 }
 
+type Link = { label: string; uri: string };
+
 function reportBubble(
   altText: string,
   header: Box,
   blocks: Box[],
-  link?: { label: string; uri: string },
+  link?: Link | Link[],
 ): LineMessage {
+  const links = link ? (Array.isArray(link) ? link : [link]) : [];
   const contents: Box = {
     type: "bubble",
     size: "mega",
@@ -1406,21 +1434,20 @@ function reportBubble(
       contents: blocks,
     },
   };
-  if (link)
+  if (links.length > 0)
     contents.footer = {
       type: "box",
       layout: "vertical",
+      spacing: "sm",
       paddingAll: "12px",
       backgroundColor: CREAM,
-      contents: [
-        {
-          type: "button",
-          style: "primary",
-          height: "sm",
-          color: INK,
-          action: { type: "uri", ...link },
-        },
-      ],
+      contents: links.map((l, i) => ({
+        type: "button",
+        style: i === 0 ? "primary" : "secondary",
+        height: "sm",
+        ...(i === 0 ? { color: INK } : {}),
+        action: { type: "uri", ...l },
+      })),
     };
   return flex(altText, contents);
 }
@@ -1528,6 +1555,52 @@ const PENDING_LABEL: [keyof MorningInfo["pending"], string][] = [
   ["feedback", "ฟีดแบ็กที่ยังไม่ได้อ่าน"],
 ];
 
+/** One new entry: title and owner, tapping it opens the work. */
+function firstStepRow(w: FirstStepInfo["works"][number], i: number): Box {
+  const title = clip(w.title?.trim() || "(ไม่มีชื่อ)", 26);
+  return {
+    type: "box",
+    layout: "vertical",
+    margin: "sm",
+    action: { type: "uri", label: "เปิดผลงาน", uri: `${ADMIN_SITE}/showcase/${w.id}` },
+    contents: [
+      text(`${i + 1}. ${title}`, { size: "sm", color: INK }),
+      text(
+        [
+          w.owner ? `@${clip(w.owner, 18)}` : "ไม่มีชื่อผู้ใช้",
+          w.older ? "งานเก่า เพิ่งติดแท็ก" : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        { size: "xxs", color: w.older ? WARN : MUTED },
+      ),
+    ],
+  };
+}
+
+/** First Step part of the morning card: what came in since the card before, totals, and the new works to look over. */
+export function firstStepCard(f: FirstStepInfo): Box {
+  const shown = f.works.slice(0, FIRST_STEP_LIST_MAX);
+  const more = f.new_works - shown.length;
+  const when =
+    f.days_left > 0 ? `วันที่ ${f.day}/${f.days} · เหลือ ${f.days_left} วัน` : "ปิดรับแล้ว";
+  return card("image", `First Step · ${when}`, [
+    kv("ผลงานใหม่ตั้งแต่การ์ดเมื่อวาน", `${f.new_works} ชิ้น`),
+    ...(f.new_people > 0 ? [kv("คนส่งครั้งแรก", `${f.new_people} คน`)] : []),
+    kv(`รวมตั้งแต่ ${thaiDate(f.opens)}`, `${f.total_works} ชิ้น · ${f.total_people} คน`),
+    kv("สมาชิกใหม่ช่วงเปิดรับ", `${f.signups} คน`),
+    ...(shown.length > 0
+      ? [
+          muted("ผลงานใหม่ แตะเพื่อเปิดดูว่าผิดกติกาไหม", { size: "xxs", margin: "md" }),
+          ...shown.map(firstStepRow),
+          ...(more > 0
+            ? [muted(`และอีก ${more} ชิ้น ดูได้ในแท็บ First Step`, { size: "xxs" })]
+            : []),
+        ]
+      : [muted("ไม่มีผลงานใหม่ตั้งแต่การ์ดเมื่อวาน", { size: "xs" })]),
+  ]);
+}
+
 export function formatMorning(m: MorningInfo, now: Date = new Date()): string {
   const d = m.digest;
   const taps = m.pages.pages.reduce((a, p) => a + p.taps, 0);
@@ -1537,7 +1610,10 @@ export function formatMorning(m: MorningInfo, now: Date = new Date()): string {
     day: "numeric",
     month: "short",
   }).format(now);
-  return `สรุปเช้า ${date}: สมาชิกใหม่ ${d.new_members} คน · ผู้เข้าชม ${d.sessions_24h} · ลิงก์เพจ กด ${taps} สมัคร ${signups}`;
+  const fs = m.first_step
+    ? ` · First Step ใหม่ ${m.first_step.new_works} รวม ${m.first_step.total_works}`
+    : "";
+  return `สรุปเช้า ${date}: สมาชิกใหม่ ${d.new_members} คน · ผู้เข้าชม ${d.sessions_24h} · ลิงก์เพจ กด ${taps} สมัคร ${signups}${fs}`;
 }
 
 export function flexMorning(m: MorningInfo, now: Date = new Date()): LineMessage {
@@ -1559,6 +1635,7 @@ export function flexMorning(m: MorningInfo, now: Date = new Date()): LineMessage
       smallTile("ผู้เข้าชม", `${d.sessions_24h}`, deltaText(d.sessions_24h, d.sessions_prev)),
       smallTile("ยอดดูหน้า", `${views}`, deltaText(views, d.views_prev)),
     ]),
+    ...(m.first_step ? [firstStepCard(m.first_step)] : []),
     card(
       "user-plus",
       "คนใหม่เข้าทางไหน",
@@ -1629,7 +1706,10 @@ export function flexMorning(m: MorningInfo, now: Date = new Date()): LineMessage
     formatMorning(m, now),
     reportHeader("สรุปเช้า", `${date} · 24 ชม.ที่ผ่านมา`),
     blocks,
-    { label: "เปิดหน้าแอดมิน", uri: `${ADMIN_SITE}/admin` },
+    [
+      { label: "เปิดหน้าแอดมิน", uri: `${ADMIN_SITE}/admin` },
+      ...(m.first_step ? [{ label: "ดูผลงาน First Step ทั้งหมด", uri: FIRST_STEP_URL }] : []),
+    ],
   );
 }
 

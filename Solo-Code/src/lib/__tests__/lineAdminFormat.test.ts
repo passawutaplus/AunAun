@@ -489,6 +489,76 @@ describe("morning card", () => {
   });
 });
 
+describe("morning card during First Step (owner 2026-12-21)", () => {
+  const fs = {
+    opens: "2027-01-15",
+    closes: "2027-02-25",
+    day: 4,
+    days: 42,
+    days_left: 39,
+    new_works: 7,
+    new_people: 2,
+    total_works: 31,
+    total_people: 19,
+    signups: 48,
+    works: [
+      { id: "w1", title: "โปสเตอร์ก้าวแรก", owner: "mint", older: false },
+      { id: "w2", title: "", owner: null, older: false },
+      { id: "w3", title: "Old sketch", owner: "boss", older: true },
+      { id: "w4", title: "Four", owner: "a", older: false },
+      { id: "w5", title: "Five", owner: "b", older: false },
+      { id: "w6", title: "Six", owner: "c", older: false },
+    ],
+  };
+
+  it("adds the First Step block, links each new work and the First Step tab", () => {
+    const m = flexMorning({ ...morning, first_step: fs }, NOW);
+    if (m.type !== "flex") throw new Error("flex expected");
+    const t = allTexts(m.contents);
+    expect(t).toContain("First Step · วันที่ 4/42 · เหลือ 39 วัน");
+    expect(t).toContain("7 ชิ้น");
+    expect(t).toContain("31 ชิ้น · 19 คน");
+    expect(t).toContain("48 คน");
+    expect(t).toContain("1. โปสเตอร์ก้าวแรก");
+    expect(t).toContain("2. (ไม่มีชื่อ)");
+    expect(t).toContain("@boss · งานเก่า เพิ่งติดแท็ก");
+    expect(t).not.toContain("6. Six"); // five at most, the rest counted
+    expect(t).toContain("และอีก 2 ชิ้น ดูได้ในแท็บ First Step");
+    expect(t.every((x) => x.length > 0)).toBe(true);
+    const json = JSON.stringify(m);
+    expect(json).toContain("https://samecor.com/showcase/w1");
+    expect(json).toContain("https://samecor.com/?cat=firststep");
+    expect(json).toContain("https://samecor.com/admin"); // the admin button stays
+    expect(formatMorning({ ...morning, first_step: fs }, NOW)).toContain(
+      "First Step ใหม่ 7 รวม 31",
+    );
+    // the rest of the card is unchanged
+    expect(t).toContain("กรรมกรกราฟิก");
+    expect(t).toContain("ออเดอร์ร้านที่ยังไม่ตอบ");
+  });
+
+  it("says when nothing new came in, and that entries have closed on the last card", () => {
+    const m = flexMorning(
+      {
+        ...morning,
+        first_step: { ...fs, new_works: 0, new_people: 0, works: [], days_left: 0, day: 43 },
+      },
+      NOW,
+    );
+    if (m.type !== "flex") throw new Error("flex expected");
+    const t = allTexts(m.contents);
+    expect(t).toContain("First Step · ปิดรับแล้ว");
+    expect(t).toContain("ไม่มีผลงานใหม่ตั้งแต่การ์ดเมื่อวาน");
+    expect(t).not.toContain("คนส่งครั้งแรก");
+  });
+
+  it("leaves the card as it was outside the entry period", () => {
+    const before = JSON.stringify(flexMorning(morning, NOW));
+    expect(JSON.stringify(flexMorning({ ...morning, first_step: null }, NOW))).toBe(before);
+    expect(before).not.toContain("First Step");
+  });
+});
+
 const weekly: WeeklyInfo = {
   from: "2026-12-12",
   to: "2026-12-18",
