@@ -373,3 +373,72 @@
   align-items: center;
   gap: 6px;
 }
+
+/* ---------- FAQ on the SAMECOR Open Call event page ---------- */
+.sc-app .fsc-faq .ev-sec-body {
+  gap: 0;
+}
+
+.sc-app .fsc-faq-item {
+  border-bottom: 1px solid var(--sc-line-2, #D4D4D1);
+}
+
+.sc-app .fsc-faq-item:first-child {
+  border-top: 1px solid var(--sc-line-2, #D4D4D1);
+}
+
+.sc-app .fsc-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 12px 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #282929;
+}
+
+.sc-app .fsc-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.sc-app .fsc-faq-item summary svg {
+  flex: none;
+  transition: transform .2s ease;
+}
+
+.sc-app .fsc-faq-item[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.sc-app .fsc-faq-item summary:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+.sc-app .fsc-faq-a {
+  padding: 0 0 16px;
+}
+
+.sc-app .fsc-faq-a p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #4A4A4A;
+  overflow-wrap: anywhere;
+}
+
+.sc-app .fsc-faq-a p:last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .fsc-faq-item summary svg {
+    transition: none;
+  }
+}
