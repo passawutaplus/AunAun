@@ -284,6 +284,7 @@ export const UP = {
   fsBarWinners: { th: "ผลงานที่ได้รางวัล", en: "Winning works", zh: "获奖作品" },
   fsNoEntries: { th: "ยังไม่มีผลงานที่ส่งเข้าร่วม ลงผลงานแล้วเปิดสวิตช์ First Step ได้เลย", en: "No entries yet. Post a work and turn on First Step.", zh: "还没有参加作品。发布作品并打开 First Step 开关即可参加。" },
   fsLabel: { th: "ผลงานนี้ส่งเข้าร่วม First Step: ดูโปสเตอร์และรายละเอียด", en: "This work is entered in First Step: see the poster and details", zh: "这件作品已参加 First Step：查看海报和详情" },
+  fsClosedTag: { th: "First Step ปิดรับแล้ว จึงติด #Firststep ไม่ได้", en: "First Step entries are closed, so #Firststep can't be added", zh: "First Step 已截止，无法添加 #Firststep" },
   fsOnToast: { th: "ติด #Firststep ให้แล้ว", en: "#Firststep added", zh: "已添加 #Firststep" },
   fsOffToast: { th: "เอาออกจาก First Step แล้ว", en: "Taken out of First Step", zh: "已退出 First Step" },
   fsTagsFull: { th: "แท็กเต็มแล้ว ลบแท็กสักอันก่อนนะ", en: "Tags are full. Remove one first.", zh: "标签已满，请先删除一个" },

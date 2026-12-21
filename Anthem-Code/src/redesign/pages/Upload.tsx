@@ -232,6 +232,12 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   // 26–28 Feb: a work that was already in stays in (its #Firststep chip can't be removed).
   const [fsSavedIn, setFsSavedIn] = useState(() => hasFirstStepTag(init.draft.tags));
   const fsLockedIn = fsPhase === "closed" && fsSavedIn;
+  // 26–28 Feb: a #Firststep typed on a work that wasn't in is not taken (owner 2026-12-21: it would not count).
+  const fsRefuse = (tags: string, quiet = false) => {
+    if (fsPhase !== "closed" || !hasFirstStepTag(tags)) return tags;
+    if (!quiet) say(tu("fsClosedTag"));
+    return withFirstStepTag(tags, false);
+  };
   const [fsInfoOpen, setFsInfoOpen] = useState(false);
   const fsJoined = fsPhase === "open" && fsOn;
   const fsFocusSwitch = () => window.requestAnimationFrame(() => document.getElementById(FIRST_STEP_SWITCH_ID)?.focus());
@@ -815,7 +821,8 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   const again = () => {
     liveCreated.delete(workId);
     const id = crypto.randomUUID();
-    const keep = { desc: d.desc, tags: d.tags, tools: d.tools, license: d.license, licenseNote: d.licenseNote, ai: d.ai };
+    // A new work: after entries close it can't carry #Firststep over from the last one.
+    const keep = { desc: d.desc, tags: fsRefuse(d.tags, true), tools: d.tools, license: d.license, licenseNote: d.licenseNote, ai: d.ai };
     const next = { ...emptyDraft(bid()), rows: d.rows, slotTexts: d.slotTexts, ...keep, catalogIds: canCatalog ? d.catalogIds : [] };
     live.current = { mode, d: next, status: "new", workId: id, owner: uid, cats: canCatalog ? cats : null, credits: NO_CREDITS, tagged: [], mine: true };
     savedFp.current = null;
@@ -1045,7 +1052,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               </label>
               <TagsField
                 value={d.tags}
-                onChange={(v) => setField("tags", v)}
+                onChange={(v) => setField("tags", fsLockedIn ? v : fsRefuse(v))}
                 marked={fsJoined || fsLockedIn ? { is: isFirstStepTag, title: tu("fsAutoTag") } : undefined}
                 isLocked={fsLockedIn ? isFirstStepTag : undefined}
               />
