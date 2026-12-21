@@ -34,6 +34,9 @@ import SharePanel from "../work/SharePanel";
 import GroupSheet from "../chat/GroupSheet";
 import { useChatActions } from "../chat/useChatStore";
 import NotFound from "./NotFound";
+import OpenCallFaq from "../firststep/OpenCallFaq";
+import { FIRST_STEP_EVENT_SLUG } from "../firststep/openCallFaq";
+import { isFirstStepEnabled } from "../firststep/firstStep";
 import { enLang, u, type UIKey } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -385,6 +388,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                 </div>
               </section>
             ) : null}
+
+            {/* SAMECOR Open Call (First Step) FAQ: only on that event, only while First Step is switched on. */}
+            {e.slug === FIRST_STEP_EVENT_SLUG && isFirstStepEnabled() ? <OpenCallFaq /> : null}
 
             {rows.length ? (
               <section aria-labelledby="ev-sm" className="ev-sec ev-sum">

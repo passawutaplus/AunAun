@@ -22,6 +22,11 @@
   ],
   "redirects": [
     {
+      "source": "/opencall",
+      "destination": "/exhibition/samecor-open-call-2027",
+      "permanent": false
+    },
+    {
       "source": "/journal",
       "destination": "/exhibition/category/journal",
       "permanent": true
