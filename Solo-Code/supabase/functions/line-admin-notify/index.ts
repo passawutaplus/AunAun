@@ -262,7 +262,8 @@ Deno.serve(async (req) => {
       .in("id", skippedIds);
   }
   if (texts.length === 0) {
-    if (mailReplyIds.length > 0) await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
+    if (mailReplyIds.length > 0)
+      await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
     return json({ processed: rows.length, sent: 0, skipped: skippedIds.length });
   }
 
@@ -277,7 +278,8 @@ Deno.serve(async (req) => {
 
   // Back to pending (admin_line_claim stops retrying after 5 attempts). Never include the token in logs.
   console.error("[line-admin] push failed", result.error);
-  if (mailReplyIds.length > 0) await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
+  if (mailReplyIds.length > 0)
+    await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
   const attemptsById = new Map(rows.map((r) => [r.id, r.attempts]));
   const exhausted = sentIds.filter((id) => (attemptsById.get(id) ?? 0) >= 5);
   const retry = sentIds.filter((id) => !exhausted.includes(id));

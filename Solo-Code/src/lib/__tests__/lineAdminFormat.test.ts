@@ -661,28 +661,33 @@ describe("sign-in method labels", () => {
 });
 
 describe("sponsor e-mail replies (plain text)", () => {
+  const load = () => import("../../../supabase/functions/_shared/line-admin-format");
+  const row = (brand: string, subject: string, reply_kind: string, received_at: string | null) => ({
+    brand,
+    subject,
+    reply_kind,
+    received_at,
+  });
+
   it("names one brand and the subject, and only that", async () => {
-    const { formatMailReplies, textMailReplies } = await import(
-      "../../../supabase/functions/_shared/line-admin-format"
-    );
+    const { formatMailReplies, textMailReplies } = await load();
     const text = formatMailReplies([
-      { brand: "XPPen", subject: "Re: Sponsorship invitation", reply_kind: "reply", received_at: "2026-12-22T03:15:00Z" },
+      row("XPPen", "Re: Sponsorship invitation", "reply", "2026-12-22T03:15:00Z"),
     ]);
     expect(text.split("\n")[0]).toBe("📩 XPPen ตอบเมลสปอนเซอร์ First Step แล้ว");
     expect(text).toContain("• XPPen: Re: Sponsorship invitation · ");
     expect(text).toContain("10:15");
     expect(text.split("\n").at(-1)).toBe("เปิดอ่านใน Gmail info@samecor.com");
-    expect(textMailReplies([{ brand: "A", subject: "s", reply_kind: "reply", received_at: null }]).type).toBe("text");
+    expect(textMailReplies([row("A", "s", "reply", null)]).type).toBe("text");
   });
 
   it("lists several replies oldest first and tags auto-replies and bounces", async () => {
-    const { formatMailReplies } = await import("../../../supabase/functions/_shared/line-admin-format");
-    const text = formatMailReplies([
-      { brand: "Acer", subject: "Undeliverable: x", reply_kind: "bounce", received_at: "2026-12-22T05:00:00Z" },
-      { brand: "Huion", subject: "Automatic reply:\nout", reply_kind: "auto", received_at: "2026-12-22T04:00:00Z" },
-      { brand: "ASUS", subject: "Re: y", reply_kind: "reply", received_at: "2026-12-22T03:00:00Z" },
-    ]);
-    const lines = text.split("\n");
+    const { formatMailReplies } = await load();
+    const lines = formatMailReplies([
+      row("Acer", "Undeliverable: x", "bounce", "2026-12-22T05:00:00Z"),
+      row("Huion", "Automatic reply:\nout", "auto", "2026-12-22T04:00:00Z"),
+      row("ASUS", "Re: y", "reply", "2026-12-22T03:00:00Z"),
+    ]).split("\n");
     expect(lines[0]).toBe("📩 มีเมลกลับมาจากแบรนด์สปอนเซอร์ 3 ฉบับ");
     expect(lines[1]).toMatch(/^• ASUS: Re: y/);
     expect(lines[2]).toMatch(/^• Huion \(ตอบอัตโนมัติ\): Automatic reply: out/);
@@ -690,10 +695,8 @@ describe("sponsor e-mail replies (plain text)", () => {
   });
 
   it("does not call a lone bounce a reply", async () => {
-    const { formatMailReplies } = await import("../../../supabase/functions/_shared/line-admin-format");
-    const text = formatMailReplies([
-      { brand: "LG", subject: "Delivery Status Notification", reply_kind: "bounce", received_at: null },
-    ]);
+    const { formatMailReplies } = await load();
+    const text = formatMailReplies([row("LG", "Delivery Status Notification", "bounce", null)]);
     expect(text.split("\n")[0]).toBe("📩 มีเมลกลับมาจาก LG (ส่งไม่ถึง)");
   });
 });
