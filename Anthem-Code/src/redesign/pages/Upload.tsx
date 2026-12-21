@@ -71,8 +71,10 @@ import "../styles/reset.css";
 import "../styles/work-body.css";
 import "../styles/upload.css";
 import { TagsField } from "../upload/TagsField";
-import { FIRST_STEP_SWITCH_ID, FirstStepField, FirstStepInfo } from "../upload/FirstStepField";
-import { firstStepPhase, firstStepTagFits, hasFirstStepTag, isFirstStepTag, withFirstStepTag } from "../upload/firstStep";
+import { FIRST_STEP_SWITCH_ID, FirstStepField } from "../upload/FirstStepField";
+import { FirstStepInfo } from "../firststep/FirstStepInfo";
+import { firstStepPhase, isFirstStepTag } from "../firststep/firstStep";
+import { firstStepTagFits, hasFirstStepTag, withFirstStepTag } from "../upload/firstStepTags";
 import { AwardsField } from "../upload/AwardsField";
 import { awt } from "../text/awards";
 
@@ -223,10 +225,11 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   useEffect(() => ensureTextFonts(), []);
 
-  // First Step · Open Call 2027: hidden until VITE_FIRST_STEP_ENABLED (upload/firstStep.ts). The entry is the tag.
+  // First Step · Open Call 2027: hidden until VITE_FIRST_STEP_ENABLED (firststep/firstStep.ts). The entry is the tag.
+  // open: the switch. closed (26–28 Feb): the block without the switch. ended (from 1 Mar): the page as before.
   const [fsPhase] = useState(() => firstStepPhase());
-  const fsOn = fsPhase !== "hidden" && hasFirstStepTag(d.tags);
-  // After entries close, a work that was already in stays in (switch and chip locked).
+  const fsOn = fsPhase === "open" && hasFirstStepTag(d.tags);
+  // 26–28 Feb: a work that was already in stays in (its #Firststep chip can't be removed).
   const [fsSavedIn, setFsSavedIn] = useState(() => hasFirstStepTag(init.draft.tags));
   const fsLockedIn = fsPhase === "closed" && fsSavedIn;
   const [fsInfoOpen, setFsInfoOpen] = useState(false);
@@ -1048,7 +1051,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               />
             </div>
 
-            {fsPhase !== "hidden" ? (
+            {fsPhase === "open" || fsPhase === "closed" ? (
               <FirstStepField phase={fsPhase} on={fsOn} lockedIn={fsLockedIn} onToggle={fsToggle} onInfo={() => setFsInfoOpen(true)} />
             ) : null}
 
@@ -1223,13 +1226,16 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       ) : null}
       {fsInfoOpen ? (
         <FirstStepInfo
-          canJoin={fsPhase === "open" && !fsOn}
           onClose={() => setFsInfoOpen(false)}
-          onJoin={() => {
-            setFsInfoOpen(false);
-            fsToggle(true);
-            fsFocusSwitch();
-          }}
+          onJoin={
+            fsPhase === "open" && !fsOn
+              ? () => {
+                  setFsInfoOpen(false);
+                  fsToggle(true);
+                  fsFocusSwitch();
+                }
+              : undefined
+          }
         />
       ) : null}
       {pubKind ? <PublishedDialog cover={mediaSrc(cover, 960)} isEditPub={pubKind === "edit"} title={d.title} workHref={`/showcase/${workId}`} onAgain={again} firstStep={fsJoined} /> : null}

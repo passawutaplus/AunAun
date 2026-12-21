@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  FIRST_STEP_CLOSES_AT,
-  firstStepDaysLeft,
-  firstStepPhase,
-  firstStepTagFits,
-  hasFirstStepTag,
-  isFirstStepEnabled,
-  withFirstStepTag,
-} from "../firstStep";
+import { FIRST_STEP_CLOSES_AT, firstStepDaysLeft, firstStepPhase, isFirstStepEnabled, rowHasFirstStep } from "../firstStep";
+import { firstStepTagFits, hasFirstStepTag, withFirstStepTag } from "../../upload/firstStepTags";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -20,10 +13,14 @@ describe("First Step flag and phase", () => {
     expect(isFirstStepEnabled()).toBe(true);
   });
 
-  it("is open until the end of 25 Feb 2027 Bangkok time, then closed", () => {
+  it("is open until the end of 25 Feb 2027 Bangkok time, closed through 28 Feb, then ended", () => {
     expect(firstStepPhase(Date.parse("2026-12-30T10:00:00+07:00"), true)).toBe("open");
     expect(firstStepPhase(Date.parse("2027-02-25T23:59:59+07:00"), true)).toBe("open");
     expect(firstStepPhase(FIRST_STEP_CLOSES_AT, true)).toBe("closed");
+    expect(firstStepPhase(Date.parse("2027-02-28T23:59:59+07:00"), true)).toBe("closed");
+    expect(firstStepPhase(Date.parse("2027-03-01T00:00:00+07:00"), true)).toBe("ended");
+    expect(firstStepPhase(Date.parse("2027-12-31T23:59:59+07:00"), true)).toBe("ended");
+    expect(firstStepPhase(Date.parse("2028-01-01T00:00:00+07:00"), true)).toBe("hidden");
     expect(firstStepPhase(Date.parse("2027-03-01T09:00:00+07:00"), false)).toBe("hidden");
   });
 
@@ -39,6 +36,12 @@ describe("#Firststep tag", () => {
     expect(hasFirstStepTag("riso, #firststep")).toBe(true);
     expect(hasFirstStepTag("FIRSTSTEP")).toBe(true);
     expect(hasFirstStepTag("first step, riso")).toBe(false);
+  });
+
+  it("finds it on a saved work's tags", () => {
+    expect(rowHasFirstStep(["riso", "Firststep"])).toBe(true);
+    expect(rowHasFirstStep(["riso"])).toBe(false);
+    expect(rowHasFirstStep(null)).toBe(false);
   });
 
   it("adds it once at the end and takes out every spelling of it", () => {

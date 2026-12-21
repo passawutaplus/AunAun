@@ -24,6 +24,9 @@ import WorkTile, { type TileWork } from "../main/WorkTile";
 import Masonry from "../main/Masonry";
 import { SHOWCASE_VIEWS, VIEW_NEEDS_LOGIN, useShowcaseWorks, type ShowcaseView } from "../main/useShowcaseWorks";
 import { useSaveFlow } from "../main/useSaveFlow";
+import { FIRST_STEP_CAT, firstStepPhase, rowHasFirstStep, type FirstStepPhase } from "../firststep/firstStep";
+import { FirstStepAsterisk, FirstStepInfo, InfoGlyph } from "../firststep/FirstStepInfo";
+import { tu } from "../text/upload";
 import { createPortal } from "react-dom";
 import { usePresence } from "../lib/usePresence";
 import { useAppHeaderSlot } from "../shell/appHeaderSlot";
@@ -110,6 +113,9 @@ export default function Main() {
   usePageSeo(homeSeo(mode));
   const catParam = params.get("cat");
   const category = isScCategory(catParam) ? catParam : null;
+  // First Step · Open Call 2027: a tab after All on Showcase (`?cat=firststep`), hidden until the flag is on.
+  const [fsPhase] = useState(() => firstStepPhase());
+  const firstStep = fsPhase !== "hidden" && mode === "showcase" && catParam === FIRST_STEP_CAT;
   // The text filter of Showcase / Creators (`?find=`), sent by the app's search screen.
   const find = mode === "event" ? "" : params.get(FIND_PARAM)?.trim() ?? "";
 
@@ -353,7 +359,7 @@ export default function Main() {
     (EVENT_VIEWS as readonly string[]).includes(viewParam ?? "") && !(appSlot && viewParam === "now") ? (viewParam as EventView) : "all";
   // "ไม่เจอสิ่งที่ตรงกัน" → "ล้างตัวกรอง": back to every work / creator of this tab.
   const filtered =
-    !!find || (mode === "showcase" ? !!category || colors.length > 0 || view !== "explore" : mode === "creators" && (!!category || crView !== "discover"));
+    !!find || (mode === "showcase" ? !!category || firstStep || colors.length > 0 || view !== "explore" : mode === "creators" && (!!category || crView !== "discover"));
   const clearFilters = () => {
     const next = new URLSearchParams(params);
     for (const k of ["cat", "color", "view", FIND_PARAM]) next.delete(k);
@@ -407,11 +413,27 @@ export default function Main() {
   // Work / creator categories. In the app they sit on the header's second row, before the mode switch (owner 2026-11-28).
   const catChips = (
     <div className="mn-chips" role="group" aria-label={u("mnCategory")}>
-      {(["All", ...SC_CATEGORIES] as const).map((f) => (
-        <button key={f} type="button" className="mn-chip" aria-pressed={f === "All" ? !category : category === f} onClick={() => set("cat", f === "All" ? null : f)}>
-          {f === "All" ? u("mnAll") : f}
-        </button>
-      ))}
+      {(["All", ...SC_CATEGORIES] as const).flatMap((f) => {
+        const chip = (
+          <button
+            key={f}
+            type="button"
+            className="mn-chip"
+            aria-pressed={f === "All" ? !category && !firstStep : category === f}
+            onClick={() => set("cat", f === "All" ? null : f)}
+          >
+            {f === "All" ? u("mnAll") : f}
+          </button>
+        );
+        if (f !== "All" || fsPhase === "hidden" || mode !== "showcase") return [chip];
+        return [
+          chip,
+          <button key={FIRST_STEP_CAT} type="button" className="mn-chip fsc-chip" lang="en" aria-pressed={firstStep} onClick={() => set("cat", FIRST_STEP_CAT)}>
+            <FirstStepAsterisk size={12} />
+            First Step
+          </button>,
+        ];
+      })}
     </div>
   );
   const eventFld = (
@@ -494,9 +516,11 @@ export default function Main() {
         <Suspense fallback={<ScLoader label={u("crLoading")} />}>
         {mode === "showcase" ? (
           <Showcase
-            key={`${view}:${category ?? "all"}:${colors.join(",")}:${find}`}
+            key={`${view}:${firstStep ? FIRST_STEP_CAT : category ?? "all"}:${colors.join(",")}:${find}`}
             view={view}
             category={category}
+            firstStep={firstStep}
+            fsPhase={fsPhase}
             find={find}
             colors={colors}
             label={modeLabel(mode)}
@@ -694,10 +718,16 @@ type ShowcaseProps = {
   onToggleSave: (work: TileWork, button: HTMLElement) => void;
   /** Set while a category, colour or view narrows the grid. */
   onClear?: () => void;
+  /** The First Step tab: only the works entered (#Firststep), with the campaign bar on top. */
+  firstStep: boolean;
+  fsPhase: FirstStepPhase;
 };
 
-function Showcase({ view, category, find, colors, label, savedIds, onToggleSave, onClear }: ShowcaseProps) {
-  const { data: rows, isPending, isError, isFetchNextPageError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useShowcaseWorks(view, category, find);
+function Showcase({ view, category, find, colors, label, savedIds, onToggleSave, onClear, firstStep, fsPhase }: ShowcaseProps) {
+  const { data: rows, isPending, isError, isFetchNextPageError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useShowcaseWorks(view, category, find, firstStep);
+  const [fsInfo, setFsInfo] = useState(false);
+  // Masonry (no bento) for a category and for the First Step tab.
+  const narrowed = !!category || firstStep;
   const owners = useMemo(() => [...new Set((rows ?? []).map((r) => r.owner_id).filter((id): id is string => !!id))], [rows]);
   const { data: profiles } = useProfilesByIds(owners);
 
@@ -716,9 +746,10 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
           cover,
           ownerId: r.owner_id,
           ratio: r.cover_width && r.cover_height ? r.cover_width / r.cover_height : null,
+          firstStep: fsPhase !== "hidden" && rowHasFirstStep(r.tags),
         }];
       }),
-    [rows, profiles],
+    [rows, profiles, fsPhase],
   );
 
   // Colour search measures the covers in the browser (the existing colour search of the site).
@@ -736,8 +767,8 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
 
   // Bento shows 14, then 17 more per step, so blocks already on screen never move.
   const [shown, setShown] = useState(BENTO_FIRST);
-  const visible = useMemo(() => (category ? works : works.slice(0, shown)), [category, works, shown]);
-  const moreLoaded = !category && shown < works.length;
+  const visible = useMemo(() => (narrowed ? works : works.slice(0, shown)), [narrowed, works, shown]);
+  const moreLoaded = !narrowed && shown < works.length;
   const moreLeft = moreLoaded || !!hasNextPage;
 
   const [atEnd, setAtEnd] = useState(false);
@@ -762,7 +793,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
     }
   }, [atEnd, moreLoaded, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const blocks = useMemo(() => (category ? [] : bentoBlocks(visible, (w) => w.ratio ?? 1)), [category, visible]);
+  const blocks = useMemo(() => (narrowed ? [] : bentoBlocks(visible, (w) => w.ratio ?? 1)), [narrowed, visible]);
 
   // A tile opens the work over this page; ‹ › on the work go through the works in this order.
   const location = useLocation();
@@ -772,19 +803,47 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
     if (!isPending) releaseBoot();
   }, [isPending]);
 
+  const fsBar = firstStep ? (
+    <>
+      <div className="fsc-bar">
+        <span aria-hidden="true" className="fsc-mark">
+          <FirstStepAsterisk size={20} stroke={2.6} />
+        </span>
+        <div className="fsc-bar-tx">
+          <span className="fsc-bar-t" lang="en">
+            Creative <i>First Step.</i> Open Call 2027
+          </span>
+          <span className="fsc-bar-s">{tu(fsPhase === "open" ? "fsBarOpen" : "fsBarClosed")}</span>
+        </div>
+        <button type="button" className="fsc-info" aria-label={tu("fsInfo")} aria-haspopup="dialog" onClick={() => setFsInfo(true)}>
+          <InfoGlyph size={20} />
+        </button>
+      </div>
+      {fsInfo ? <FirstStepInfo onClose={() => setFsInfo(false)} /> : null}
+    </>
+  ) : null;
+
   if (isPending || (colorKey && measuring && !works.length)) return <ScLoader label={u("crLoading")} />;
   if (isError && !works.length) return <LoadError onRetry={() => void refetch()} />;
   // "Nothing matches" only after a filter or a search (QA C15); with none, the list is simply empty for now.
   if (!works.length)
-    return onClear ? (
-      <EmptyNote text={u("evNoMatch")} action={{ label: u("crClear"), onClick: onClear }} />
-    ) : (
-      <EmptyNote text={u("mnNoWorks")} action={{ label: u("mnPostWork"), to: SC_LINKS.upload }} />
+    return (
+      <>
+        {fsBar}
+        {firstStep && fsPhase === "open" && !find && !colorKey ? (
+          <EmptyNote text={tu("fsNoEntries")} action={{ label: u("mnPostWork"), to: SC_LINKS.upload }} />
+        ) : onClear ? (
+          <EmptyNote text={u("evNoMatch")} action={{ label: u("crClear"), onClick: onClear }} />
+        ) : (
+          <EmptyNote text={u("mnNoWorks")} action={{ label: u("mnPostWork"), to: SC_LINKS.upload }} />
+        )}
+      </>
     );
 
   return (
     <>
-      {category ? (
+      {fsBar}
+      {narrowed ? (
         <Masonry works={visible} label={label} savedIds={savedIds} onToggleSave={onToggleSave} linkState={linkState} />
       ) : (
         <section aria-label={label} className="mn-bento">

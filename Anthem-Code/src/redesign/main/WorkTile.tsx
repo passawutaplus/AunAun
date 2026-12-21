@@ -6,6 +6,8 @@ import { loginHref } from "../lib/loginHref";
 import { DOUBLE_TAP_MS, PEEK_HOLD_MS, usePeek } from "./peekStore";
 import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl, type ImagePriority } from "@/lib/imageProxy";
 import { u } from "../text/ui";
+import { FirstStepAsterisk } from "../firststep/FirstStepInfo";
+import { tu } from "../text/upload";
 
 export type TileWork = {
   id: string;
@@ -18,6 +20,8 @@ export type TileWork = {
   ratio: number | null;
   /** The creator, so the quick view can open a chat with them. */
   ownerId?: string | null;
+  /** Entered in First Step · Open Call 2027 (#Firststep; only while VITE_FIRST_STEP_ENABLED). */
+  firstStep?: boolean;
 };
 
 type Props = {
@@ -132,7 +136,8 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
     }, DOUBLE_TAP_MS);
   };
 
-  const label = work.artist ? u("wtBy", { title: work.title, artist: work.artist }) : work.title;
+  const by = work.artist ? u("wtBy", { title: work.title, artist: work.artist }) : work.title;
+  const label = work.firstStep ? `${by} · ${tu("fsBadge")}` : by;
 
   return (
     <div
@@ -153,6 +158,12 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         {...imageLoadingProps(priority)}
       />
       <span className="mn-shade" aria-hidden="true" />
+      {work.firstStep ? (
+        <span className="fsc-tb" aria-hidden="true" lang="en">
+          <FirstStepAsterisk size={11} />
+          First Step
+        </span>
+      ) : null}
       <Link to={`/showcase/${work.id}`} state={linkState} aria-label={u("wtOpen", { label })} className="mn-open" onClick={onOpen} draggable={false} />
       {burst ? (
         <span key={burst} className="mn-heart" aria-hidden="true">

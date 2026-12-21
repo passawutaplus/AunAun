@@ -442,7 +442,8 @@ export function toWorkFields(mode: Mode, d: Draft, media: Record<string, Media>)
     description: d.desc.trim(),
     sc_category: d.category,
     category: d.category ? legacyCategory(d.category) : null,
-    tags: parseTags(d.tags),
+    // #Firststep (First Step · Open Call 2027) is saved in one spelling, so Showcase can find the entries.
+    tags: parseTags(d.tags).map((t) => (t.toLocaleLowerCase("th") === "firststep" ? "Firststep" : t)),
     content_blocks: content,
     cover_url: cover?.url ?? null,
     cover_width: coverSize ? coverSize[0] : null,
