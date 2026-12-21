@@ -50,7 +50,12 @@ export function chatText(name: string, label: string, title: string, link: strin
   ].join("\n\n");
 }
 
-export function winnerEmail(name: string, label: string, title: string, link: string): {
+export function winnerEmail(
+  name: string,
+  label: string,
+  title: string,
+  link: string,
+): {
   subject: string;
   html: string;
   text: string;
@@ -60,7 +65,9 @@ export function winnerEmail(name: string, label: string, title: string, link: st
     blocks.overline("SAMECOR Creative First Step · Open Call 2027") +
     blocks.title(name ? `ยินดีด้วย คุณ${name}` : "ยินดีด้วย") +
     blocks.p(`ผลงาน <strong>${esc(title)}</strong> ได้รางวัล <strong>${esc(label)}</strong>`) +
-    blocks.p("บอกเราว่าจะให้ส่งของรางวัลไปที่ไหน กรอกชื่อผู้รับ เบอร์โทร และที่อยู่ได้ที่ลิงก์ด้านล่าง หรือตอบในแชทกับทีม SAMECOR ในแอปก็ได้") +
+    blocks.p(
+      "บอกเราว่าจะให้ส่งของรางวัลไปที่ไหน กรอกชื่อผู้รับ เบอร์โทร และที่อยู่ได้ที่ลิงก์ด้านล่าง หรือตอบในแชทกับทีม SAMECOR ในแอปก็ได้",
+    ) +
     blocks.button("กรอกที่อยู่รับรางวัล", link) +
     blocks.small("ทีม SAMECOR ใช้ที่อยู่นี้ส่งของรางวัลเท่านั้น และลบทิ้ง 30 วันหลังส่งของ") +
     blocks.fallback("ถ้าปุ่มกดไม่ได้ เปิดลิงก์นี้", link);
@@ -81,7 +88,9 @@ const json = (req: Request, body: unknown, status = 200) =>
     headers: { ...corsHeadersForRequest(req), "Content-Type": "application/json" },
   });
 
-async function authorized(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+async function authorized(
+  req: Request,
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const expected = Deno.env.get("PUSH_DISPATCH_SECRET") ?? "";
   const given = req.headers.get("x-internal-secret")?.trim() ?? "";
   if (expected && given && given === expected) return { ok: true };
@@ -97,7 +106,11 @@ Deno.serve(async (req) => {
   if (!auth.ok) return json(req, { error: auth.error }, auth.status);
 
   if (Deno.env.get("FIRST_STEP_NOTIFY_ENABLED") !== "true") {
-    return json(req, { error: "disabled", hint: "set the function secret FIRST_STEP_NOTIFY_ENABLED=true" }, 403);
+    return json(
+      req,
+      { error: "disabled", hint: "set the function secret FIRST_STEP_NOTIFY_ENABLED=true" },
+      403,
+    );
   }
 
   let body: z.infer<typeof BodySchema>;
@@ -114,7 +127,10 @@ Deno.serve(async (req) => {
   const link = `${site}${PRIZE_PATH}`;
 
   // The sender must be a team (admin) account: the winner sees its name in the chat.
-  const { data: senderIsAdmin } = await admin.rpc("has_role", { _user_id: body.sender_id, _role: "admin" });
+  const { data: senderIsAdmin } = await admin.rpc("has_role", {
+    _user_id: body.sender_id,
+    _role: "admin",
+  });
   if (!senderIsAdmin) return json(req, { error: "sender_not_admin" }, 400);
 
   const results: Record<string, unknown>[] = [];
@@ -138,7 +154,10 @@ Deno.serve(async (req) => {
       .select("display_name, username")
       .eq("user_id", ownerId)
       .maybeSingle();
-    const name = (profile?.display_name as string | null)?.trim() || (profile?.username as string | null) || "";
+    const name =
+      (profile?.display_name as string | null)?.trim() ||
+      (profile?.username as string | null) ||
+      "";
     out.owner_id = ownerId;
     out.name = name;
     out.title = title;
@@ -162,7 +181,12 @@ Deno.serve(async (req) => {
     if (!claimId) {
       const { data: inserted, error } = await anthem
         .from("first_step_prize_claims")
-        .insert({ work_id: w.work_id, user_id: ownerId, prize: w.prize, prize_label: w.prize_label })
+        .insert({
+          work_id: w.work_id,
+          user_id: ownerId,
+          prize: w.prize,
+          prize_label: w.prize_label,
+        })
         .select("id")
         .single();
       if (error || !inserted) {
@@ -248,7 +272,10 @@ Deno.serve(async (req) => {
 
     // Counted as told when at least one channel reached them; a rerun then skips this winner.
     if (out.chat === "sent" || out.email === "sent" || out.notification === "sent") {
-      await anthem.from("first_step_prize_claims").update({ notified_at: new Date().toISOString() }).eq("id", claimId);
+      await anthem
+        .from("first_step_prize_claims")
+        .update({ notified_at: new Date().toISOString() })
+        .eq("id", claimId);
     }
   }
 
