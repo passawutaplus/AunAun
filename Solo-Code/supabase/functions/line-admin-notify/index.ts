@@ -24,6 +24,8 @@ import {
   type WeeklyInfo,
   type MonthlyInfo,
   type LineMessage,
+  type MailReplyInfo,
+  textMailReplies,
   flexCreatorInvite,
   flexDigest,
   flexDonation,
@@ -59,7 +61,8 @@ type OutboxRow = {
     | "page_stats"
     | "morning"
     | "weekly"
-    | "monthly";
+    | "monthly"
+    | "mail_reply";
   ref_id: string | null;
   attempts: number;
 };
@@ -118,6 +121,9 @@ Deno.serve(async (req) => {
   const texts: LineMessage[] = [];
   const sentIds: number[] = [];
   const skippedIds: number[] = [];
+  // Sponsor e-mail replies claimed in this run (notified_at set); given back if the push fails.
+  let mailReplyIds: number[] = [];
+  let mailReplyHandled = false;
 
   // New members: look everyone up at once; drop test accounts; burst -> one message.
   const memberRows = rows.filter((r) => r.kind === "member" && r.ref_id);
@@ -225,6 +231,20 @@ Deno.serve(async (req) => {
         );
         sentIds.push(r.id);
       } else skippedIds.push(r.id);
+    } else if (r.kind === "mail_reply") {
+      // One plain-text message for every reply not yet sent, however many outbox rows woke this run.
+      if (!mailReplyHandled) {
+        mailReplyHandled = true;
+        const { data, error } = await admin.rpc("admin_line_mail_replies_claim");
+        if (error) console.error("[line-admin] mail_reply", error.message);
+        const replies = (data ?? []) as (MailReplyInfo & { id: number })[];
+        if (replies.length > 0) {
+          texts.push(textMailReplies(replies));
+          mailReplyIds = replies.map((m) => m.id);
+          sentIds.push(r.id);
+        } else skippedIds.push(r.id);
+      } else if (mailReplyIds.length > 0) sentIds.push(r.id);
+      else skippedIds.push(r.id);
     } else if (r.kind === "page_stats") {
       const { data } = await admin.rpc("admin_line_page_stats");
       const ps = data as PageStatsInfo | null;
@@ -241,8 +261,10 @@ Deno.serve(async (req) => {
       .update({ status: "skipped", last_error: "ignored or not found" })
       .in("id", skippedIds);
   }
-  if (texts.length === 0)
+  if (texts.length === 0) {
+    if (mailReplyIds.length > 0) await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
     return json({ processed: rows.length, sent: 0, skipped: skippedIds.length });
+  }
 
   const result = await pushToGroup(token, groupId, texts);
   if (result.ok) {
@@ -255,6 +277,7 @@ Deno.serve(async (req) => {
 
   // Back to pending (admin_line_claim stops retrying after 5 attempts). Never include the token in logs.
   console.error("[line-admin] push failed", result.error);
+  if (mailReplyIds.length > 0) await admin.rpc("admin_line_mail_replies_release", { _ids: mailReplyIds });
   const attemptsById = new Map(rows.map((r) => [r.id, r.attempts]));
   const exhausted = sentIds.filter((id) => (attemptsById.get(id) ?? 0) >= 5);
   const retry = sentIds.filter((id) => !exhausted.includes(id));
