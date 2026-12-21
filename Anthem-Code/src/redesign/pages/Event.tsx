@@ -36,7 +36,6 @@ import { useChatActions } from "../chat/useChatStore";
 import NotFound from "./NotFound";
 import OpenCallFaq from "../firststep/OpenCallFaq";
 import { FIRST_STEP_EVENT_SLUG } from "../firststep/openCallFaq";
-import { isFirstStepEnabled } from "../firststep/firstStep";
 import { enLang, u, type UIKey } from "../text/ui";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
@@ -389,8 +388,9 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
               </section>
             ) : null}
 
-            {/* SAMECOR Open Call (First Step) FAQ: only on that event, only while First Step is switched on. */}
-            {e.slug === FIRST_STEP_EVENT_SLUG && isFirstStepEnabled() ? <OpenCallFaq /> : null}
+            {/* SAMECOR Open Call (First Step) FAQ, only on that event. The event's own status keeps it hidden, so the
+                FAQ can show from the announcement post, before the upload switch opens on 15 Jan. */}
+            {e.slug === FIRST_STEP_EVENT_SLUG ? <OpenCallFaq /> : null}
 
             {rows.length ? (
               <section aria-labelledby="ev-sm" className="ev-sec ev-sum">

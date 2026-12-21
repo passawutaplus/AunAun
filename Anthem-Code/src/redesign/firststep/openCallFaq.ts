@@ -1,7 +1,7 @@
 /**
  * FAQ of the "SAMECOR Open Call" campaign event (owner 2026-12-21: a highlighted event in Events with its own
- * share link and an FAQ there). Shown only on the event whose slug is FIRST_STEP_EVENT_SLUG, and only while
- * First Step is switched on (VITE_FIRST_STEP_ENABLED). Answers follow the owner's decisions of 2026-12-21.
+ * share link and an FAQ there). Shown only on the event whose slug is FIRST_STEP_EVENT_SLUG; that event stays a
+ * draft (hidden) until the owner says to publish it. Answers follow the owner's decisions of 2026-12-21.
  * Never mention tax here (owner: handled privately, like a gift).
  */
 export const FIRST_STEP_EVENT_SLUG = "samecor-open-call-2027";
