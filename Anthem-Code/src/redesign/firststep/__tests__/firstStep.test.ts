@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FIRST_STEP_CLOSES_AT, firstStepDaysLeft, firstStepPhase, isFirstStepEnabled, rowHasFirstStep } from "../firstStep";
+import { FIRST_STEP_CLOSES_AT, firstStepBadge, firstStepDaysLeft, firstStepPhase, isFirstStepEnabled, rowHasFirstStep } from "../firstStep";
 import { firstStepTagFits, hasFirstStepTag, withFirstStepTag } from "../../upload/firstStepTags";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -56,5 +56,26 @@ describe("#Firststep tag", () => {
     expect(firstStepTagFits(fifteen)).toBe(false);
     expect(firstStepTagFits(`${fifteen.split(", ").slice(0, 14).join(", ")}, Firststep`)).toBe(true);
     expect(firstStepTagFits("riso")).toBe(true);
+  });
+});
+
+describe("First Step badges", () => {
+  const winners = { w1: "samecor-pick" } as const;
+  const entered = { id: "e1", tags: ["Firststep"] };
+  const winner = { id: "w1", tags: ["Firststep"] };
+
+  it("shows nothing while the flag is off", () => {
+    expect(firstStepBadge("hidden", winner, winners)).toEqual({ entered: false, prize: null });
+  });
+
+  it("shows the badge on every entry until 28 Feb, with the prize once a work is listed", () => {
+    expect(firstStepBadge("open", entered, winners)).toEqual({ entered: true, prize: null });
+    expect(firstStepBadge("closed", winner, winners)).toEqual({ entered: true, prize: "samecor-pick" });
+    expect(firstStepBadge("open", { id: "x", tags: ["riso"] }, winners).entered).toBe(false);
+  });
+
+  it("keeps badges only on winners from 1 Mar", () => {
+    expect(firstStepBadge("ended", entered, winners).entered).toBe(false);
+    expect(firstStepBadge("ended", winner, winners)).toEqual({ entered: true, prize: "samecor-pick" });
   });
 });

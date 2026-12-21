@@ -147,6 +147,12 @@
   color: #FFFFFF;
 }
 
+.sc-app .fsc-pin .fsc-note {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
 .sc-app .fsc-steps {
   margin: 0;
   padding: 0;
@@ -196,11 +202,19 @@
 }
 
 /* ---------- badge on a Showcase card (top left; the save button is top right) ---------- */
-.sc-app .fsc-tb {
+.sc-app .fsc-tbs {
   position: absolute;
   top: 14px;
   left: 14px;
+  right: 72px;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.sc-app .fsc-tb {
   height: 28px;
   padding: 0 11px 0 9px;
   border-radius: 999px;
@@ -212,8 +226,15 @@
   font-size: 12px;
   font-weight: 500;
   letter-spacing: .01em;
-  pointer-events: none;
   white-space: nowrap;
+}
+
+/* a winner's prize (owner 2026-12-21: winners keep their badges until the end of 2027) */
+.sc-app .fsc-tb-prize {
+  padding: 0 11px;
+  background: #EE3D29;
+  font-style: italic;
+  font-weight: 700;
 }
 
 /* ---------- the First Step bar over the entries on Showcase ---------- */
@@ -285,6 +306,26 @@
   cursor: pointer;
 }
 
+.sc-app .fsc-prize {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #EE3D29;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.sc-app .fsc-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .sc-app .wk-tag.fsc-tag {
   background: #FDECEA;
   color: #C8321F;
@@ -314,9 +355,13 @@
     padding: 12px 14px;
   }
 
-  .sc-app .fsc-tb {
+  .sc-app .fsc-tbs {
     top: 10px;
     left: 10px;
+    right: 60px;
+  }
+
+  .sc-app .fsc-tb {
     height: 24px;
     font-size: 11px;
   }

@@ -38,7 +38,7 @@ import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
 import NotFound from "./NotFound";
 import { bigChatOpen, useShellPanels } from "../shell/panels";
-import { firstStepPhase, isFirstStepTag, rowHasFirstStep } from "../firststep/firstStep";
+import { FIRST_STEP_PRIZE_LABEL, firstStepBadge, firstStepPhase, isFirstStepTag } from "../firststep/firstStep";
 import { FirstStepAsterisk, FirstStepInfo, InfoGlyph } from "../firststep/FirstStepInfo";
 import { tu } from "../text/upload";
 import { instagramUrl, websiteUrl } from "../lib/contactLinks";
@@ -486,7 +486,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const toolList = (row.tools ?? []).filter(Boolean);
   const tools = toolList.join(", ");
   const tags = (row.tags ?? []).filter((t) => t && !t.includes(":"));
-  const inFirstStep = fsPhase !== "hidden" && rowHasFirstStep(row.tags);
+  const fsBadge = firstStepBadge(fsPhase, { id: row.id, tags: row.tags });
+  const inFirstStep = fsBadge.entered;
   // Awards of the work (anthem.projects.awards; missing before its migration).
   const awards = parseAwards(row.awards);
   const licence = licenceLine(row.license_type, handle);
@@ -595,11 +596,18 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
             <div className="wk-main">
               <div className="wk-head">
                 {inFirstStep ? (
-                  <button type="button" className="fsc-label" aria-label={tu("fsLabel")} aria-haspopup="dialog" onClick={() => setFsInfo(true)}>
-                    <FirstStepAsterisk size={13} />
-                    <span lang="en">First Step · Open Call 2027</span>
-                    <InfoGlyph size={15} />
-                  </button>
+                  <div className="fsc-labels">
+                    <button type="button" className="fsc-label" aria-label={tu("fsLabel")} aria-haspopup="dialog" onClick={() => setFsInfo(true)}>
+                      <FirstStepAsterisk size={13} />
+                      <span lang="en">First Step · Open Call 2027</span>
+                      <InfoGlyph size={15} />
+                    </button>
+                    {fsBadge.prize ? (
+                      <span className="fsc-prize" lang="en">
+                        {FIRST_STEP_PRIZE_LABEL[fsBadge.prize]}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
                 <h1>{title}</h1>
                 <p className="wk-date">{workDateLine(row.created_at, row.views)}</p>

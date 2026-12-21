@@ -7,7 +7,7 @@ import { useForYouProjects } from "@/hooks/useProjects";
 import { getFollowingIds, getHomeHiddenIds, getSavedWorkIds, getShowcaseRows, type ShowcaseRow } from "@/server/queries/showcase";
 import { workSearchTextQuery } from "@/server/queries/siteSearch";
 import type { ScCategory } from "../lib/categories";
-import { FIRST_STEP_TAG_SPELLINGS, rowHasFirstStep } from "../firststep/firstStep";
+import { FIRST_STEP_TAG_SPELLINGS, firstStepWinnerIds, rowHasFirstStep } from "../firststep/firstStep";
 import { matchesFind } from "./homeFind";
 import { homeWorksQuery } from "./useCreators";
 
@@ -36,7 +36,10 @@ const byOrder = (rows: ShowcaseRow[], order: readonly string[]) => {
  * `find` (`?find=`) keeps the works whose title, creator, category, tags, tools or description match, newest
  * first: matched in the browser over the newest published works (the search panel's words), then loaded by id.
  */
-export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null, find = "", firstStep = false) {
+/** First Step tab: every entry (#Firststep) until 28 Feb 2027, then only the winners. */
+export type FirstStepTab = false | "entries" | "winners";
+
+export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null, find = "", firstStep: FirstStepTab = false) {
   const { user } = useAuth();
   const uid = user?.id;
   const visible = useFeedProjectSelect();
@@ -66,6 +69,7 @@ export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null
       .filter((w) => {
         if (off.has(w.id) || (category && w.sc_category !== category)) return false;
         if (firstStep && !rowHasFirstStep(w.tags)) return false;
+        if (firstStep === "winners" && !firstStepWinnerIds().includes(w.id)) return false;
         if (owners && !(w.owner_id && owners.has(w.owner_id))) return false;
         if (saved && !saved.has(w.id)) return false;
         const by = (w.owner_id && names.get(w.owner_id)) || [];
@@ -95,20 +99,23 @@ export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null
       const off = hiddenIds ?? [];
       // First Step tab: only the works carrying #Firststep.
       const tagsAny = firstStep ? FIRST_STEP_TAG_SPELLINGS : undefined;
+      // …and from 1 Mar only the winners' (an empty list gives no rows).
+      const only = firstStep === "winners" ? firstStepWinnerIds() : undefined;
+      const narrow = (ids: readonly string[]) => (only ? ids.filter((id) => only.includes(id)) : ids);
       const page = (n: number) => [n * PAGE, (n + 1) * PAGE - 1] as const;
       if (found) {
         const ids = found.slice(pageParam * PAGE, (pageParam + 1) * PAGE);
         return byOrder(await getShowcaseRows({ ids }, 0, ids.length), ids);
       }
-      if (view === "following") return getShowcaseRows({ category, tagsAny, ownerIds: following.data ?? [], excludeIds: off }, ...page(pageParam));
-      if (view === "collections") return getShowcaseRows({ category, tagsAny, ids: savedIds }, ...page(pageParam));
+      if (view === "following") return getShowcaseRows({ category, tagsAny, ownerIds: following.data ?? [], excludeIds: off, ids: only }, ...page(pageParam));
+      if (view === "collections") return getShowcaseRows({ category, tagsAny, ids: narrow(savedIds) }, ...page(pageParam));
       if (personal) {
         // first the works picked for this person, in their order; then everything else, newest first
-        const shown = picks.filter((id) => !off.includes(id));
+        const shown = narrow(picks.filter((id) => !off.includes(id)));
         if (pageParam === 0) return byOrder(await getShowcaseRows({ category, tagsAny, ids: shown }, 0, shown.length), shown);
-        return getShowcaseRows({ category, tagsAny, excludeIds: [...off, ...shown] }, ...page(pageParam - 1));
+        return getShowcaseRows({ category, tagsAny, excludeIds: [...off, ...shown], ids: only }, ...page(pageParam - 1));
       }
-      return getShowcaseRows({ category, tagsAny, excludeIds: off }, ...page(pageParam));
+      return getShowcaseRows({ category, tagsAny, excludeIds: off, ids: only }, ...page(pageParam));
     },
     getNextPageParam: (last, all) => {
       if (found) return all.length * PAGE < found.length ? all.length : undefined;

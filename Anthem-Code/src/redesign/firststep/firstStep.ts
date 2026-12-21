@@ -53,3 +53,38 @@ export const isFirstStepTag = (tag: string) => tag.replace(/^#+/, "").trim().toL
 export function rowHasFirstStep(tags: readonly string[] | null | undefined): boolean {
   return !!tags?.some((t) => typeof t === "string" && isFirstStepTag(t));
 }
+
+/** The three prizes (proposal deck). */
+export type FirstStepPrize = "samecor-pick" | "popular-vote" | "sponsor-pick";
+export const FIRST_STEP_PRIZE_LABEL: Record<FirstStepPrize, string> = {
+  "samecor-pick": "SAMECOR Pick",
+  "popular-vote": "Popular Vote",
+  "sponsor-pick": "Sponsor Pick",
+};
+
+/**
+ * Winning works, work id → prize. Filled in by a PR after results day (28 Feb 2027); empty until then.
+ * Kept in code so only the team can set it. From 1 Mar only these works keep their badges, until the end of 2027
+ * (owner 2026-12-21: works that didn't win lose the First Step badge).
+ */
+export const FIRST_STEP_WINNERS: Readonly<Record<string, FirstStepPrize>> = {};
+
+export const firstStepWinnerIds = (): string[] => Object.keys(FIRST_STEP_WINNERS);
+
+export type FirstStepBadge = { entered: boolean; prize: FirstStepPrize | null };
+const NO_BADGE: FirstStepBadge = { entered: false, prize: null };
+
+/**
+ * What a work shows: the First Step badge while it is entered (until 28 Feb), only for winners from 1 Mar, and
+ * the prize's own badge beside it once it is in FIRST_STEP_WINNERS.
+ */
+export function firstStepBadge(
+  phase: FirstStepPhase,
+  work: { id: string; tags?: readonly string[] | null },
+  winners: Readonly<Record<string, FirstStepPrize>> = FIRST_STEP_WINNERS,
+): FirstStepBadge {
+  if (phase === "hidden") return NO_BADGE;
+  const prize = winners[work.id] ?? null;
+  if (phase === "ended") return prize ? { entered: true, prize } : NO_BADGE;
+  return rowHasFirstStep(work.tags) ? { entered: true, prize } : NO_BADGE;
+}

@@ -24,7 +24,7 @@ import WorkTile, { type TileWork } from "../main/WorkTile";
 import Masonry from "../main/Masonry";
 import { SHOWCASE_VIEWS, VIEW_NEEDS_LOGIN, useShowcaseWorks, type ShowcaseView } from "../main/useShowcaseWorks";
 import { useSaveFlow } from "../main/useSaveFlow";
-import { FIRST_STEP_CAT, firstStepPhase, rowHasFirstStep, type FirstStepPhase } from "../firststep/firstStep";
+import { FIRST_STEP_CAT, FIRST_STEP_PRIZE_LABEL, firstStepBadge, firstStepPhase, type FirstStepPhase } from "../firststep/firstStep";
 import { FirstStepAsterisk, FirstStepInfo, InfoGlyph } from "../firststep/FirstStepInfo";
 import { tu } from "../text/upload";
 import { createPortal } from "react-dom";
@@ -724,7 +724,7 @@ type ShowcaseProps = {
 };
 
 function Showcase({ view, category, find, colors, label, savedIds, onToggleSave, onClear, firstStep, fsPhase }: ShowcaseProps) {
-  const { data: rows, isPending, isError, isFetchNextPageError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useShowcaseWorks(view, category, find, firstStep);
+  const { data: rows, isPending, isError, isFetchNextPageError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useShowcaseWorks(view, category, find, firstStep ? (fsPhase === "ended" ? "winners" : "entries") : false);
   const [fsInfo, setFsInfo] = useState(false);
   // Masonry (no bento) for a category and for the First Step tab.
   const narrowed = !!category || firstStep;
@@ -738,6 +738,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
         if (!cover) return [];
         const who = r.owner_id ? profiles?.map[r.owner_id] : undefined;
         const artist = who?.display_name?.trim() || who?.username || "";
+        const fs = firstStepBadge(fsPhase, r);
         return [{
           id: r.id,
           title: r.title?.trim() || "",
@@ -746,7 +747,8 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
           cover,
           ownerId: r.owner_id,
           ratio: r.cover_width && r.cover_height ? r.cover_width / r.cover_height : null,
-          firstStep: fsPhase !== "hidden" && rowHasFirstStep(r.tags),
+          firstStep: fs.entered,
+          prize: fs.prize ? FIRST_STEP_PRIZE_LABEL[fs.prize] : null,
         }];
       }),
     [rows, profiles, fsPhase],
@@ -813,7 +815,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
           <span className="fsc-bar-t" lang="en">
             Creative <i>First Step.</i> Open Call 2027
           </span>
-          <span className="fsc-bar-s">{tu(fsPhase === "open" ? "fsBarOpen" : "fsBarClosed")}</span>
+          <span className="fsc-bar-s">{tu(fsPhase === "open" ? "fsBarOpen" : fsPhase === "closed" ? "fsBarClosed" : "fsBarWinners")}</span>
         </div>
         <button type="button" className="fsc-info" aria-label={tu("fsInfo")} aria-haspopup="dialog" onClick={() => setFsInfo(true)}>
           <InfoGlyph size={20} />

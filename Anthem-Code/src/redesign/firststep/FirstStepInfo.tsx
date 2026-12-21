@@ -89,6 +89,7 @@ export function FirstStepInfo({ onJoin, onClose }: InfoProps) {
               {tu("fsPickSponsor")}
             </div>
           </div>
+          <p className="fsc-note">{tu("fsWinnerKeep")}</p>
           <span className="fsc-cap">{tu("fsHowCap")}</span>
           <ol className="fsc-steps">
             {(["fsStep1", "fsStep2", "fsStep3"] as const).map((k, i) => (
