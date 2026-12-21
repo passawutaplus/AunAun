@@ -6,7 +6,16 @@ import { parseTags, TAGS_MAX } from "./model";
  * TAGS (owner 2026-12-11): each tag becomes a chip. While typing, a "+" at the end of the box adds it
  * (Enter or a comma does too); × on a chip removes it. The draft keeps tags as "a, b" text, as before.
  */
-export function TagsField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+type Props = {
+  value: string;
+  onChange: (next: string) => void;
+  /** A chip drawn in red (First Step's #Firststep while the switch is on), with this title. */
+  marked?: { is: (tag: string) => boolean; title: string };
+  /** A chip that can't be removed (#Firststep after entries close). */
+  isLocked?: (tag: string) => boolean;
+};
+
+export function TagsField({ value, onChange, marked, isLocked }: Props) {
   const tags = parseTags(value);
   const [draft, setDraft] = useState("");
   const full = tags.length >= TAGS_MAX;
@@ -16,22 +25,31 @@ export function TagsField({ value, onChange }: { value: string; onChange: (next:
     if (next.length !== tags.length) onChange(next.join(", "));
     setDraft("");
   };
-  const remove = (i: number) => onChange(tags.filter((_, k) => k !== i).join(", "));
+  const locked = (t: string) => !!isLocked?.(t);
+  const remove = (i: number) => {
+    if (locked(tags[i])) return;
+    onChange(tags.filter((_, k) => k !== i).join(", "));
+  };
 
   return (
     <>
       {tags.length ? (
         <ul className="up-tools" aria-label={tu("upTags")}>
-          {tags.map((t, i) => (
-            <li key={`${t}-${i}`} className="up-tool">
-              #{t}
-              <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name: t })} onClick={() => remove(i)}>
-                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </li>
-          ))}
+          {tags.map((t, i) => {
+            const red = !!marked?.is(t);
+            return (
+              <li key={`${t}-${i}`} className={["up-tool", red ? "up-tool-fs" : "", locked(t) ? "up-tool-lock" : ""].filter(Boolean).join(" ")} title={red ? marked?.title : undefined}>
+                #{t}
+                {locked(t) ? null : (
+                  <button type="button" className="up-tool-x" aria-label={tu("mfRemove", { name: t })} onClick={() => remove(i)}>
+                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {full ? null : (

@@ -45,3 +45,25 @@ describe("TagsField", () => {
     expect(screen.getByTestId("v").textContent).toBe("b");
   });
 });
+
+describe("TagsField · First Step chip", () => {
+  it("draws the marked chip in red and keeps a locked chip from being removed", () => {
+    const is = (t: string) => t.toLowerCase() === "firststep";
+    function Locked() {
+      const [v, setV] = useState("riso, Firststep");
+      return (
+        <>
+          <TagsField value={v} onChange={setV} marked={{ is, title: "auto" }} isLocked={is} />
+          <output data-testid="v">{v}</output>
+        </>
+      );
+    }
+    render(<Locked />);
+    const chips = document.querySelectorAll(".up-tool");
+    expect(chips[1].classList.contains("up-tool-fs")).toBe(true);
+    expect(chips[1].querySelector(".up-tool-x")).toBeNull();
+    // Backspace in an empty box would take the last chip; a locked one stays.
+    fireEvent.keyDown(box(), { key: "Backspace" });
+    expect(screen.getByTestId("v").textContent).toBe("riso, Firststep");
+  });
+});

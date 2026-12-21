@@ -71,6 +71,8 @@ import "../styles/reset.css";
 import "../styles/work-body.css";
 import "../styles/upload.css";
 import { TagsField } from "../upload/TagsField";
+import { FIRST_STEP_SWITCH_ID, FirstStepField, FirstStepInfo } from "../upload/FirstStepField";
+import { firstStepPhase, firstStepTagFits, hasFirstStepTag, isFirstStepTag, withFirstStepTag } from "../upload/firstStep";
 import { AwardsField } from "../upload/AwardsField";
 import { awt } from "../text/awards";
 
@@ -220,6 +222,25 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   }, []);
 
   useEffect(() => ensureTextFonts(), []);
+
+  // First Step · Open Call 2027: hidden until VITE_FIRST_STEP_ENABLED (upload/firstStep.ts). The entry is the tag.
+  const [fsPhase] = useState(() => firstStepPhase());
+  const fsOn = fsPhase !== "hidden" && hasFirstStepTag(d.tags);
+  // After entries close, a work that was already in stays in (switch and chip locked).
+  const [fsSavedIn, setFsSavedIn] = useState(() => hasFirstStepTag(init.draft.tags));
+  const fsLockedIn = fsPhase === "closed" && fsSavedIn;
+  const [fsInfoOpen, setFsInfoOpen] = useState(false);
+  const fsJoined = fsPhase === "open" && fsOn;
+  const fsFocusSwitch = () => window.requestAnimationFrame(() => document.getElementById(FIRST_STEP_SWITCH_ID)?.focus());
+  const fsToggle = (next: boolean) => {
+    if (fsPhase !== "open") return;
+    if (next && !firstStepTagFits(d.tags)) {
+      say(tu("fsTagsFull"));
+      return;
+    }
+    setField("tags", withFirstStepTag(d.tags, next));
+    say(tu(next ? "fsOnToast" : "fsOffToast"));
+  };
 
   const isEditPub = status === "Published" || status === "Private";
   const fields = useMemo(() => toWorkFields(mode, d, media), [mode, d, media]);
@@ -803,6 +824,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     setVerdicts({});
     setWorkId(id);
     setStatus("new");
+    setFsSavedIn(false);
     h.reset(next);
     up.replaceAll({});
     setTried(false);
@@ -1018,8 +1040,17 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               <label htmlFor="up-tags" className="up-lab">
                 {tu("upTags")}
               </label>
-              <TagsField value={d.tags} onChange={(v) => setField("tags", v)} />
+              <TagsField
+                value={d.tags}
+                onChange={(v) => setField("tags", v)}
+                marked={fsJoined || fsLockedIn ? { is: isFirstStepTag, title: tu("fsAutoTag") } : undefined}
+                isLocked={fsLockedIn ? isFirstStepTag : undefined}
+              />
             </div>
+
+            {fsPhase !== "hidden" ? (
+              <FirstStepField phase={fsPhase} on={fsOn} lockedIn={fsLockedIn} onToggle={fsToggle} onInfo={() => setFsInfoOpen(true)} />
+            ) : null}
 
             <button type="button" className="up-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
               {tu("upMore")}
@@ -1179,9 +1210,29 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             keepAndAsk();
           }}
           onPublish={() => void publish()}
+          onFirstStepChange={
+            fsJoined
+              ? () => {
+                  stopPublish();
+                  setConfirmOpen(false);
+                  fsFocusSwitch();
+                }
+              : undefined
+          }
         />
       ) : null}
-      {pubKind ? <PublishedDialog cover={mediaSrc(cover, 960)} isEditPub={pubKind === "edit"} title={d.title} workHref={`/showcase/${workId}`} onAgain={again} /> : null}
+      {fsInfoOpen ? (
+        <FirstStepInfo
+          canJoin={fsPhase === "open" && !fsOn}
+          onClose={() => setFsInfoOpen(false)}
+          onJoin={() => {
+            setFsInfoOpen(false);
+            fsToggle(true);
+            fsFocusSwitch();
+          }}
+        />
+      ) : null}
+      {pubKind ? <PublishedDialog cover={mediaSrc(cover, 960)} isEditPub={pubKind === "edit"} title={d.title} workHref={`/showcase/${workId}`} onAgain={again} firstStep={fsJoined} /> : null}
       {toast ? (
         <div className="up-toast" role="status">
           {toast}
