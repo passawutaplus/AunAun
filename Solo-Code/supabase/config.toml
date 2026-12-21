@@ -109,3 +109,6 @@ verify_jwt = false
 
 [functions.chat-unread-email]
 verify_jwt = false
+
+[functions.first-step-winners]
+verify_jwt = false

@@ -449,6 +449,7 @@ const RedesignHelpArticle = lazy(() => import("./redesign/pages/HelpArticle.tsx"
 const RedesignHttpError = lazy(() => import("./redesign/pages/HttpError.tsx"));
 const RedesignSetPassword = lazy(() => import("./redesign/pages/SetPassword.tsx"));
 const RedesignFeedback = lazy(() => import("./redesign/pages/Feedback.tsx"));
+const RedesignFirstStepPrize = lazy(() => import("./redesign/pages/FirstStepPrize.tsx"));
 const RedesignGetInTouch = lazy(() => import("./redesign/pages/GetInTouch.tsx"));
 const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
 const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
@@ -572,6 +573,8 @@ const App = () => (
                         </Route>
                         {/* Open to everyone; sending asks to log in (the old page needed a login to open). */}
                         <Route path="/me/feedback" element={<RedesignFeedback />} />
+                        {/* First Step winners: where to send the prize (404 while VITE_FIRST_STEP_ENABLED is off). */}
+                        <Route path="/firststep/prize" element={<RedesignFirstStepPrize />} />
                         {/* Unknown URLs still reach the old 404 (catch-all) until step 14; single-segment ones go to /error/404 (Profile). */}
                         <Route path="/error/404" element={<RedesignNotFound />} />
                         {/* The other error pages in the 404's look (the mock has a 404 only); ?kind=…&code=…&msg=… as before. */}

@@ -1,0 +1,63 @@
+/* First Step prize page (/firststep/prize): the Feedback card, a little wider, one block per prize. */
+.sc-app .fsp-card { width: 520px; }
+
+.sc-app .fsp-note {
+  margin: 0 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #474847;
+}
+
+.sc-app .fsp-small {
+  margin: 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .fsp-signin { align-self: flex-start; text-decoration: none; }
+
+.sc-app .fsp-claim {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #F5F5F3;
+}
+
+.sc-app .fsp-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+
+.sc-app .fsp-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #EE3D29;
+  color: #FFFFFF;
+}
+
+.sc-app .fsp-head h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.sc-app .fsp-head h2 a { color: #282929; text-decoration: underline; text-underline-offset: 3px; }
+
+.sc-app .fsp-label { font-size: 13px; color: var(--sc-ink-3-text, #6B6B68); margin: 4px 4px 0; }
+
+.sc-app .fsp-input {
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  color: #282929;
+  background: #FFFFFF;
+  outline-color: #282929;
+}
+
+.sc-app .fsp-address { min-height: 104px; background: #FFFFFF; }
+
+.sc-app .fsp-ok { margin: 0 4px; font-size: 13px; line-height: 1.5; color: #282929; }
+
+@media (max-width: 600px) {
+  .sc-app .fsp-card { margin-top: 24px; }
+}

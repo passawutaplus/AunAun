@@ -61,6 +61,8 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   // Help, and its guides (a topic, an article: old content from data/helpContent, in the Help card; not in the mock).
   { match: /^\/help(\/[^/]+(\/[^/]+)?)?\/?$/, page: { page: "help", tabbar: true, tab: "", footer: true } },
   { match: /^\/me\/feedback\/?$/, page: { page: "feedback", tabbar: true, tab: "", footer: true } },
+  // First Step winners give the prize delivery address (owner 2026-12-21); 404 while First Step is off.
+  { match: /^\/firststep\/prize\/?$/, page: { page: "feedback", tabbar: true, tab: "", footer: true } },
   // Error pages: the mock has a 404 only, so the others share its frame and look.
   { match: /^\/error(\/(400|403|404|405|500|502|503))?\/?$/, page: NOT_FOUND_PAGE },
   { match: /^\/learn\/?$/, page: { page: "get-in-touch", tabbar: true, tab: "", footer: true } },
