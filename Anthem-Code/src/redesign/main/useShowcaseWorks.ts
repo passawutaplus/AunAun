@@ -7,7 +7,7 @@ import { useForYouProjects } from "@/hooks/useProjects";
 import { getFollowingIds, getHomeHiddenIds, getSavedWorkIds, getShowcaseRows, type ShowcaseRow } from "@/server/queries/showcase";
 import { workSearchTextQuery } from "@/server/queries/siteSearch";
 import type { ScCategory } from "../lib/categories";
-import { FIRST_STEP_TAG_SPELLINGS, firstStepWinnerIds, rowHasFirstStep } from "../firststep/firstStep";
+import { FIRST_STEP_DISQUALIFIED, FIRST_STEP_TAG_SPELLINGS, firstStepWinnerIds, rowHasFirstStep } from "../firststep/firstStep";
 import { matchesFind } from "./homeFind";
 import { homeWorksQuery } from "./useCreators";
 
@@ -68,7 +68,7 @@ export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null
     return words.data
       .filter((w) => {
         if (off.has(w.id) || (category && w.sc_category !== category)) return false;
-        if (firstStep && !rowHasFirstStep(w.tags)) return false;
+        if (firstStep && (!rowHasFirstStep(w.tags) || FIRST_STEP_DISQUALIFIED.includes(w.id))) return false;
         if (firstStep === "winners" && !firstStepWinnerIds().includes(w.id)) return false;
         if (owners && !(w.owner_id && owners.has(w.owner_id))) return false;
         if (saved && !saved.has(w.id)) return false;
@@ -96,7 +96,8 @@ export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null
     enabled: !waiting,
     initialPageParam: 0,
     queryFn: async ({ pageParam }): Promise<ShowcaseRow[]> => {
-      const off = hiddenIds ?? [];
+      // The First Step tab also leaves out disqualified works.
+      const off = firstStep ? [...(hiddenIds ?? []), ...FIRST_STEP_DISQUALIFIED] : hiddenIds ?? [];
       // First Step tab: only the works carrying #Firststep.
       const tagsAny = firstStep ? FIRST_STEP_TAG_SPELLINGS : undefined;
       // …and from 1 Mar only the winners' (an empty list gives no rows).
@@ -108,7 +109,7 @@ export function useShowcaseWorks(view: ShowcaseView, category: ScCategory | null
         return byOrder(await getShowcaseRows({ ids }, 0, ids.length), ids);
       }
       if (view === "following") return getShowcaseRows({ category, tagsAny, ownerIds: following.data ?? [], excludeIds: off, ids: only }, ...page(pageParam));
-      if (view === "collections") return getShowcaseRows({ category, tagsAny, ids: narrow(savedIds) }, ...page(pageParam));
+      if (view === "collections") return getShowcaseRows({ category, tagsAny, ids: narrow(savedIds), excludeIds: firstStep ? FIRST_STEP_DISQUALIFIED : undefined }, ...page(pageParam));
       if (personal) {
         // first the works picked for this person, in their order; then everything else, newest first
         const shown = narrow(picks.filter((id) => !off.includes(id)));

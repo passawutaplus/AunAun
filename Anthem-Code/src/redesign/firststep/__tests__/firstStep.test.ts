@@ -74,6 +74,11 @@ describe("First Step badges", () => {
     expect(firstStepBadge("open", { id: "x", tags: ["riso"] }, winners).entered).toBe(false);
   });
 
+  it("shows nothing on a disqualified work, winner or not", () => {
+    expect(firstStepBadge("open", entered, winners, ["e1"]).entered).toBe(false);
+    expect(firstStepBadge("ended", winner, winners, ["w1"])).toEqual({ entered: false, prize: null });
+  });
+
   it("keeps badges only on winners from 1 Mar", () => {
     expect(firstStepBadge("ended", entered, winners).entered).toBe(false);
     expect(firstStepBadge("ended", winner, winners)).toEqual({ entered: true, prize: "samecor-pick" });

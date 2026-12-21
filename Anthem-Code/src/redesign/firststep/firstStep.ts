@@ -71,6 +71,13 @@ export const FIRST_STEP_WINNERS: Readonly<Record<string, FirstStepPrize>> = {};
 
 export const firstStepWinnerIds = (): string[] => Object.keys(FIRST_STEP_WINNERS);
 
+/**
+ * Works the team disqualified (rule 9, owner 2026-12-21: copyright, sexual content, divisive politics and the
+ * like, at the team's discretion, even a Popular Vote leader). Work ids; empty until the team decides.
+ * They lose the First Step badge and label and drop out of the First Step tab. Leave them out of the like count.
+ */
+export const FIRST_STEP_DISQUALIFIED: readonly string[] = [];
+
 export type FirstStepBadge = { entered: boolean; prize: FirstStepPrize | null };
 const NO_BADGE: FirstStepBadge = { entered: false, prize: null };
 
@@ -82,8 +89,9 @@ export function firstStepBadge(
   phase: FirstStepPhase,
   work: { id: string; tags?: readonly string[] | null },
   winners: Readonly<Record<string, FirstStepPrize>> = FIRST_STEP_WINNERS,
+  disqualified: readonly string[] = FIRST_STEP_DISQUALIFIED,
 ): FirstStepBadge {
-  if (phase === "hidden") return NO_BADGE;
+  if (phase === "hidden" || disqualified.includes(work.id)) return NO_BADGE;
   const prize = winners[work.id] ?? null;
   if (phase === "ended") return prize ? { entered: true, prize } : NO_BADGE;
   return rowHasFirstStep(work.tags) ? { entered: true, prize } : NO_BADGE;
