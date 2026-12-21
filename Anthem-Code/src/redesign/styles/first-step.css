@@ -1,0 +1,375 @@
+/*
+ * First Step · Open Call 2027 (mock first-step-upload, owner 2026-12-21): the poster popup, the badge on a
+ * Showcase card, the First Step bar on Showcase and the label on a work. Every rule is `.sc-app .fsc-*`.
+ * Nothing here shows until VITE_FIRST_STEP_ENABLED=true (firststep/firstStep.ts).
+ */
+
+/* ---------- poster popup ---------- */
+.sc-app .fsc-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(242, 242, 240, .35);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.sc-app .fsc-hit {
+  position: absolute;
+  inset: 0;
+}
+
+.sc-app .fsc-box {
+  position: relative;
+  width: 600px;
+  max-width: 100%;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  box-sizing: border-box;
+  background: var(--sc-card, #FFFFFF);
+  border-radius: 28px;
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  color: #282929;
+}
+
+.sc-app .fsc-box > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: 28px 28px 0 0;
+}
+
+.sc-app .fsc-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .85);
+  cursor: pointer;
+}
+
+.sc-app .fsc-pin {
+  padding: 22px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sc-app .fsc-pin h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.sc-app .fsc-pin h2 i,
+.sc-app .fsc-bar-t i {
+  font-style: italic;
+  font-weight: 700;
+  color: #EE3D29;
+}
+
+.sc-app .fsc-pin p {
+  margin: 0;
+  font-size: 14px;
+  color: #666666;
+  line-height: 1.65;
+}
+
+.sc-app .fsc-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sc-app .fsc-dates div {
+  background: #F5F5F3;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .fsc-dates b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  color: #282929;
+}
+
+.sc-app .fsc-cap {
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .fsc-aw {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sc-app .fsc-aw div {
+  background: #1B1B1C;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 11px;
+  color: #CFCFCF;
+  line-height: 1.4;
+}
+
+.sc-app .fsc-aw .fsc-aw-r {
+  background: #EE3D29;
+  color: #FFE1DC;
+}
+
+.sc-app .fsc-aw b {
+  display: block;
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.sc-app .fsc-pin .fsc-note {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .fsc-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.sc-app .fsc-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.sc-app .fsc-steps li span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 1px;
+}
+
+.sc-app .fsc-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sc-app .fsc-ink {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ---------- badge on a Showcase card (top left; the save button is top right) ---------- */
+.sc-app .fsc-tbs {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 72px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.sc-app .fsc-tb {
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(20, 20, 20, .62);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+/* a winner's prize (owner 2026-12-21: winners keep their badges until the end of 2027) */
+.sc-app .fsc-tb-prize {
+  padding: 0 11px;
+  background: #EE3D29;
+  font-style: italic;
+  font-weight: 700;
+}
+
+/* ---------- the First Step bar over the entries on Showcase ---------- */
+.sc-app .fsc-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 32px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: #F5F5F3;
+}
+
+.sc-app .fsc-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #1B1B1C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sc-app .fsc-bar-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sc-app .fsc-bar-t {
+  font-size: 16px;
+  font-weight: 500;
+  color: #282929;
+}
+
+.sc-app .fsc-bar-s {
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .fsc-info {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #666666;
+  cursor: pointer;
+}
+
+/* ---------- the label above a work's title, and its #Firststep tag ---------- */
+.sc-app .fsc-label {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  background: #FDECEA;
+  color: #C8321F;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sc-app .fsc-prize {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #EE3D29;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.sc-app .fsc-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sc-app .wk-tag.fsc-tag {
+  background: #FDECEA;
+  color: #C8321F;
+}
+
+@media (hover: hover) {
+  .sc-app .fsc-label:hover {
+    background: #FADBD6;
+  }
+
+  .sc-app :is(.fsc-info, .fsc-x):hover {
+    background: #ECECEA;
+  }
+}
+
+@media (max-width: 600px) {
+  .sc-app .fsc-pin {
+    padding: 18px 20px 22px;
+  }
+
+  .sc-app .fsc-aw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sc-app .fsc-bar {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+  }
+
+  .sc-app .fsc-tbs {
+    top: 10px;
+    left: 10px;
+    right: 60px;
+  }
+
+  .sc-app .fsc-tb {
+    height: 24px;
+    font-size: 11px;
+  }
+}
+
+/* the First Step tab among the categories on Showcase */
+.sc-app .mn-chip.fsc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

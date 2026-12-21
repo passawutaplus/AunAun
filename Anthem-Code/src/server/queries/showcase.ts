@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isOptionalQueryError } from "@/lib/supabaseErrors";
 
 /** Columns of the new design (migration 20261127100000) are not in the generated types yet. */
-const SHOWCASE_SELECT = "id, title, cover_url, gallery_urls, owner_id, created_at, cover_width, cover_height, sc_category";
+const SHOWCASE_SELECT = "id, title, cover_url, gallery_urls, owner_id, created_at, cover_width, cover_height, sc_category, tags";
 
 export type ShowcaseRow = {
   id: string;
@@ -14,6 +14,8 @@ export type ShowcaseRow = {
   cover_width: number | null;
   cover_height: number | null;
   sc_category: string | null;
+  /** First Step's #Firststep shows as a badge on the card. */
+  tags?: string[] | null;
 };
 
 export type ShowcaseFilter = {
@@ -25,6 +27,8 @@ export type ShowcaseFilter = {
   ids?: readonly string[];
   /** Leave these works out (kept off the home page, or already shown higher up). */
   excludeIds?: readonly string[];
+  /** Only works carrying one of these tags (First Step's #Firststep entries). */
+  tagsAny?: readonly string[];
 };
 
 /** Published works for the home grid of the new design, newest first. */
@@ -36,6 +40,7 @@ export async function getShowcaseRows(filter: ShowcaseFilter, from: number, to: 
   if (filter.category) query = query.eq("sc_category", filter.category);
   if (filter.ownerIds) query = query.in("owner_id", filter.ownerIds);
   if (filter.ids) query = query.in("id", filter.ids);
+  if (filter.tagsAny?.length) query = query.overlaps("tags", [...filter.tagsAny]);
   if (filter.excludeIds?.length) query = query.not("id", "in", "(" + filter.excludeIds.join(",") + ")");
   const { data, error } = await query
     .order("created_at", { ascending: false })

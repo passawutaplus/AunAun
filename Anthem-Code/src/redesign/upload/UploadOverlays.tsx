@@ -4,6 +4,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { SC_LINKS } from "../routes";
 import { enLang, tu } from "../text/upload";
 import WorkBody, { type BodyCell, type BodyItem } from "../work/WorkBody";
+import { FirstStepBadge, FirstStepReminder } from "./FirstStepField";
 import { cellsOf, isTextCell, isUploaded, slotKey, type Draft, type Media, type Mode } from "./model";
 
 const CLOUD = (
@@ -170,6 +171,8 @@ type ConfirmProps = {
   onCancel: () => void;
   onDraft: () => void;
   onPublish: () => void;
+  /** First Step is open and the work carries #Firststep: one reminder line, "เปลี่ยน" goes back to the switch. */
+  onFirstStepChange?: () => void;
 };
 
 /** Every first Publish asks for the rights checkbox (mock "Publish?"). While it runs, ยกเลิก / × / Esc stop it. */
@@ -193,6 +196,7 @@ export function ConfirmDialog(p: ConfirmProps) {
             <span>{p.title.trim() || tu("ovUntitled")}</span>
           </div>
         </div>
+        {p.onFirstStepChange ? <FirstStepReminder onChange={p.onFirstStepChange} /> : null}
         <label className="up-cf-agree">
           <input type="checkbox" checked={p.agree} onChange={(e) => p.setAgree(e.target.checked)} />
           <span>
@@ -227,7 +231,7 @@ export function ConfirmDialog(p: ConfirmProps) {
   );
 }
 
-type PublishedProps = { cover: string; isEditPub: boolean; title: string; workHref: string; onAgain: () => void };
+type PublishedProps = { cover: string; isEditPub: boolean; title: string; workHref: string; onAgain: () => void; firstStep?: boolean };
 
 /** After Publish / บันทึกการแก้ไข (mock "หลังกด Publish"). */
 export function PublishedDialog(p: PublishedProps) {
@@ -238,6 +242,7 @@ export function PublishedDialog(p: PublishedProps) {
         <span aria-hidden="true" className="up-pub-img" style={p.cover ? { backgroundImage: `url("${p.cover}")` } : undefined} />
         <h2 id="up-pub-h">{p.isEditPub ? tu("ovEditSaved") : tu("ovPublished")}</h2>
         <p>{p.isEditPub ? tu("ovUpdated", { name }) : tu("ovLive", { name })}</p>
+        {p.firstStep ? <FirstStepBadge /> : null}
         <div className="up-box-row">
           <Link to={p.workHref} className="up-btn-ink">
             {tu("ovView")}

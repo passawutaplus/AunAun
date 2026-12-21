@@ -2366,3 +2366,218 @@
 @keyframes up-tag-pop {
   from { transform: scale(.6); opacity: 0; }
 }
+
+/* ---------- First Step · Open Call 2027 (mock first-step-upload, owner 2026-12-21) ----------
+   Hidden until VITE_FIRST_STEP_ENABLED (upload/firstStep.ts). Every class starts with up-fs / up-tool-. */
+.sc-app .up-tool-fs {
+  background: #FDECEA;
+  border-color: #FDECEA;
+  color: #C8321F;
+}
+
+.sc-app .up-tool-lock {
+  padding-right: 12px;
+}
+
+.sc-app .up-fsb {
+  border: 1px solid var(--sc-line, #E2E2DF);
+  border-radius: 20px;
+  background: var(--sc-card, #FFFFFF);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color .3s, box-shadow .3s;
+}
+
+.sc-app .up-fsb-on {
+  border-color: #EE3D29;
+  box-shadow: 0 0 0 3px rgba(238, 61, 41, .10);
+}
+
+.sc-app .up-fsb-closed {
+  background: #F5F5F3;
+}
+
+.sc-app .up-fsb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sc-app .up-fsb-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #1B1B1C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sc-app .up-fsb-mark-s {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.sc-app .up-fsb-closed .up-fsb-mark {
+  background: #C8C8C5;
+}
+
+.sc-app .up-fsb-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sc-app .up-fsb-t {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #282929;
+}
+
+.sc-app .up-fsb-t label {
+  cursor: pointer;
+}
+
+.sc-app .up-fsb-t i {
+  font-style: italic;
+  font-weight: 700;
+  color: #EE3D29;
+}
+
+.sc-app .up-fsb-closed .up-fsb-t i {
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .up-fsb-s {
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .up-fsb-s b {
+  font-weight: 500;
+  color: #C8321F;
+}
+
+.sc-app .up-fsb-info {
+  width: 28px;
+  height: 28px;
+  margin: -6px 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #666666;
+  cursor: pointer;
+}
+
+.sc-app .up-fsb-sw {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+}
+
+.sc-app .up-fsb-sw input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sc-app .up-fsb-sw span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #DADAD7;
+  transition: background .25s;
+  pointer-events: none;
+}
+
+.sc-app .up-fsb-sw span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+
+.sc-app .up-fsb-sw input:checked + span {
+  background: #EE3D29;
+}
+
+/* a red tick in the knob while on (owner 2026-12-21) */
+.sc-app .up-fsb-sw input:checked + span::after {
+  transform: translateX(20px);
+  background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EE3D29' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2 8.8-9.2'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+.sc-app .up-fsb-sw input:focus-visible + span {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+
+/* Publish? reminder */
+.sc-app .up-fs-rem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(238, 61, 41, .35);
+  background: #FFF6F4;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #282929;
+}
+
+.sc-app .up-fs-rem-tx {
+  flex: 1;
+  min-width: 0;
+}
+
+.sc-app .up-fs-rem-tx small {
+  display: block;
+  font-size: 12px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app .up-fs-lnk {
+  font-size: 13px;
+  color: #282929;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  flex: none;
+}
+
+.sc-app .up-fs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #FDECEA;
+  color: #C8321F;
+  font-size: 12px;
+}
+
