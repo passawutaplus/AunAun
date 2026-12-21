@@ -38,6 +38,8 @@ const TABLE: Record<string, string> = {
   "/help/x": "page:help",
   "/help/x/x": "page:help",
   "/me/feedback": "page:feedback",
+  // First Step winners give the prize address (owner 2026-12-21); the feedback card's frame.
+  "/firststep/prize": "page:feedback",
   "/error": "page:not-found",
   "/error/400": "page:not-found",
   "/error/403": "page:not-found",
