@@ -300,6 +300,7 @@ export const UP = {
     en: "An open call for Thai illustrators, designers and artists. Every work is shown on SAMECOR equally, and it's free to enter.",
     zh: "面向泰国插画师、设计师和艺术家的作品征集。每件作品都会在 SAMECOR 上平等展示，免费参加。",
   },
+  fsPrompt: { th: "ส่งได้ทุกผลงาน ถ้าอยากได้โจทย์ ลองเล่าเรื่อง “ก้าวแรกของคุณ” ในคำอธิบายผลงาน", en: "Any work can enter. For a prompt, try telling “your first step” in the work's description.", zh: "任何作品都可参加。想要主题的话，可以在作品描述里讲讲“你的第一步”。" },
   fsOpenLbl: { th: "เปิดรับผลงาน", en: "Entries open", zh: "征集时间" },
   fsOpenDates: { th: "15 ม.ค. – 25 ก.พ. 2570", en: "15 Jan – 25 Feb 2027", zh: "2027年1月15日 – 2月25日" },
   fsResultLbl: { th: "ประกาศผล", en: "Results", zh: "公布结果" },
