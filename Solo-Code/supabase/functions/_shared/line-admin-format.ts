@@ -1873,3 +1873,39 @@ export function flexMonthly(m: MonthlyInfo, now: Date = new Date()): LineMessage
     uri: `${ADMIN_SITE}/admin`,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Sponsor e-mail replies (owner 2026-12-21): plain text, no card. Only the brand and the subject go to LINE,
+// never the body of the e-mail. One message lists every reply that came in since the last one.
+// ---------------------------------------------------------------------------
+export type MailReplyInfo = {
+  brand: string;
+  subject: string;
+  reply_kind: "reply" | "auto" | "bounce" | string;
+  received_at: string | null;
+};
+
+const MAIL_REPLY_TAG: Record<string, string> = {
+  auto: " (ตอบอัตโนมัติ)",
+  bounce: " (ส่งไม่ถึง)",
+};
+
+export function formatMailReplies(input: MailReplyInfo[]): string {
+  const rows = [...input].sort((a, b) => (a.received_at ?? "").localeCompare(b.received_at ?? ""));
+  const real = rows.filter((r) => r.reply_kind !== "auto" && r.reply_kind !== "bounce").length;
+  const head =
+    rows.length === 1
+      ? real === 1
+        ? `📩 ${clip(rows[0].brand, 60)} ตอบเมลสปอนเซอร์ First Step แล้ว`
+        : `📩 มีเมลกลับมาจาก ${clip(rows[0].brand, 60)}${MAIL_REPLY_TAG[rows[0].reply_kind] ?? ""}`
+      : `📩 มีเมลกลับมาจากแบรนด์สปอนเซอร์ ${rows.length} ฉบับ`;
+  const lines = rows.map((r) => {
+    const when = r.received_at ? ` · ${bkkTime(r.received_at)}` : "";
+    return `• ${clip(r.brand, 60)}${MAIL_REPLY_TAG[r.reply_kind] ?? ""}: ${clip(r.subject, 120)}${when}`;
+  });
+  return [head, ...lines, "เปิดอ่านใน Gmail info@samecor.com"].join("\n");
+}
+
+export function textMailReplies(rows: MailReplyInfo[]): LineMessage {
+  return { type: "text", text: formatMailReplies(rows).slice(0, 4900) };
+}
