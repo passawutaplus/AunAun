@@ -145,7 +145,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const [introOn, setIntroOn] = useState(shouldShowAppIntro);
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
   // Nothing posted yet: "got a work to show?" after sign-up and on each opening (owner 2026-12-22).
-  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && !introOn && (cfg.page === "main" || cfg.page === "my-profile");
+  // Always over the home page (owner 2026-12-22): its feed shows, blurred, behind the box.
+  const onHome = cfg.page === "main" && !new URLSearchParams(search).get("tab");
+  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && !introOn && onHome;
   const firstWork = useFirstWorkAsk(user?.id, firstWorkReady, onboarding?.sc_categories?.[0] ?? null);
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
@@ -625,13 +627,15 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           initialName={onboarding?.display_name && onboarding.display_name !== user?.email?.split("@")[0] ? onboarding.display_name : ""}
           onClose={() => setWelcomeHidden(true)}
           onSaved={(cats) => {
-            // Not for someone who signed up on the way to posting a work.
-            if (cfg.page !== "upload") firstWork.askNow(cats[0] ?? null);
+            // Signed up on the way to something else (a work, a chat, posting): left there; the home page asks later.
+            if (!onHome && cfg.page !== "my-profile") return;
+            firstWork.askNow(cats[0] ?? null);
+            if (!onHome) navigate(SC_LINKS.home, { replace: true });
           }}
         />
         </Suspense>
       ) : null}
-      {user && firstWork.ask && !needsWelcome && cfg.page !== "upload" ? (
+      {user && firstWork.ask && !needsWelcome && onHome ? (
         <Suspense fallback={null}>
           <FirstWorkPanel uid={user.id} ask={firstWork.ask} onClose={firstWork.close} />
         </Suspense>

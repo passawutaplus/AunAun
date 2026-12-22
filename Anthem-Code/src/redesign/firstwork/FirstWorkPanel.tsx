@@ -19,7 +19,7 @@ export default function FirstWorkPanel({ uid, ask, onClose }: { uid: string; ask
     onClose();
   };
   return (
-    <AuthBox heading={ta(draftId ? "fwDraftT" : "fwT")} sub={ta(draftId ? "fwDraftSub" : "fwSub")} onClose={later}>
+    <AuthBox heading={ta(draftId ? "fwDraftT" : "fwT")} sub={ta(draftId ? "fwDraftSub" : "fwSub")} onClose={later} className="fw-ask">
       <div className="lg-col">
         {draftId ? (
           <Link
