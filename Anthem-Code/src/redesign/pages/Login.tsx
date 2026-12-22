@@ -248,6 +248,10 @@ export default function LoginPage() {
                 {ta("signUp")}
               </button>
             </p>
+            {/* Google / LINE / Apple here also opens a new account, so the terms are shown before it (owner 2026-12-22). */}
+            <p className="lg-note">
+              <AgreeNote go />
+            </p>
           </>
         ) : null}
 
@@ -270,14 +274,14 @@ export default function LoginPage() {
               {errLine(tried && !mailOk ? mailErr : tried && pw.length < 8 ? ta("pwMin8") : err)}
               {mainBtn(ta("createAccount"), trySignup)}
             </div>
-            <p className="lg-note">
-              <AgreeNote />
-            </p>
             <p className="lg-foot">
               {ta("haveAccount")}{" "}
               <button type="button" className="lg-ln" onClick={() => go("login")}>
                 {ta("logIn")}
               </button>
+            </p>
+            <p className="lg-note">
+              <AgreeNote />
             </p>
           </>
         ) : null}

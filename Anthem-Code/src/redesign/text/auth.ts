@@ -94,6 +94,7 @@ export const AUTH = {
   ssoFailed: { th: "เข้าสู่ระบบด้วย {name} ไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't sign in with {name}. Please try again.", zh: "使用 {name} 登录失败，请重试" },
   account: { th: "บัญชี {email}", en: "Account {email}", zh: "账户 {email}" },
   agree: { th: "การสมัครสมาชิกถือว่าท่านยอมรับ {terms} และ {privacy} ของ Samecor", en: "By signing up you accept Samecor's {terms} and {privacy}.", zh: "注册即表示你接受 Samecor 的{terms}和{privacy}" },
+  agreeGo: { th: "การดำเนินการต่อถือว่าท่านยอมรับ {terms} และ {privacy} ของ Samecor", en: "By continuing you accept Samecor's {terms} and {privacy}.", zh: "继续即表示你接受 Samecor 的{terms}和{privacy}" },
   terms: { th: "ข้อกำหนดการใช้งาน", en: "Terms of Use", zh: "使用条款" },
   privacy: { th: "นโยบายความเป็นส่วนตัว", en: "Privacy Policy", zh: "隐私政策" },
   ssoVerb: { th: "{verb} with {name}", en: "{verb} with {name}", zh: "通过 {name} {verb}" },

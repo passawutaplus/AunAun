@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { saveWelcome } from "@/server/mutations/account";
 import { SC_CATEGORIES } from "../lib/categories";
 import { SC_LINKS } from "../routes";
-import { AgreeNote, AuthBox } from "../auth/AuthBox";
+import { AuthBox } from "../auth/AuthBox";
 import { tr, useLang } from "@/lib/i18n";
 import { ta } from "../text/auth";
 import { SHELL } from "../text/shell";
@@ -103,9 +103,6 @@ export default function WelcomePanel({ userId, initialName, onClose, onSaved }: 
           {ta("getStarted")}
         </button>
       </div>
-      <p className="lg-note">
-        <AgreeNote />
-      </p>
     </AuthBox>
   );
 }

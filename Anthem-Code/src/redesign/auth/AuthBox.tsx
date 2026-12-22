@@ -33,11 +33,12 @@ export function Rich({ text, slots }: { text: string; slots: Record<string, Reac
 }
 
 /** "By signing up you accept the Terms and the Privacy Policy" with both links. */
-export function AgreeNote() {
+/** `go`: on the log-in step, where "continue" may log in or open a new account. */
+export function AgreeNote({ go = false }: { go?: boolean }) {
   useLang(); // re-render when the language changes (ta() reads the saved language)
   return (
     <Rich
-      text={ta("agree")}
+      text={ta(go ? "agreeGo" : "agree")}
       slots={{ terms: <Link to={SC_LINKS.terms}>{ta("terms")}</Link>, privacy: <Link to={SC_LINKS.privacy}>{ta("privacy")}</Link> }}
     />
   );
