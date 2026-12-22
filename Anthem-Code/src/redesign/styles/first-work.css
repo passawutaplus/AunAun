@@ -33,7 +33,7 @@
   transition: width .3s ease;
 }
 
-.sc-app :is(.fw-empty, .fw-th-b, .fw-th-x, .fw-post, .fw-more, .fw-btn, .fw-x) {
+.sc-app :is(.fw-empty, .fw-th-b, .fw-th-x, .fw-post, .fw-more, .fw-btn, .fw-x, .fw-later) {
   appearance: none;
   margin: 0;
   border: 0;
@@ -237,11 +237,13 @@
   accent-color: #282929;
 }
 
-/* The home feed stays recognisable behind the question (owner 2026-12-22). */
+/* Strong blur: only the colours of the page behind are left (owner 2026-12-22). The white fade at the edges covers the
+   strip where some browsers run out of picture to blur. */
 .sc-app .fw-ask .pv-veil {
-  background: rgba(242, 242, 240, .3);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  background: rgba(242, 242, 240, .4);
+  box-shadow: inset 0 0 36px 14px rgba(242, 242, 240, .95);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
 }
 
 /* The store app keeps its tab bar at every width (iPad too). */
@@ -249,7 +251,7 @@ html[data-native-app] .sc-app .fw-card {
   bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ---------- the question: cover of moving light over white (design B) ---------- */
+/* ---------- the question: moving cover over white (design B) ---------- */
 .sc-app .fw-pop {
   position: relative;
   width: min(420px, 100%);
@@ -262,97 +264,49 @@ html[data-native-app] .sc-app .fw-card {
   animation: fw-pop .6s cubic-bezier(.22, 1, .36, 1);
 }
 
+/* The owner's black-and-white photo, drifting slowly, with one soft light passing over it (owner 2026-12-22). */
 .sc-app .fw-cover {
   position: relative;
   height: 256px;
-  background: #F0593F;
+  background: #6E6E6E;
   overflow: hidden;
   isolation: isolate;
 }
 
-.sc-app .fw-cover span {
+/* --fw-at: the height in the photo that sits in the middle of the cover */
+.sc-app .fw-photo {
+  --fw-at: -64%;
   position: absolute;
-  display: block;
-}
-
-.sc-app .fw-glow {
-  border-radius: 50%;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: auto;
+  transform: translateY(var(--fw-at)) scale(1.08);
+  transform-origin: 50% 64%;
   will-change: transform;
+  animation: fw-pan 18s ease-in-out infinite;
 }
 
-.sc-app .fw-glow-1 {
-  left: -28%;
-  top: -52%;
-  width: 98%;
+.sc-app .fw-light {
+  position: absolute;
+  left: -40%;
+  top: -60%;
+  width: 90%;
   aspect-ratio: 1;
-  background: radial-gradient(closest-side, #FFC9A3, rgba(255, 201, 163, 0));
-  animation: fw-g1 11s ease-in-out infinite;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .28), transparent);
+  will-change: transform;
+  animation: fw-light 14s ease-in-out infinite;
 }
 
-.sc-app .fw-glow-2 {
-  left: 42%;
-  top: -26%;
-  width: 98%;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, #1D4FA8, rgba(29, 79, 168, 0));
-  animation: fw-g2 13s ease-in-out infinite;
-}
-
-.sc-app .fw-glow-3 {
-  left: -24%;
-  top: 40%;
-  width: 86%;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, #8A1746, rgba(138, 23, 70, 0));
-  animation: fw-g3 9s ease-in-out infinite;
-}
-
-.sc-app .fw-glow-4 {
-  left: 34%;
-  top: 36%;
-  width: 76%;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, #FF9FB0, rgba(255, 159, 176, 0));
-  animation: fw-g4 12s ease-in-out infinite;
-}
-
-.sc-app .fw-grain {
-  inset: 0;
-  background: url("../assets/grain.png") 0 0 / 96px;
-  opacity: .32;
-}
-
-.sc-app .fw-cover .fw-tile {
+.sc-app .fw-logo {
+  position: absolute;
   left: 50%;
   top: 50%;
-  width: 108px;
-  height: 108px;
-  margin: -54px 0 0 -54px;
-  box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, .6);
-  border-radius: 30px;
-  background: rgba(255, 255, 255, .24);
-  box-shadow: 0 18px 40px rgba(60, 10, 30, .28);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fw-tile 5s ease-in-out infinite;
-}
-
-.sc-app .fw-tile > svg {
-  width: 60px;
-  height: 60px;
-}
-
-.sc-app .fw-cover .fw-shine {
-  left: 36px;
-  top: -34px;
-  width: 36px;
-  height: 180px;
-  background: rgba(255, 255, 255, .35);
-  transform: translateX(170px) rotate(18deg);
-  animation: fw-shine 5s ease-in-out infinite;
+  width: 84px;
+  height: 92px;
+  margin: -46px 0 0 -42px;
+  animation: fw-float 6s ease-in-out infinite;
 }
 
 .sc-app .fw-x {
@@ -415,8 +369,22 @@ html[data-native-app] .sc-app .fw-card {
 }
 
 .sc-app .fw-btn-line {
-  flex: 0 1 112px;
   border: 1px solid var(--sc-line-2, #D4D4D1);
+}
+
+/* "Later": words only, under the main button */
+.sc-app .fw-later {
+  align-self: center;
+  min-height: 48px;
+  margin: 8px 0 -16px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  color: #4A4A4A;
+}
+
+.sc-app .fw-later + .fw-never {
+  margin-top: 16px;
 }
 
 .sc-app .fw-btn-ink {
@@ -426,7 +394,7 @@ html[data-native-app] .sc-app .fw-card {
   font-weight: 400;
 }
 
-.sc-app :is(.fw-btn, .fw-x):focus-visible {
+.sc-app :is(.fw-btn, .fw-x, .fw-later):focus-visible {
   outline: 2px solid var(--sc-ink);
   outline-offset: 2px;
 }
@@ -527,12 +495,6 @@ html[data-native-app] .sc-app .fw-card {
   }
 }
 
-@media (max-width: 350px) {
-  .sc-app .fw-btn-line {
-    flex-basis: 88px;
-  }
-}
-
 /* short screens (small phones, phones on their side) */
 @media (max-height: 640px) {
   .sc-app .fw-ask {
@@ -556,33 +518,20 @@ html[data-native-app] .sc-app .fw-card {
   from { opacity: 0; transform: translateY(26px) scale(.96); }
 }
 
-@keyframes fw-g1 {
-  50% { transform: translate(26%, 10%) scale(1.15); }
+@keyframes fw-pan {
+  50% { transform: translate(-2.5%, calc(var(--fw-at) + 1.5%)) scale(1.16); }
 }
 
-@keyframes fw-g2 {
-  50% { transform: translate(-32%, -8%) scale(1.1); }
+@keyframes fw-light {
+  50% { transform: translate(110%, 40%); }
 }
 
-@keyframes fw-g3 {
-  50% { transform: translate(20%, -20%) scale(1.25); }
-}
-
-@keyframes fw-g4 {
-  50% { transform: translate(-27%, 18%) scale(.9); }
-}
-
-@keyframes fw-tile {
-  50% { transform: translateY(-7px); }
-}
-
-@keyframes fw-shine {
-  0%, 55% { transform: translateX(-150px) rotate(18deg); }
-  85%, 100% { transform: translateX(170px) rotate(18deg); }
+@keyframes fw-float {
+  50% { transform: translateY(-6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-app :is(.fw-pop, .fw-step, .fw-glow, .fw-tile, .fw-shine) {
+  .sc-app :is(.fw-pop, .fw-step, .fw-photo, .fw-light, .fw-logo) {
     animation: none !important;
   }
 }
