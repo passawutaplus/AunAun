@@ -885,11 +885,19 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 96px;
+    height: 120px;
     background: rgba(242, 242, 240, .9);
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
+    /* fades out above the buttons: a straight edge cut the cards in two (owner 2026-12-22) */
+    -webkit-mask-image: linear-gradient(to top, #000 60%, transparent);
+    mask-image: linear-gradient(to top, #000 60%, transparent);
     pointer-events: none;
+  }
+
+  /* The app has no website footer to leave room for the bar, so the page's end stayed under it (owner 2026-12-22). */
+  html[data-native-app] .sc-app .ev-m {
+    padding-bottom: 124px;
   }
 
   .sc-app .ev-toast {
