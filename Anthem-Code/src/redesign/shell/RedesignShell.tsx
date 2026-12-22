@@ -39,6 +39,7 @@ import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
 import { useFirstWorkStart } from "../firstwork/firstWork";
+import { useCalm, useCookiePending } from "../firstwork/useCalm";
 import { useFirstWorkAsk } from "../firstwork/useFirstWorkAsk";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
@@ -148,7 +149,10 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   // Nothing posted yet: "got a work to show?" after sign-up and on each opening (owner 2026-12-22).
   // Always over the home page (owner 2026-12-22): its feed shows, blurred, behind the box.
   const onHome = cfg.page === "main" && !new URLSearchParams(search).get("tab");
-  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && !introOn && onHome;
+  // One at a time (owner 2026-12-22): intro, then cookies, then sign-up, a moment with the home page, then this.
+  const cookiePending = useCookiePending();
+  const calm = useCalm(!!user && onHome && !introOn && !cookiePending && !needsWelcome);
+  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && calm;
   const firstWork = useFirstWorkAsk(user?.id, firstWorkReady, onboarding?.sc_categories?.[0] ?? null);
   // Straight to posting (the card in My Studio): the same popup over that page.
   const firstWorkStart = useFirstWorkStart((st) => st.start);
@@ -642,7 +646,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         />
         </Suspense>
       ) : null}
-      {user && !needsWelcome && (firstWorkStart || (firstWork.ask && onHome)) ? (
+      {user && !needsWelcome && (firstWorkStart || (firstWork.ask && calm)) ? (
         <Suspense fallback={null}>
           <FirstWorkPanel
             uid={user.id}

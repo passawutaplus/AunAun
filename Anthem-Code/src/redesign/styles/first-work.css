@@ -261,7 +261,7 @@ html[data-native-app] .sc-app .fw-card {
   box-shadow: 0 2px 6px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 24px 60px rgba(var(--sc-shadow-rgb, 40, 41, 41), .22);
   overflow: hidden;
   outline: none;
-  animation: fw-pop .6s cubic-bezier(.22, 1, .36, 1);
+  animation: fw-pop .7s cubic-bezier(.22, 1, .36, 1) .1s backwards;
 }
 
 /* The owner's black-and-white photo, drifting slowly, with one soft light passing over it (owner 2026-12-22). */
@@ -518,6 +518,44 @@ html[data-native-app] .sc-app .fw-card {
   from { opacity: 0; transform: translateY(26px) scale(.96); }
 }
 
+/* Coming in after the page was seen: the page blurs slowly, the box rises, then its words one after another. */
+.sc-app .fw-ask .pv-veil {
+  animation: sc-pv-fade .7s ease both;
+}
+
+.sc-app .fw-pop-b > * {
+  animation: fw-in .6s cubic-bezier(.22, 1, .36, 1) .3s backwards;
+}
+
+.sc-app .fw-pop-b > :nth-child(2) { animation-delay: .38s; }
+.sc-app .fw-pop-b > :nth-child(3) { animation-delay: .46s; }
+.sc-app .fw-pop-b > :nth-child(n + 4) { animation-delay: .54s; }
+
+/* later steps move as one (fw-step) */
+.sc-app :is(.fw-step .fw-pop-b, .fw-step.fw-pop-b) > :nth-child(n) {
+  animation: none;
+}
+
+.sc-app .fw-out {
+  pointer-events: none;
+}
+
+.sc-app .fw-out .pv-veil {
+  animation: sc-pv-fade-out .28s ease both;
+}
+
+.sc-app .fw-out .fw-pop {
+  animation: fw-gone .28s ease both;
+}
+
+@keyframes fw-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes fw-gone {
+  to { opacity: 0; transform: translateY(12px) scale(.98); }
+}
+
 @keyframes fw-pan {
   50% { transform: translate(-2.5%, calc(var(--fw-at) + 1.5%)) scale(1.16); }
 }
@@ -531,7 +569,7 @@ html[data-native-app] .sc-app .fw-card {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc-app :is(.fw-pop, .fw-step, .fw-photo, .fw-light, .fw-logo) {
+  .sc-app :is(.fw-ask .pv-veil, .fw-pop, .fw-pop-b > *, .fw-step, .fw-photo, .fw-light, .fw-logo) {
     animation: none !important;
   }
 }

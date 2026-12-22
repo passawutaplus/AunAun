@@ -27,7 +27,10 @@ type Props = {
   start: FirstWorkStart;
   /** Tells the popup what ×, Esc and Back do here. */
   setClose: (f: (() => void) | null) => void;
+  /** At once: on the way to another page. */
   onClose: () => void;
+  /** Staying on this page: fades out. */
+  onFade: () => void;
   onExplore: () => void;
 };
 
@@ -40,7 +43,7 @@ const Cross = ({ size }: { size: number }) => (
 const blank = (category: string | null): Draft => ({ ...emptyDraft(newId()), category: SC_CATEGORIES.find((c) => c === category) ?? null });
 
 /** Short form of a first work inside the popup: pictures, title, category, rights. Same draft and rules as Upload. */
-export default function QuickPost({ uid, start, setClose, onClose, onExplore }: Props) {
+export default function QuickPost({ uid, start, setClose, onClose, onFade, onExplore }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [workId, setWorkId] = useState(() => crypto.randomUUID());
@@ -111,7 +114,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onExplore }: 
   const leaving = useRef<Promise<unknown> | null>(null);
   const askLeave = () => {
     if (step === "done") {
-      onClose();
+      onFade();
       return;
     }
     if (step === "leave") {
@@ -120,7 +123,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onExplore }: 
     }
     if (busy) return;
     if (!d.blocks.length && !d.title.trim()) {
-      onClose();
+      onFade();
       return;
     }
     leaving.current = up.settle().then(() => save("Draft"));
@@ -147,8 +150,10 @@ export default function QuickPost({ uid, start, setClose, onClose, onExplore }: 
     setErr("");
     try {
       await leaving.current;
-      onClose();
-      if (to) navigate(to);
+      if (to) {
+        onClose();
+        navigate(to);
+      } else onFade();
     } catch {
       setErr(tu("upSaveFailed"));
       setStep("form");
@@ -229,7 +234,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onExplore }: 
     return (
       <div className="fw-step">
         <div className="fw-cover fw-cover-pic" aria-hidden="true" style={{ backgroundImage: `url("${mediaSrc(main, 960)}")` }} />
-        <button type="button" className="fw-x" aria-label={tu("qkClose")} onClick={onClose}>
+        <button type="button" className="fw-x" aria-label={tu("qkClose")} onClick={onFade}>
           <span>
             <Cross size={16} />
           </span>

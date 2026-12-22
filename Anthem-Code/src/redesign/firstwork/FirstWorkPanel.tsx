@@ -31,6 +31,9 @@ function BackCloses({ onBack }: { onBack: () => void }) {
   return null;
 }
 
+/** Same length as fw-gone in first-work.css. */
+const FADE_MS = 280;
+
 type Props = {
   uid: string;
   /** The question first … */
@@ -67,10 +70,18 @@ export default function FirstWorkPanel({
     void loadQuickPost().catch(() => undefined);
   }, [from]);
 
+  /** Fades out first; the page behind comes back into focus on its own. */
+  const [out, setOut] = useState(false);
+  const fade = (then: () => void) => {
+    if (out) return;
+    setOut(true);
+    window.setTimeout(then, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : FADE_MS);
+  };
   const later = () => {
+    if (out) return;
     if (from) trackFirstWork(never ? "never" : "later", from);
     void putOffFirstWork(uid, never);
-    onClose();
+    fade(onClose);
   };
   const close = () => (posting ? (formClose.current ?? onClose)() : later());
   const closeRef = useRef(close);
@@ -92,7 +103,7 @@ export default function FirstWorkPanel({
   }, []);
 
   return (
-    <div className="lg-wrap fw-ask">
+    <div className={out ? "lg-wrap fw-ask fw-out" : "lg-wrap fw-ask"}>
       <BackCloses
         key={backs}
         onBack={() => {
@@ -121,7 +132,8 @@ export default function FirstWorkPanel({
               start={posting}
               setClose={setFormClose}
               onClose={onClose}
-              onExplore={onExplore}
+              onFade={() => fade(onClose)}
+              onExplore={() => fade(onExplore)}
             />
           </Suspense>
         ) : ask ? (
