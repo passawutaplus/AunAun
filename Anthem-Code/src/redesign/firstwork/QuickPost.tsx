@@ -15,6 +15,7 @@ import { UpSelect } from "../upload/UpSelect";
 import { useWorkUploads } from "../upload/useWorkUploads";
 import { trackFirstWork, type FirstWorkStart } from "./firstWork";
 import { PickFirstWork } from "./PickFirstWork";
+import { PictureStrip } from "./PictureStrip";
 import "../styles/upload.css";
 
 const OPTIONS = SC_CATEGORIES.map((c) => ({ value: c, label: c }));
@@ -51,6 +52,8 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
   const up = useWorkUploads(uid, workId);
   const { media, start: upload, latest } = up;
   const [step, setStep] = useState<Step>("form");
+  /** The picture looked at above the strip (null: the first one). */
+  const [shown, setShown] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -221,8 +224,11 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
     add(files);
   };
 
+  // The first picture is the cover (owner 2026-12-22); a tap on another one only looks at it.
   const coverId = basicCoverId(d, media) ?? d.blocks[0]?.id ?? null;
-  const main = coverId ? media[coverId] : undefined;
+  const cover = coverId ? media[coverId] : undefined;
+  const shownId = d.blocks.find((b) => b.id === shown)?.id ?? d.blocks[0]?.id ?? null;
+  const main = shownId ? media[shownId] : undefined;
   const miss = (on: boolean, key: "qkNoImage" | "qkNoTitle" | "qkNoCategory" | "qkNoAgree") =>
     tried && on ? (
       <span className="fw-miss" role="alert">
@@ -233,7 +239,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
   if (step === "done") {
     return (
       <div className="fw-step">
-        <div className="fw-cover fw-cover-pic" aria-hidden="true" style={{ backgroundImage: `url("${mediaSrc(main, 960)}")` }} />
+        <div className="fw-cover fw-cover-pic" aria-hidden="true" style={{ backgroundImage: `url("${mediaSrc(cover, 960)}")` }} />
         <button type="button" className="fw-x" aria-label={tu("qkClose")} onClick={onFade}>
           <span>
             <Cross size={16} />
@@ -324,47 +330,22 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
         )}
 
         {d.blocks.length ? (
-          <ul className="fw-strip" aria-label={tu("qkPics")}>
-            {d.blocks.map((b, i) => {
-              const m = media[b.id];
-              const on = b.id === coverId;
-              return (
-                <li key={b.id} className={on ? "fw-th fw-th-on" : "fw-th"}>
-                  {m?.error ? (
-                    <button type="button" className="fw-th-b fw-th-err" onClick={() => up.retry(b.id)}>
-                      {tu("beRetry")}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="fw-th-b"
-                      aria-label={tu("qkCover", { n: i + 1 })}
-                      aria-pressed={on}
-                      aria-busy={m?.progress != null}
-                      style={m ? { backgroundImage: `url("${mediaSrc(m, 200)}")` } : undefined}
-                      onClick={() => setD((x) => ({ ...x, coverId: b.id }))}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    className="fw-th-x"
-                    aria-label={tu("qkRemove", { n: i + 1 })}
-                    onClick={() => {
-                      up.cancel(b.id);
-                      setD((x) => ({ ...x, blocks: x.blocks.filter((y) => y.id !== b.id) }));
-                    }}
-                  >
-                    <span>
-                      <Cross size={12} />
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-            <li className="fw-th">
-              <PickFirstWork className="fw-th-b fw-th-add" label="+" ariaLabel={tu("qkAdd")} onPicked={add} />
-            </li>
-          </ul>
+          <PictureStrip
+            ids={d.blocks.map((b) => b.id)}
+            media={media}
+            shown={shownId}
+            onShow={setShown}
+            onOrder={(ids) => {
+              setD((x) => ({ ...x, blocks: ids.flatMap((id) => x.blocks.find((b) => b.id === id) ?? []) }));
+              setShown(null);
+            }}
+            onRemove={(id) => {
+              up.cancel(id);
+              setD((x) => ({ ...x, blocks: x.blocks.filter((b) => b.id !== id) }));
+            }}
+            onRetry={up.retry}
+            onAdd={add}
+          />
         ) : null}
         {miss(missing.image, "qkNoImage")}
 

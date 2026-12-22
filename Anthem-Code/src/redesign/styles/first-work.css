@@ -4,14 +4,16 @@
   display: flex;
   justify-content: center;
   background: #F2F2F0;
+  /* one height for every picture, so the strip below stays put when the cover changes */
+  height: min(26vh, 240px);
   border-radius: 14px;
   overflow: hidden;
 }
 
 .sc-app .fw-main > :is(img, video) {
   display: block;
-  max-width: 100%;
-  max-height: min(26vh, 240px);
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
@@ -58,9 +60,19 @@
   font-size: 14px;
 }
 
+.sc-app .fw-pics {
+  margin-top: -6px;
+}
+
+.sc-app .fw-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #666666;
+}
+
 .sc-app .fw-strip {
   list-style: none;
-  margin: -6px 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
@@ -81,6 +93,53 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* hold and drag: no text selection, no picture menu of the phone */
+.sc-app .fw-th[data-pic] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sc-app .fw-dragging .fw-th {
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+}
+
+.sc-app .fw-dragging .fw-th.fw-th-held {
+  z-index: 2;
+  transition: none;
+  cursor: grabbing;
+}
+
+.sc-app .fw-dragging .fw-th.fw-th-settle {
+  transition: transform .18s ease;
+}
+
+.sc-app .fw-th-held > .fw-th-b {
+  box-shadow: 0 8px 20px rgba(40, 41, 41, .35);
+}
+
+.sc-app .fw-dragging .fw-th-x {
+  visibility: hidden;
+}
+
+/* the first picture is the cover */
+.sc-app .fw-th-cover {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  height: 18px;
+  padding: 0 6px 0 5px;
+  border-radius: 999px;
+  background: rgba(40, 41, 41, .88);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .sc-app .fw-th-b[aria-busy="true"] {

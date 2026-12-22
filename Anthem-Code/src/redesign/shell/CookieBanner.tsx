@@ -77,7 +77,10 @@ export default function CookieBanner() {
               </svg>
               <h2 id="sc-ck-ask">{t("ckStatsAsk")}</h2>
               <p className="ck-pop-tx">
-                {t("ckStatsWhy")} {t("ckStatsLater")}{" "}
+                {t("ckStatsWhy")}
+                <br />
+                {t("ckStatsLater")}
+                <br />
                 <Link to={POLICY} className="ck-ln">
                   {t("ckPolicy")}
                 </Link>

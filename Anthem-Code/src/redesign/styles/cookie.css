@@ -318,6 +318,7 @@
 }
 
 .sc-app .ck-pop-tx {
+  text-wrap: balance;
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
