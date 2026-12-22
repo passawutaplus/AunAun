@@ -1,26 +1,4 @@
-/* First work (owner 2026-12-22, A2): the question after sign-up, the short upload form and the card in My Studio. */
-.sc-app .lg-main.fw-later {
-  background: none;
-  color: #282929;
-  border: 1px solid var(--sc-line-2, #D4D4D1);
-}
-
-.sc-app .fw-m {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 24px 24px 64px;
-  box-sizing: border-box;
-}
-
-.sc-app .fw-form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px;
-  background: var(--sc-card, #FFFFFF);
-  border-radius: 28px;
-}
-
+/* First work (owner 2026-12-22, A2): the question after sign-up, the short form and "it is up" (one popup), and the card in My Studio. */
 .sc-app .fw-main {
   position: relative;
   display: flex;
@@ -33,7 +11,7 @@
 .sc-app .fw-main > :is(img, video) {
   display: block;
   max-width: 100%;
-  max-height: min(38vh, 340px);
+  max-height: min(26vh, 240px);
   object-fit: contain;
 }
 
@@ -55,7 +33,7 @@
   transition: width .3s ease;
 }
 
-.sc-app :is(.fw-empty, .fw-th-b, .fw-th-x, .fw-post, .fw-more) {
+.sc-app :is(.fw-empty, .fw-th-b, .fw-th-x, .fw-post, .fw-more, .fw-btn, .fw-x) {
   appearance: none;
   margin: 0;
   border: 0;
@@ -68,7 +46,8 @@
 }
 
 .sc-app .fw-empty {
-  min-height: 200px;
+  width: 100%;
+  min-height: 180px;
   border: 1px dashed #B4B4B0;
   border-radius: 14px;
   display: flex;
@@ -113,6 +92,8 @@
 }
 
 .sc-app .fw-th-b.fw-th-add {
+  font-size: 26px;
+  font-weight: 300;
   background: #F2F2F0;
 }
 
@@ -193,10 +174,6 @@
   text-underline-offset: 3px;
 }
 
-.sc-app .up-box-pub .fw-more {
-  margin: -10px 0 -14px;
-}
-
 /* My Studio: over the bottom of the page, above the phone's tab bar */
 .sc-app .fw-card {
   position: fixed;
@@ -236,23 +213,15 @@
 }
 
 @media (max-width: 600px) {
-  .sc-app .fw-m {
-    padding: 4px 12px 32px;
-  }
-
-  .sc-app .fw-form {
-    padding: 16px;
-    border-radius: 24px;
-  }
-
   .sc-app .fw-card {
     bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
 
 .sc-app .fw-never {
-  align-self: center;
   min-height: 44px;
+  margin: 12px auto -12px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -278,4 +247,342 @@
 /* The store app keeps its tab bar at every width (iPad too). */
 html[data-native-app] .sc-app .fw-card {
   bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- the question: cover of moving light over white (design B) ---------- */
+.sc-app .fw-pop {
+  position: relative;
+  width: min(420px, 100%);
+  margin: auto;
+  border-radius: 32px;
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 2px 6px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 24px 60px rgba(var(--sc-shadow-rgb, 40, 41, 41), .22);
+  overflow: hidden;
+  outline: none;
+  animation: fw-pop .6s cubic-bezier(.22, 1, .36, 1);
+}
+
+.sc-app .fw-cover {
+  position: relative;
+  height: 256px;
+  background: #F0593F;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sc-app .fw-cover span {
+  position: absolute;
+  display: block;
+}
+
+.sc-app .fw-glow {
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.sc-app .fw-glow-1 {
+  left: -28%;
+  top: -52%;
+  width: 98%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #FFC9A3, rgba(255, 201, 163, 0));
+  animation: fw-g1 11s ease-in-out infinite;
+}
+
+.sc-app .fw-glow-2 {
+  left: 42%;
+  top: -26%;
+  width: 98%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #1D4FA8, rgba(29, 79, 168, 0));
+  animation: fw-g2 13s ease-in-out infinite;
+}
+
+.sc-app .fw-glow-3 {
+  left: -24%;
+  top: 40%;
+  width: 86%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #8A1746, rgba(138, 23, 70, 0));
+  animation: fw-g3 9s ease-in-out infinite;
+}
+
+.sc-app .fw-glow-4 {
+  left: 34%;
+  top: 36%;
+  width: 76%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #FF9FB0, rgba(255, 159, 176, 0));
+  animation: fw-g4 12s ease-in-out infinite;
+}
+
+.sc-app .fw-grain {
+  inset: 0;
+  background: url("../assets/grain.png") 0 0 / 96px;
+  opacity: .32;
+}
+
+.sc-app .fw-cover .fw-tile {
+  left: 50%;
+  top: 50%;
+  width: 108px;
+  height: 108px;
+  margin: -54px 0 0 -54px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .6);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, .24);
+  box-shadow: 0 18px 40px rgba(60, 10, 30, .28);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fw-tile 5s ease-in-out infinite;
+}
+
+.sc-app .fw-tile > svg {
+  width: 60px;
+  height: 60px;
+}
+
+.sc-app .fw-cover .fw-shine {
+  left: 36px;
+  top: -34px;
+  width: 36px;
+  height: 180px;
+  background: rgba(255, 255, 255, .35);
+  transform: translateX(170px) rotate(18deg);
+  animation: fw-shine 5s ease-in-out infinite;
+}
+
+.sc-app .fw-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .fw-x > span {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .fw-pop-b {
+  padding: 44px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.sc-app .fw-pop-b h2 {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.35;
+  font-weight: 300;
+  text-wrap: balance;
+}
+
+.sc-app .fw-pop-b p {
+  margin: 10px 0 40px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #666666;
+  text-wrap: balance;
+}
+
+.sc-app .fw-pop-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sc-app .fw-btn {
+  height: 52px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.sc-app .fw-btn-line {
+  flex: 0 1 112px;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
+}
+
+.sc-app .fw-btn-ink {
+  flex: 1 1 0;
+  background: #282929;
+  color: #FFFFFF;
+  font-weight: 400;
+}
+
+.sc-app :is(.fw-btn, .fw-x):focus-visible {
+  outline: 2px solid var(--sc-ink);
+  outline-offset: 2px;
+}
+
+/* steps after the question: same box, new content */
+.sc-app .fw-step {
+  animation: fw-step .4s cubic-bezier(.22, 1, .36, 1);
+}
+
+.sc-app .fw-load {
+  height: 420px;
+}
+
+.sc-app .fw-step h2 {
+  outline: none;
+}
+
+.sc-app .fw-form {
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+.sc-app .fw-form-h {
+  flex: none;
+  position: relative;
+  padding: 20px 60px 12px;
+  text-align: center;
+}
+
+.sc-app .fw-form-h h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+.sc-app .fw-form-b {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sc-app .fw-form-b > * {
+  flex: none;
+}
+
+.sc-app .fw-form .fw-act {
+  flex: none;
+  padding: 12px 24px 8px;
+  border-top: 1px solid var(--sc-divider, #ECECEA);
+}
+
+.sc-app .fw-err {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.sc-app .fw-cover-pic {
+  background: #E6E6E3 center / cover no-repeat;
+}
+
+.sc-app .fw-pop-row-2 > .fw-btn {
+  flex: 1 1 0;
+}
+
+.sc-app .fw-view {
+  margin: 12px auto -12px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@keyframes fw-step {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (max-width: 600px) {
+  .sc-app .fw-ask {
+    padding: 20px;
+  }
+
+  .sc-app .fw-cover {
+    height: 236px;
+  }
+
+  .sc-app .fw-pop-b {
+    padding: 40px 24px 32px;
+  }
+
+  .sc-app .fw-pop-b h2 {
+    font-size: 27px;
+  }
+}
+
+@media (max-width: 350px) {
+  .sc-app .fw-btn-line {
+    flex-basis: 88px;
+  }
+}
+
+/* short screens (small phones, phones on their side) */
+@media (max-height: 640px) {
+  .sc-app .fw-ask {
+    padding: 12px 20px;
+  }
+
+  .sc-app .fw-cover {
+    height: 176px;
+  }
+
+  .sc-app .fw-pop-b {
+    padding: 28px 24px 24px;
+  }
+
+  .sc-app .fw-pop-b p {
+    margin-bottom: 26px;
+  }
+}
+
+@keyframes fw-pop {
+  from { opacity: 0; transform: translateY(26px) scale(.96); }
+}
+
+@keyframes fw-g1 {
+  50% { transform: translate(26%, 10%) scale(1.15); }
+}
+
+@keyframes fw-g2 {
+  50% { transform: translate(-32%, -8%) scale(1.1); }
+}
+
+@keyframes fw-g3 {
+  50% { transform: translate(20%, -20%) scale(1.25); }
+}
+
+@keyframes fw-g4 {
+  50% { transform: translate(-27%, 18%) scale(.9); }
+}
+
+@keyframes fw-tile {
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes fw-shine {
+  0%, 55% { transform: translateX(-150px) rotate(18deg); }
+  85%, 100% { transform: translateX(170px) rotate(18deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-app :is(.fw-pop, .fw-step, .fw-glow, .fw-tile, .fw-shine) {
+    animation: none !important;
+  }
 }

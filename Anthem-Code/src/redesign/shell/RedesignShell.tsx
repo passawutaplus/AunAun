@@ -38,6 +38,7 @@ import "../styles/app-rail.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
+import { useFirstWorkStart } from "../firstwork/firstWork";
 import { useFirstWorkAsk } from "../firstwork/useFirstWorkAsk";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
@@ -149,6 +150,12 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const onHome = cfg.page === "main" && !new URLSearchParams(search).get("tab");
   const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && !introOn && onHome;
   const firstWork = useFirstWorkAsk(user?.id, firstWorkReady, onboarding?.sc_categories?.[0] ?? null);
+  // Straight to posting (the card in My Studio): the same popup over that page.
+  const firstWorkStart = useFirstWorkStart((st) => st.start);
+  const closeFirstWork = () => {
+    firstWork.close();
+    useFirstWorkStart.getState().close();
+  };
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
   const openChatWith = useOpenChatWith();
@@ -635,9 +642,19 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         />
         </Suspense>
       ) : null}
-      {user && firstWork.ask && !needsWelcome && onHome ? (
+      {user && !needsWelcome && (firstWorkStart || (firstWork.ask && onHome)) ? (
         <Suspense fallback={null}>
-          <FirstWorkPanel uid={user.id} ask={firstWork.ask} onClose={firstWork.close} />
+          <FirstWorkPanel
+            uid={user.id}
+            ask={firstWorkStart ? null : firstWork.ask}
+            start={firstWorkStart}
+            onClose={closeFirstWork}
+            onExplore={() => {
+              closeFirstWork();
+              if (!onHome) navigate(SC_LINKS.home);
+              window.scrollTo({ top: 0 });
+            }}
+          />
         </Suspense>
       ) : null}
       {dockOn ? (

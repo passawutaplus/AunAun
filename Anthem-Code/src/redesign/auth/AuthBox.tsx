@@ -11,14 +11,11 @@ import { hasShellFeature } from "@/lib/nativeShell";
 import logoUrl from "../assets/logo.svg";
 import { onEscape } from "../shell/panels";
 import "../styles/login.css";
-import "../styles/first-work.css";
 
 type BoxProps = {
   heading: string;
   sub: string;
   onClose?: () => void;
-  /** Extra class on the frame. */
-  className?: string;
   children: ReactNode;
 };
 
@@ -46,11 +43,11 @@ export function AgreeNote() {
   );
 }
 
-export function AuthBox({ heading, sub, onClose, className, children }: BoxProps) {
+export function AuthBox({ heading, sub, onClose, children }: BoxProps) {
   useLang(); // re-render when the language changes (ta() reads the saved language)
   useEffect(() => (onClose ? onEscape(onClose) : undefined), [onClose]);
   return (
-    <div className={className ? `lg-wrap ${className}` : "lg-wrap"}>
+    <div className="lg-wrap">
       <div className="pv-veil" aria-hidden="true" onClick={onClose} />
       <div className="pv-box lg-box" role="dialog" aria-modal="true" aria-labelledby="sc-lg-h">
         {onClose ? (

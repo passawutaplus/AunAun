@@ -15,7 +15,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { handFirstWork, isFirstWorkOff, markAsked, peekFirstWork, takeFirstWork, turnOffFirstWork, wasAsked } from "../firstWork";
+import { isFirstWorkOff, markAsked, putOffFirstWork, saidLaterBefore, useFirstWorkStart, wasAsked } from "../firstWork";
 
 const day = new Date(2026, 11, 22, 9);
 const next = new Date(2026, 11, 23, 9);
@@ -46,15 +46,22 @@ describe("first work prompt", () => {
   it("'don't show again' is kept with the account and leaves the other settings alone", async () => {
     db.prefs = { ratingPromptOff: true };
     expect(isFirstWorkOff("a")).toBe(false);
-    await turnOffFirstWork("a");
+    await putOffFirstWork("a", true);
     expect(isFirstWorkOff("a")).toBe(true);
-    expect(db.prefs).toEqual({ ratingPromptOff: true, firstWorkOff: true });
+    expect(db.prefs).toEqual({ ratingPromptOff: true, firstWorkLater: true, firstWorkOff: true });
   });
 
-  it("hands the picked pictures over once", () => {
-    handFirstWork({ files: [], category: "Graphic" });
-    expect(peekFirstWork()?.category).toBe("Graphic");
-    expect(takeFirstWork()?.category).toBe("Graphic");
-    expect(takeFirstWork()).toBeNull();
+  it("offers \"don't show again\" only after a first \"later\"", async () => {
+    expect(saidLaterBefore("a")).toBe(false);
+    await putOffFirstWork("a", false);
+    expect(saidLaterBefore("a")).toBe(true);
+    expect(isFirstWorkOff("a")).toBe(false);
+  });
+
+  it("opens straight on the form from another page", () => {
+    useFirstWorkStart.getState().open({ files: [], category: "Graphic" });
+    expect(useFirstWorkStart.getState().start?.category).toBe("Graphic");
+    useFirstWorkStart.getState().close();
+    expect(useFirstWorkStart.getState().start).toBeNull();
   });
 });

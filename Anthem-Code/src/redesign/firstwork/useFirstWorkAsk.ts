@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { isNativeApp } from "@/lib/appShell";
 import { pullCloudPrefs } from "@/lib/settingsCloudPrefs";
 import { getFirstWorkState } from "@/server/queries/firstWork";
-import { isFirstWorkOff, markAsked, wasAsked } from "./firstWork";
+import { isFirstWorkOff, markAsked, saidLaterBefore, wasAsked } from "./firstWork";
 
-export type FirstWorkAsk = { from: "signup" | "open"; category: string | null; draftId: string | null };
+/** `canStop`: show the "don't show again" tick (they pressed "later" on an earlier one). */
+export type FirstWorkAsk = { from: "signup" | "open"; category: string | null; draftId: string | null; canStop: boolean };
 
 /**
  * When the "first work" question shows. `ready`: signed in, sign-up finished, on a top page with nothing else over it.
@@ -22,7 +23,7 @@ export function useFirstWorkAsk(uid: string | undefined, ready: boolean, categor
       await pullCloudPrefs(uid);
       if (!on || isFirstWorkOff(uid) || wasAsked(uid, isNativeApp())) return;
       markAsked(uid);
-      setAsk({ from: "open", category, draftId: state.draftId });
+      setAsk({ from: "open", category, draftId: state.draftId, canStop: saidLaterBefore(uid) });
     })();
     return () => {
       on = false;
@@ -32,7 +33,7 @@ export function useFirstWorkAsk(uid: string | undefined, ready: boolean, categor
   const askNow = useCallback(
     (cat: string | null) => {
       if (uid) markAsked(uid);
-      setAsk({ from: "signup", category: cat, draftId: null });
+      setAsk({ from: "signup", category: cat, draftId: null, canStop: false });
     },
     [uid],
   );

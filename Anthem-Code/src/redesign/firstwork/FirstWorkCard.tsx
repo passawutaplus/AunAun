@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ts } from "../text/studio";
-import { trackFirstWork } from "./firstWork";
+import { trackFirstWork, useFirstWorkStart } from "./firstWork";
 import { PickFirstWork } from "./PickFirstWork";
 
 /** After saving the profile with no work yet: a reminder over the bottom of My Studio. */
@@ -23,7 +23,15 @@ export default function FirstWorkCard({ category, onClose }: { category: string 
         >
           {ts("fwLater")}
         </button>
-        <PickFirstWork className="ms-btn-ink" label={ts("fwPost")} category={category} from="profile" />
+        <PickFirstWork
+          className="ms-btn-ink"
+          label={ts("fwPost")}
+          onPicked={(files) => {
+            trackFirstWork("pick", "profile");
+            useFirstWorkStart.getState().open({ files, category });
+            onClose();
+          }}
+        />
       </div>
     </section>
   );

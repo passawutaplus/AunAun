@@ -70,10 +70,6 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/work-body.css";
 import "../styles/upload.css";
-import "../styles/first-work.css";
-import { shareFromApp } from "@/lib/nativeShell";
-import { FIRST_WORK_PARAM, peekFirstWork, takeFirstWork, trackFirstWork } from "../firstwork/firstWork";
-import { QuickDone, QuickForm } from "../firstwork/QuickForm";
 import { TagsField } from "../upload/TagsField";
 import { FIRST_STEP_SWITCH_ID, FirstStepField } from "../upload/FirstStepField";
 import { FirstStepInfo } from "../firststep/FirstStepInfo";
@@ -178,8 +174,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       // "+ ลงงาน" from a catalog page: the new work goes into that catalog (old editor ?series=).
       const series = new URLSearchParams(location.search).get("series")?.trim();
       if (series && isUuid(series)) draft.catalogIds = [series];
-      const cat = SC_CATEGORIES.find((c) => c === peekFirstWork()?.category);
-      if (cat) draft.category = cat;
       return { id: crypto.randomUUID(), status: "new" as Status, mode: "Basic" as Mode, draft, media: {} as Record<string, Media>, fp: null as string | null };
     }
     const o = fromWork({ ...opened.row, ...opened.extras }, bid);
@@ -195,8 +189,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   const canCatalog = owner === uid;
   const [status, setStatus] = useState<Status>(init.status);
   const [mode, setMode] = useState<Mode>(init.mode);
-  // A first work (?first=1): the short form over the same draft; "add more details" opens the full one.
-  const [quick, setQuick] = useState(() => !opened && new URLSearchParams(location.search).get(FIRST_WORK_PARAM) === "1");
   const h = useDraftHistory(() => init.draft);
   const d = h.draft;
   const up = useWorkUploads(uid, workId, init.media);
@@ -576,15 +568,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     });
   }, [opened, location.search, location.pathname, navigate, takeFiles]);
 
-  // Pictures picked on the "first work" prompt, taken once.
-  const firstTaken = useRef(false);
-  useEffect(() => {
-    if (opened || firstTaken.current) return;
-    firstTaken.current = true;
-    const start = takeFirstWork();
-    if (quick && start?.files.length) takeFiles(start.files);
-  }, [opened, quick, takeFiles]);
-
   // A block, slot or row taken away while its file is still going up: stop that upload (Publish no longer waits for it).
   const cancelUpload = up.cancel;
   useEffect(() => {
@@ -735,7 +718,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
       if (run.stopped) return;
       setConfirmOpen(false);
       setPubKind("new");
-      if (quick) trackFirstWork("published", "form");
     } catch {
       if (!run.stopped) say(tu("upSaveFailed"));
     } finally {
@@ -791,36 +773,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     setConfirmOpen(true);
   };
 
-  // The short form lets Post be pressed while the picture is still going up: publish() waits for it.
-  const quickMissing = {
-    image: !ready.hasImage && !d.blocks.some((b) => b.type === "image" && media[b.id]?.progress != null),
-    title: !ready.hasTitle,
-    category: !ready.hasCategory,
-    agree: !agree,
-  };
-  const postQuick = () => {
-    if (busy) return;
-    if (Object.values(quickMissing).some(Boolean)) {
-      setTried(true);
-      if (!quickMissing.image && quickMissing.title) document.querySelector<HTMLInputElement>('[data-fw="title"]')?.focus();
-      return;
-    }
-    void publish();
-  };
-  const shareQuick = () => {
-    trackFirstWork("share", "form");
-    const url = `${window.location.origin}/showcase/${workId}`;
-    const data = { title: d.title.trim(), url };
-    if (shareFromApp(data)) return;
-    const copy = () =>
-      navigator.clipboard
-        .writeText(url)
-        .then(() => say(tu("qkCopied")))
-        .catch(() => undefined);
-    if (typeof navigator.share === "function") navigator.share(data).catch((e: unknown) => ((e as Error)?.name === "AbortError" ? undefined : copy()));
-    else void copy();
-  };
-
   const saveDraft = () => {
     if (isEditPub || !hasContent(d)) return;
     persist("Draft").catch(() => say(tu("upSaveFailed")));
@@ -871,7 +823,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     const id = crypto.randomUUID();
     // A new work: after entries close it can't carry #Firststep over from the last one.
     const keep = { desc: d.desc, tags: fsRefuse(d.tags, true), tools: d.tools, license: d.license, licenseNote: d.licenseNote, ai: d.ai };
-    const next = { ...emptyDraft(bid()), rows: d.rows, slotTexts: d.slotTexts, ...keep, catalogIds: canCatalog ? d.catalogIds : [], ...(quick ? { category: d.category } : {}) };
+    const next = { ...emptyDraft(bid()), rows: d.rows, slotTexts: d.slotTexts, ...keep, catalogIds: canCatalog ? d.catalogIds : [] };
     live.current = { mode, d: next, status: "new", workId: id, owner: uid, cats: canCatalog ? cats : null, credits: NO_CREDITS, tagged: [], mine: true };
     savedFp.current = null;
     savedCats.current = [];
@@ -886,7 +838,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     h.reset(next);
     up.replaceAll({});
     setTried(false);
-    setAgree(false);
     setSavedAt("");
     setPubKind(null);
     backGuard.replace(SC_LINKS.upload);
@@ -911,10 +862,9 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               <img src={logoUrl} alt="samecor." />
             </span>
             <span className="up-div" aria-hidden="true" />
-            <h1 className="up-h1">{quick ? tu("qkHead") : isEditPub ? tu("upEditWork") : tu("upNewWork")}</h1>
+            <h1 className="up-h1">{isEditPub ? tu("upEditWork") : tu("upNewWork")}</h1>
           </div>
           <div className="up-hd-r">
-            {quick ? null : (
             <div className="up-ur" role="group" aria-label={tu("upUndoRedo")}>
               <button type="button" className="up-round40" aria-label={tu("upUndo")} title={tu("upUndoTip")} aria-disabled={!h.canUndo} onClick={undo}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -929,7 +879,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 </svg>
               </button>
             </div>
-            )}
             <span className="up-div" aria-hidden="true" />
             <span className="up-saved" role="status">
               {savedAt && !isEditPub ? (
@@ -951,34 +900,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
         </div>
       </header>
 
-      {quick ? (
-        <main className="fw-m">
-          <QuickForm
-            draft={d}
-            media={media}
-            coverId={basicCoverId(d, media)}
-            agree={agree}
-            busy={busy}
-            tried={tried}
-            missing={quickMissing}
-            firstStep={fsPhase === "open" ? <FirstStepField phase={fsPhase} on={fsOn} lockedIn={false} onToggle={fsToggle} onInfo={() => setFsInfoOpen(true)} /> : null}
-            onPick={() => pick(null)}
-            onRemove={removeBlock}
-            onRetry={up.retry}
-            onCover={(id) => h.update((dd) => ({ ...dd, coverId: id }))}
-            onTitle={(v) => setField("title", v)}
-            onCategory={(category) => h.update((dd) => ({ ...dd, category }))}
-            onAgree={setAgree}
-            onPost={postQuick}
-            onMore={() => {
-              trackFirstWork("more", "form");
-              setTried(false);
-              setQuick(false);
-              window.scrollTo(0, 0);
-            }}
-          />
-        </main>
-      ) : (
       <main className="up-m">
         <div className="up-modes-row">
           <div className="up-modes" role="group" aria-label={tu("upModes")}>
@@ -1264,7 +1185,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           </aside>
         </div>
       </main>
-      )}
 
       <input ref={fileIn} type="file" multiple accept={ACCEPT_ALL} className="up-file" tabIndex={-1} aria-hidden="true" onChange={(e) => onFiles(e.target.files)} />
 
@@ -1325,11 +1245,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
           }
         />
       ) : null}
-      {pubKind && quick ? (
-        <QuickDone cover={mediaSrc(cover, 960)} title={d.title} workHref={`/showcase/${workId}`} onShare={shareQuick} onAgain={again} />
-      ) : pubKind ? (
-        <PublishedDialog cover={mediaSrc(cover, 960)} isEditPub={pubKind === "edit"} title={d.title} workHref={`/showcase/${workId}`} onAgain={again} firstStep={fsJoined} />
-      ) : null}
+      {pubKind ? <PublishedDialog cover={mediaSrc(cover, 960)} isEditPub={pubKind === "edit"} title={d.title} workHref={`/showcase/${workId}`} onAgain={again} firstStep={fsJoined} /> : null}
       {toast ? (
         <div className="up-toast" role="status">
           {toast}

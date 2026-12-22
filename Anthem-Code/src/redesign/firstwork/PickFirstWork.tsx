@@ -1,19 +1,13 @@
 import { useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { isVideoFile } from "@/lib/videoAccept";
-import { FIRST_WORK_HREF, handFirstWork, trackFirstWork, type FirstWorkFrom } from "./firstWork";
 
-type Props = { className: string; label: string; category: string | null; from: FirstWorkFrom; onPicked?: () => void };
+const isPicture = (f: File) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name);
 
-const isMedia = (f: File) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name) || isVideoFile(f);
-
-/** "Choose a picture": the phone's own picker opens on the first tap, then the short form opens with the pictures in it. */
-export function PickFirstWork({ className, label, category, from, onPicked }: Props) {
-  const navigate = useNavigate();
+/** A button that opens the phone's own picture picker on the first tap and hands the pictures over. */
+export function PickFirstWork({ className, label, ariaLabel, onPicked }: { className: string; label: string; ariaLabel?: string; onPicked: (files: File[]) => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()}>
+      <button type="button" className={className} aria-label={ariaLabel} onClick={() => input.current?.click()}>
         {label}
       </button>
       <input
@@ -26,13 +20,9 @@ export function PickFirstWork({ className, label, category, from, onPicked }: Pr
         aria-hidden="true"
         data-testid="first-work-file"
         onChange={(e) => {
-          const files = Array.from(e.target.files ?? []).filter(isMedia);
+          const files = Array.from(e.target.files ?? []).filter(isPicture);
           e.target.value = "";
-          if (!files.length) return;
-          trackFirstWork("pick", from);
-          handFirstWork({ files, category });
-          onPicked?.();
-          navigate(FIRST_WORK_HREF);
+          if (files.length) onPicked(files);
         }}
       />
     </>
