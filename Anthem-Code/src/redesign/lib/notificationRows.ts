@@ -32,6 +32,9 @@ const SHOWN: Record<string, Shape> = {
   "system.announcement": "plain",
 };
 
+/** The kinds "clear all" removes: only what the panel can show. */
+export const SHOWN_KINDS: readonly string[] = Object.keys(SHOWN);
+
 export const isShownNotification = (n: Notification) => n.kind in SHOWN;
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);

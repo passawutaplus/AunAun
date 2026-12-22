@@ -232,6 +232,33 @@ export function useNotifications(userId: string | null | undefined) {
     [userId],
   );
 
+  /**
+   * Clears every notification of these kinds up to the newest one loaded, also the older ones past the loaded page.
+   * One that arrives in the meantime, and kinds the caller does not show, stay.
+   */
+  const dismissAll = useCallback(
+    async (kinds: readonly string[]) => {
+      if (!userId) return;
+      const on = kinds.filter((k) => isInAppKindEnabled(k, loadInAppNotifyPrefs(userId)));
+      const newest = stores.get(userId)?.items.find((n) => on.includes(n.kind))?.created_at;
+      if (!newest) return;
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_dismissed: true })
+        .eq("user_id", userId)
+        .eq("is_dismissed", false)
+        .in("kind", on)
+        .lte("created_at", newest);
+      if (error) throw error;
+      const active = stores.get(userId);
+      if (active) {
+        active.items = active.items.filter((n) => !on.includes(n.kind) || n.created_at > newest);
+        emit(active);
+      }
+    },
+    [userId],
+  );
+
   const refetch = useCallback(async () => {
     if (!userId) return;
     const active = stores.get(userId);
@@ -240,5 +267,5 @@ export function useNotifications(userId: string | null | undefined) {
 
   const unreadCount = items.filter((n) => !n.is_read).length;
 
-  return { items, loading, unreadCount, refetch, markRead, markAllRead, dismiss };
+  return { items, loading, unreadCount, refetch, markRead, markAllRead, dismiss, dismissAll };
 }
