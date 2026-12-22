@@ -205,6 +205,10 @@
   margin: 0 0 4px;
 }
 
+.sc-app .fw-agree-miss {
+  box-shadow: inset 0 0 0 1px #B8321F;
+}
+
 .sc-app .fw-act {
   display: flex;
   flex-direction: column;

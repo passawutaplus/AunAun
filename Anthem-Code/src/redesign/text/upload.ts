@@ -25,7 +25,6 @@ export const UP = {
   qkNoImage: { th: "เลือกรูปงานก่อนนะ", en: "Choose a picture first", zh: "请先选择图片" },
   qkNoTitle: { th: "ใส่ชื่องานก่อนนะ", en: "Give it a title first", zh: "请先填写标题" },
   qkNoCategory: { th: "เลือกหมวดก่อนนะ", en: "Choose a category first", zh: "请先选择分类" },
-  qkNoAgree: { th: "ติ๊กยืนยันก่อนลงงานนะ", en: "Tick the box to post", zh: "发布前请勾选确认" },
   qkDoneT: { th: "งานแรกขึ้นแล้ว", en: "Your first work is up", zh: "第一件作品已发布" },
   qkDoneSub: { th: "ทุกคนเห็น {name} ในหน้า Showcase แล้ว", en: "Everyone can see {name} in Showcase now", zh: "大家现在可以在 Showcase 看到 {name}" },
   qkExplore: { th: "Explore", en: "Explore", zh: "去看看" },

@@ -60,7 +60,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
   const [err, setErr] = useState("");
   const [fsPhase] = useState(() => firstStepPhase());
   const [fsInfo, setFsInfo] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
 
   const add = useCallback(
@@ -189,7 +189,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
     setErr("");
     if (Object.values(missing).some(Boolean)) {
       setTried(true);
-      if (!missing.image && missing.title) titleRef.current?.focus();
+      setAskedMiss((n) => n + 1);
       return;
     }
     setBusy(true);
@@ -208,6 +208,19 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
       setBusy(false);
     }
   };
+  // "Post" with something missing: the form moves to the first one (consent: a red frame only, no words) (owner 2026-12-22).
+  const [askedMiss, setAskedMiss] = useState(0);
+  useEffect(() => {
+    if (!askedMiss) return;
+    const note = formRef.current?.querySelector<HTMLElement>(".fw-form-b :is(.fw-miss, .fw-agree-miss)");
+    if (!note) return;
+    // No picture yet: its message is not in a group of its own, and the title must not open the keyboard.
+    const group = note.parentElement;
+    const field = group?.querySelector<HTMLElement>(group.matches(".fw-form-b") ? ".fw-empty" : "#fw-title, #fw-cat, .fw-agree input");
+    field?.focus({ preventScroll: true });
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    note.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+  }, [askedMiss]);
   const again = (files: File[]) => {
     trackFirstWork("again", "form");
     const id = crypto.randomUUID();
@@ -229,7 +242,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
   const cover = coverId ? media[coverId] : undefined;
   const shownId = d.blocks.find((b) => b.id === shown)?.id ?? d.blocks[0]?.id ?? null;
   const main = shownId ? media[shownId] : undefined;
-  const miss = (on: boolean, key: "qkNoImage" | "qkNoTitle" | "qkNoCategory" | "qkNoAgree") =>
+  const miss = (on: boolean, key: "qkNoImage" | "qkNoTitle" | "qkNoCategory") =>
     tried && on ? (
       <span className="fw-miss" role="alert">
         {tu(key)}
@@ -299,6 +312,7 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
 
   return (
     <form
+      ref={formRef}
       className="fw-step fw-form"
       noValidate
       onSubmit={(e) => {
@@ -355,7 +369,6 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
           </label>
           <input
             id="fw-title"
-            ref={titleRef}
             className={tried && missing.title ? "up-fld up-fld-miss" : "up-fld"}
             type="text"
             value={d.title}
@@ -402,8 +415,8 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
         ) : null}
 
         <div>
-          <label className="up-cf-agree fw-agree">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <label className={tried && missing.agree ? "up-cf-agree fw-agree fw-agree-miss" : "up-cf-agree fw-agree"}>
+            <input type="checkbox" checked={agree} aria-invalid={(tried && missing.agree) || undefined} onChange={(e) => setAgree(e.target.checked)} />
             <span>
               {tu("ovAgree")}
               <Link to={SC_LINKS.terms} target="_blank" rel="noopener">
@@ -411,7 +424,6 @@ export default function QuickPost({ uid, start, setClose, onClose, onFade, onExp
               </Link>
             </span>
           </label>
-          {miss(missing.agree, "qkNoAgree")}
         </div>
       </div>
 
