@@ -38,6 +38,7 @@ import "../styles/app-rail.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
+import { useFirstWorkAsk } from "../firstwork/useFirstWorkAsk";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
 import ThemeSwitch from "./ThemeSwitch";
@@ -61,6 +62,7 @@ const CalendarPanel = lazy(loadCalendarPanel);
 const NotificationPanel = lazy(loadNotificationPanel);
 const ChatDock = lazy(() => import("./ChatDock"));
 const WelcomePanel = lazy(() => import("./WelcomePanel"));
+const FirstWorkPanel = lazy(() => import("../firstwork/FirstWorkPanel"));
 const AppIntro = lazy(() => import("./AppIntro"));
 const WorkPeek = lazy(() => import("../main/WorkPeek"));
 
@@ -142,6 +144,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const [welcomeHidden, setWelcomeHidden] = useState(false);
   const [introOn, setIntroOn] = useState(shouldShowAppIntro);
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
+  // Nothing posted yet: "got a work to show?" after sign-up and on each opening (owner 2026-12-22).
+  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && !introOn && (cfg.page === "main" || cfg.page === "my-profile");
+  const firstWork = useFirstWorkAsk(user?.id, firstWorkReady, onboarding?.sc_categories?.[0] ?? null);
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
   const openChatWith = useOpenChatWith();
@@ -619,7 +624,16 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           userId={user!.id}
           initialName={onboarding?.display_name && onboarding.display_name !== user?.email?.split("@")[0] ? onboarding.display_name : ""}
           onClose={() => setWelcomeHidden(true)}
+          onSaved={(cats) => {
+            // Not for someone who signed up on the way to posting a work.
+            if (cfg.page !== "upload") firstWork.askNow(cats[0] ?? null);
+          }}
         />
+        </Suspense>
+      ) : null}
+      {user && firstWork.ask && !needsWelcome && cfg.page !== "upload" ? (
+        <Suspense fallback={null}>
+          <FirstWorkPanel uid={user.id} ask={firstWork.ask} onClose={firstWork.close} />
         </Suspense>
       ) : null}
       {dockOn ? (

@@ -12,6 +12,8 @@ export type CloudPrefs = {
   locale?: AppLocale;
   timezone?: string;
   ratingPromptOff?: boolean;
+  /** "Post your first work" prompt: "don't show again" was ticked (redesign/firstwork). */
+  firstWorkOff?: boolean;
   /** Guide tour progress per page (see lib/guideTours.ts) */
   tours?: Record<string, { v: number; done?: boolean; off?: boolean }>;
 };

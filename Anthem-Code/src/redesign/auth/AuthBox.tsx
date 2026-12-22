@@ -11,6 +11,7 @@ import { hasShellFeature } from "@/lib/nativeShell";
 import logoUrl from "../assets/logo.svg";
 import { onEscape } from "../shell/panels";
 import "../styles/login.css";
+import "../styles/first-work.css";
 
 type BoxProps = {
   heading: string;

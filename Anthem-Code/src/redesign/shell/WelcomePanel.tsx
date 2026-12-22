@@ -14,13 +14,15 @@ type Props = {
   /** Name the account came with (Google / LINE / Apple name, or the e-mail name); the field starts with it. */
   initialName: string;
   onClose: () => void;
+  /** Saved: the categories picked, before the panel goes away. */
+  onSaved?: (categories: string[]) => void;
 };
 
 /**
  * Sign-up step 2 (mock Login "profile"): name + CATEGORY (optional), then the home page. Shown over the page for
  * an account that has not finished its first-login setup — after the e-mail code, Google, LINE or Apple.
  */
-export default function WelcomePanel({ userId, initialName, onClose }: Props) {
+export default function WelcomePanel({ userId, initialName, onClose, onSaved }: Props) {
   useLang(); // re-render when the language changes (ta() reads the saved language)
   const qc = useQueryClient();
   const [name, setName] = useState(initialName);
@@ -37,6 +39,7 @@ export default function WelcomePanel({ userId, initialName, onClose }: Props) {
     setErr("");
     try {
       await saveWelcome(userId, name, cats);
+      onSaved?.(cats);
       await qc.invalidateQueries({ queryKey: ["sc-onboarding", userId] });
       void qc.invalidateQueries({ queryKey: ["profile", userId] });
       onClose();

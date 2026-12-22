@@ -1,0 +1,269 @@
+/* First work (owner 2026-12-22, A2): the question after sign-up, the short upload form and the card in My Studio. */
+.sc-app .lg-main.fw-later {
+  background: none;
+  color: #282929;
+  border: 1px solid var(--sc-line-2, #D4D4D1);
+}
+
+.sc-app .fw-m {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 24px 64px;
+  box-sizing: border-box;
+}
+
+.sc-app .fw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  background: var(--sc-card, #FFFFFF);
+  border-radius: 28px;
+}
+
+.sc-app .fw-main {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  background: #F2F2F0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sc-app .fw-main > :is(img, video) {
+  display: block;
+  max-width: 100%;
+  max-height: min(38vh, 340px);
+  object-fit: contain;
+}
+
+.sc-app .fw-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .7);
+  overflow: hidden;
+}
+
+.sc-app .fw-bar > span {
+  display: block;
+  height: 100%;
+  background: #EE3D29;
+  transition: width .3s ease;
+}
+
+.sc-app :is(.fw-empty, .fw-th-b, .fw-th-x, .fw-post, .fw-more) {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: #282929;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.sc-app .fw-empty {
+  min-height: 200px;
+  border: 1px dashed #B4B4B0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.sc-app .fw-strip {
+  list-style: none;
+  margin: -6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sc-app .fw-th {
+  position: relative;
+  width: 60px;
+  height: 60px;
+}
+
+.sc-app .fw-th-b {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  background: #E6E6E3 center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .fw-th-b[aria-busy="true"] {
+  opacity: .55;
+}
+
+.sc-app .fw-th-on > .fw-th-b {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #282929;
+}
+
+.sc-app .fw-th-b.fw-th-add {
+  background: #F2F2F0;
+}
+
+.sc-app .fw-th-b.fw-th-err {
+  font-size: 12px;
+  color: #B8321F;
+}
+
+/* 24px to look at, 32px to press */
+.sc-app .fw-th-x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .fw-th-x > span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #282929;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-app .fw-lab {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* 16px: iPhones zoom the page into smaller fields */
+.sc-app .fw-form .up-fld {
+  height: 48px;
+  font-size: 16px;
+}
+
+.sc-app .fw-miss {
+  display: block;
+  font-size: 13px;
+  color: #B8321F;
+}
+
+.sc-app .fw-agree {
+  margin: 0 0 4px;
+}
+
+.sc-app .fw-act {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sc-app .fw-post {
+  height: 52px;
+  border-radius: 999px;
+  background: #282929;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.sc-app .fw-post[aria-busy="true"] {
+  opacity: .6;
+  cursor: progress;
+}
+
+.sc-app .fw-more {
+  min-height: 44px;
+  font-size: 14px;
+  color: #4A4A4A;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sc-app .up-box-pub .fw-more {
+  margin: -10px 0 -14px;
+}
+
+/* My Studio: over the bottom of the page, above the phone's tab bar */
+.sc-app .fw-card {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(420px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--sc-card, #FFFFFF);
+  box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08), 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .18);
+}
+
+.sc-app .fw-card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.sc-app .fw-card p {
+  margin: 4px 0 16px;
+  font-size: 14px;
+  color: #666666;
+}
+
+.sc-app .fw-card-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sc-app .fw-card-row > button {
+  flex: 1 1 0;
+  height: 48px;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .sc-app .fw-m {
+    padding: 4px 12px 32px;
+  }
+
+  .sc-app .fw-form {
+    padding: 16px;
+    border-radius: 24px;
+  }
+
+  .sc-app .fw-card {
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.sc-app .fw-never {
+  align-self: center;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #4A4A4A;
+  cursor: pointer;
+}
+
+.sc-app .fw-never input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #282929;
+}
