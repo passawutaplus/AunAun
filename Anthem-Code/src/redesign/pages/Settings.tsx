@@ -10,7 +10,7 @@ import { formatDate, useLang } from "@/lib/i18n";
 import { t, type TextKey } from "../text/settings";
 import LangSwitch from "../shell/LangSwitch";
 import ThemeSwitch from "../shell/ThemeSwitch";
-import { PROFILE_PUBLIC_FIELDS, saveProfileVisibility, type ProfilePublicField } from "@/lib/profileVisibility";
+import { LOCATION_DETAILS, locationDetailOf, locationPatch, PROFILE_PUBLIC_FIELDS, saveProfileVisibility, type LocationDetail, type ProfilePublicField } from "@/lib/profileVisibility";
 import {
   disablePush,
   enablePush,
@@ -37,6 +37,7 @@ import {
   sendPasswordLink,
   setMySetting,
   setVisibilitySwitch,
+  setLocationDetail,
   signOutOtherDevices,
   unblockPerson,
 } from "@/server/mutations/account";
@@ -833,14 +834,18 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
   // Every key is on unless saved as false (same default as lib/profileVisibility).
   const isOn = (k: VisKey) => pv[k] !== false;
 
-  const toggleVis = async (k: VisKey) => {
+  const locDetail = locationDetailOf(pv);
+
+  const toggleVis = (k: VisKey) => saveVis(k, { [k]: !isOn(k) }, () => setVisibilitySwitch(uid, k, !isOn(k)));
+  const pickLocation = (d: LocationDetail) => (d === locDetail ? undefined : saveVis("location", locationPatch(d), () => setLocationDetail(uid, d)));
+
+  const saveVis = async (k: VisKey, patch: Record<string, unknown>, save: () => Promise<void>) => {
     const before = vis.data;
-    const on = !isOn(k);
-    const next = { ...(before ?? {}), [k]: on };
+    const next: Record<string, unknown> = { ...(before ?? {}), ...patch };
     qc.setQueryData(["sc-visibility", uid], next);
     setVisErr("");
     try {
-      await setVisibilitySwitch(uid, k, on);
+      await save();
       if (k === "creators" || k === "search") void qc.invalidateQueries({ queryKey: ["sc-creators"] });
       else {
         // The old site's copy for this browser (its fallback), and the profile pages that read it.
@@ -944,7 +949,17 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
           {t("viewAsOthers")}
         </Link>
       </div>
-      {PROFILE_PUBLIC_FIELDS.map((f) => (
+      {PROFILE_PUBLIC_FIELDS.map((f) => f.key === "location" ? (
+        <Row key={f.key} label={t(FIELD_LABEL[f.key])} sub={t(`locSub_${locDetail}`)} subBad={locDetail === "full"}>
+          <div className="st-seg" role="group" aria-label={t(FIELD_LABEL[f.key])}>
+            {LOCATION_DETAILS.map((d) => (
+              <button key={d} type="button" aria-pressed={locDetail === d} onClick={() => void pickLocation(d)}>
+                {t(`loc_${d}`)}
+              </button>
+            ))}
+          </div>
+        </Row>
+      ) : (
         <Row key={f.key} label={t(FIELD_LABEL[f.key])} sub={isOn(f.key) ? t("seenByAll") : t("hidden")}>
           <Switch label={t("showField", { label: t(FIELD_LABEL[f.key]) })} on={isOn(f.key)} onToggle={() => void toggleVis(f.key)} />
         </Row>

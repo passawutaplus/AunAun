@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { proxiedImageUrl } from "@/lib/imageProxy";
-import { displayProfileAddress } from "@/lib/profileAddress";
-import { parseProfileVisibility } from "@/lib/profileVisibility";
+import { publicPlace } from "@/lib/profileAddress";
 import EmptyNote from "../main/EmptyNote";
 import ScLoader from "../main/ScLoader";
 import { profileHref } from "../main/useCreators";
@@ -35,8 +34,7 @@ export default function MyFollowing({ uid }: { uid: string }) {
       <OnlyYou />
       <div className="mp-cards">
         {list.map((f) => {
-          const vis = parseProfileVisibility(f.public_visibility);
-          const city = vis.location ? displayProfileAddress(f.profile_address, f.location, "short") : "";
+          const city = publicPlace(f);
           const sub = [(f.sc_categories ?? []).join(" · "), city].filter(Boolean).join(" · ");
           const name = f.username || f.display_name?.trim() || "";
           const on = follows.ids.has(f.user_id);
