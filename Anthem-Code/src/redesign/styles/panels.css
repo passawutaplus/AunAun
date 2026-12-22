@@ -296,9 +296,12 @@
   border-radius: 24px;
   box-shadow: 0 1px 2px rgba(var(--sc-shadow-rgb, 40, 41, 41), .06), 0 16px 48px rgba(var(--sc-shadow-rgb, 40, 41, 41), .16);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .sc-app .nt-hd {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -344,9 +347,89 @@
 }
 
 .sc-app .nt-list {
-  padding: 0 8px 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 8px 68px; /* the last row clears the floating buttons */
   max-height: min(460px, calc(100vh - 200px));
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sc-app .nt-list[data-clearing] {
+  pointer-events: none;
+}
+
+/* One row that can be dragged off to either side; the browser keeps the up/down scroll. */
+.sc-app .nt-sw {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Settings / clear all float over the list, which blurs and fades out towards the bottom edge (owner 2026-12-22). */
+.sc-app .nt-ft {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 48px 12px 12px;
+  pointer-events: none;
+}
+
+.sc-app .nt-ft::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to top, var(--sc-card) 12%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+  mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+
+.sc-app .nt-pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #E6E6E3;
+  color: #282929;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background .2s ease;
+}
+
+.sc-app .nt-pill:hover {
+  background: #DCDCD8;
+  color: #282929;
+}
+
+.sc-app .nt-pill:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.sc-app .nt-bad {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #B8291A;
 }
 
 .sc-app .nt-row {
@@ -434,7 +517,7 @@
   color: var(--sc-ink-3-text, #6B6B68);
 }
 
-.sc-app :is(.nt-all, .nt-x, .nt-row):focus-visible {
+.sc-app :is(.nt-all, .nt-x, .nt-row, .nt-pill):focus-visible {
   outline: 2px solid #282929;
   outline-offset: 2px;
 }
@@ -521,13 +604,16 @@
     bottom: -24px;
     width: auto;
     max-height: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   }
 
   .sc-app .nt-list {
     max-height: none;
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 24px of the panel sits below the screen. */
+  .sc-app .nt-ft {
+    padding: 72px 16px calc(24px + 16px + env(safe-area-inset-bottom, 0px));
   }
 }
 

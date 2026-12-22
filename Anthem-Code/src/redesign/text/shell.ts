@@ -63,6 +63,9 @@ export const SHELL = {
   saveFailed: { th: "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't save. Please try again.", zh: "保存失败，请重试" },
   // notification panel
   readAll: { th: "อ่านทั้งหมด", en: "Mark all as read", zh: "全部已读" },
+  notifySettings: { th: "ตั้งค่าแจ้งเตือน", en: "Notification settings", zh: "通知设置" },
+  clearAll: { th: "ลบทั้งหมด", en: "Clear all", zh: "全部清除" },
+  clearFailed: { th: "ลบไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't clear. Please try again.", zh: "清除失败，请重试" },
   closeNotifications: { th: "ปิดการแจ้งเตือน", en: "Close notifications", zh: "关闭通知" },
   unread: { th: "ยังไม่อ่าน", en: "unread", zh: "未读" },
   noNotifications: { th: "ยังไม่มีการแจ้งเตือน", en: "No notifications yet", zh: "暂无通知" },

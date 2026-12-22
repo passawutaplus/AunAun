@@ -11,7 +11,7 @@ import { proxiedImageUrl } from "@/lib/imageProxy";
 import { signOutApp } from "@/lib/signOutApp";
 import { loginHref } from "../lib/loginHref";
 import { usePresence } from "../lib/usePresence";
-import { isShownNotification, type NotificationRow } from "../lib/notificationRows";
+import { SHOWN_KINDS, isShownNotification, type NotificationRow } from "../lib/notificationRows";
 import { useNotificationRows } from "../lib/useNotificationRows";
 import { useOpenChatWith, useUnreadRooms } from "../chat/chatShell";
 import { SC_LINKS, shellPageFor, type ShellPage } from "../routes";
@@ -147,7 +147,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const openChatWith = useOpenChatWith();
   const dockRef = useRef<ChatDockHandle>(null);
   const dockOn = !!user && DOCK_PAGES.has(cfg.page);
-  const { items: inbox, loading: inboxLoading, markRead, markAllRead } = useNotifications(user?.id);
+  const { items: inbox, loading: inboxLoading, markRead, markAllRead, dismiss, dismissAll } = useNotifications(user?.id);
   // Only the kinds the new design has (no hiring, collab, KYC …); the bell counts the same rows the panel shows.
   const shownInbox = useMemo(() => inbox.filter(isShownNotification), [inbox]);
   const unreadCount = shownInbox.filter((n) => !n.is_read).length;
@@ -646,6 +646,8 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           leaving={noti.leaving}
           onOpenRow={openNotiRow}
           onReadAll={() => void markAllRead().catch(() => undefined)}
+          onDismiss={dismiss}
+          onClearAll={() => dismissAll(SHOWN_KINDS)}
           onClose={closePanel}
         />
         </Suspense>
