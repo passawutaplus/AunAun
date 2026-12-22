@@ -15,8 +15,8 @@ export const AUTH = {
   enterName: { th: "กรุณากรอกชื่อ", en: "Please enter a name", zh: "请输入名称" },
   getStarted: { th: "เริ่มใช้งาน", en: "Get started", zh: "开始使用" },
   // firstwork/FirstWorkPanel.tsx (owner 2026-12-22)
-  fwT: { th: "ให้งานคุณได้ออกแสง", en: "Let your work shine", zh: "让你的作品发光" },
-  fwSub: { th: "เริ่มจากรูปเดียวก็พอ แก้ทีหลังได้", en: "One picture is enough. You can edit it later.", zh: "一张图片就够，之后还能修改" },
+  fwT: { th: "ตรงนี้มีที่ให้งานของคุณ", en: "There's a place for your work here", zh: "这里有你作品的位置" },
+  fwSub: { th: "รูปเดียวก็เริ่มได้ แก้ภายหลังได้", en: "One picture is enough to start. You can edit it later.", zh: "一张图片就够，之后还能修改" },
   fwPick: { th: "เลือกรูปงานแรก", en: "Choose a picture", zh: "选择第一张图片" },
   fwDraftT: { th: "งานแรกยังค้างอยู่", en: "Your first work is waiting", zh: "第一件作品还没发布" },
   fwDraftSub: { th: "เราเก็บแบบร่างไว้ให้แล้ว ทำต่อได้เลย", en: "Your draft is saved. Pick up where you left off.", zh: "草稿已保存，可以继续完成" },
