@@ -187,6 +187,11 @@ export const STUDIO = {
   pfLinkName: { th: "ใส่ชื่อลิงก์ด้วยนะ", en: "Please name the link", zh: "请填写链接名称" },
   pfBadLink: { th: "ลิงก์ {title} ไม่ถูกต้อง", en: "The link {title} isn't valid", zh: "链接 {title} 无效" },
   pfSaved: { th: "บันทึกโปรไฟล์แล้ว", en: "Profile saved", zh: "主页已保存" },
+  // firstwork/FirstWorkCard.tsx (owner 2026-12-22)
+  fwCardT: { th: "โปรไฟล์พร้อมแล้ว", en: "Your profile is ready", zh: "个人资料已准备好" },
+  fwCardSub: { th: "เหลือแค่ผลงานชิ้นแรก", en: "Your first work is all that's left", zh: "只差第一件作品了" },
+  fwPost: { th: "ลงงานแรก", en: "Post it", zh: "发布作品" },
+  fwLater: { th: "ไว้ก่อน", en: "Later", zh: "稍后" },
   pfNameEvery: { th: "เปลี่ยนชื่อได้ทุก {n} วัน", en: "You can change your name every {n} days", zh: "每 {n} 天可修改一次名称" },
   pfSaveFailed: { th: "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง", en: "Couldn't save. Please try again.", zh: "保存失败，请重试" },
   pfChangePhoto: { th: "เปลี่ยนรูป", en: "Change photo", zh: "更换头像" },

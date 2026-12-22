@@ -33,6 +33,17 @@ export default function CookieBanner() {
   // first open with the intro: wait until Explore has opened the home (owner 2026-12-19)
   const [introOn, setIntroOn] = useState(() => inApp && shouldShowAppIntro());
 
+  // Store app: the answered question fades out instead of vanishing (owner 2026-12-22)
+  const [out, setOut] = useState(false);
+  const answer = (analytics: boolean) => {
+    if (out) return;
+    setOut(true);
+    window.setTimeout(() => {
+      writeCookieConsent({ functional: true, analytics });
+      setOut(false);
+    }, 260);
+  };
+
   useEffect(() => {
     if (!introOn) return;
     const done = () => setIntroOn(false);
@@ -57,7 +68,7 @@ export default function CookieBanner() {
       <>
         {pending && !prefsOpen && !introOn ? (
           // owner 2026-12-19: a popup in the middle, the home blurred behind it (not a bar over the feed)
-          <div className="ck-wrap ck-pop">
+          <div className={out ? "ck-wrap ck-pop ck-out" : "ck-wrap ck-pop"}>
             <div className="pv-veil" aria-hidden="true" />
             <section className="ck-box ck-pop-box" role="dialog" aria-modal="true" aria-labelledby="sc-ck-ask">
               <svg className="ck-pop-ic" aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
@@ -66,7 +77,10 @@ export default function CookieBanner() {
               </svg>
               <h2 id="sc-ck-ask">{t("ckStatsAsk")}</h2>
               <p className="ck-pop-tx">
-                {t("ckStatsWhy")} {t("ckStatsLater")}{" "}
+                {t("ckStatsWhy")}
+                <br />
+                {t("ckStatsLater")}
+                <br />
                 <Link to={POLICY} className="ck-ln">
                   {t("ckPolicy")}
                 </Link>
@@ -74,10 +88,10 @@ export default function CookieBanner() {
               <div className="ck-pop-btns">
                 {/* the question is only about stats, so the answer changes only stats (functional stays on;
                     Settings › Cookies changes it) — owner 2026-12-19 */}
-                <button type="button" className="ck-b" onClick={() => writeCookieConsent({ functional: true, analytics: false })}>
+                <button type="button" className="ck-b" onClick={() => answer(false)}>
                   {t("ckNo")}
                 </button>
-                <button type="button" className="ck-b ck-b-pri" onClick={() => writeCookieConsent({ functional: true, analytics: true })}>
+                <button type="button" className="ck-b ck-b-pri" onClick={() => answer(true)}>
                   {t("ckYes")}
                 </button>
               </div>

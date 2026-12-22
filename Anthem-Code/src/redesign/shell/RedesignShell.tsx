@@ -38,6 +38,9 @@ import "../styles/app-rail.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
+import { useFirstWorkStart } from "../firstwork/firstWork";
+import { useCalm, useCookiePending } from "../firstwork/useCalm";
+import { useFirstWorkAsk } from "../firstwork/useFirstWorkAsk";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
 import ThemeSwitch from "./ThemeSwitch";
@@ -61,6 +64,7 @@ const CalendarPanel = lazy(loadCalendarPanel);
 const NotificationPanel = lazy(loadNotificationPanel);
 const ChatDock = lazy(() => import("./ChatDock"));
 const WelcomePanel = lazy(() => import("./WelcomePanel"));
+const FirstWorkPanel = lazy(() => import("../firstwork/FirstWorkPanel"));
 const AppIntro = lazy(() => import("./AppIntro"));
 const WorkPeek = lazy(() => import("../main/WorkPeek"));
 
@@ -142,6 +146,20 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const [welcomeHidden, setWelcomeHidden] = useState(false);
   const [introOn, setIntroOn] = useState(shouldShowAppIntro);
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
+  // Nothing posted yet: "got a work to show?" after sign-up and on each opening (owner 2026-12-22).
+  // Always over the home page (owner 2026-12-22): its feed shows, blurred, behind the box.
+  const onHome = cfg.page === "main" && !new URLSearchParams(search).get("tab");
+  // One at a time (owner 2026-12-22): intro, then cookies, then sign-up, a moment with the home page, then this.
+  const cookiePending = useCookiePending();
+  const calm = useCalm(!!user && onHome && !introOn && !cookiePending && !needsWelcome);
+  const firstWorkReady = !!onboarding && hasCompletedProfileOnboarding(onboarding) && calm;
+  const firstWork = useFirstWorkAsk(user?.id, firstWorkReady, onboarding?.sc_categories?.[0] ?? null);
+  // Straight to posting (the card in My Studio): the same popup over that page.
+  const firstWorkStart = useFirstWorkStart((st) => st.start);
+  const closeFirstWork = () => {
+    firstWork.close();
+    useFirstWorkStart.getState().close();
+  };
   // Unread rooms that are not muted (mock: the red number of the tab bar's chat button).
   const chatUnread = useUnreadRooms();
   const openChatWith = useOpenChatWith();
@@ -619,7 +637,28 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
           userId={user!.id}
           initialName={onboarding?.display_name && onboarding.display_name !== user?.email?.split("@")[0] ? onboarding.display_name : ""}
           onClose={() => setWelcomeHidden(true)}
+          onSaved={(cats) => {
+            // Signed up on the way to something else (a work, a chat, posting): left there; the home page asks later.
+            if (!onHome && cfg.page !== "my-profile") return;
+            firstWork.askNow(cats[0] ?? null);
+            if (!onHome) navigate(SC_LINKS.home, { replace: true });
+          }}
         />
+        </Suspense>
+      ) : null}
+      {user && !needsWelcome && (firstWorkStart || (firstWork.ask && calm)) ? (
+        <Suspense fallback={null}>
+          <FirstWorkPanel
+            uid={user.id}
+            ask={firstWorkStart ? null : firstWork.ask}
+            start={firstWorkStart}
+            onClose={closeFirstWork}
+            onExplore={() => {
+              closeFirstWork();
+              if (!onHome) navigate(SC_LINKS.home);
+              window.scrollTo({ top: 0 });
+            }}
+          />
         </Suspense>
       ) : null}
       {dockOn ? (

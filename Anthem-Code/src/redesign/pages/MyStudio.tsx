@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowState } from "@/hooks/useFollow";
 import { getStudioEvents, type StudioWork } from "@/server/queries/studio";
+import FirstWorkCard from "../firstwork/FirstWorkCard";
+import { isFirstWorkOff } from "../firstwork/firstWork";
 import ScLoader from "../main/ScLoader";
 import { useMyCatalogs } from "../profile/useMyProfile";
 import { SC_LINKS } from "../routes";
@@ -19,6 +21,7 @@ import StudioOverview, { type StudioTab } from "../studio/StudioOverview";
 import StudioProfile from "../studio/StudioProfile";
 import StudioWorks from "../studio/StudioWorks";
 import { useDeleteWork, useStudioProfile, useStudioWorks } from "../studio/useStudio";
+import "../styles/first-work.css";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -79,6 +82,9 @@ function MyStudioView({ uid }: { uid: string }) {
   const [confirm, setConfirm] = useState<StudioWork | null>(null);
   useEffect(() => (confirm ? onEscape(() => setConfirm(null)) : undefined), [confirm]);
 
+  // Profile saved and no work yet: one reminder to post the first one (owner 2026-12-22).
+  const [firstWork, setFirstWork] = useState<{ category: string | null } | null>(null);
+
   const [toast, setToast] = useState("");
   const toastTimer = useRef<number | undefined>(undefined);
   const say = useCallback((t: string) => {
@@ -138,7 +144,15 @@ function MyStudioView({ uid }: { uid: string }) {
           ) : tab === "overview" ? (
             <StudioOverview uid={uid} profile={profile} works={works} followers={counts.followers} goTab={goTab} />
           ) : tab === "profile" ? (
-            <StudioProfile key={profile?.user_id ?? "none"} uid={uid} profile={profile} say={say} />
+            <StudioProfile
+              key={profile?.user_id ?? "none"}
+              uid={uid}
+              profile={profile}
+              say={say}
+              onSaved={(cats) => {
+                if (worksQ.isSuccess && !works.length && !isFirstWorkOff(uid)) setFirstWork({ category: cats[0] ?? null });
+              }}
+            />
           ) : tab === "works" ? (
             <StudioWorks uid={uid} works={works} onDelete={setConfirm} say={say} />
           ) : tab === "event" ? (
@@ -192,7 +206,9 @@ function MyStudioView({ uid }: { uid: string }) {
         </div>
       ) : null}
 
-      {toast ? (
+      {firstWork ? <FirstWorkCard category={firstWork.category} onClose={() => setFirstWork(null)} /> : null}
+
+      {toast && !firstWork ? (
         <div role="status" className="ms-toast">
           {toast}
         </div>

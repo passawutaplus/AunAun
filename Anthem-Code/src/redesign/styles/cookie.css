@@ -293,6 +293,19 @@
   animation: ck-pop-up .4s cubic-bezier(.2, .8, .2, 1) .25s both;
 }
 
+/* answered: gone softly, before anything else may open */
+.sc-app .ck-out {
+  pointer-events: none;
+}
+
+.sc-app .ck-out :is(.pv-veil, .ck-pop-box) {
+  animation: ck-pop-out .26s ease both;
+}
+
+@keyframes ck-pop-out {
+  to { opacity: 0; }
+}
+
 .sc-app .ck-pop-ic {
   color: var(--sc-ink, #282929);
 }
@@ -305,6 +318,7 @@
 }
 
 .sc-app .ck-pop-tx {
+  text-wrap: balance;
   margin: 0;
   font-size: 14px;
   line-height: 1.5;

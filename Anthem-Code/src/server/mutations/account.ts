@@ -7,7 +7,7 @@ import { locationPatch, type LocationDetail, type ProfilePublicField } from "@/l
 /**
  * Welcome step after sign-up (mock Login "profile"): display name + CATEGORY (optional), then the home page.
  * Marks onboarding done so the old first-login wizard never shows. Sign-up by Google / LINE / Apple records the
- * Terms / Privacy consent here (the step repeats the mock's consent sentence).
+ * Terms / Privacy consent here (the sentence is shown on the log-in and sign-up steps before it).
  */
 export async function saveWelcome(userId: string, name: string, categories: string[]): Promise<void> {
   const { error } = await supabase

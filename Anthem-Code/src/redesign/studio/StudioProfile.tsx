@@ -49,7 +49,7 @@ const formOf = (p: Row | null): Form => ({
 });
 
 /** My Studio → Profile: picture, name, bio, CATEGORY, tools, city, contacts (mock MyStudio "Profile"). */
-export default function StudioProfile({ uid, profile, say }: { uid: string; profile: Row | null; say: (t: string) => void }) {
+export default function StudioProfile({ uid, profile, say, onSaved }: { uid: string; profile: Row | null; say: (t: string) => void; onSaved?: (categories: string[]) => void }) {
   const qc = useQueryClient();
   const { tier } = useSubscription();
   const start = useMemo(() => formOf(profile), [profile]);
@@ -155,6 +155,7 @@ export default function StudioProfile({ uid, profile, say }: { uid: string; prof
       await saveStudioProfile(uid, patch);
       refreshMine(qc, uid);
       say(ts("pfSaved"));
+      onSaved?.(f.cats);
     } catch (e) {
       say(errText(e).includes("DISPLAY_NAME_COOLDOWN") ? ts("pfNameEvery", { n: NAME_LOCK_DAYS }) : ts("pfSaveFailed"));
     } finally {
