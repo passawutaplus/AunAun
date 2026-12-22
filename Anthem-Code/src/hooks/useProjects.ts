@@ -285,7 +285,24 @@ export const useForYouProjects = (userId: string | undefined) => {
   return useQuery({
     queryKey: ["for-you-projects", userId],
     enabled: !!userId,
+    // The home grid waits for this, so reads that do not need each other run side by side
+    // (one after another they took 1.4 s on a phone, 2026-12-22).
     queryFn: async () => {
+      const fresh = Promise.all([
+        fetchRecentPublished(EXPLORE_RECENT_FILL),
+        fetchPublishedFeedCards((select) =>
+          supabase
+            .from("projects")
+            .select(select)
+            .eq("status", "Published")
+            .eq("owner_id", userId!)
+            .order("created_at", { ascending: false })
+            .limit(20),
+        ),
+      ]);
+      // Awaited last: a failure in between must not show up as an unhandled rejection.
+      fresh.catch(() => undefined);
+
       const [viewsRes, bookmarksRes, likesRes, imgLikesRes, profileRes] =
         await Promise.all([
           supabase
@@ -328,8 +345,8 @@ export const useForYouProjects = (userId: string | undefined) => {
         ...likedIds,
       ]);
 
-      let aiRecs: DBProject[] = [];
-      if (likedIds.size > 0) {
+      const fetchAiRecs = async (): Promise<DBProject[]> => {
+        if (likedIds.size === 0) return [];
         const { data: recIds, error: recErr } = await supabase.rpc(
           "recommend_from_likes",
           {
@@ -344,14 +361,17 @@ export const useForYouProjects = (userId: string | undefined) => {
               supabase.from("projects").select(select).in("id", ids),
             );
             const orderMap = new Map(ids.map((id, i) => [id, i]));
-            aiRecs = full.sort(
+            return full.sort(
               (a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0),
             );
           }
         } else if (!isOptionalQueryError(recErr)) {
           throw recErr;
         }
-      }
+        return [];
+      };
+      const aiRecsLater = fetchAiRecs();
+      aiRecsLater.catch(() => undefined);
 
       // Views are newest-first — preserve order for recency-weighted affinity.
       const viewedIdsOrdered = (viewsRes.data ?? []).map((r) => r.project_id);
@@ -443,10 +463,10 @@ export const useForYouProjects = (userId: string | undefined) => {
       };
 
       // Prefer projects whose opportunity_types overlap view affinity (extra pool).
-      let oppBoost: DBProject[] = [];
-      if (topOppTypes.length > 0) {
+      const fetchOppBoost = async (): Promise<DBProject[]> => {
+        if (topOppTypes.length === 0) return [];
         try {
-          oppBoost = await fetchPublishedFeedCards((select) =>
+          return await fetchPublishedFeedCards((select) =>
             supabase
               .from("projects")
               .select(select)
@@ -460,52 +480,18 @@ export const useForYouProjects = (userId: string | undefined) => {
             !isOptionalQueryError(oppErr as { message?: string; code?: string })
           )
             throw oppErr;
+          return [];
         }
-      }
+      };
 
-      if (!seenIds.size && aiRecs.length === 0) {
-        const personalized = await fetchPool();
-        const blended = blendPersonalizedProjects(
-          oppBoost,
-          personalized,
-          seenIds,
-          { categoryWeights, opportunityWeights },
-        );
-        const [recentPublished, ownPublished] = await Promise.all([
-          fetchRecentPublished(EXPLORE_RECENT_FILL),
-          fetchPublishedFeedCards((select) =>
-            supabase
-              .from("projects")
-              .select(select)
-              .eq("status", "Published")
-              .eq("owner_id", userId!)
-              .order("created_at", { ascending: false })
-              .limit(20),
-          ),
-        ]);
-        return mergeExploreFeed(blended, recentPublished, ownPublished);
-      }
-
-      const catBased = await fetchPool();
+      const [aiRecs, oppBoost, pool, [recentPublished, ownPublished]] =
+        await Promise.all([aiRecsLater, fetchOppBoost(), fetchPool(), fresh]);
       const blended = blendPersonalizedProjects(
         [...aiRecs, ...oppBoost],
-        catBased,
+        pool,
         seenIds,
         { categoryWeights, opportunityWeights },
       );
-
-      const [recentPublished, ownPublished] = await Promise.all([
-        fetchRecentPublished(EXPLORE_RECENT_FILL),
-        fetchPublishedFeedCards((select) =>
-          supabase
-            .from("projects")
-            .select(select)
-            .eq("status", "Published")
-            .eq("owner_id", userId!)
-            .order("created_at", { ascending: false })
-            .limit(20),
-        ),
-      ]);
 
       return mergeExploreFeed(blended, recentPublished, ownPublished);
     },
@@ -565,7 +551,8 @@ export const useDeleteProject = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { removeUnreferencedProjectFiles, snapshotProjectFiles } = await import("@/lib/projectMediaCleanup");
+      const { removeUnreferencedProjectFiles, snapshotProjectFiles } =
+        await import("@/lib/projectMediaCleanup");
       const files = await snapshotProjectFiles(id);
       const { error } = await supabase.from("projects").delete().eq("id", id);
       if (error) throw error;
