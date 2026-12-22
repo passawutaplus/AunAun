@@ -11,7 +11,8 @@ export type StudioProfilePatch = Partial<{
   skills: string[];
   location: string | null;
   /** Cleared when CITY changes, so the city typed here is the one profiles show. */
-  profile_address: null;
+  /** Emptied when the city is typed by hand; the column takes {} but never null. */
+  profile_address: Record<string, never>;
   instagram: string | null;
   contact_email: string | null;
   website: string | null;
@@ -24,6 +25,12 @@ export type StudioProfilePatch = Partial<{
   /** 4:3 phone crop; needs migration 20261212160000_profile_cover_phone. */
   cover_phone_url: string | null;
 }>;
+
+/**
+ * City typed by hand in My Studio: it replaces the parts of the old full address. {} and not null: profile_address is
+ * NOT NULL, and a null made the database refuse the whole save (a member could not save the profile, 2026-12-19).
+ */
+export const placePatch = (city: string): Pick<StudioProfilePatch, "location" | "profile_address"> => ({ location: city.trim() || null, profile_address: {} });
 
 export async function saveStudioProfile(userId: string, patch: StudioProfilePatch): Promise<void> {
   if (!Object.keys(patch).length) return;
