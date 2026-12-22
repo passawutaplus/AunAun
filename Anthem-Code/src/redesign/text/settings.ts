@@ -117,6 +117,12 @@ export const SET = {
   fieldBio: { th: "คำแนะนำตัว", en: "Bio", zh: "简介" },
   fieldSkills: { th: "สกิล", en: "Skills", zh: "技能" },
   fieldLocation: { th: "ที่อยู่ / พื้นที่", en: "Location", zh: "所在地" },
+  locSub_hidden: { th: "ไม่มีใครเห็นที่อยู่ของคุณ", en: "No one sees your location", zh: "没有人能看到你的所在地" },
+  locSub_province: { th: "เห็นแค่จังหวัดและประเทศ", en: "Province and country only", zh: "仅显示府和国家" },
+  locSub_full: { th: "ทุกคนเห็นที่อยู่เต็ม รวมบ้านเลขที่", en: "Everyone sees your full address, house number included", zh: "所有人可见完整地址，包括门牌号" },
+  loc_hidden: { th: "ไม่โชว์", en: "Hidden", zh: "不显示" },
+  loc_province: { th: "จังหวัด", en: "Province", zh: "府" },
+  loc_full: { th: "ที่อยู่เต็ม", en: "Full", zh: "完整地址" },
   fieldSocials: { th: "ลิงก์โซเชียล", en: "Social links", zh: "社交链接" },
   fieldJoined: { th: "วันที่สมัคร", en: "Join date", zh: "注册日期" },
 } satisfies Dict;

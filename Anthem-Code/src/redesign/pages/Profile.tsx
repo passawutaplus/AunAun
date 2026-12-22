@@ -7,7 +7,7 @@ import { useBlockedUserIds } from "@/hooks/useBlockedUserIds";
 import { useFollowState } from "@/hooks/useFollow";
 import { eventPath } from "@/lib/exhibitionEvents";
 import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
-import { displayProfileAddress } from "@/lib/profileAddress";
+import { publicPlace } from "@/lib/profileAddress";
 import { parseProfileVisibility } from "@/lib/profileVisibility";
 import { SC_LINKS } from "../routes";
 import { instagramHandle, instagramUrl, mailUrl, websiteLabel, websiteUrl } from "../lib/contactLinks";
@@ -151,7 +151,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
   if (byId && handle) return <Navigate to={`/@${handle}${location.search}`} replace />;
 
   const vis = parseProfileVisibility(p.public_visibility);
-  const city = vis.location ? displayProfileAddress(p.profile_address, p.location, "short") : "";
+  const city = publicPlace(p);
   const cats = p.sc_categories ?? [];
   const meta = [cats.join(" · "), city].filter(Boolean).join(" · ");
   const ig = vis.socials ? instagramUrl(p.instagram) : "";

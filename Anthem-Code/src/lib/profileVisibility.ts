@@ -42,3 +42,20 @@ export function parseProfileVisibility(raw: unknown): ProfileVisibility {
   const o = raw as Partial<ProfileVisibility>;
   return { ...DEFAULT_PROFILE_VISIBILITY, ...o };
 }
+
+/** How much of the address others see (Settings → Privacy). The database enforces it in `profiles_public`. */
+export type LocationDetail = "hidden" | "province" | "full";
+export const LOCATION_DETAILS: readonly LocationDetail[] = ["hidden", "province", "full"];
+
+/** `location: false` = hidden; the full address only when it was picked; everything else = province. */
+export function locationDetailOf(raw: unknown): LocationDetail {
+  const o = (raw && typeof raw === "object" ? raw : {}) as { location?: unknown; location_detail?: unknown };
+  if (o.location === false) return "hidden";
+  return o.location_detail === "full" ? "full" : "province";
+}
+
+/** What a choice saves; `location` stays the on/off key the older pages read. */
+export const locationPatch = (detail: LocationDetail) => ({
+  location: detail !== "hidden",
+  location_detail: detail === "full" ? "full" : "province",
+});

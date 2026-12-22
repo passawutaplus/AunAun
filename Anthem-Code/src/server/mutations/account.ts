@@ -2,7 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { flushPendingSignupConsent, markPendingSignupConsent, recordSignupConsents, submitPrivacyRequest } from "@/lib/legalCompliance";
 import { buildEmailConfirmUrl, buildResetPasswordUrl } from "@/lib/oauthRedirect";
-import type { ProfilePublicField } from "@/lib/profileVisibility";
+import { locationPatch, type LocationDetail, type ProfilePublicField } from "@/lib/profileVisibility";
 
 /**
  * Welcome step after sign-up (mock Login "profile"): display name + CATEGORY (optional), then the home page.
@@ -70,10 +70,19 @@ export async function setMySetting(key: "chat" | "comment" | "follow" | "event" 
 /** "creators" / "search" / "interested_events" in profiles.public_visibility; the other keys (bio, location …) are kept. */
 /** One key of profiles.public_visibility: Settings → Privacy switches, incl. "ใครเห็นอะไรบนโปรไฟล์" (lib/profileVisibility). */
 export async function setVisibilitySwitch(userId: string, key: "creators" | "search" | "interested_events" | ProfilePublicField, on: boolean): Promise<void> {
+  await patchVisibility(userId, { [key]: on });
+}
+
+/** Address on the profile: hidden, province only, or the full address. */
+export async function setLocationDetail(userId: string, detail: LocationDetail): Promise<void> {
+  await patchVisibility(userId, locationPatch(detail));
+}
+
+async function patchVisibility(userId: string, patch: Record<string, unknown>): Promise<void> {
   const { data, error: readErr } = await supabase.from("profiles").select("public_visibility" as "*").eq("user_id", userId).maybeSingle();
   if (readErr) throw readErr;
   const pv = (data as { public_visibility?: unknown } | null)?.public_visibility;
-  const next = { ...(pv && typeof pv === "object" ? (pv as Record<string, unknown>) : {}), [key]: on };
+  const next = { ...(pv && typeof pv === "object" ? (pv as Record<string, unknown>) : {}), ...patch };
   const { error } = await supabase.from("profiles").update({ public_visibility: next } as never).eq("user_id", userId);
   if (error) throw error;
 }

@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useFollowState } from "@/hooks/useFollow";
 import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
-import { displayProfileAddress } from "@/lib/profileAddress";
+import { publicPlace } from "@/lib/profileAddress";
 import { SC_LINKS } from "../routes";
 import { instagramHandle, instagramUrl, mailUrl, websiteLabel, websiteUrl } from "../lib/contactLinks";
 import EmptyNote from "../main/EmptyNote";
@@ -121,7 +121,7 @@ function MyProfileView({ uid }: { uid: string }) {
   }
 
   const cats = p?.sc_categories ?? [];
-  const city = p ? displayProfileAddress(p.profile_address, p.location, "short") : "";
+  const city = p ? publicPlace(p) : "";
   const meta = [cats.join(" · "), city].filter(Boolean).join(" · ");
   const bio = p?.bio?.trim() ?? "";
   const ig = instagramUrl(p?.instagram);

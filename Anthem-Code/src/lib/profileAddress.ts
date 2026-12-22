@@ -1,3 +1,4 @@
+import { locationDetailOf } from "@/lib/profileVisibility";
 import { normalizeThaiProvince } from "@/lib/thaiProvinces";
 
 /**
@@ -146,6 +147,22 @@ export function displayProfileAddress(
       : formatProfileAddress(parsed);
   }
   return (location ?? "").trim();
+}
+
+/** Province names are stored and shown in Thai in every language, so the country next to them is Thai too. */
+const THAILAND = "ประเทศไทย";
+
+/**
+ * The place line of a profile as others see it: nothing, "province, country" or the full address, by the person's
+ * choice (Settings → Privacy). Works on the public row (already cut down by the database) and on one's own full row.
+ */
+export function publicPlace(profile: { profile_address?: unknown; location?: string | null; public_visibility?: unknown }): string {
+  const detail = locationDetailOf(profile.public_visibility);
+  if (detail === "hidden") return "";
+  if (detail === "full") return displayProfileAddress(profile.profile_address, profile.location, "full");
+  const raw = parseProfileAddress(profile.profile_address).province || (profile.location ?? "").split(",").pop()!.trim();
+  const province = normalizeThaiProvince(raw);
+  return province ? `${province}, ${THAILAND}` : raw;
 }
 
 /** Fill province/district dropdowns from a legacy “เขต, จังหวัด” location string. */
