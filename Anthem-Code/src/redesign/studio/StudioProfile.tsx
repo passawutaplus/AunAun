@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/i18n";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { parseSocialLinks } from "@/lib/parseSocialLinks";
 import { displayProfileAddress } from "@/lib/profileAddress";
-import { saveStudioProfile, uploadAvatar, type StudioProfilePatch } from "@/server/mutations/studio";
+import { placePatch, saveStudioProfile, uploadAvatar, type StudioProfilePatch } from "@/server/mutations/studio";
 import type { StudioProfile as Row } from "@/server/queries/studio";
 import { SC_CATEGORIES } from "../lib/categories";
 import { FACEBOOK_OK } from "../profile/socials";
@@ -113,10 +113,7 @@ export default function StudioProfile({ uid, profile, say, onSaved }: { uid: str
     if (f.bio !== start.bio) patch.bio = f.bio.trim() || null;
     if (f.cats.join("|") !== start.cats.join("|")) patch.sc_categories = f.cats;
     if (f.tools.trim() !== start.tools.trim()) patch.skills = splitList(f.tools);
-    if (f.city.trim() !== start.city.trim()) {
-      patch.location = f.city.trim() || null;
-      patch.profile_address = null;
-    }
+    if (f.city.trim() !== start.city.trim()) Object.assign(patch, placePatch(f.city));
     if (f.ig.trim() !== start.ig.trim()) patch.instagram = f.ig.trim().replace(/^@/, "") || null;
     if (f.mail.trim() !== start.mail.trim()) {
       const m = f.mail.trim();
