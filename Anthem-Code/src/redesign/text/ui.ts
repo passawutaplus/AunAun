@@ -67,6 +67,8 @@ export const UI = {
   spSent: { th: "ส่งข้อเสนอแล้ว", en: "Offer sent", zh: "提议已发送" },
   spFailed: { th: "ส่งไม่สำเร็จ ลองใหม่อีกทีนะ", en: "Couldn't send. Please try again.", zh: "发送失败，请重试" },
   epPics: { th: "รูปของงาน", en: "Event pictures", zh: "活动图片" },
+  epOpen: { th: "ดูภาพใหญ่", en: "Open the big picture", zh: "查看大图" },
+  epClose: { th: "ปิดภาพใหญ่", en: "Close the big picture", zh: "关闭大图" },
   epPrev: { th: "รูปก่อนหน้า", en: "Previous picture", zh: "上一张" },
   epNext: { th: "รูปถัดไป", en: "Next picture", zh: "下一张" },
   loSaveFailed: { th: "บันทึกไม่สำเร็จ", en: "Couldn't save", zh: "保存失败" },
