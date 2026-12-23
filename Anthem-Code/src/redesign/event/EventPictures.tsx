@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { u } from "../text/ui";
+import EventPictureView from "./EventPictureView";
 
 type Props = {
   /** Cover first, then the extra pictures. */
@@ -27,6 +28,7 @@ const Arrow = ({ d }: { d: string }) => (
 export default function EventPictures({ pictures, title, size }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const [view, setView] = useState<number | null>(null);
   const count = pictures.length;
 
   const onScroll = useCallback(() => {
@@ -46,11 +48,20 @@ export default function EventPictures({ pictures, title, size }: Props) {
   // A resize keeps the current picture in place.
   useEffect(() => {
     const el = track.current;
-    if (!el || count < 2) return;
+    if (!el || count < 2 || typeof ResizeObserver !== "function") return;
     const ro = new ResizeObserver(() => el.scrollTo({ left: index * el.clientWidth }));
     ro.observe(el);
     return () => ro.disconnect();
   }, [index, count]);
+
+  // Back from the big picture: the slider stands at the one last seen.
+  const closeView = useCallback((i: number) => {
+    setView(null);
+    setIndex(i);
+    const el = track.current;
+    if (el) el.scrollLeft = i * el.clientWidth;
+    el?.querySelectorAll<HTMLElement>(".ev-pic-open")[i]?.focus({ preventScroll: true });
+  }, []);
 
   if (!count) return <div className="ev-cover" data-empty="" />;
 
@@ -79,6 +90,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
               aria-roledescription={count > 1 ? "slide" : undefined}
               aria-label={count > 1 ? u("epOf", { i: i + 1, count }) : undefined}
             >
+              <button type="button" className="ev-pic-open" aria-label={u("epOpen")} aria-haspopup="dialog" tabIndex={i === index ? 0 : -1} onClick={() => setView(i)}>
               <img
                 src={proxiedImageUrl(src, 1200)}
                 srcSet={proxiedImageSrcSet(src, [640, 828, 1080, 1200, 1920]) || undefined}
@@ -88,6 +100,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
                 height={s?.[1]}
                 {...imageLoadingProps(i === 0 ? "high" : "lazy")}
               />
+              </button>
             </div>
           );
         })}
@@ -103,6 +116,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
           <span className="ev-sl-pos" lang="en" aria-live="polite">{`${index + 1} / ${count}`}</span>
         </>
       ) : null}
+      {view !== null ? <EventPictureView pictures={pictures} title={title} start={view} size={size} onClose={closeView} /> : null}
     </div>
   );
 }

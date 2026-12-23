@@ -193,7 +193,10 @@
   padding: 0 12px;
   box-sizing: border-box;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .92);
+  /* fainter (owner 2026-12-23); .6 keeps the number readable on a black picture too */
+  background: rgba(255, 255, 255, .6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   font-size: 12px;
   letter-spacing: .04em;
   display: inline-flex;
@@ -851,10 +854,26 @@
     font-size: 12px;
   }
 
+  /* the organizer is the last row of the facts card, under the website (owner 2026-12-23): same card, same columns */
+  .sc-app .ev-facts:has(~ .ev-org) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
   .sc-app .ev-org {
-    order: 8;
+    order: 3;
+    position: relative;
+    margin-top: -12px; /* over the gap of .ev-grid */
+    padding: 0 20px 20px 52px;
+    gap: 4px;
     border-top: 0;
-    padding: 12px 4px 0;
+    border-radius: 0 0 24px 24px;
+    background: var(--sc-card);
+  }
+
+  .sc-app .ev-org > span:nth-child(2) {
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 
   .sc-app .ev-rep-open,
@@ -1577,5 +1596,339 @@
   .sc-app :is(.ev-rep-open, .ev-rep) {
     order: 9;
     margin-inline: 8px;
+  }
+}
+
+/* ---------- big pictures (EventPictureView, owner 2026-12-23): one under the other over the blurred page, under the
+   bottom bar of phones and tablets ---------- */
+.sc-app .ev-pic-open {
+  all: unset;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-app .ev-pic-open:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: -4px;
+}
+
+.sc-app .ev-view {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  background: rgba(242, 242, 240, .55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+  cursor: zoom-out;
+}
+
+.sc-app .ev-view-track {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  outline: 0;
+  padding: 76px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sc-app .ev-view-track::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-app .ev-view-s {
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+
+/* a single picture, or few small ones, in the middle */
+.sc-app .ev-view-s:first-child {
+  margin-top: auto;
+}
+
+.sc-app .ev-view-s:last-child {
+  margin-bottom: auto;
+}
+
+.sc-app .ev-view-s img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 960px);
+  background: #E6E6E3; /* its place while it loads */
+  color: transparent;
+  max-height: calc(100dvh - 176px);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .14);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sc-app .ev-view-pos {
+  right: auto;
+  left: 50%;
+  bottom: 32px;
+  translate: -50% 0;
+}
+
+.sc-app .ev-view-x {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--sc-card, #FFFFFF);
+  color: var(--sc-ink);
+  box-shadow: 0 2px 10px rgba(var(--sc-shadow-rgb, 40, 41, 41), .1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-app .ev-view-x:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 3px;
+}
+
+/* ---------- tablets: the phone's bottom bar (owner 2026-12-23: "it is an app") ----------
+   Same circles and black button, as wide as the app's tab bar, in the middle. */
+@media (min-width: 601px) and (hover: none) {
+  .sc-app .ev-m {
+    --ev-bar: max(24px, calc((100% - 560px) / 2));
+    --ev-bar-b: calc(24px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 132px;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .ev-m {
+    padding-bottom: 132px;
+  }
+
+  /* sticky would lift the bar's buttons no higher than the page (its own layer) */
+  .sc-app .ev-aside {
+    position: static;
+  }
+
+  .sc-app .ev-head {
+    position: relative;
+  }
+
+  /* the title keeps clear of Share, now alone at its right */
+  .sc-app .ev-head:has(.ev-share) :is(h1, .ev-kind) {
+    padding-right: 60px;
+  }
+
+  .sc-app .ev-head .ev-acts {
+    position: absolute;
+    top: 12px;
+    right: 8px;
+  }
+
+  .sc-app .ev-cover:hover .ev-sl-btn {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sc-app .ev-dock {
+    position: fixed;
+    z-index: 39;
+    left: calc(var(--ev-bar) + 60px);
+    bottom: var(--ev-bar-b);
+    display: flex;
+    gap: 8px;
+  }
+
+  .sc-app :is(.ev-save, .ev-dk) {
+    all: unset;
+    box-sizing: border-box;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--sc-card, #FFFFFF);
+    color: var(--sc-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12), 0 10px 28px rgba(var(--sc-shadow-rgb, 40, 41, 41), .22);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sc-app .ev-save {
+    position: fixed;
+    z-index: 39;
+    left: var(--ev-bar);
+    bottom: var(--ev-bar-b);
+  }
+
+  .sc-app .ev-save > span {
+    display: none;
+  }
+
+  .sc-app .ev-save svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sc-app .ev-save[aria-pressed="true"] svg {
+    fill: currentColor;
+  }
+
+  .sc-app :is(.ev-save, .ev-dk):focus-visible {
+    outline: 2px solid #282929;
+    outline-offset: 3px;
+  }
+
+  .sc-app .ev-m[style*="--dk"] :is(.ev-cta, .ev-done) {
+    position: fixed;
+    z-index: 39;
+    left: calc(var(--ev-bar) + var(--dk) * 60px);
+    right: var(--ev-bar);
+    bottom: var(--ev-bar-b);
+    padding: 0 16px;
+    white-space: nowrap;
+  }
+
+  .sc-app .ev-m[style*="--dk"] .ev-cta {
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(var(--sc-shadow-rgb, 40, 41, 41), .12), 0 10px 28px rgba(var(--sc-shadow-rgb, 40, 41, 41), .22);
+  }
+
+  .sc-app .ev-act:not(:has(.ev-file)) {
+    display: contents;
+  }
+
+  .sc-app .ev-m[style*="--dk"] .ev-cta-l {
+    display: none;
+  }
+
+  .sc-app .ev-m[style*="--dk"] .ev-cta-s {
+    display: inline;
+  }
+
+  .sc-app .ev-m::after {
+    content: "";
+    position: fixed;
+    z-index: 38;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 120px;
+    background: rgba(242, 242, 240, .9);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    -webkit-mask-image: linear-gradient(to top, #000 50%, transparent);
+    mask-image: linear-gradient(to top, #000 50%, transparent);
+    pointer-events: none;
+  }
+
+  .sc-app .ev-toast {
+    bottom: 100px;
+  }
+}
+
+/* upright: the organizer closes the facts card, as on phones */
+@media (max-width: 600px), (max-width: 1000px) and (hover: none) {
+  .sc-app .ev-org::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    background: var(--sc-ink-2);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.33' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.33' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1000px) and (hover: none) {
+  .sc-app .ev-facts:has(~ .ev-org) {
+    padding-bottom: 24px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .sc-app .ev-org {
+    order: 3;
+    position: relative;
+    margin-top: -16px;
+    padding: 0 32px 28px 64px;
+    gap: 4px;
+    border-radius: 0 0 28px 28px;
+    background: var(--sc-card);
+  }
+
+  .sc-app .ev-org::before {
+    left: 32px;
+  }
+}
+
+@media (max-width: 600px), (hover: none) {
+  .sc-app .ev-view {
+    z-index: 38; /* the page's bottom bar (39) stays on top, in use */
+  }
+
+  .sc-app .ev-m:has(> .ev-view)::after {
+    display: none; /* the bar's own blurred strip: the whole page is blurred now */
+  }
+
+  .sc-app .ev-view-track {
+    padding-bottom: 152px;
+  }
+
+  .sc-app .ev-view-pos {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 600px) {
+  .sc-app .ev-view-track {
+    padding: 68px 0 152px;
+    gap: 8px;
+  }
+
+  .sc-app .ev-view-s img {
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sc-app .ev-view-x {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 8px;
+  }
+}
+
+@keyframes ev-view-in {
+  from { opacity: 0; }
+}
+
+@keyframes ev-view-pics {
+  from { transform: translateY(20px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .ev-view {
+    animation: ev-view-in .22s ease both;
+  }
+
+  .sc-app .ev-view-track {
+    animation: ev-view-pics .34s cubic-bezier(.22, 1, .36, 1);
   }
 }
