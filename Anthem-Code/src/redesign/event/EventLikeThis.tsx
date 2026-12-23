@@ -56,7 +56,7 @@ export default function EventLikeThis({ event }: Props) {
                 {EVENT_KIND[e.category] ?? EVENT_KIND.other}
               </span>
               <span className="ev-work-t">{e.title}</span>
-              <span className="ev-work-d">{end && end !== e.starts_on ? `${shortDate(e.starts_on!)} – ${shortDate(end)}` : shortDate(e.starts_on!)}</span>
+              <span className="ev-work-d">{end && end !== e.starts_on ? `${shortDate(e.starts_on!, e.starts_on!.slice(0, 4) !== end.slice(0, 4) || undefined)} – ${shortDate(end)}` : shortDate(e.starts_on!)}</span>
             </Link>
           );
         })}

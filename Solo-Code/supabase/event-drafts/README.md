@@ -24,6 +24,23 @@ generic site banners do not count. Still nothing? Leave the event out of the bat
 the apply workflow turns a `scout_event_publish` whose pictures all failed into a
 `scout_event_draft` (the team sees it in `/admin/events`), and the site hides any event without one.
 
+**Look for more than one picture, every time (owner 2026-12-23: "ภาพน้อยจัง").** After the cover, read the whole
+organiser / venue page again for further pictures (installation views, programme graphics, the poster in another
+layout, the venue) and give 3–5 of them when the page has them. In the pull request table write how many, and for an
+event with only a cover, "page has no other". Large originals (over 8 MB) are refused: where the site's image CDN takes
+a size (`?w=1600`), ask for that. Leave out nude or graphic works and posters that announce something already over.
+
+**Pictures for an event that is already listed** (its slider is empty): one statement, same picture rules, any batch file:
+
+```sql
+SELECT public.scout_event_gallery($j$
+{ "slug": "event-18", "title": "Das Malspiel", "gallery_source_urls": ["https://…", "https://…"] }
+$j$::jsonb);
+```
+
+It never replaces pictures that are there. Same place, same dates and a similar title as a listed exhibition? It is the
+same exhibition: don't add it again (`scout_event_publish` turns it into a draft).
+
 **More pictures (the slider on the event page).** Add `"gallery_source_urls"`: up to 5 direct
 `https://` links (JPEG / PNG / WebP) of pictures **published on that same organiser or venue page for
 this event** — further official artwork, the programme graphic, photos of the venue or the activity.
