@@ -1665,6 +1665,8 @@
   width: auto;
   height: auto;
   max-width: min(100%, 960px);
+  background: #E6E6E3; /* its place while it loads */
+  color: transparent;
   max-height: calc(100dvh - 176px);
   border-radius: 12px;
   box-shadow: 0 10px 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .14);
