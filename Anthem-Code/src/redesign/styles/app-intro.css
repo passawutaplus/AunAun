@@ -574,6 +574,7 @@
   }
 }
 
+/* Animations off on the device: the texts still fade in, nothing moves (owner 2026-12-23) */
 @media (prefers-reduced-motion: reduce) {
   .sc-app .ai-root,
   .sc-app .ai-root * {
@@ -581,11 +582,9 @@
     animation: none !important;
   }
 
-  .sc-app .ai-r,
-  .sc-app .ai-pop,
-  .sc-app .ai-mark {
-    opacity: 1;
+  .sc-app .ai-root :is(.ai-r, .ai-pop, .ai-mark) {
     transform: none;
+    transition: opacity .5s ease !important;
   }
 
   .sc-app .ai-bars i {
