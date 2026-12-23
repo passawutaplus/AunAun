@@ -22,7 +22,11 @@ SELECT public.scout_event_gallery($j$
     "https://cdn.sanity.io/images/e0xvz2za/production/77730428dd0208a8f1e6c1a51067836e719b2662-5994x3996.jpg?w=1800&q=80&fm=jpg",
     "https://cdn.sanity.io/images/e0xvz2za/production/d98ea5fda4a98dc7ab4509139ffde48519857f37-6000x4000.jpg?w=1800&q=80&fm=jpg",
     "https://cdn.sanity.io/images/e0xvz2za/production/21a5b3ff87f19ecfbf87087ccc34318ae691cd9e-5985x3990.jpg?w=1800&q=80&fm=jpg",
-    "https://cdn.sanity.io/images/e0xvz2za/production/5974cd7b458e459e8e9e18f3cf22492282d1a10d-5990x3993.jpg?w=1800&q=80&fm=jpg"
+    "https://cdn.sanity.io/images/e0xvz2za/production/5974cd7b458e459e8e9e18f3cf22492282d1a10d-5990x3993.jpg?w=1800&q=80&fm=jpg",
+    "https://cdn.sanity.io/images/e0xvz2za/production/91393cff5cfc16fd3801e5a4be1a5b43291d9651-5507x3671.jpg?w=1800&q=80&fm=jpg",
+    "https://cdn.sanity.io/images/e0xvz2za/production/d6a80099df1bf035030ca1ef62a474b80b00642b-5653x3769.jpg?w=1800&q=80&fm=jpg",
+    "https://cdn.sanity.io/images/e0xvz2za/production/e82eeaaf235a9b796b5de32c12e10da5a210dfe2-5740x3827.jpg?w=1800&q=80&fm=jpg",
+    "https://cdn.sanity.io/images/e0xvz2za/production/289738528af5ea932f6fdcec36e96729567db010-5738x3825.jpg?w=1800&q=80&fm=jpg"
   ]
 }
 $j$::jsonb);
