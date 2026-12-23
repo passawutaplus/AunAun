@@ -37,6 +37,7 @@ import NotFound from "./NotFound";
 import OpenCallFaq from "../firststep/OpenCallFaq";
 import { FIRST_STEP_EVENT_SLUG } from "../firststep/openCallFaq";
 import { enLang, u, type UIKey } from "../text/ui";
+import { heightNow, slideHeight } from "../lib/slideHeight";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -189,6 +190,23 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
     const el = aboutRef.current;
     if (el) setAboutLong(el.scrollHeight > 96);
   }, [e.description]);
+  // Slides open and shut (owner 2026-12-23): from the height on screen at the press to the new one.
+  const aboutFrom = useRef<number | null>(null);
+  const toggleAbout = () => {
+    if (aboutRef.current) aboutFrom.current = heightNow(aboutRef.current);
+    setAboutOpen((v) => !v);
+  };
+  useLayoutEffect(() => {
+    const el = aboutRef.current;
+    if (!el || aboutFrom.current === null) return;
+    slideHeight(el, aboutFrom.current);
+    aboutFrom.current = null;
+    // Shut while the start of a long text is off the top of the screen: back to it, not left in the next section.
+    if (!aboutOpen) {
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("ev-ab")?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }
+  }, [aboutOpen]);
 
   // ---------- แจ้งปัญหา ----------
   const [repOpen, setRepOpen] = useState(false);
@@ -377,7 +395,7 @@ function EventBody({ event: e, venues, parent }: { event: EventPageRow; venues: 
                     ))}
                   </div>
                   {aboutLong ? (
-                    <button type="button" className="ev-more" aria-expanded={aboutOpen} aria-controls="ev-ab-body" onClick={() => setAboutOpen((v) => !v)}>
+                    <button type="button" className="ev-more" aria-expanded={aboutOpen} aria-controls="ev-ab-body" onClick={toggleAbout}>
                       {aboutOpen ? u("etLess") : u("etMore")}
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 9.5l6 6 6-6" />

@@ -46,7 +46,7 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
   const deckRef = useRef<HTMLDivElement>(null);
   const [cur, setCur] = useState(0);
-  const [seen, setSeen] = useState<Set<number>>(() => new Set([0]));
+  const [seen, setSeen] = useState<Set<number>>(() => new Set());
   const [leaving, setLeaving] = useState(false);
 
   const n = works.length;
@@ -80,19 +80,33 @@ export default function AppIntro({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const deck = deckRef.current;
     if (!deck) return;
+    // A slide plays once it is nearly in place, not while it is still being swiped in (owner 2026-12-23, tablet).
     const io = new IntersectionObserver(
       (es) => {
         for (const e of es) {
           if (!e.isIntersecting || e.intersectionRatio < 0.55) continue;
           const k = Number((e.target as HTMLElement).dataset.k);
           setCur(k);
-          setSeen((s) => (s.has(k) ? s : new Set(s).add(k)));
+          if (e.intersectionRatio >= 0.85) setSeen((s) => (s.has(k) ? s : new Set(s).add(k)));
         }
       },
-      { root: deck, threshold: [0.55] },
+      { root: deck, threshold: [0.55, 0.85] },
     );
-    deck.querySelectorAll("[data-k]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // The first slide waits for the brand screen (#boot) to leave, else it would play out of sight.
+    let frame = 0;
+    const begin = () => {
+      const boot = document.getElementById("boot");
+      if (boot && !boot.classList.contains("boot-hide")) {
+        frame = requestAnimationFrame(begin);
+        return;
+      }
+      deck.querySelectorAll("[data-k]").forEach((el) => io.observe(el));
+    };
+    frame = requestAnimationFrame(begin);
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+    };
   }, []);
 
   const explore = () => {

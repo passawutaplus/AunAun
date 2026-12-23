@@ -229,6 +229,34 @@
   max-width: 680px;
 }
 
+/* the faded foot of the closed text; it opens and shuts with the slide (Event.tsx) */
+@property --ev-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.sc-app .ev-ab-text {
+  --ev-fade: 0px;
+  flex: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ev-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ev-fade)), transparent);
+}
+
+.sc-app #ev-ab {
+  scroll-margin-top: 96px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .ev-ab-text {
+    transition: --ev-fade .4s ease;
+  }
+
+  .sc-app .ev-more svg {
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+  }
+}
+
 .sc-app .ev-ab-text p {
   margin: 0 0 12px;
   font-size: 15px;
@@ -244,8 +272,7 @@
 .sc-app .ev-ab-text[data-closed] {
   max-height: 82px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  --ev-fade: 49px;
 }
 
 .sc-app .ev-more {
@@ -1461,5 +1488,94 @@
 @media (max-width: 330px) {
   .sc-app .ev-m[style*="--dk"] .ev-cta-s {
     display: none;
+  }
+}
+
+/* ---------- tablets (owner 2026-12-23) ----------
+   Held upright the picture card shrank to a strip beside the 400px side column. Up to 1000px it is one column, in the
+   phone's order: picture, name, facts, buttons, About, Summary. Turned on its side it is two columns again; the
+   About / Summary headings then sit over their text until there is room beside it. */
+@media (min-width: 601px) and (max-width: 1240px) {
+  .sc-app .ev-sec {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .sc-app .ev-sec h2 br {
+    display: none;
+  }
+
+  .sc-app .ev-sec h2 span {
+    margin-left: 8px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1000px) {
+  .sc-app .ev-m {
+    padding-inline: 24px;
+  }
+
+  .sc-app .ev-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .sc-app .ev-card,
+  .sc-app .ev-aside {
+    display: contents;
+  }
+
+  .sc-app .ev-cover {
+    order: 1;
+  }
+
+  .sc-app .ev-head {
+    order: 2;
+    padding: 16px 8px 8px;
+  }
+
+  .sc-app .ev-facts {
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 32px;
+    align-items: start;
+    padding: 28px 32px;
+    border-top: 0;
+    border-radius: 28px;
+    background: var(--sc-card);
+  }
+
+  .sc-app .ev-act {
+    order: 4;
+  }
+
+  .sc-app .ev-sec {
+    order: 5;
+    padding: 32px;
+    border-top: 0;
+    border-radius: 28px;
+    background: var(--sc-card);
+  }
+
+  .sc-app .ev-sec-body {
+    max-width: none;
+  }
+
+  .sc-app .ev-sum {
+    order: 6;
+  }
+
+  .sc-app :is(.ev-org, .ev-spon) {
+    order: 8;
+    padding: 16px 8px 0;
+    border-top: 0;
+  }
+
+  .sc-app :is(.ev-rep-open, .ev-rep) {
+    order: 9;
+    margin-inline: 8px;
   }
 }

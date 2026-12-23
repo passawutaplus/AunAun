@@ -35,6 +35,8 @@ import "../styles/fold-screens.css";
 import "../styles/tab-bar-look.css";
 import "../styles/app-wide.css";
 import "../styles/app-rail.css";
+import "../styles/chat-dock.css"; // also the "ทักทาย" pill and note on other pages, where touch screens load no ChatDock
+import "../styles/tablet.css";
 import { useWarmWorkOnPress } from "../lib/warmWork";
 import { APP_HEADER_SLOT_ID, useAppHeaderChrome } from "./appHeaderSlot";
 import { useLang, useT } from "@/lib/i18n";
@@ -44,6 +46,8 @@ import { useFirstWorkAsk } from "../firstwork/useFirstWorkAsk";
 import { SHELL } from "../text/shell";
 import LangSwitch from "./LangSwitch";
 import ThemeSwitch from "./ThemeSwitch";
+import { isTouchFirst } from "../chat/useLongPress";
+import { installRotateMotion } from "../lib/rotateMotion";
 
 const FALLBACK: ShellPage = { page: "", tabbar: false, tab: "", footer: true };
 
@@ -112,8 +116,9 @@ const DOCK_PAGES = new Set([
 ]);
 
 /** Phones (≤600px) have no floating chat (design rule B2): chat opens on the chat page. */
-/** The store app behaves as a phone at every width (owner 2026-12-13: app look on unfolded foldables / iPad). */
-const isPhone = () => isNativeApp() || !!window.matchMedia?.("(max-width: 600px)").matches;
+/** The store app behaves as a phone at every width (owner 2026-12-13: app look on unfolded foldables / iPad),
+    and so do tablets in a browser (owner 2026-12-23: no mini chat on iPad / tablets). */
+const isPhone = () => isTouchFirst() || !!window.matchMedia?.("(max-width: 600px)").matches;
 const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /**
@@ -145,6 +150,8 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   });
   const [welcomeHidden, setWelcomeHidden] = useState(false);
   const [introOn, setIntroOn] = useState(shouldShowAppIntro);
+  // Phones and tablets: turning the screen moves the cards to their new place (owner 2026-12-23).
+  useEffect(() => (isTouchFirst() ? installRotateMotion() : undefined), []);
   const needsWelcome = !!user && !!onboarding && !hasCompletedProfileOnboarding(onboarding) && !welcomeHidden && cfg.page !== "login";
   // Nothing posted yet: "got a work to show?" after sign-up and on each opening (owner 2026-12-22).
   // Always over the home page (owner 2026-12-22): its feed shows, blurred, behind the box.
@@ -164,7 +171,8 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
   const chatUnread = useUnreadRooms();
   const openChatWith = useOpenChatWith();
   const dockRef = useRef<ChatDockHandle>(null);
-  const dockOn = !!user && DOCK_PAGES.has(cfg.page);
+  const [touch] = useState(isTouchFirst);
+  const dockOn = !!user && !touch && DOCK_PAGES.has(cfg.page);
   const { items: inbox, loading: inboxLoading, markRead, markAllRead, dismiss, dismissAll } = useNotifications(user?.id);
   // Only the kinds the new design has (no hiring, collab, KYC …); the bell counts the same rows the panel shows.
   const shownInbox = useMemo(() => inbox.filter(isShownNotification), [inbox]);

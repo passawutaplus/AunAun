@@ -177,8 +177,8 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
   // Computers (owner 2026-11-29): a room opens with the side panel open and Works open. The panel only shows above
-  // 1100px (chat.css), so smaller screens start closed.
-  const [info, setInfo] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1101px)").matches);
+  // 1100px (chat.css) and tablets open it over the room (tablet.css), so those start closed.
+  const [info, setInfo] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1101px) and (hover: hover)").matches);
   const [find, setFind] = useState(false);
   const [fq, setFq] = useState("");
   const [share, setShare] = useState(false);
@@ -537,7 +537,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       closeFind();
       return;
     }
-    if (window.matchMedia("(max-width: 1100px)").matches) setInfo(false);
+    if (window.matchMedia("(max-width: 1100px), (hover: none)").matches) setInfo(false);
     setFq("");
     setFind(true);
     window.setTimeout(() => document.getElementById("ch-f")?.focus(), 30);
@@ -1588,7 +1588,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                             say(t("tooOld"));
                             return;
                           }
-                          if (window.matchMedia("(max-width: 1100px)").matches) setInfo(false);
+                          if (window.matchMedia("(max-width: 1100px), (hover: none)").matches) setInfo(false);
                           window.setTimeout(() => jump(msg.id), 60);
                         }}
                       >

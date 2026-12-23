@@ -1576,3 +1576,51 @@
   color: #FFFFFF;
   box-shadow: 0 0 0 3px #FFFFFF;
 }
+
+/* Tablets held upright (owner 2026-12-23): name and buttons on one line, the card below at full width. */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .sc-app .ms-aside {
+    position: static;
+    margin: 0;
+    padding: 24px 8px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    text-align: left;
+  }
+
+  .sc-app .ms-aside > * {
+    grid-column: 1;
+  }
+
+  .sc-app .ms-aside > .ms-aside-btns {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-columns: 1fr 1fr;
+    width: 340px;
+    margin: 0;
+  }
+
+  .sc-app .ms-card {
+    padding: 36px 32px 64px;
+    min-height: 0;
+  }
+
+  .sc-app .ms-tabs {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sc-app .ms-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-app .ms-tabs button {
+    flex: none;
+    font-size: 21px;
+    white-space: nowrap;
+  }
+}

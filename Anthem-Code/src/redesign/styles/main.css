@@ -423,7 +423,15 @@
   padding: 8px 0 36px;
 }
 
-/* Work title over the picture: hidden until hover or keyboard focus; touch screens show it always */
+/* Work title over the picture: computers only, on hover or keyboard focus. Touch screens of any size never show it
+   (owner 2026-12-23: tablets wider than 900px had it on every card) */
+@media (hover: none), (pointer: coarse) {
+  .sc-app .mn-tile .mn-shade,
+  .sc-app .mn-tile .mn-name {
+    display: none;
+  }
+}
+
 @media (hover: hover) {
   .sc-app .mn-tile .mn-shade,
   .sc-app .mn-tile .mn-name {

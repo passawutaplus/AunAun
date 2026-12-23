@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ChatPersonRow } from "@/server/queries/chatRooms";
 import type { EventMoment } from "@/server/queries/eventMoments";
-import { PEEK_SWIPE_PX } from "../main/peekStore";
+import { usePeekSwipe } from "../main/usePeekSwipe";
 import { personName } from "./MomentCard";
 import "../styles/peek.css";
 import { u } from "../text/ui";
@@ -24,8 +24,10 @@ type Props = {
  */
 export default function MomentPeek({ items, index, people, onIndex, onClose, onOpen, onAppreciate }: Props) {
   const m = items[index];
-  const [drag, setDrag] = useState(0);
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swipe = usePeekSwipe((d) => {
+    const next = index + d;
+    if (next >= 0 && next < items.length) onIndex(next);
+  });
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -42,33 +44,12 @@ export default function MomentPeek({ items, index, people, onIndex, onClose, onO
   const src = f?.kind === "video" ? f.poster : f?.url;
   const name = personName(people[m.user_id]);
 
-  const up = (e: React.PointerEvent) => {
-    const s = start.current;
-    start.current = null;
-    setDrag(0);
-    if (!s || s.id !== e.pointerId) return;
-    const dx = e.clientX - s.x;
-    if (Math.abs(dx) <= PEEK_SWIPE_PX || Math.abs(dx) <= Math.abs(e.clientY - s.y)) return;
-    if (dx < 0 && index < items.length - 1) onIndex(index + 1);
-    if (dx > 0 && index > 0) onIndex(index - 1);
-  };
-
   return createPortal(
-    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={m.line || name} onClick={onClose}>
+    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={m.line || name} onClick={onClose} {...swipe.veil}>
       <div className="pk-card" onClick={(e) => e.stopPropagation()}>
         <div
           className="pk-pic"
-          style={{ transform: drag ? `translateX(${drag * 0.5}px) rotate(${drag / 40}deg)` : undefined, transition: drag ? "none" : undefined }}
-          onPointerDown={(e) => (start.current = { x: e.clientX, y: e.clientY, id: e.pointerId })}
-          onPointerMove={(e) => {
-            const s = start.current;
-            if (s && s.id === e.pointerId) setDrag(e.clientX - s.x);
-          }}
-          onPointerUp={up}
-          onPointerCancel={() => {
-            start.current = null;
-            setDrag(0);
-          }}
+          style={swipe.pic}
         >
           {src ? (
             <img

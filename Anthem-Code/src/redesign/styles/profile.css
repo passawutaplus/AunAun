@@ -954,3 +954,25 @@
     animation: none;
   }
 }
+
+/* Tablets held upright (owner 2026-12-23): the person above, the works below at full width; beside the 356px column
+   the card was too narrow for its works. */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .sc-app .pf-m {
+    padding-inline: 24px;
+  }
+
+  .sc-app .pf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sc-app .pf-aside {
+    position: static;
+    margin: 0;
+    padding: 24px 16px 32px;
+  }
+
+  .sc-app .pf-card {
+    padding: 36px 32px 64px;
+  }
+}

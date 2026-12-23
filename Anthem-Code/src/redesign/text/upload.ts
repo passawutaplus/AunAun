@@ -295,6 +295,7 @@ export const UP = {
   ovUpdated: { th: "{name} อัปเดตแล้ว", en: "{name} is updated", zh: "{name} 已更新" },
   ovLive: { th: "{name} ขึ้นใน Showcase และแถว New แล้ว", en: "{name} is now in Showcase and the New row", zh: "{name} 已出现在 Showcase 和 New 栏" },
   ovView: { th: "ดูงาน", en: "View work", zh: "查看作品" },
+  ovShowcase: { th: "ไปหน้า Showcase", en: "Go to Showcase", zh: "前往 Showcase" },
   ovBackStudio: { th: "กลับ My Studio", en: "Back to My Studio", zh: "返回我的工作室" },
   ovPostAgain: { th: "ลงงานต่อ", en: "Post another", zh: "继续发布" },
   // QA 12 Dec: a .txt picked with "All files" became an empty Untitled draft

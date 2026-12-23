@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,8 @@ import { getWorkLike } from "@/server/queries/work";
 import { setWorkLiked } from "@/server/mutations/work";
 import { loginHref } from "../lib/loginHref";
 import { useShellPanels } from "../shell/panels";
-import { PEEK_SWIPE_PX, usePeek } from "./peekStore";
+import { usePeek } from "./peekStore";
+import { usePeekSwipe } from "./usePeekSwipe";
 import { useSaveFlow } from "./useSaveFlow";
 import "../styles/peek.css";
 import { u } from "../text/ui";
@@ -34,8 +35,7 @@ export default function WorkPeek() {
   const qc = useQueryClient();
   const saves = useSaveFlow();
   const { openChat } = useShellPanels();
-  const [drag, setDrag] = useState(0);
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swipe = usePeekSwipe(step);
   const [hint, setHint] = useState(false);
 
   const id = work?.id;
@@ -96,35 +96,12 @@ export default function WorkPeek() {
     openChat({ otherId: work.ownerId, work: { id: work.id, title: work.title, cover: proxiedImageUrl(work.cover, 96) } }, el).catch(() => undefined);
   };
 
-  const down = (e: React.PointerEvent) => {
-    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  };
-  const move = (e: React.PointerEvent) => {
-    const s = start.current;
-    if (s && s.id === e.pointerId) setDrag(e.clientX - s.x);
-  };
-  const up = (e: React.PointerEvent) => {
-    const s = start.current;
-    start.current = null;
-    setDrag(0);
-    if (!s || s.id !== e.pointerId) return;
-    const dx = e.clientX - s.x;
-    if (Math.abs(dx) > PEEK_SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - s.y)) step(dx < 0 ? 1 : -1);
-  };
-
   return createPortal(
-    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={work.title || u("pkWork")} onClick={close}>
+    <div className="sc-app pk-veil" role="dialog" aria-modal="true" aria-label={work.title || u("pkWork")} onClick={close} {...swipe.veil}>
       <div className="pk-card" onClick={(e) => e.stopPropagation()}>
         <div
           className="pk-pic"
-          style={{ transform: drag ? `translateX(${drag * 0.5}px) rotate(${drag / 40}deg)` : undefined, transition: drag ? "none" : undefined }}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={() => {
-            start.current = null;
-            setDrag(0);
-          }}
+          style={swipe.pic}
         >
           <img
             key={work.id}
