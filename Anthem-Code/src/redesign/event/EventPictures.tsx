@@ -116,7 +116,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
           <span className="ev-sl-pos" lang="en" aria-live="polite">{`${index + 1} / ${count}`}</span>
         </>
       ) : null}
-      {view !== null ? <EventPictureView pictures={pictures} title={title} start={view} onClose={closeView} /> : null}
+      {view !== null ? <EventPictureView pictures={pictures} title={title} start={view} size={size} onClose={closeView} /> : null}
     </div>
   );
 }

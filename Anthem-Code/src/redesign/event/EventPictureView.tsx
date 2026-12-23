@@ -8,16 +8,18 @@ type Props = {
   pictures: string[];
   title: string;
   start: number;
+  /** Width / height of a picture when known: its room is kept before it loads. */
+  size: (src: string) => [number, number] | null;
   /** Closed at this picture, so the slider of the page stands at the same one. */
   onClose: (index: number) => void;
 };
 
 /**
- * Big picture of an event (owner 2026-12-23): in the middle of the screen over the blurred page, swipe for the next.
- * Lives inside the event page (`.ev-m`), just under its bottom bar on phones: save, menu and Website stay in reach.
- * Closed by a tap beside the picture, ×, Esc or Back.
+ * Big pictures of an event (owner 2026-12-23): one under the other over the blurred page, scrolled like a work's page,
+ * opened at the picture that was tapped. Lives inside the event page (`.ev-m`), just under its bottom bar on phones and
+ * tablets: save, menu and Website stay in reach. Closed by a tap beside a picture, ×, Esc or Back.
  */
-export default function EventPictureView({ pictures, title, start, onClose }: Props) {
+export default function EventPictureView({ pictures, title, start, size, onClose }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(start);
   const count = pictures.length;
@@ -27,11 +29,17 @@ export default function EventPictureView({ pictures, title, start, onClose }: Pr
   useBackCloses(true, close);
   useEffect(() => onEscape(close), [close]);
 
-  useLayoutEffect(() => {
+  // Pictures loading above the opened one push it down: it is put back until the reader scrolls.
+  const moved = useRef(false);
+  const toStart = useCallback(() => {
     const el = track.current;
-    if (el) el.scrollLeft = start * el.clientWidth;
-    el?.focus({ preventScroll: true });
+    const s = el?.children[start] as HTMLElement | undefined;
+    if (el && s && !moved.current) el.scrollTop = s.offsetTop - Math.max(0, (el.clientHeight - s.offsetHeight) / 2);
   }, [start]);
+  useLayoutEffect(() => {
+    toStart();
+    track.current?.focus({ preventScroll: true });
+  }, [toStart]);
 
   // The page behind stays still.
   useEffect(() => {
@@ -43,7 +51,7 @@ export default function EventPictureView({ pictures, title, start, onClose }: Pr
     };
   }, []);
 
-  // A choice in the event's menu (⊞) goes somewhere on the page: the picture makes way.
+  // A choice in the event's menu (⊞) goes somewhere on the page: the pictures make way.
   useEffect(() => {
     const pick = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.(".ev-tool")) close();
@@ -52,23 +60,44 @@ export default function EventPictureView({ pictures, title, start, onClose }: Pr
     return () => document.removeEventListener("click", pick);
   }, [close]);
 
-  // Turning the screen keeps the picture in place.
+  // Turning the screen keeps the picture that is being looked at.
   const now = useRef(index);
   now.current = index;
+  const wide = useRef(0);
   useEffect(() => {
     const el = track.current;
     if (!el || typeof ResizeObserver !== "function") return;
-    const ro = new ResizeObserver(() => el.scrollTo({ left: now.current * el.clientWidth }));
+    wide.current = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === wide.current) return;
+      wide.current = el.clientWidth;
+      const s = el.children[now.current] as HTMLElement | undefined;
+      if (s) el.scrollTop = s.offsetTop - Math.max(0, (el.clientHeight - s.offsetHeight) / 2);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  const go = (d: 1 | -1) => {
+  /** The picture nearest the middle of the screen; at the very ends the first and the last. */
+  const onScroll = () => {
     const el = track.current;
-    const to = index + d;
-    if (!el || to < 0 || to >= count) return;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: to * el.clientWidth, behavior: still ? "auto" : "smooth" });
+    if (!el || !el.clientWidth || el.clientWidth !== (wide.current || el.clientWidth)) return;
+    if (el.scrollTop <= 2) return setIndex(0);
+    if (el.scrollTop >= el.scrollHeight - el.clientHeight - 2) return setIndex(count - 1);
+    const mid = el.scrollTop + el.clientHeight / 2;
+    let best = 0;
+    let near = Infinity;
+    Array.from(el.children).forEach((s, i) => {
+      const d = Math.abs((s as HTMLElement).offsetTop + (s as HTMLElement).offsetHeight / 2 - mid);
+      if (d < near) {
+        near = d;
+        best = i;
+      }
+    });
+    setIndex(best);
+  };
+  const byHand = () => {
+    moved.current = true;
   };
 
   return createPortal(
@@ -80,51 +109,29 @@ export default function EventPictureView({ pictures, title, start, onClose }: Pr
         if (!(e.target as Element).closest("img, button")) close();
       }}
     >
-      <div
-        ref={track}
-        className="ev-view-track"
-        tabIndex={-1}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          if (el.clientWidth) setIndex(Math.min(count - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))));
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-          e.preventDefault();
-          go(e.key === "ArrowLeft" ? -1 : 1);
-        }}
-      >
-        {pictures.map((src, i) => (
-          <div key={src} className="ev-view-s" role="group" aria-label={u("epOf", { i: i + 1, count })}>
-            <img
-              src={proxiedImageUrl(src, 1200)}
-              srcSet={proxiedImageSrcSet(src, [828, 1080, 1200, 1920]) || undefined}
-              sizes="100vw"
-              alt={i === 0 ? title : u("epDetailAlt", { i })}
-              loading={Math.abs(i - index) < 2 ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-            />
-          </div>
-        ))}
+      <div ref={track} className="ev-view-track" tabIndex={-1} onScroll={onScroll} onWheel={byHand} onTouchMove={byHand} onKeyDown={byHand}>
+        {pictures.map((src, i) => {
+          const s = size(src);
+          return (
+            <div key={src} className="ev-view-s" role="group" aria-label={u("epOf", { i: i + 1, count })}>
+              <img
+                src={proxiedImageUrl(src, 1200)}
+                srcSet={proxiedImageSrcSet(src, [828, 1080, 1200, 1920]) || undefined}
+                sizes="(max-width: 600px) 100vw, 960px"
+                alt={i === 0 ? title : u("epDetailAlt", { i })}
+                width={s?.[0]}
+                height={s?.[1]}
+                loading={Math.abs(i - start) < 2 ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+                onLoad={toStart}
+              />
+            </div>
+          );
+        })}
       </div>
-      {/* computers have no swipe */}
       {count > 1 ? (
-        <>
-          <button type="button" className="ev-view-go ev-view-prev" aria-label={u("epPrev")} disabled={index === 0} onClick={() => go(-1)}>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14.5 6l-6 6 6 6" />
-            </svg>
-          </button>
-          <button type="button" className="ev-view-go ev-view-next" aria-label={u("epNext")} disabled={index === count - 1} onClick={() => go(1)}>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9.5 6l6 6-6 6" />
-            </svg>
-          </button>
-        </>
-      ) : null}
-      {count > 1 ? (
-        <span className="ev-view-pos" lang="en" aria-live="polite">{`${index + 1} / ${count}`}</span>
+        <span className="ev-sl-pos ev-view-pos" lang="en" aria-live="polite">{`${index + 1} / ${count}`}</span>
       ) : null}
       <button type="button" className="ev-view-x" aria-label={u("epClose")} title={u("epClose")} onClick={close}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
