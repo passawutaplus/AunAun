@@ -48,7 +48,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
   // A resize keeps the current picture in place.
   useEffect(() => {
     const el = track.current;
-    if (!el || count < 2) return;
+    if (!el || count < 2 || typeof ResizeObserver !== "function") return;
     const ro = new ResizeObserver(() => el.scrollTo({ left: index * el.clientWidth }));
     ro.observe(el);
     return () => ro.disconnect();
@@ -59,7 +59,7 @@ export default function EventPictures({ pictures, title, size }: Props) {
     setView(null);
     setIndex(i);
     const el = track.current;
-    el?.scrollTo({ left: i * el.clientWidth });
+    if (el) el.scrollLeft = i * el.clientWidth;
     el?.querySelectorAll<HTMLElement>(".ev-pic-open")[i]?.focus({ preventScroll: true });
   }, []);
 
