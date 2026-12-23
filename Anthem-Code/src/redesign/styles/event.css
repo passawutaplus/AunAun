@@ -229,6 +229,34 @@
   max-width: 680px;
 }
 
+/* the faded foot of the closed text; it opens and shuts with the slide (Event.tsx) */
+@property --ev-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.sc-app .ev-ab-text {
+  --ev-fade: 0px;
+  flex: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ev-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ev-fade)), transparent);
+}
+
+.sc-app #ev-ab {
+  scroll-margin-top: 96px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-app .ev-ab-text {
+    transition: --ev-fade .4s ease;
+  }
+
+  .sc-app .ev-more svg {
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+  }
+}
+
 .sc-app .ev-ab-text p {
   margin: 0 0 12px;
   font-size: 15px;
@@ -244,8 +272,7 @@
 .sc-app .ev-ab-text[data-closed] {
   max-height: 82px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  --ev-fade: 49px;
 }
 
 .sc-app .ev-more {

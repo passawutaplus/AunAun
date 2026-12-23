@@ -409,10 +409,10 @@
 
 .sc-app .fsc-faq-item summary svg {
   flex: none;
-  transition: transform .2s ease;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
 }
 
-.sc-app .fsc-faq-item[open] summary svg {
+.sc-app .fsc-faq-item[open]:not([data-closing]) summary svg {
   transform: rotate(180deg);
 }
 
