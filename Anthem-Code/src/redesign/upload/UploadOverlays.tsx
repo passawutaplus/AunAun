@@ -14,6 +14,13 @@ const CLOUD = (
   </svg>
 );
 
+const EYE = (
+  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
 const useEscape = (on: () => void) =>
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -244,8 +251,11 @@ export function PublishedDialog(p: PublishedProps) {
         <p>{p.isEditPub ? tu("ovUpdated", { name }) : tu("ovLive", { name })}</p>
         {p.firstStep ? <FirstStepBadge /> : null}
         <div className="up-box-row">
-          <Link to={p.workHref} className="up-btn-ink">
-            {tu("ovView")}
+          <Link to={p.workHref} className="up-btn-line up-btn-eye" aria-label={tu("ovView")} title={tu("ovView")}>
+            {EYE}
+          </Link>
+          <Link to={SC_LINKS.home} className="up-btn-ink">
+            {tu("ovShowcase")}
           </Link>
           {p.isEditPub ? (
             <Link to={SC_LINKS.studioWorks} className="up-btn-line">

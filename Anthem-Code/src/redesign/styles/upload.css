@@ -1801,11 +1801,17 @@
 }
 
 .sc-app .up-box-pub .up-box-row {
+  flex-wrap: wrap;
+  justify-content: center;
   margin-top: 8px;
 }
 
-.sc-app .up-box-pub :is(.up-btn-line, .up-btn-ink) {
-  padding: 0 22px;
+/* "View work" is an eye (owner 2026-12-23); its name stays for screen readers and on hover */
+.sc-app .up-box-pub .up-btn-eye {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  flex: none;
 }
 
 .sc-app .up-pub-img {
