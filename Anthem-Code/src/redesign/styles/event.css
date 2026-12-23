@@ -851,10 +851,38 @@
     font-size: 12px;
   }
 
+  /* the organizer is the last row of the facts card, under the website (owner 2026-12-23): same card, same columns */
+  .sc-app .ev-facts:has(~ .ev-org) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
   .sc-app .ev-org {
-    order: 8;
+    order: 3;
+    position: relative;
+    margin-top: -12px; /* over the gap of .ev-grid */
+    padding: 0 20px 20px 52px;
+    gap: 4px;
     border-top: 0;
-    padding: 12px 4px 0;
+    border-radius: 0 0 24px 24px;
+    background: var(--sc-card);
+  }
+
+  .sc-app .ev-org::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    background: var(--sc-ink-2);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.33' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.33' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.8'/%3E%3Cpath d='M4.5 20a7.5 7.5 0 0 1 15 0'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  .sc-app .ev-org > span:nth-child(2) {
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 
   .sc-app .ev-rep-open,
