@@ -61,13 +61,25 @@ describe("requiredUpdate", () => {
     setUA("Mozilla/5.0 Mobile SamecorApp SamecorIos");
     setBridge("1.1.0 (4)");
     (APP_UPDATE.ios as { minimum: string | null }).minimum = "1.2.0";
-    expect(requiredUpdate()).toMatchObject({ platform: "ios", storeName: "the App Store", latest: "1.2.0" });
+    expect(requiredUpdate()).toMatchObject({ platform: "ios", storeName: "the App Store", latest: APP_UPDATE.ios.latest });
   });
 
   it("does not show on an up-to-date iOS app", () => {
     setUA("Mozilla/5.0 Mobile SamecorApp SamecorIos");
     setBridge("1.2.0 (5)");
     (APP_UPDATE.ios as { minimum: string | null }).minimum = "1.2.0";
+    expect(requiredUpdate()).toBeNull();
+  });
+
+  it("asks iOS 1.2.0 users to update to 1.4.0 (the iPad release)", () => {
+    setUA("Mozilla/5.0 Mobile SamecorApp SamecorIos");
+    setBridge("1.2.0 (5)");
+    expect(requiredUpdate()).toMatchObject({ platform: "ios", latest: "1.4.0" });
+  });
+
+  it("lets iOS 1.4.0 through", () => {
+    setUA("Mozilla/5.0 Mobile SamecorApp SamecorIos");
+    setBridge("1.4.0 (1)");
     expect(requiredUpdate()).toBeNull();
   });
 

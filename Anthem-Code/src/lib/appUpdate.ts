@@ -14,7 +14,7 @@ import { getNativeAppVersion, isIosApp, isWebViewApp } from "@/lib/appShell";
  * - `latest`: the version on the store, shown on the screen ("Version 1.2.0").
  */
 export const APP_UPDATE = {
-  ios: { minimum: "1.2.0" as string | null, latest: "1.2.0" },
+  ios: { minimum: "1.4.0" as string | null, latest: "1.4.0" },
   android: { minimum: "1.3.0" as string | null, latest: "1.3.0" },
 } as const;
 
