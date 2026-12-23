@@ -1,0 +1,296 @@
+/* Tablets (owner 2026-12-23: iPad and Android tablets looked like the computer site squeezed in).
+   Touch screens wider than a phone, app and browser alike: pages fill the screen as in the app, the name column sits
+   on top of the card at every turn of the screen, and chat is a full-screen page.
+   `.sc-app[data-tab]` (always set) keeps these above each page's own rules, which load later. */
+@media (min-width: 601px) and (hover: none) {
+  /* ---------- space around the pages ---------- */
+  .sc-app[data-tab] :is(.pf-m, .st-m, .hp-main, .lgp-main, .fb-main, .nf-m) {
+    padding-inline: 24px;
+  }
+
+  /* the app header is solid and pages start under it (28px are pulled up behind it, app-wide.css): a small gap above,
+     room for the tab bar below */
+  html[data-native-app] .sc-app[data-tab] :is(.pf-m, .st-m, .hp-main, .lgp-main, .fb-main, .nf-m) {
+    padding-top: 40px;
+    padding-bottom: 120px;
+  }
+
+  html[data-native-app] .sc-app[data-tab] .ev-m {
+    padding-top: 12px;
+  }
+
+  /* ---------- one column: who on top, the card below ---------- */
+  .sc-app[data-tab] :is(.pf-grid, .st-lay) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sc-app[data-tab] :is(.pf-card, .ms-card, .st-card) {
+    padding: 36px 32px 64px;
+    min-height: 0;
+  }
+
+  /* My Studio */
+  .sc-app[data-tab] .ms-aside {
+    position: static;
+    margin: 0;
+    padding: 20px 8px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    text-align: left;
+  }
+
+  .sc-app[data-tab] .ms-aside > * {
+    grid-column: 1;
+  }
+
+  .sc-app[data-tab] .ms-aside > .ms-aside-btns {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-columns: 1fr 1fr;
+    width: 340px;
+    margin: 0;
+  }
+
+  .sc-app[data-tab] .ms-tabs {
+    flex-wrap: nowrap;
+    gap: 28px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sc-app[data-tab] .ms-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-app[data-tab] .ms-tabs button {
+    flex: none;
+    font-size: 24px;
+    white-space: nowrap;
+  }
+
+  /* the newest work next to the numbers is a card, not half a landscape screen */
+  .sc-app[data-tab] .ms-ov {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  }
+
+  /* Settings */
+  .sc-app[data-tab] .st-side {
+    position: static;
+    margin: 0;
+    padding: 20px 8px 24px;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 20px;
+    align-content: center;
+    text-align: left;
+  }
+
+  .sc-app[data-tab] .st-side > * {
+    grid-column: 2;
+  }
+
+  .sc-app[data-tab] .st-side > .st-av {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 72px;
+    height: 72px;
+  }
+
+  .sc-app[data-tab] .st-side h1 {
+    margin: 0;
+    align-self: end;
+    font-size: 32px;
+  }
+
+  .sc-app[data-tab] .st-side p {
+    margin-top: 4px;
+  }
+
+  /* Profile, mine and others': picture | who | buttons on one line */
+  .sc-app[data-tab] .pf-aside {
+    position: static;
+    margin: 0;
+    padding: 28px 8px 32px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 28px;
+    justify-items: start;
+    align-content: center;
+    text-align: left;
+  }
+
+  .sc-app[data-tab] .pf-aside > * {
+    grid-column: 2;
+  }
+
+  .sc-app[data-tab] .pf-aside > .pf-av {
+    grid-column: 1;
+    grid-row: 1 / span 7;
+    align-self: start;
+  }
+
+  .sc-app[data-tab] .pf-aside > .pf-acts {
+    grid-column: 3;
+    grid-row: 1 / span 7;
+    align-self: start;
+    margin: 0;
+  }
+
+  .sc-app[data-tab] .pf-aside > .pf-name {
+    margin-top: 0;
+  }
+
+  .sc-app[data-tab] .pf-aside > .pf-cc-row {
+    justify-content: flex-start;
+    margin-top: 16px;
+  }
+
+  .sc-app[data-tab] .pf-aside > .mp-public {
+    margin-top: 12px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .sc-app[data-tab] .pf-aside > .pf-fol-list {
+    justify-self: stretch;
+  }
+
+  /* ---------- Help, Terms, Privacy, Notifications, People, Feedback ---------- */
+  .sc-app[data-tab] :is(.hp-card, .lgp-card) {
+    max-width: 1040px;
+    margin-top: 0;
+    padding: 44px 44px 56px;
+  }
+
+  .sc-app[data-tab] .nf-m {
+    max-width: 1040px;
+  }
+
+  .sc-app[data-tab] .fb-card {
+    width: 640px;
+    margin: 24px auto;
+    padding: 32px;
+  }
+
+  /* ---------- chat: a page of its own, never a floating card ---------- */
+  /* exactly one screen high: only the list and the messages scroll, not the page */
+  .sc-app[data-tab][data-page]:has(> .ch-main) {
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .sc-app[data-tab]:has(> .ch-main) .sc-ft {
+    display: none;
+  }
+
+  .sc-app[data-tab][data-page] > .sc-main.ch-main {
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+  }
+
+  /* in a browser the header ends in a 96px fade that pages slide under */
+  html:not([data-native-app]) .sc-app[data-tab][data-page] > .sc-main.ch-main[data-chv="list"] {
+    margin-top: -96px;
+  }
+
+  .sc-app[data-tab] > .ch-main .ch-wrap {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    display: flex;
+  }
+
+  .sc-app[data-tab] > .ch-main .ch-card {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+  }
+
+  /* a room is open: the whole screen, as on a phone */
+  .sc-app[data-tab]:has(> .ch-main[data-chv="conv"]) :is(.sc-hd, .sc-tb) {
+    display: none;
+  }
+
+  .sc-app[data-tab] > .ch-main[data-chv="conv"] .ch-card {
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  html[data-native-app] .sc-app[data-tab] > .ch-main[data-chv="list"] .ch-rows {
+    padding-bottom: 110px; /* the tab bar floats over the end of the list */
+  }
+
+  .sc-app[data-tab] > .ch-main .ch-cmp {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sc-app[data-tab] > .ch-main :is(.ch-tab, .ch-x) {
+    display: none;
+  }
+
+  .sc-app[data-tab] > .ch-main :is(.ch-back, .ch-more) {
+    display: inline-flex;
+  }
+
+  .sc-app[data-tab][data-page] > .ch-main .ch-card .ch-rh {
+    padding-right: 16px;
+    padding-left: 12px;
+  }
+
+  /* ⋯ opens the details over the right side of the room, under its header */
+  .sc-app[data-tab] > .ch-main .ch-info:not([hidden]) {
+    display: flex;
+    position: absolute;
+    z-index: 6;
+    top: calc(82px + env(safe-area-inset-top, 0px));
+    right: 0;
+    bottom: 0;
+    width: min(360px, 100%);
+    box-sizing: border-box;
+    padding: 24px 24px 40px;
+    background: var(--sc-card, #FFFFFF);
+    box-shadow: -12px 0 32px rgba(var(--sc-shadow-rgb, 40, 41, 41), .08);
+  }
+}
+
+/* upright (and small tablets): the list or the room, one at a time. By width, so the keyboard never switches it */
+@media (min-width: 601px) and (max-width: 1040px) and (hover: none) {
+  .sc-app[data-tab] > .ch-main .ch-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sc-app[data-tab] > .ch-main[data-chv="list"] .ch-room,
+  .sc-app[data-tab] > .ch-main[data-chv="conv"] .ch-list {
+    display: none;
+  }
+
+  .sc-app[data-tab] > .ch-main .ch-list {
+    border-right: 0;
+  }
+
+  .sc-app[data-tab] .ms-tabs {
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .sc-app[data-tab] .ms-tabs button {
+    font-size: 21px;
+  }
+
+  .sc-app[data-tab] .ms-ov {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
