@@ -23,6 +23,8 @@ export const LINKS = {
   cp: { source: "changphlat", medium: "social", campaign: "launch2027", page: "ChangPhlat" },
   // Banner in the email signature of info@samecor.com (owner, 2026-12-17). Image: public/email/signature-banner.jpg.
   mail: { source: "email-signature", medium: "email", campaign: "signature", page: "ลายเซ็นอีเมล" },
+  // Facebook page Buttersugar (facebook.com/Buttersugar104), launch post (owner, 2026-12-24).
+  bs: { source: "buttersugar", medium: "social", campaign: "launch2027", page: "Buttersugar" },
   // Next page, for example:
   //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
