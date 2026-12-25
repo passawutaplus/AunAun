@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { isNativeApp } from "@/lib/appShell";
 import GiftArt from "../gift/GiftArt";
 import GiftHead from "../gift/GiftHead";
 import { BAHT, baht, cancelWithdraw, giftName, parseBaht, requestWithdraw, useWallet, type PayoutStatus, type Wallet } from "../gift/gifts";
@@ -94,6 +95,12 @@ function Overview({ w, onWithdraw }: { w: Wallet; onWithdraw: () => void }) {
         </button>
         {canTake ? null : <p>{open ? tg("eOpen") : tg("limits", { max: baht(Math.max(0, w.available_satang)), min: baht(w.min_withdraw_satang) })}</p>}
       </section>
+      {w.bank ? null : (
+        <section className="gf-card">
+          <h2>{tg("bank")}</h2>
+          <NoBank />
+        </section>
+      )}
       <div className="gf-two">
         <section className="gf-card">
           <h2>{tg("pending")}</h2>
@@ -155,6 +162,17 @@ function Overview({ w, onWithdraw }: { w: Wallet; onWithdraw: () => void }) {
   );
 }
 
+/** The store apps never ask for an ID card: there it only says where to do it. */
+function NoBank() {
+  if (isNativeApp()) return <p className="gf-note">{tg("noBankApp")}</p>;
+  return (
+    <>
+      <p className="gf-note">{tg("noBank")}</p>
+      <Link className="gf-line gf-line-s" to={SC_LINKS.verify}>{tg("verify")}</Link>
+    </>
+  );
+}
+
 function Withdraw({ w, onClose }: { w: Wallet; onClose: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState(() => (w.available_satang / 100).toString());
@@ -193,7 +211,7 @@ function Withdraw({ w, onClose }: { w: Wallet; onClose: () => void }) {
       </section>
       <section className="gf-card">
         <h2>{tg("bank")}</h2>
-        <p className="gf-note">{w.bank ? tg("bankLine", { name: w.bank.name, last4: w.bank.last4 }) : tg("noBank")}</p>
+        {w.bank ? <p className="gf-note">{tg("bankLine", { name: w.bank.name, last4: w.bank.last4 })}</p> : <NoBank />}
       </section>
       <button type="button" className="gf-btn" disabled={!!problem || !w.bank} aria-busy={busy || undefined} onClick={() => void send()}>
         {tg("confirm", { amount: satang === null ? "" : baht(satang) })}

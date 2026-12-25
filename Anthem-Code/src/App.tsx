@@ -458,6 +458,7 @@ const RedesignStudioPeople = lazy(() => import("./redesign/pages/StudioPeople.ts
 const RedesignFuture = lazy(() => import("./redesign/future/FuturePage.tsx"));
 const RedesignGift = lazy(() => import("./redesign/pages/Gift.tsx"));
 const RedesignWallet = lazy(() => import("./redesign/pages/Wallet.tsx"));
+const RedesignVerify = lazy(() => import("./redesign/pages/Verify.tsx"));
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -643,9 +644,10 @@ const App = () => (
                         <Route path="/notifications" element={<RedesignNotifications />} />
                         {/* Future tab (owner 2026-12-15): Desk and Shops (Jobs parked 2026-12-16), coming in 2027, with their waitlist. */}
                         <Route path="/future" element={<RedesignFuture />} />
-                        {/* Creator gifts (owner 2026-12-25): both pages are a 404 while gifts are closed for the person. */}
+                        {/* Creator gifts (owner 2026-12-25): these pages are a 404 while gifts are closed for the person. */}
                         <Route path="/gift/:userId" element={<RedesignGift />} />
                         <Route path="/wallet" element={<RedesignWallet />} />
+                        <Route path="/verify" element={<RedesignVerify />} />
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
                       </Route>

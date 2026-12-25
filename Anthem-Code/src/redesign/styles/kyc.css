@@ -1,0 +1,71 @@
+/* Identity check (/verify): sits on the gift and wallet column (gift.css). */
+.sc-app .gf-m :is(fieldset, legend, ol, h3) { margin: 0; padding: 0; border: 0; }
+.sc-app .gf-m select { font-family: inherit; }
+.sc-app .ky-bar { display: flex; gap: 4px; }
+.sc-app .ky-bar i { flex: 1; height: 4px; border-radius: 2px; background: #DADAD6; }
+.sc-app .ky-bar i[data-on] { background: #282929; }
+.sc-app .ky-top { padding: 8px 0 4px; }
+.sc-app .gf-m .ky-top h2 { font-size: 32px; font-weight: 300; line-height: 1.2; letter-spacing: -.01em; outline: none; }
+
+.sc-app .ky-need { list-style: none; counter-reset: ky; }
+.sc-app .ky-need li { display: flex; gap: 14px; padding: 10px 0; counter-increment: ky; }
+.sc-app .ky-need li + li { border-top: 1px solid #ECECEA; }
+.sc-app .ky-need li::before { content: counter(ky); width: 12px; flex: none; color: #5E5E5B; font-variant-numeric: tabular-nums; }
+.sc-app .ky-read { height: 260px; overflow-y: auto; padding: 14px 16px; border-radius: 12px; background: #F2F2F0; font-size: 14px; overscroll-behavior: contain; }
+.sc-app .ky-read h3 { font-size: 14px; font-weight: 600; }
+.sc-app .ky-read section + section { margin-top: 16px; }
+.sc-app .ky-read p { margin-top: 6px; color: #474847; }
+
+.sc-app .gf-m .ky-fields { gap: 16px; }
+.sc-app .ky-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sc-app .ky-f label { font-size: 14px; font-weight: 500; }
+.sc-app .ky-f :is(input, select) {
+  box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid transparent; border-radius: 12px;
+  background-color: #F2F2F0; color: #282929; font-size: 16px; -webkit-appearance: none; appearance: none;
+}
+.sc-app .ky-f select {
+  padding-right: 40px; background-repeat: no-repeat; background-position: right 14px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23282929' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.sc-app .ky-f select:disabled { color: #8A8B8B; }
+.sc-app .ky-f ::placeholder { color: #6B6B68; }
+.sc-app .ky-f [aria-invalid="true"] { border-color: #C42B1A; }
+.sc-app .gf-m .ky-e { font-size: 13px; color: #B02516; }
+
+.sc-app .ky-drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 188px; padding: 16px;
+  box-sizing: border-box; border: 1px dashed #A3A3A0; border-radius: 14px; background: #F2F2F0; text-align: center; cursor: pointer;
+}
+.sc-app .ky-drop[data-bad] { border-color: #C42B1A; }
+.sc-app .ky-drop input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sc-app .ky-drop img { max-width: 100%; max-height: 260px; border-radius: 8px; object-fit: contain; }
+.sc-app .ky-drop b { padding: 9px 20px; border-radius: 999px; background: #282929; color: #FFFFFF; font-size: 14px; font-weight: 500; }
+.sc-app .ky-drop:focus-within { outline: 2px solid #282929; outline-offset: 3px; }
+
+.sc-app .ky-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: -8px 0 -4px; }
+.sc-app .gf-card > .gf-note { overflow-wrap: anywhere; }
+.sc-app .ky-thumbs { display: flex; gap: 12px; }
+.sc-app .ky-thumbs > div { width: 128px; }
+.sc-app .ky-thumbs :is(img, span) { box-sizing: border-box; width: 128px; height: 88px; border-radius: 10px; background: #F2F2F0; object-fit: cover; }
+.sc-app .ky-thumbs span { display: flex; align-items: center; justify-content: center; padding: 8px; font-size: 13px; text-align: center; color: #5E5E5B; }
+
+.sc-app .ky-pep > div { display: flex; gap: 10px; margin-top: 10px; }
+.sc-app .ky-opt { position: relative; flex: 1; cursor: pointer; }
+.sc-app .ky-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.sc-app .ky-opt span { display: flex; align-items: center; justify-content: center; height: 46px; border: 1px solid #C9C9C5; border-radius: 999px; }
+.sc-app .ky-opt input:checked + span { background: #282929; border-color: #282929; color: #FFFFFF; }
+.sc-app .ky-opt input[aria-invalid="true"] + span { border-color: #C42B1A; }
+.sc-app .ky-opt input:focus-visible + span { outline: 2px solid #282929; outline-offset: 3px; }
+.sc-app .ky-tick { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; cursor: pointer; }
+.sc-app .ky-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #282929; cursor: inherit; }
+.sc-app .ky-tick input[aria-invalid="true"] { outline: 2px solid #C42B1A; outline-offset: 1px; border-radius: 4px; }
+.sc-app .ky-tick[data-off] { color: #6B6B68; cursor: default; }
+.sc-app .gf-m :is(input, select, .ky-read):focus-visible { outline: 2px solid #282929; outline-offset: 2px; }
+
+.sc-app .ky-notice { background: #282929; color: #FFFFFF; }
+.sc-app .ky-notice .gf-small { color: #D9D9D5; }
+.sc-app .ky-status { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 12px; text-align: center; }
+.sc-app .ky-mark { width: 112px; height: 112px; margin-bottom: 12px; border-radius: 50%; background: var(--sc-card, #FFFFFF); display: flex; align-items: center; justify-content: center; }
+.sc-app .ky-mark[data-done] { background: #282929; color: #FFFFFF; }
+.sc-app .gf-m .ky-status h2 { font-size: 36px; font-weight: 300; line-height: 1.15; }
+.sc-app .ky-bank { font-weight: 500; }

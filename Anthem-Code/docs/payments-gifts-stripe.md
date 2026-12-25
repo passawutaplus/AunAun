@@ -8,6 +8,13 @@ Buyer pays by PromptPay → money lands in SAMECOR's Stripe account → the arti
 - Server: `api/gift-checkout.js`, `api/stripe-gift-webhook.js`, `api/_stripe-gift.js`
 - Pages: `/gift/:userId`, `/wallet`, `/admin/gift-payouts`; hidden (404, no button) for everyone but admins in test mode. Never sold in the store apps.
 
+## Identity check (`/verify`)
+
+Consent → details → ID card and selfie → bank book → review. Uses the existing `submit_kyc_verification` and the private
+`kyc-documents` bucket; the team decides in `/admin/kyc`, which fills `payout_profiles` (the wallet's bank account) for 2 years.
+Opens together with gifts (same access rule), never in the store apps. Photos stay in the browser until the person sends the form.
+`20261225150000_kyc_address_stays_private.sql` stops an approval from copying the ID card address to the public profile.
+
 ## Vercel variables (project aplus1-prod, Production; redeploy after a change)
 
 | Name | Value |
@@ -29,5 +36,6 @@ buyer keeps the payment page open (the page asks Stripe itself), but not when th
 ## Before going live
 
 1. Stripe confirms the model (gifts with a 10% share, money passed on to artists by us).
-2. Artists need a way to verify identity and bank account: the new design has no `/verify` page yet.
+2. Privacy policy (`src/components/legal/PrivacyContent.tsx`, section 3) still says SAMECOR has no payments and no identity check.
+   Update it, and tell people, before anyone but admins can open `/verify`.
 3. Public business name in the Stripe Dashboard changed from SO1O FREELANCER to SAMECOR.

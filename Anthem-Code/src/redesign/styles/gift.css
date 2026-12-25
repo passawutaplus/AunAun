@@ -71,6 +71,7 @@
   min-height: 44px; padding: 0 20px; border: 1px solid #282929; border-radius: 999px; color: #282929; font-weight: 500; text-decoration: none;
   display: inline-flex; align-items: center;
 }
+.sc-app .gf-line-s { align-self: flex-start; margin-top: 4px; }
 
 .sc-app .gf-sent { align-items: center; justify-content: center; text-align: center; }
 .sc-app .gf-disc { position: relative; width: 232px; height: 232px; border-radius: 50%; background: var(--sc-card, #FFFFFF); display: flex; align-items: center; justify-content: center; }
