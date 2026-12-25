@@ -133,6 +133,8 @@ const TABLE: Record<string, string> = {
   "/chat/x": "page:chat",
   "/notifications": "page:notifications",
   "/future": "page:future",
+  "/gift/x": "page:gift",
+  "/wallet": "page:wallet",
   "/auth/callback": "old",
   "/invite/creator/x": "old",
   "/invite/creator/x/form": "old",

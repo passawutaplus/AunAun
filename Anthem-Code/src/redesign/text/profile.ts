@@ -22,6 +22,7 @@ export const PROF = {
   pfFollowBtn: { th: "ติดตาม", en: "Follow", zh: "关注" },
   pfFollowingBtn: { th: "✓ ติดตามแล้ว", en: "✓ Following", zh: "✓ 已关注" },
   pfGreet: { th: "ทักทาย", en: "Say hi", zh: "打招呼" },
+  pfGift: { th: "Send a gift", en: "Send a gift", zh: "送礼物" },
   pfEmail: { th: "อีเมล", en: "Email", zh: "邮箱" },
   pfFriends: { th: "เพื่อนที่ติดตาม", en: "Friends who follow", zh: "关注 TA 的好友" },
   pfSections: { th: "ส่วนของโปรไฟล์", en: "Profile sections", zh: "主页栏目" },
