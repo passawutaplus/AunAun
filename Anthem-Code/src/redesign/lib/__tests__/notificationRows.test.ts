@@ -39,7 +39,8 @@ describe("notification rows", () => {
   it("shows only the kinds of the new design", () => {
     expect(isShownNotification(note({ kind: "chat.message" }))).toBe(true);
     expect(isShownNotification(note({ kind: "event_reminder" }))).toBe(true);
-    for (const kind of ["hire_application", "kyc_approved", "kyc_rejected", "asset_scan_clean", "project_collab_invite", "like"]) {
+    expect(isShownNotification(note({ kind: "kyc_rejected" }))).toBe(true);
+    for (const kind of ["hire_application", "asset_scan_clean", "project_collab_invite", "like"]) {
       expect(isShownNotification(note({ kind }))).toBe(false);
     }
   });

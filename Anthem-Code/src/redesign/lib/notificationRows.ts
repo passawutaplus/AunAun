@@ -7,7 +7,7 @@ import { tg } from "../text/pages";
 /**
  * Rows of the notification panel (mock: ChatDock.dc.html "การแจ้งเตือน"). The mock has five kinds:
  * a chat message, a comment on your work, a new follower, an event you are interested in, an open call
- * closing. The inbox also holds kinds of the old site (hiring, collab, KYC, payouts …) that the new design
+ * closing. The inbox also holds kinds of the old site (hiring, collab, payouts …) that the new design
  * removed: only the kinds below are shown, everything else stays on the old /notifications page.
  */
 type Shape = "person" | "event" | "moment" | "plain";
@@ -27,6 +27,9 @@ const SHOWN: Record<string, Shape> = {
   "event.moment_new": "moment",
   "event.moment_prompt": "moment",
   "event.recap": "moment",
+  // Identity check (2026-12-25): title and reason are written by the database, the row opens /verify.
+  kyc_approved: "plain",
+  kyc_rejected: "plain",
   feedback_status: "plain",
   admin_feedback: "plain",
   "system.announcement": "plain",

@@ -37,6 +37,8 @@ loadEnvFile(path.join(root, ".env.local"));
 const routes = {
   "/api/hire-charge": path.join(root, "api", "hire-charge.js"),
   "/api/omise-webhook": path.join(root, "api", "omise-webhook.js"),
+  "/api/gift-checkout": path.join(root, "api", "gift-checkout.js"),
+  "/api/stripe-gift-webhook": path.join(root, "api", "stripe-gift-webhook.js"),
 };
 
 function readRawBody(req) {

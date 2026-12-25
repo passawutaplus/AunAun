@@ -35,6 +35,8 @@ export const SC_LINKS = {
   eventNew: "/dashboard/exhibition/new",
   myProfile: "/portfolio",
   myStudio: "/dashboard",
+  wallet: "/wallet",
+  verify: "/verify",
   /** Upload × / "กลับ My Studio" land on the Works tab (mock scStudioTab). */
   studioWorks: "/dashboard?tab=works",
   /** My Studio → People → "See all": everyone who follows me (owner 2026-12-12). */
@@ -91,6 +93,10 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/chat(\/[^/]+)?\/?$/, page: { page: "chat", tabbar: true, tab: "chat", footer: false } },
   // Notifications (owner 2026-11-29; was the old dark page): its own ← on phones, tab bar kept.
   { match: /^\/notifications\/?$/, page: { page: "notifications", tabbar: true, tab: "", footer: false } },
+  // Creator gifts (owner 2026-12-25): pay for one, the artist's wallet, the identity check before a withdrawal. All show the 404 while gifts are closed.
+  { match: /^\/gift\/[^/]+\/?$/, page: { page: "gift", tabbar: false, tab: "", footer: false } },
+  { match: /^\/wallet\/?$/, page: { page: "wallet", tabbar: true, tab: "me", footer: true } },
+  { match: /^\/verify\/?$/, page: { page: "verify", tabbar: false, tab: "me", footer: false } },
   // Someone's profile (step 5), on the old URLs /@handle and /u/:id.
   { match: /^\/(@[^/]+|u\/[^/]+)\/?$/, page: { page: "profile", tabbar: true, tab: "", footer: true, back: true } },
   // An event or venue (step 6), on its old URL. Phones hide the header; the page has its own bottom bar.
