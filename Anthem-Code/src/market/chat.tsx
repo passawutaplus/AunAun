@@ -73,7 +73,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   const [about, setAbout] = useState(asked);
   const who = useRows(side === "buyer" ? "shop" : "person", [side === "buyer" ? shop : buyer]);
   const work = useRows(about ? "work" : null, [about])?.[0];
-  const end = useRef<HTMLDivElement>(null);
+  const talk = useRef<HTMLOListElement>(null);
   const last = rows?.[0]?.id;
 
   useEffect(() => {
@@ -86,11 +86,13 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   }, [m, me, buyer, shop, version]);
   const unread = rows?.some((r) => r.sender !== me && !r.read);
   useEffect(() => { if (unread) void act(() => m.call(me, "messages_read", buyer, shop)); }, [unread, last]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [last]);
+  // The newest message is at the bottom; `who` too, because the list is drawn only once both are here.
+  useEffect(() => { talk.current?.scrollTo(0, talk.current.scrollHeight); }, [last, !who]);
 
   if (!rows || !who) return null;
   if (!who[0]) return <Empty text="ไม่พบคนนี้" action={<Btn onClick={() => go("messages")}>Messages</Btn>} />;
   const send = async () => {
+    if (!text.trim()) return;
     if (await act(() => m.call(me, "message_send", buyer, shop, text, about))) { setText(""); setAbout(null); }
   };
   return (
@@ -98,7 +100,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
       <Back to="messages" label="Messages" />
       <Card title={who[0].name} sub="จ่ายผ่านตะกร้าเท่านั้น เราพักเงินให้ อย่าโอนตรงหรือส่งข้อมูลส่วนตัวในแชท"
         side={side === "buyer" ? <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/shop/${shop}`)}>View shop</button> : undefined}>
-        <ol className="talk" aria-label="Conversation">
+        <ol className="talk" ref={talk} aria-label="Conversation">
           {[...rows].reverse().map((r) => (
             <li key={r.id} className={r.sender === me ? "mine" : ""}>
               {r.title && <button type="button" className="about" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><span>{r.title}<small>{baht(r.price_satang)}</small></span></button>}
@@ -108,7 +110,6 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
           ))}
         </ol>
         {!rows.length && <p className="th">ถามเรื่องขนาด สี กรอบ หรือการส่งได้เลย</p>}
-        <div ref={end} />
         {work && <p className="box asking"><img src={work.image} alt="" /><span>{work.title}</span><button type="button" className="link" onClick={() => setAbout(null)}>Remove</button></p>}
         <form className="write" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <textarea rows={1} aria-label="Message" placeholder="พิมพ์ข้อความ" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}

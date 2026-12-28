@@ -146,7 +146,7 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
   const { m, me, act, toast } = useApp();
   const [f, setF] = useState({
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? ART[0],
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "", post: l?.post ? postLink(l.post) : "",
+    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "", post: l?.post ? postLink(l.post) : "",
   });
   /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
   const fromPost = async (link: string) => {
@@ -194,11 +194,15 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
       </div></div>
       <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
         <Btn onClick={async () => {
-          if (await act(async () => m.call(me, "listing_post", await m.call(me, "listing_save", l?.id ?? null, {
+          if (await act(async () => {
+            if (f.post.trim() && !postId(f.post)) throw new Error("post_wrong");
+            if (!digital && !(f.ship.trim() && Number(f.ship) >= 0)) throw new Error("price_missing");
+            return m.call(me, "listing_post", await m.call(me, "listing_save", l?.id ?? null, {
             kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file : "", ai_use: f.ai,
             price_satang: price, shipping_satang: digital ? 0 : satang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : satang(f.more),
             weight_g: digital || !f.weight.trim() ? null : Math.round(Number(f.weight) || 0), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && Number(f.of) ? Math.floor(Number(f.of)) : null,
-          }), postId(f.post)), "บันทึกแล้ว")) onClose();
+          }), postId(f.post));
+          }, "บันทึกแล้ว")) onClose();
         }}>Save</Btn></div>
     </Sheet>
   );

@@ -1,5 +1,5 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
-const ITEMS = `(select json_agg(json_build_object('id', i.id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
+const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
 const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.sold, l.reserved, l.post,
   l.status, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_until, s.vacation_note`;
 /** Lists leave the packing photo out: it is a whole picture. */
@@ -42,7 +42,9 @@ export const QUERIES = {
   cartGuest: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = any($1::uuid[]) order by s.name, l.kind = 'digital', l.title`,
   lastAddress: "select ship_name, ship_phone, ship_address from checkouts where buyer_id = $1 and ship_address <> '' order by created_at desc limit 1",
   cartCount: "select count(*)::int n from cart_items",
-  checkout: "select *, (select count(*)::int from orders where checkout_id = c.id) orders from checkouts c where id = $1",
+  checkout: "select *, (select count(*)::int from orders where checkout_id = c.id) orders, (select count(*)::int from orders where checkout_id = c.id and closed_reason = 'sold_out_after_late_payment') returned from checkouts c where id = $1",
+  // A QR still waiting to be paid, to come back to after a visit to the bank app.
+  openCheckout: "select c.id, c.total_satang, c.expires_at, (select json_agg(i.listing_id) from order_items i join orders o on o.id = i.order_id where o.checkout_id = c.id) listings from checkouts c where c.buyer_id = $1 and c.status = 'pending' and c.expires_at > clock() order by c.created_at desc limit 1",
   checkoutItems: "select i.id, i.title, i.image, i.qty, i.unit_satang unit, s.name shop from order_items i join orders o on o.id = i.order_id join shops s on s.id = o.shop_id where o.checkout_id = $1 order by s.name, i.title",
   buyerOrders: `${BUYER} where o.buyer_id = $1 and o.paid_at is not null order by o.no desc`,
   buyerOrder: `${PHOTO(BUYER)} where o.id = $1`,

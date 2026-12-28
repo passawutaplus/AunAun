@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { Btn, Card, Field, KV, Sheet, useApp } from "./ui";
 import { baht, dayTime, grams, KIND } from "./words";
@@ -41,7 +43,7 @@ export const Lines = ({ items, extra }: { items: Row[]; extra?: (i: Row) => Reac
       <div className="line" key={i.id}>
         <img src={i.image} alt="" />
         <div>
-          <b>{i.title}</b><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
+          <Link to={`${MARKET_LINKS.shop}/work/${i.listing_id}`}><b>{i.title}</b></Link><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
           {i.kind !== "digital" && <small>ค่าส่ง {baht(i.ship)}{i.weight_g && ` · ${grams(i.weight_g * i.qty)}`}{i.parcel && ` · ${i.parcel}`}</small>}
           {extra?.(i)}
         </div>
@@ -78,7 +80,7 @@ export function ShipSheet({ o, onClose }: { o: Row; onClose: () => void }) {
       {f.proof ? <img className="full" src={f.proof} alt="Packing photo" /> : <button type="button" className="link" onClick={() => setF({ ...f, proof: SAMPLE_PACK })}>Use a sample photo</button>}
       <label className="check"><input type="checkbox" checked={f.insured} onChange={(e) => setF({ ...f, insured: e.target.checked })} />ซื้อประกันขนส่งแล้ว</label>
       <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
-        <Btn onClick={async () => { if (await act(() => m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof, f.insured), "แจ้งส่งแล้ว")) onClose(); }}>Mark as shipped</Btn></div>
+        <Btn onClick={async () => { if (await act(async () => { if (f.tracking && f.tracking.length < 8 && CARRIERS[f.carrier]) throw new Error("tracking_short"); return m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof, f.insured); }, "แจ้งส่งแล้ว")) onClose(); }}>Mark as shipped</Btn></div>
     </Sheet>
   );
 }

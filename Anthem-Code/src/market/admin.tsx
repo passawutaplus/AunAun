@@ -87,26 +87,26 @@ function AdminOrder({ id }: { id: string }) {
           {d && !d.outcome && <Card title="Decide"><div className="acts"><Btn onClick={() => setOpen(true)}>Decide</Btn></div></Card>}
           <Card title="Works"><Lines items={o.items} /></Card>
         </div>
-        <Card title="Money" sub={{ none: "ยังไม่มีเงินเข้า", held: "พักเงินไว้", released: "เข้ากระเป๋าศิลปินแล้ว", refunded: "คืนลูกค้า" }[o.money as string]}><Money o={o} /><KV rows={[["Our 10%", baht(o.commission_satang)], ["Artist gets", baht(o.net_satang)]]} /></Card>
+        <Card title="Money" sub={{ none: "ยังไม่มีเงินเข้า", held: "พักเงินไว้", released: "เข้ากระเป๋าศิลปินแล้ว", refunded: "คืนลูกค้า" }[o.money as string]}><Money o={o} />{o.money !== "refunded" && <KV rows={[["Our 10%", baht(o.commission_satang)], ["Artist gets", baht(o.net_satang)]]} />}</Card>
       </div>
-      {open && <Decide id={id} onClose={() => setOpen(false)} />}
+      {open && <Decide id={id} digital={o.digital} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function Decide({ id, onClose }: { id: string; onClose: () => void }) {
+function Decide({ id, digital, onClose }: { id: string; digital: boolean; onClose: () => void }) {
   const { m, me, act } = useApp();
-  const [pick, setPick] = useState("refund_returned");
+  const [pick, setPick] = useState("");
   const [text, setText] = useState("");
   return (
     <Sheet title="Decide" sub="ทั้งสองฝ่ายจะเห็นเหตุผลที่คุณเขียน แก้ทีหลังไม่ได้" onClose={onClose}>
       <div className="roles">
-        {[["refund_returned", "Refund, work came back", "คืนเงินเต็ม งานกลับไปขายได้"], ["refund_kept", "Refund, work is gone", "คืนเงินเต็ม ของเสียหายหรือสูญหาย"], ["release", "Pay the artist", "ปิดเรื่อง เงินเป็นของศิลปิน"]].map(([k, l, th]) => (
+        {[["refund_returned", "Refund, work came back", "คืนเงินเต็ม เลือกเมื่อศิลปินได้ของคืนแล้วเท่านั้น งานจะกลับไปขายทันที"], ["refund_kept", "Refund, work is gone", "คืนเงินเต็ม ของเสียหายหรือสูญหาย"], ["release", "Pay the artist", "ปิดเรื่อง เงินเป็นของศิลปิน"]].filter(([k]) => !digital || k !== "refund_returned").map(([k, l, th]) => (
           <button type="button" key={k} aria-pressed={pick === k} onClick={() => setPick(k)}><b>{l}</b><small>{th}</small></button>
         ))}
       </div>
       <Field label="Reason"><textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn><Btn onClick={async () => { if (await act(() => m.call(me, "dispute_resolve", id, pick, text), "สรุปผลแล้ว")) onClose(); }}>Confirm</Btn></div>
+      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn><Btn disabled={!pick || !text.trim()} onClick={async () => { if (await act(() => m.call(me, "dispute_resolve", id, pick, text), "สรุปผลแล้ว")) onClose(); }}>Confirm</Btn></div>
     </Sheet>
   );
 }

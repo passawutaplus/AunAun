@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Query, Remote, Row } from "./market";
+import { broken, type Query, type Remote, type Row } from "./market";
 import { ERRORS, STATUS } from "./words";
 
 export type App = {
@@ -14,6 +14,8 @@ export type App = {
   /** Run a change, refresh every list, say what happened. Answers false when it was refused. */
   act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>;
   toast: (text: string) => void;
+  /** Something could not be read; the page says so instead of showing an empty list. */
+  lost: () => void;
   /** Ask to sign in, then go on to `next`. */
   login: (next: string) => void;
 };
@@ -28,13 +30,18 @@ export const errorText = (e: unknown) => {
 
 /** Read again after every change. No name = nothing to read now. */
 export function useRows(name: Query | null, params: unknown[] = []): Row[] | null {
-  const { m, me, version } = useApp();
+  const { m, me, version, lost } = useApp();
   const key = `${me}|${name}|${JSON.stringify(params)}`;
   const [state, setState] = useState<{ key: string; rows: Row[] } | null>(null);
   useEffect(() => {
     if (!name) return;
     let live = true;
-    m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => live && (console.error(e), setState({ key, rows: [] })));
+    m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => {
+      if (!live) return;
+      console.error(e);
+      if (broken(e)) lost();
+      else setState({ key, rows: [] });
+    });
     return () => void (live = false);
   }, [key, version]);
   return state?.key === key ? state.rows : null;

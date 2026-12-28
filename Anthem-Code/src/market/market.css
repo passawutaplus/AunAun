@@ -108,8 +108,8 @@
   .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 
   .kv > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-top: 1px solid var(--divider); }
-  .kv dt { flex: none; color: var(--ink-3); }
-  .kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+  .kv dt { flex: 0 1 auto; color: var(--ink-3); }
+  .kv dd { flex: 1 0 40%; margin: 0; text-align: right; overflow-wrap: anywhere; }
   .line { display: flex; gap: 14px; width: 100%; padding: 14px 0; border-top: 1px solid var(--divider); }
   .line > img { flex: none; width: 64px; height: 80px; object-fit: cover; border-radius: 5px; }
   .line > div { flex: 1; display: grid; gap: 2px; align-content: start; justify-items: start; min-width: 0; }
@@ -226,7 +226,8 @@
   .months tfoot td { font-weight: 500; }
   .paper { display: grid; gap: 16px; }
   .paper address { font-style: normal; font-size: 13px; color: var(--ink-2); white-space: pre-line; }
-  .toast { position: fixed; z-index: 9; left: 0; right: 0; bottom: 32px; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; }
+  .rules { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+  .toast { position: fixed; z-index: 9; inset: auto 0 32px; width: 100%; margin: 0; border: 0; background: none; overflow: visible; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; }
   .toast span { padding: 11px 20px; border-radius: 24px; background: var(--ink); color: #fff; font-size: 14px; }
 
   @media (hover: hover) { .work:hover img { scale: 1.03; } }

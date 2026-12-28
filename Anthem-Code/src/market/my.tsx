@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Certificates, OrderPage, OrderRow, OrderTable } from "./buyer";
 import { Latest, Messages } from "./chat";
 import { Docs } from "./docs";
+import { Unpaid } from "./pay";
 import { MARKET_LINKS } from "./flag";
 import { Btn, Card, Empty, LoginFirst, useApp, useRows } from "./ui";
 
@@ -34,6 +35,7 @@ function Overview() {
   const open = rows.filter((o) => !inGroup("done", o.status));
   return (
     <div className="stack">
+      <Unpaid />
       <section className="card three">
         {GROUPS.slice(0, 3).map(([k, l]) => <button type="button" key={k} onClick={() => go(`orders?show=${k}`)}><b>{rows.filter((o) => inGroup(k, o.status)).length}</b><small>{l}</small></button>)}
       </section>

@@ -154,13 +154,13 @@ function Header({ on, person, onBell }: { on: string; person: (typeof PEOPLE)[nu
 }
 
 /** Phones: takes the place of the main site's tab bar while in the marketplace. The round button goes back to the main site. */
-function TabBar({ on }: { on: string }) {
+function TabBar({ on, admin }: { on: string; admin: boolean }) {
   const cart = useCartCount();
   return (
     <nav className="sc-tb mk-tb" data-look="light" aria-label="Marketplace menu">
       <TabBarGlass />
       <div className="sc-tb-pill">
-        {NAV.map((n) => (
+        {NAV.map((n) => (admin && n.area === "studio" ? { area: "admin", to: MARKET_LINKS.admin, label: "Back office", icon: "list" } : n)).map((n) => (
           <Link key={n.area} to={n.to} data-k={n.area} aria-label={n.area === "cart" && cart ? `Cart, ${cart}` : n.label} aria-current={on === n.area ? "page" : undefined}>
             <Icon name={n.icon} /><span className="sc-tb-lb" aria-hidden="true">{n.label}</span>
             {n.area === "cart" && !!cart && <span className="sc-tb-bd" aria-hidden="true">{cart}</span>}
@@ -185,6 +185,8 @@ function Shell({ m }: { m: Remote }) {
   const [version, setVersion] = useState(0);
   const [now, setNow] = useState(new Date());
   const [say, setSay] = useState<{ text: string; n: number } | null>(null);
+  const [down, setDown] = useState(false);
+  const toastBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
@@ -197,10 +199,14 @@ function Shell({ m }: { m: Remote }) {
   }, [m]);
   useEffect(() => {
     if (!say) return;
+    // Shown again each time, so it lies above a sheet that is open.
+    toastBox.current?.hidePopover();
+    toastBox.current?.showPopover();
     const t = setTimeout(() => setSay(null), 3200);
     return () => clearTimeout(t);
   }, [say]);
 
+  const lost = useCallback(() => setDown(true), []);
   const toast = useCallback((text: string) => setSay({ text, n: Date.now() }), []);
   const go = useCallback((p: string) => navigate(p.startsWith("/") ? p : p ? `${base}/${p}` : base), [navigate, base]);
   const act = useCallback<App["act"]>(async (work, done) => {
@@ -216,7 +222,7 @@ function Shell({ m }: { m: Remote }) {
     }
   }, [toast]);
   const login = useCallback((to: string) => setNext(to), []);
-  const app = useMemo<App>(() => ({ m, me, now, version, path, go, act, toast, login }), [m, me, now, version, path, go, act, toast, login]);
+  const app = useMemo<App>(() => ({ m, me, now, version, path, go, act, toast, lost, login }), [m, me, now, version, path, go, act, toast, lost, login]);
 
   const become = (id: string) => {
     const here = area === "admin" ? id === "admin" : area === "shop" || id !== "admin";
@@ -239,6 +245,7 @@ function Shell({ m }: { m: Remote }) {
       <Header on={on} person={person} onBell={() => setBell(true)} />
       <main className="sc-main mk">
         <PreviewBar person={person} become={become} />
+        {down && <div className="banner" role="alert"><span>โหลดข้อมูลไม่สำเร็จ<small>ของและเงินของคุณยังอยู่ครบ</small></span><Btn kind="line" onClick={() => { setDown(false); setVersion((v) => v + 1); }}>Try again</Btn></div>}
         <div className={area !== "shop" && allowed && me ? "lay" : undefined}>
           {area !== "shop" && allowed && me ? <Side area={area} here={path[0] ?? ""} name={person.name} detail={inDetail} />
             : !inDetail && !path[0] && <h1 className="area">{TITLE[area]}</h1>}
@@ -249,9 +256,9 @@ function Shell({ m }: { m: Remote }) {
         </div>
         {bell && <Notices onClose={() => setBell(false)} />}
         {next && <Login onPick={(id) => void signIn(id)} onClose={() => setNext(null)} />}
-        <div className="toast" role="status">{say && <span key={say.n}>{say.text}</span>}</div>
+        <div className="toast" role="status" ref={toastBox} {...({ popover: "manual" } as object)}>{say && <span key={say.n}>{say.text}</span>}</div>
       </main>
-      <TabBar on={on} />
+      <TabBar on={on} admin={person.id === "admin"} />
     </AppContext.Provider>
   );
 }

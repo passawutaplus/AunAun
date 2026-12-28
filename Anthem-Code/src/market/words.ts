@@ -36,6 +36,9 @@ export const ERRORS: Record<string, string> = {
   missing_fields: "กรอกข้อมูลให้ครบก่อน",
   size_needed: "ใส่ขนาดงานจริงก่อน",
   file_needed: "ใส่ชื่อไฟล์ก่อน",
+  price_missing: "ใส่ค่าส่งของชิ้นนี้ก่อน ถ้าส่งฟรีใส่ 0",
+  tracking_short: "เลขพัสดุสั้นเกินไป ตรวจอีกครั้ง",
+  post_wrong: "ลิงก์ผลงานไม่ถูกต้อง แก้หรือลบออกก่อนบันทึก",
   price_range: "ราคาต้องอยู่ระหว่าง ฿20 ถึง ฿1,000,000",
   tax_id_13: "เลขผู้เสียภาษีต้องมี 13 หลัก หรือเว้นว่างไว้ก่อน",
   edition_too_small: "จำนวนน้อยกว่าที่ขายไปแล้ว",
@@ -43,7 +46,7 @@ export const ERRORS: Record<string, string> = {
 
 export const STATUS: Record<string, [string, string]> = {
   unpaid: ["Unpaid", "รอจ่ายเงิน"],
-  paid: ["New", "จ่ายแล้ว รอศิลปินรับออเดอร์"],
+  paid: ["Paid", "จ่ายแล้ว รอศิลปินรับออเดอร์"],
   preparing: ["Preparing", "ศิลปินกำลังเตรียมของ"],
   shipped: ["Shipped", "ของอยู่ระหว่างทาง"],
   delivered: ["Delivered", "ของถึงแล้ว รอกดรับ"],

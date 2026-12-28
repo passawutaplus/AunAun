@@ -6,7 +6,8 @@ import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { Lines, Parcel } from "./parcel";
-import { Pay } from "./pay";
+import { Pay, Unpaid } from "./pay";
+import { Rules } from "./rules";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, CLOSED, day, dayTime, grams, KIND, REASONS, STATUS } from "./words";
 
@@ -20,6 +21,7 @@ export function BuyerApp() {
     case "shop": return <ShopPage id={path[1]} />;
     case "cart": return <Cart />;
     case "checkout": return <Checkout />;
+    case "rules": return <Rules />;
     case "pay": return <Pay id={path[1]} />;
     case "certificate": return <Certificate code={path[1]} />;
     default: return <Shop />;
@@ -80,8 +82,12 @@ function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[
   );
 }
 
+/** What was picked, for coming back from a work. */
+let kept = ALL;
+
 function Shop() {
-  const [f, set] = useState(ALL);
+  const [f, setF] = useState(kept);
+  const set = (next: Find) => { kept = next; setF(next); };
   const [open, setOpen] = useState(false);
   const rows = useRows("shopWindow");
   if (!rows) return null;
@@ -118,10 +124,12 @@ function Work({ id }: { id: string }) {
   const [zoom, setZoom] = useState(false);
   const rows = useRows("work", [id]);
   const reviews = useRows("reviewsOfWork", [id]);
+  const waiting = useRows(me ? "openCheckout" : null, [me])?.[0];
   const inCart = useCart().rows?.some((x) => x.id === id);
   if (!rows) return null;
   const l = rows[0];
   if (!l) return <Empty text="ไม่พบงานชิ้นนี้" action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
+  const mine = !!waiting?.listings?.includes(id);
   const gone = left(l) <= 0;
   const busy = !gone && l.edition_total != null && left(l) - l.reserved <= 0;
   const digital = l.kind === "digital";
@@ -138,7 +146,7 @@ function Work({ id }: { id: string }) {
             <p className="big">{baht(l.price_satang)}</p>
             {l.story && <p>{l.story}</p>}
             {l.away && <p className="box">ร้านพักร้อนถึง {day(l.vacation_until)} ซื้อได้หลังร้านเปิด{l.vacation_note && ` · ${l.vacation_note}`}</p>}
-            {busy && <p className="box">มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที</p>}
+            {mine ? <Unpaid /> : busy && <p className="box">มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที</p>}
             <div className="acts stick">
               {gone ? <Btn disabled>Sold</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn> : (
                 <Btn disabled={l.away || busy || l.shop_id === me} onClick={() => act(() => setCart(l, 1), "ใส่ตะกร้าแล้ว")}>{l.shop_id === me ? "Your own work" : "Add to cart"}</Btn>
@@ -164,6 +172,7 @@ function Work({ id }: { id: string }) {
             <ul className="plain">
               <li>{digital ? "ไฟล์มีปัญหา แจ้งได้ภายใน 3 วัน" : "ของแตก ไม่ตรงปก หรือไม่ถึง แจ้งก่อนกดรับ เราช่วยดูให้"}</li>
               <li>ศิลปินทุกคนยืนยันตัวตนกับเราแล้ว</li>
+              <li><button type="button" className="link" onClick={() => go("rules")}>How it works</button> การส่ง การรับของ และการคืนเงิน</li>
             </ul>
           </Card>
           {!!reviews?.length && (
@@ -203,11 +212,12 @@ function Cart() {
   const setCart = useSetCart();
   const { rows, list, goods, ship } = useCart();
   if (!rows) return null;
-  if (!rows.length) return <Empty text="ตะกร้ายังว่าง เลือกงานที่ชอบก่อนนะ" action={<Btn onClick={() => go("")}>Browse works</Btn>} />;
+  if (!rows.length) return <><Unpaid /><Empty text="ตะกร้ายังว่าง เลือกงานที่ชอบก่อนนะ" action={<Btn onClick={() => go("")}>Browse works</Btn>} /></>;
   const blocked = rows.some((l) => l.away || l.status !== "active" || left(l) < l.qty);
   return (
     <div className="two wide">
       <div className="stack">
+        <Unpaid />
         {list.map((g) => (
           <Card key={g.items[0].id} title={g.shop} sub={g.digital ? "ไฟล์ดาวน์โหลด" : `ส่งรวมพัสดุเดียว ค่าส่ง ${baht(g.ship)}`}>
             {g.items.map((l) => (
@@ -278,7 +288,7 @@ function CheckoutForm({ last }: { last?: Row }) {
             </div>
           ))}
           <KV rows={[["Works", baht(goods)], ["Shipping", ship ? baht(ship) : "–"], ["Total", <b>{baht(total)}</b>]]} />
-          <p className="th">เราพักเงินไว้จนกว่าคุณจะได้ของ</p>
+          <p className="th">เราพักเงินไว้จนกว่าคุณจะได้ของ ถ้าของถึงแล้วไม่กดรับ ระบบรับให้เองใน 7 วัน <button type="button" className="link" onClick={() => go("rules")}>How it works</button></p>
           <div className="acts stick">
             <Btn onClick={async () => {
               let id = "";
@@ -316,7 +326,7 @@ export function Track({ o }: { o: Row }) {
   if (["cancelled", "refunded"].includes(o.status)) return <p className="box">{CLOSED[o.closed_reason] ?? o.closed_reason}</p>;
   return <ol className="track">{steps.map(([l, t]) => <li key={l} className={t ? "done" : ""}><b>{l}</b><small>{t ? dayTime(t) : ""}</small></li>)}</ol>;
 }
-export const Money = ({ o, mine }: { o: Row; mine?: boolean }) => (
+export const Money = ({ o, mine }: { o: Row; mine?: boolean }) => mine && o.money === "refunded" ? <p>คืนเงินให้ลูกค้าทั้งหมด ออเดอร์นี้ไม่มียอดเข้ากระเป๋า</p> : (
   <KV rows={[
     ["Works", baht(o.goods_satang)], ["Shipping", baht(o.shipping_satang)],
     ...(mine ? [["SAMECOR 10%", `−${baht(o.commission_satang)}`] as [string, string], ["You get", <b>{baht(o.net_satang)}</b>] as [string, any]] : [["Total", <b>{baht(o.total_satang)}</b>] as [string, any]]),
@@ -324,7 +334,7 @@ export const Money = ({ o, mine }: { o: Row; mine?: boolean }) => (
 );
 export const DisputeCard = ({ d }: { d: Row }) => (
   <Card title="Reported problem" sub={d.outcome ? `สรุปแล้ว ${day(d.resolved_at)}` : "เงินถูกพักไว้ เราจะสรุปภายใน 5 วันทำการ"}>
-    <KV rows={[["Reason", REASONS[d.reason]], ["Buyer", d.detail], ["Artist", d.shop_reply || "ยังไม่ตอบ"], ...(d.outcome ? [["Decision", d.note] as [string, string]] : [])]} />
+    <KV rows={[["Reason", REASONS[d.reason]], ["Buyer", d.detail], ["Artist", d.shop_reply || "ยังไม่ตอบ"], ...(d.outcome ? [["Decision", d.outcome === "release" ? "จ่ายให้ศิลปิน ไม่คืนเงิน" : "คืนเงินให้ผู้ซื้อเต็มจำนวน"], ["Why", d.note]] as [string, string][] : [])]} />
   </Card>
 );
 
@@ -333,6 +343,7 @@ export function OrderPage({ id }: { id: string }) {
   const o = useRows("buyerOrder", [id])?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const refund = useRows("refundOf", [id])?.[0];
+  const to = useRows(o && !o.digital ? "shipTo" : null, [id])?.[0];
   const certs = useRows("certificatesOf", [id]);
   const reviewed = useRows("reviewedIn", [id]);
   const [report, setReport] = useState(false);
@@ -378,7 +389,10 @@ export function OrderPage({ id }: { id: string }) {
             </Card>
           )}
         </div>
-        <Card title="Payment"><Money o={o} /><div className="acts"><Btn kind="line" onClick={() => go(chatWithShop(o.shop_id))}>Message {o.shop}</Btn></div></Card>
+        <div className="stack">
+          <Card title="Payment"><Money o={o} /><div className="acts"><Btn kind="line" onClick={() => go(chatWithShop(o.shop_id))}>Message {o.shop}</Btn></div></Card>
+          {to && <Card title="Ship to" sub={["paid", "preparing"].includes(o.status) ? "ที่อยู่ผิด ทักร้านก่อนของออก" : undefined}><KV rows={[["Name", to.name], ["Phone", to.phone], ["Address", to.address]]} /></Card>}
+        </div>
       </div>
       {report && <Report o={o} onClose={() => setReport(false)} />}
     </>

@@ -40,11 +40,20 @@ export function Pay({ id }: { id: string }) {
     </>
   );
 
+  if (status === "paid" && c.returned >= c.orders)
+    return (
+      <div className="narrow">
+        <Card title="We are sending your money back" sub={`เงิน ${baht(c.total_satang)} เข้ามาหลังหมดเวลา และงานขายไปแล้ว เราคืนเงินให้เต็มจำนวน`}>
+          {what}
+          <div className="acts"><Btn onClick={() => go(`${MARKET_LINKS.my}/orders`)}>View orders</Btn></div>
+        </Card>
+      </div>
+    );
   if (status === "paid")
     return (
       <div className="narrow">
         <Card>
-          <div className="paid"><span className="tick"><Icon name="check" /></span><h1>Payment received</h1><p className="th">{dayTime(c.paid_at)} · {c.orders > 1 ? `แยกเป็น ${c.orders} ออเดอร์ตามศิลปินให้แล้ว` : "แจ้งศิลปินให้แล้ว"} ใบเสร็จอยู่ใน My Shopping</p></div>
+          <div className="paid"><span className="tick"><Icon name="check" /></span><h1>Payment received</h1><p className="th">{dayTime(c.paid_at)} · {c.orders > 1 ? `แยกเป็น ${c.orders} ออเดอร์ตามศิลปินให้แล้ว` : "แจ้งศิลปินให้แล้ว"} ใบเสร็จอยู่ใน My Shopping</p>{!!c.returned && <p className="box">งานบางชิ้นขายไปก่อนเงินเข้า เราคืนเงินส่วนนั้นให้ ดูได้ในหน้าออเดอร์</p>}</div>
           {what}
           <div className="acts"><Btn onClick={() => go(`${MARKET_LINKS.my}/orders`)}>View orders</Btn></div>
         </Card>
@@ -78,11 +87,19 @@ export function Pay({ id }: { id: string }) {
           : <div className="only"><small>เฉพาะพรีวิว: ข้ามการสแกน</small><Btn kind="line" onClick={() => act(() => m.pay(me, id), "จ่ายสำเร็จ (จำลอง)")}>Simulate payment</Btn></div>}
         <div className="foot">
           <Ask link label="Cancel payment" title="Cancel this payment?" sub="ถ้าสแกนจ่ายไปแล้ว อย่ากดยกเลิก รอหน้านี้อัปเดตสักครู่" ok="Yes, cancel" run={async () => { await m.call(me, "checkout_cancel", id); go("cart"); }} />
-          <a className="link" href="mailto:support@samecor.com">Need help?</a>
+          <button type="button" className="link" onClick={() => go("rules")}>Need help?</button>
         </div>
       </div>
     </section>
   );
+}
+
+/** A QR somebody left to open the bank app: the way back to it. */
+export function Unpaid() {
+  const { me, go } = useApp();
+  const c = useRows(me ? "openCheckout" : null, [me])?.[0];
+  if (!c) return null;
+  return <div className="banner"><span>Payment waiting · {baht(c.total_satang)}<small>เราจองงานไว้ให้ถึง {dayTime(c.expires_at)}</small></span><Btn onClick={() => go(`${MARKET_LINKS.shop}/pay/${c.id}`)}>Continue</Btn></div>;
 }
 
 /** Minutes and seconds left, on the server's clock. At zero the server frees the works. */
