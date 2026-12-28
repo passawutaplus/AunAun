@@ -414,12 +414,10 @@ async function slip(
         title: `สลิป ${baht(v.amount)}`,
         sub: v.name ? `ผู้รับในสลิป: ${v.name}` : undefined,
         note: "ยอดตรง แต่ชื่อหรือเลขบัญชียังไม่ชัวร์ ใบนี้คือรายการไหน",
-        buttons: v.jobs
-          .slice(0, 5)
-          .map((x: Json) => ({
-            label: `${x.target.startsWith("payout") ? "โอนให้" : "คืนเงิน"} ${x.who}`.slice(0, 20),
-            data: `slip|${v.slip}|${x.target}`,
-          })),
+        buttons: v.jobs.slice(0, 5).map((x: Json) => ({
+          label: `${x.target.startsWith("payout") ? "โอนให้" : "คืนเงิน"} ${x.who}`.slice(0, 20),
+          data: `slip|${v.slip}|${x.target}`,
+        })),
       }),
     ];
   if (v.state === "none") {
