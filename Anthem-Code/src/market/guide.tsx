@@ -62,6 +62,15 @@ const G = {
       ["จ่ายผ่านตะกร้าเท่านั้น โอนตรงในแชทเราช่วยไม่ได้", "Pay through the cart only. We can't help with money sent directly."],
     ], more: ["All the rules", `${MARKET_LINKS.shop}/rules`],
   },
+  files: {
+    title: "Files",
+    art: () => <Flow stop={2} steps={[["qr", ["จ่าย", "You pay"]], ["save", ["ดาวน์โหลดทันที", "Download at once"]], ["clock", ["3 วันไว้ตรวจ", "3 days to check"]], ["wallet", ["ศิลปินได้เงิน", "Artist is paid"]]]} />,
+    lines: [
+      ["ปุ่มดาวน์โหลดขึ้นทันทีหลังจ่าย และอยู่ในออเดอร์ให้กดซ้ำได้", "The download button shows as soon as you have paid, and stays in your order."],
+      ["เปิดไม่ได้หรือไม่ตรงกับที่ลงไว้ กด Report a problem ภายใน 3 วัน ศิลปินส่งไฟล์ใหม่หรือคืนเงินให้", "If it won't open or isn't as described, press Report a problem within 3 days. The artist sends a new file or refunds you."],
+      ["ใช้ส่วนตัวหรือใช้ทำงานได้ ดูที่คำอธิบายของงานนั้น ห้ามขายไฟล์ต่อ", "Personal or client use: the work's page says which. Never sell the file on."],
+    ],
+  },
   qr: {
     title: "Paying with PromptPay", art: Phone,
     lines: [
@@ -86,6 +95,7 @@ const G = {
     lines: [
       ["แกะและตรวจก่อนกด Confirm received ถ่ายวิดีโอตอนแกะไว้ช่วยได้มากถ้ามีปัญหา", "Open it and look before you press Confirm received. A video of the unboxing helps if something is wrong."],
       ["ถ้าของถึงแล้วไม่กด ระบบรับให้เองใน 7 วัน เตือนก่อน 2 วัน", "If you do nothing, we confirm for you 7 days after delivery, with a reminder 2 days before."],
+      ["ของออกครบ 10 วันแล้วไม่มีใครแจ้ง เรานับว่าของถึง ถ้ายังไม่ถึงให้กด Report a problem เงินจะหยุดทันที", "Ten days after shipping with no word, we count it as delivered. If it isn't there, press Report a problem and the money stops."],
       ["กดรับเองแล้วถือว่าครบดี ถ้าระบบเป็นคนกด คุณยังแจ้งปัญหาได้อีก 3 วัน", "Confirming it yourself closes the order for good. If we did it for you, you still have 3 days to report a problem."],
     ],
   },
@@ -95,6 +105,7 @@ const G = {
     lines: [
       ["PromptPay คืนเข้าบัญชีเดิมอัตโนมัติไม่ได้ เราจึงขอเลขบัญชีเพื่อโอนให้ ใช้ครั้งต่อไปได้เลยไม่ต้องกรอกใหม่", "PromptPay can't send money back by itself, so we ask for an account and transfer it. We remember it for next time."],
       ["ได้คืนเต็มจำนวนรวมค่าส่ง เมื่อศิลปินไม่ส่ง ของเสียหาย ไม่ตรงปก หรือไม่ถึง", "You get everything back, shipping too, when it never shipped, arrived broken, is not as described or got lost."],
+      ["โอนคืนเข้าบัญชีธนาคารไทยเท่านั้น ใช้บัญชีคนที่ไว้ใจได้ถ้าคุณไม่มี", "We can only send it to a Thai bank account. If you have none, use one of somebody you trust."],
       ["โอนแล้วเราส่งใบคืนเงินพร้อมเลขอ้างอิงให้ทางเมลและในออเดอร์", "Once sent, the refund note with its reference is in your mail and in the order."],
     ],
   },
@@ -106,6 +117,16 @@ const G = {
       ["พอร้านกดว่าได้ของคืน ระบบเปิดคืนเงินให้ทันที", "The moment the shop has it, your refund starts by itself."],
       ["ของเสียหายหรือไม่ตรงปก ร้านออกค่าส่งคืน ตกลงวิธีในแชท เปลี่ยนใจ คุณออกเอง", "Damaged or not as described: the shop pays the way back, agree how in the chat. Changed your mind: you do."],
       ["ถ้าตกลงกันไม่ได้ ทีมงานตัดสินให้ภายใน 5 วันทำการ", "If you can't agree, our team decides within 5 business days."],
+    ],
+  },
+  reported: {
+    title: "When a buyer reports",
+    art: () => <Flow stop={1} steps={[["chat", ["ลูกค้าแจ้ง", "Buyer reports"]], ["clock", ["ตอบใน 2 วันทำการ", "Answer in 2 days"]], ["truck", ["ขอของคืน", "Ask for it back"]], ["undo", ["คืนเงิน", "Refund"]]]} />,
+    lines: [
+      ["เงินของออเดอร์นี้หยุดไว้ก่อน ตอบพร้อมรูปภายใน 2 วันทำการ ไม่ตอบเราตัดสินจากฝั่งลูกค้า", "This order's money waits. Answer with photos within 2 business days, or we decide on the buyer's side alone."],
+      ["Ask for it back = ลูกค้าส่งคืนก่อน พอคุณกด I have it back ระบบคืนเงินเต็มจำนวน", "Ask for it back = the buyer sends it first. Once you press I have it back, they get a full refund."],
+      ["Refund now = คืนเงินเลย ลูกค้าเก็บของไว้ ของกลับมาไม่ตรงกับที่ส่งไป อย่าเพิ่งกดรับคืน เพิ่มรูปแล้วให้ทีมงานตัดสิน", "Refund now = they keep the work. If what came back isn't what you sent, don't confirm it: add photos and let our team decide."],
+      ["ของเสียหายหรือไม่ตรงปก คุณออกค่าส่งคืน เปลี่ยนใจ ลูกค้าออกเอง", "Damaged or not as described: you pay the way back. Changed their mind: they do."],
     ],
   },
   certificate: {
@@ -129,7 +150,15 @@ const G = {
     lines: [
       ["ถามเรื่องขนาด สี กรอบ หรือขอรูปเพิ่มได้ ศิลปินส่งราคาพิเศษให้คุณกดซื้อในแชทได้เลย", "Ask about size, colour, framing or more photos. The artist can send a price made for you, to buy right in the chat."],
       ["จ่ายผ่านตะกร้าเท่านั้น เราพักเงินให้ อย่าโอนตรงหรือส่งข้อมูลส่วนตัว", "Pay through the cart only, so we can hold the money. Never transfer directly or share private details."],
-      ["ทีมงานเปิดอ่านได้เฉพาะเมื่อมีการแจ้งปัญหาในออเดอร์", "Our team can read a conversation only when an order in it is reported."],
+      ["มีคนชวนโอนนอกระบบ กด Report ทีมงานเปิดอ่านแชทได้เฉพาะเมื่อมีการแจ้งเท่านั้น", "Asked to pay elsewhere? Press Report. Our team can read a conversation only once it is reported."],
+    ],
+  },
+  shopChat: {
+    title: "Talking to buyers", art: Bubble,
+    lines: [
+      ["กด Make an offer เพื่อส่งราคาพิเศษ เห็นและซื้อได้คนเดียว ใช้ได้ครั้งเดียว ขายแล้วหักจากจำนวนของงานเดิม", "Press Make an offer for a special price. Only that buyer can use it, once, and it counts as a copy of the same work."],
+      ["ตกลงเรื่องเงินในตะกร้าเท่านั้น ชวนโอนนอกระบบ ร้านถูกพัก", "Money goes through the cart only. Asking for a direct transfer gets a shop paused."],
+      ["ทีมงานเปิดอ่านได้เฉพาะเมื่อออเดอร์หรือแชทนั้นถูกแจ้ง", "Our team can read a conversation only when it, or an order in it, is reported."],
     ],
   },
   notify: {
@@ -161,7 +190,7 @@ const G = {
   wallet: {
     title: "Your money, step by step", art: Pockets,
     lines: [
-      ["In progress: ลูกค้าจ่ายแล้ว รอของถึงและพ้นช่วงแจ้งปัญหา 3 วัน", "In progress: paid by the buyer, until it is delivered and the 3 days to report are over."],
+      ["In progress: รอลูกค้ากดรับ ถ้าเขาไม่กด ระบบรับให้ 7 วันหลังของถึง บวกอีก 3 วัน ช้าสุดราว 20 วันหลังส่ง", "In progress: until the buyer confirms. If they don't, 7 days after delivery plus 3. At the latest about 20 days after you ship."],
       ["Clearing: Stripe ยังไม่ปล่อยเงินให้เรา ปกติไม่กี่วันทำการ", "Clearing: Stripe has not passed it on to us yet, usually a few business days."],
       ["Can withdraw: กดถอนได้ ขั้นต่ำ ฿500 เราโอนภายใน 3 วัน พร้อมใบแจ้งโอน", "Can withdraw: from ฿500, sent within 3 days with a transfer note."],
     ],
@@ -188,7 +217,7 @@ const G = {
     lines: [
       ["Shipping = ค่าส่งเมื่อซื้อชิ้นนี้ชิ้นเดียว ชั่งและวัดหลังแพ็กแล้วเช็กราคากับขนส่ง", "Shipping = the price when only this is bought. Weigh and measure it packed, then ask your carrier."],
       ["Each extra piece = บวกเพิ่มเมื่อส่งรวมกล่องกับชิ้นอื่น เว้นว่าง = คิดเต็มทุกชิ้น", "Each extra piece = added when it joins another in one box. Empty = full price every time."],
-      ["ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม", "All of it is yours, no commission."],
+      ["ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม งานเกิน ฿1,000 ต้องซื้อประกัน บวกไว้ในค่าส่งได้", "All of it is yours, no commission. Works over ฿1,000 need insurance, so include it here."],
     ],
   },
   post: {

@@ -1,7 +1,8 @@
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MARKET_LINKS } from "./flag";
 import type { PayCode, Row } from "./market";
+import { Download } from "./files";
 import { Ask, Btn, Card, Icon, Info, KV, useApp, useRows } from "./ui";
 import { baht, dayTime, tx } from "./words";
 
@@ -36,7 +37,7 @@ export function Pay({ id }: { id: string }) {
       {items.map((i) => (
         <div className="line" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{i.shop}{i.qty > 1 && ` · × ${i.qty}`}</small></div><span>{baht(i.unit * i.qty)}</span></div>
       ))}
-      <KV rows={[...(ship ? [["Shipping", baht(ship)] as [string, string]] : []), ["Total", <b>{baht(c.total_satang)}</b>], ["Reference", refOf(id)]]} />
+      <KV rows={[...(ship ? [["Shipping", baht(ship)] as [string, string]] : []), ["Total", <b>{baht(c.total_satang)}</b>], ["Reference", refOf(id)], ...(c.ship_address ? [["Ship to", <>{c.ship_name}<br />{c.ship_address}</>] as [string, ReactNode]] : [])]} />
     </>
   );
 
@@ -55,7 +56,8 @@ export function Pay({ id }: { id: string }) {
         <Card>
           <div className="paid"><span className="tick"><Icon name="check" /></span><h1>Payment received</h1><p className="th">{dayTime(c.paid_at)} · {c.orders > 1 ? tx(`แยกเป็น ${c.orders} ออเดอร์ตามศิลปิน`, `${c.orders} orders, one per artist`) : tx("แจ้งศิลปินให้แล้ว", "The artist knows")}</p>{!!c.returned && <p className="box">{tx("งานบางชิ้นขายไปก่อนเงินเข้า เราคืนเงินส่วนนั้นให้", "Some works were sold before your money came in. We refund those")}</p>}</div>
           {what}
-          <div className="acts"><Btn onClick={() => go(`${MARKET_LINKS.my}/orders`)}>View orders</Btn></div>
+          {!c.returned && <Download items={items} />}
+          <div className="acts"><Btn onClick={() => go(`${MARKET_LINKS.my}/orders${c.orders === 1 ? `/${items[0].order_id}` : ""}`)}>{c.orders === 1 ? "View order" : "View orders"}</Btn></div>
         </Card>
       </div>
     );

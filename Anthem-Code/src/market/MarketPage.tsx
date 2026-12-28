@@ -260,7 +260,8 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
   const selling = area === "studio";
   const shop = useRows(selling ? "shop" : null, [me])?.[0];
   const chats = useRows(area !== "admin" ? "unreadChats" : null, [me, area === "my"])?.[0]?.n;
-  const ready = !selling || shop?.status === "approved";
+  const paused = selling && shop?.status === "suspended";
+  const ready = !selling || shop?.status === "approved" || paused;
   const strip = useRef<HTMLElement>(null);
   // On phones the strip is wider than the screen: bring the open section into view.
   useEffect(() => {
@@ -272,7 +273,7 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
       <span className="face" aria-hidden="true">{(shop?.name ?? name)[0]}</span>
       <h1 className="area">{TITLE[area]}</h1>
       <p className="handle">{shop?.name ?? name}</p>
-      {area !== "admin" && ready && (
+      {area !== "admin" && ready && !paused && (
         <div className="side-do">
           {selling ? <><Btn onClick={() => go("works?new")}>Add a work</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/shop/${me}`)}>View shop</Btn></>
             : <Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>}
@@ -280,7 +281,7 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
       )}
       {ready && (
         <nav className="tabs" ref={strip} aria-label={TITLE[area]}>
-          {TABS[area].map(([p, label, icon]) => (
+          {TABS[area].filter(([p]) => !paused || ["orders", "messages", "wallet"].includes(p)).map(([p, label, icon]) => (
             <Link key={p} to={p ? `${MARKET_LINKS[area]}/${p}` : MARKET_LINKS[area]} aria-current={here === p ? "page" : undefined}>
               <Icon name={icon} />{label}{p === "messages" && !!chats && <i className="count" aria-label={`${chats} unread`}>{chats}</i>}
             </Link>

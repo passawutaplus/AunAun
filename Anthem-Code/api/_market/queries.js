@@ -5,7 +5,7 @@ const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
-const BUYER = `select ${ORDER}, s.name shop, ${ITEMS} from orders o join shops s on s.id = o.shop_id`;
+const BUYER = `select ${ORDER}, s.name shop, (select f.amount_satang from refunds f where f.order_id = o.id and f.status = 'pending' and f.to_account = '') owed, ${ITEMS} from orders o join shops s on s.id = o.shop_id`;
 const SELLER = `select ${ORDER}, p.name buyer, ${ITEMS} from orders o join people p on p.id = o.buyer_id`;
 const ADMIN = `select ${ORDER}, s.name shop, p.name buyer, ${ITEMS} from orders o join shops s on s.id = o.shop_id join people p on p.id = o.buyer_id`;
 
@@ -51,7 +51,7 @@ export const QUERIES = {
   checkout: "select *, (select count(*)::int from orders where checkout_id = c.id) orders, (select count(*)::int from orders where checkout_id = c.id and closed_reason = 'sold_out_after_late_payment') returned from checkouts c where id = $1",
   // A QR still waiting to be paid, to come back to after a visit to the bank app.
   openCheckout: "select c.id, c.total_satang, c.expires_at, (select json_agg(i.listing_id) from order_items i join orders o on o.id = i.order_id where o.checkout_id = c.id) listings from checkouts c where c.buyer_id = $1 and c.status = 'pending' and c.expires_at > clock() order by c.created_at desc limit 1",
-  checkoutItems: "select i.id, i.title, i.image, i.qty, i.unit_satang unit, s.name shop from order_items i join orders o on o.id = i.order_id join shops s on s.id = o.shop_id where o.checkout_id = $1 order by s.name, i.title",
+  checkoutItems: "select i.id, i.order_id, i.kind, i.title, i.image, i.qty, i.unit_satang unit, s.name shop from order_items i join orders o on o.id = i.order_id join shops s on s.id = o.shop_id where o.checkout_id = $1 order by s.name, i.title",
   buyerOrders: `${BUYER} where o.buyer_id = $1 and o.paid_at is not null order by o.no desc`,
   buyerOrder: `${PHOTO(BUYER)} where o.id = $1`,
   refundOf: "select * from refunds where order_id = $1",
@@ -68,7 +68,7 @@ export const QUERIES = {
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
   shipTo: "select * from ship_to($1)",
-  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, reserved, status, post from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
+  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, reserved, status, post, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",
   vacationDays: "select coalesce(sum(extract(epoch from ends_at - starts_at)) / 86400, 0)::float n from vacations where starts_at > clock() - interval '1 year'",
@@ -80,6 +80,7 @@ export const QUERIES = {
   disputesTodo: `${ADMIN} where o.status = 'disputed' order by o.no`,
   shopsTodo: "select s.*, b.bank_name, b.account_name, b.account_no, b.account_last4 from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'",
   kycOf: "select k.*, b.bank_name, b.account_name, b.account_no, b.account_last4, b.return_address from kyc k join shop_private b on b.shop_id = k.shop_id where k.shop_id = $1",
+  kycMine: "select k.*, b.bank_name, b.account_name, b.account_no from kyc k left join shop_private b on b.shop_id = k.shop_id where k.shop_id = $1",
   sales: "select sales_now() v",
   lateOrders: `${ADMIN} where (o.status in ('paid', 'preparing') and o.ship_by < clock()) or (o.status = 'shipped' and o.shipped_at < clock() - interval '14 days') order by o.no`,
   taxYear: "select tax_year($1::int) v",
@@ -89,9 +90,9 @@ export const QUERIES = {
   adminOrder: `${PHOTO(ADMIN)} where o.id = $1`,
   allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
   removedWorks: "select id, title, image, kind, price_satang from listings where shop_id = $1 and status = 'removed' and for_buyer is null order by title",
-  allWorks: "select l.id, l.title, l.image, l.status, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null order by s.name, l.title",
+  allWorks: "select l.id, l.title, l.image, l.status, l.edition_total - l.sold < 1 gone, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null order by s.name, l.title",
   balances: "select account, sum(amount_satang)::int n from ledger group by 1",
   booksCheck: "select * from books_check()",
-  allEntries: "select l.at, l.kind, l.account, l.amount_satang, o.no, s.name shop from ledger l left join orders o on o.id = l.order_id left join shops s on s.id = l.shop_id order by l.id limit 20000",
+  allEntries: "select l.at, l.kind, l.account, l.amount_satang, o.no, s.name shop, coalesce((select f.reference from refunds f where l.kind = 'refund_sent' and f.order_id = l.order_id), (select p.reference from payouts p where l.kind in ('payout_paid', 'payout_rejected') and p.shop_id = l.shop_id and p.closed_at = l.at limit 1), '') reference from ledger l left join orders o on o.id = l.order_id left join shops s on s.id = l.shop_id order by l.id limit 20000",
   lastEntries: "select txn, kind, min(at) at, json_agg(json_build_array(account, amount_satang) order by id) lines from ledger group by txn, kind order by max(id) desc limit 25",
 };

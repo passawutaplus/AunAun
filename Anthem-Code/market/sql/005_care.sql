@@ -455,6 +455,10 @@ begin
   perform tell(l.shop_id, 'listing.removed', '', l.title || ': ' || trim(p_reason));
   perform note('listing_remove', p_id::text, jsonb_build_object('reason', p_reason));
 end $$;
+/* The names of a shop's own files. Everybody else gets one through file_for(), after paying. */
+create function my_files() returns table (listing_id uuid, file_name text) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  select id, file_name from listings where shop_id = uid() and kind = 'digital'
+$$;
 /* Back to the artist, who shows it again when it is right. */
 create function listing_restore(p_id uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 begin
@@ -980,7 +984,7 @@ do $$ declare f regprocedure; begin
     'shop_apply', 'shop_edit', 'bank_change', 'payout_account', 'payout_told', 'wallet_orders', 'edition_lock', 'sold_out', 'review_told', 'cart_tidy', 'cart_private', 'certificate_skip', 'message_send', 'offer_send',
     'order_track_fix', 'dispute_open', 'dispute_reply', 'dispute_end', 'return_ask', 'return_send', 'return_confirm', 'shop_refund', 'refund_to', 'refund_account', 'sales_now', 'shop_opened', 'nudge',
     'reason_words', 'name_free', 'decide_reason', 'shop_suspend', 'reference_once', 'identity_lock', 'offer_takes', 'cart_sold', 'file_new', 'certificate_find', 'listing_restore', 'cart_ready', 'cart_shipping', 'checkout_start',
-    'thai_address', 'order_address', 'order_stop', 'dispute_add', 'chat_report', 'chat_report_close') loop
+    'thai_address', 'order_address', 'order_stop', 'dispute_add', 'chat_report', 'chat_report_close', 'my_files') loop
     execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
@@ -988,7 +992,7 @@ end $$;
 grant execute on function prefs_save(text[], text[]), lang_set(text), shop_apply(jsonb), shop_edit(text, text, text), bank_change(text, text, text), wallet_orders(), cart_tidy(),
   message_send(uuid, uuid, text, uuid, text), offer_send(uuid, text, int, int, uuid), order_track_fix(uuid, text, text), dispute_open(uuid, text, text, text[]), dispute_reply(uuid, text, text[]),
   return_ask(uuid, text), return_send(uuid, text, text), return_confirm(uuid, boolean), shop_refund(uuid), refund_to(uuid, text, text, text), sales_now(),
-  name_free(text), shop_suspend(uuid, boolean, text), listing_restore(uuid), checkout_start(uuid, text, text, text, int), order_address(uuid, text, text, text), order_stop(uuid, text),
+  name_free(text), my_files(), shop_suspend(uuid, boolean, text), listing_restore(uuid), checkout_start(uuid, text, text, text, int), order_address(uuid, text, text, text), order_stop(uuid, text),
   dispute_add(uuid, text, text[]), chat_report(uuid, uuid, text), chat_report_close(uuid), business_days_after(timestamptz, int) to mkt_user;
 grant execute on function certificate_find(text) to mkt_anon, mkt_user;
 reset search_path;

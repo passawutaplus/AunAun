@@ -77,6 +77,12 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("nok", "messages"); await page.locator(".order").first().waitFor(); await shot("artist-messages");
   await my("messages"); await page.locator(".order").first().click(); await page.locator(".talk li").nth(1).waitFor(); await shot("buyer-chat");
 
+  // Told to pay elsewhere: reported, read and closed by our team.
+  await page.locator(".safe").getByRole("button", { name: "Report" }).click(); await page.locator("dialog[open] input").fill("Wants a bank transfer"); await press("Confirm"); await says("Our team will look");
+  await as("admin"); await page.getByText("Reported conversation").waitFor(); await shot("chat-report"); await press("Close"); await says("Closed");
+  // The parcel hasn't left: another address.
+  await my("orders"); await page.locator(".order", { hasText: "Night Garden" }).click(); await press("Change address"); await page.getByLabel("Postcode").fill("50200"); await page.getByText("Chiang Mai").waitFor(); await shot("change-address"); await press("Save"); await says("Address changed");
+
   // A price made for her: bought in the chat, never arrives, our team decides.
   await as("nok", "messages"); await page.locator(".order").first().click(); await press("Make an offer"); await page.getByLabel("What it is").fill("Seven Suns, oak frame"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Shipping (THB)").fill("120"); await shot("offer"); await press("Send offer"); await says("Offer sent");
   await my("messages"); await page.locator(".order").first().click(); await shot("offer-in-chat"); await press("Buy"); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor(); await pay(); await page.getByText("Payment received").waitFor();
@@ -97,11 +103,11 @@ const SAMPLE = "Use a sample photo (preview)";
   await press(SAMPLE); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
 
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByText("TH0123456789").waitFor();
-  await page.getByRole("link", { name: /^Track on/ }).waitFor(); await page.getByRole("button", { name: "It arrived" }).waitFor(); await shot("order-on-the-way");
+  await page.getByRole("link", { name: /^Track on/ }).waitFor(); await page.getByRole("button", { name: "Confirm received" }).waitFor(); await shot("order-on-the-way");
   await as("admin", "orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await press("Mark delivered"); await says("Marked delivered");
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await shot("order-delivered");
   await confirm("Confirm received", "Yes, received"); await page.getByText("Completed").first().waitFor();
-  await page.getByRole("button", { name: "Write a review" }).first().click(); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง"); await press("Post"); await says("Review posted");
+  await page.getByRole("button", { name: "Write a review" }).first().click(); await page.getByRole("button", { name: "5 of 5" }).click(); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง"); await press("Post"); await says("Review posted");
   await page.locator(".order", { hasText: "SCA-" }).first().click(); await page.getByText("Certificate of authenticity").waitFor(); await page.getByText("Valid", { exact: true }).waitFor(); await shot("certificate");
 
   // Damaged: a photo, an answer, the way back, and the refund to her account.
@@ -127,7 +133,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("admin", "books"); await page.getByText("Balanced").waitFor(); await shot("books");
   await as("admin", "tax"); await page.getByText("Month by month").waitFor(); await shot("tax");
   await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 digits");
-  await page.getByLabel("Tax ID").fill("1234567890123"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
+  await page.getByLabel("Tax ID").fill("1234567890121"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
   await as("admin", "receipts"); await page.getByText("Refund note").first().waitFor(); await shot("receipts");
   await as("nok", "wallet"); await page.getByRole("button", { name: /Commission receipt/ }).first().click(); await shot("fee-receipt"); await press("Close");
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByRole("button", { name: /^Receipt/ }).click(); await shot("receipt"); await press("Close");
@@ -139,9 +145,9 @@ const SAMPLE = "Use a sample photo (preview)";
   await page.getByLabel("Full name on ID card").fill("Ploy Sample"); await page.getByRole("button", { name: SAMPLE }).first().click(); await page.getByRole("button", { name: SAMPLE }).first().click(); await shot("apply-identity"); await press("Next");
   await page.getByLabel("Account number").fill("0112223334"); await shot("apply-bank"); await press("Next"); await page.locator(".check input").check(); await shot("apply-review"); await press("Send for review"); await says("Sent for review");
   await shot("in-review"); if (await page.locator(".tabs").count()) problems.push("shop tools while in review");
-  await as("admin"); await shot("admin-review"); await press("Approve"); await says("Approved");
+  await as("admin"); await shot("admin-review"); await confirm("Approve", "Approve"); await says("Approved");
   await as("ploy"); await page.locator(".tabs").waitFor(); await shot("shop-open");
-  await as("ploy", "works"); await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.getByLabel("Title").fill("Clay Moon"); await press("Save"); await says("marked fields"); await page.getByLabel("Medium").fill("Stoneware"); await page.getByLabel("Size", { exact: true }).fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await shot("add-work"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
+  await as("ploy", "works"); await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.getByLabel("Title").fill("Clay Moon"); await press("Save"); await says("marked fields"); await press("vessel"); await page.getByLabel("Medium").fill("Stoneware"); await page.getByLabel("Size", { exact: true }).fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await shot("add-work"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
   // Notices: off by topic, on for this device; the other language.
   await my("notifications"); await page.getByRole("switch", { name: "Messages push" }).click(); await page.locator("[aria-label='Messages push'][aria-checked=false]").waitFor(); await press("Turn on"); await press("Turn off"); await shot("notifications");
   await press("ภาษาไทย"); await page.getByText("ของออก ของถึง ครบกำหนด").waitFor(); await shot("thai"); await page.getByLabel("Language", { exact: true }).getByRole("button", { name: "English" }).click();

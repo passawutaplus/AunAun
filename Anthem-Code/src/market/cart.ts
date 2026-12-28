@@ -33,12 +33,25 @@ export function shipping(rows: Row[]): Map<string, number> {
   return out;
 }
 
-/** Same grouping as checkout_start: one group per artist, files apart. */
+/** Why a work in the cart can't be paid right now. "" = it can. `held` = works this buyer is already paying for. */
+export const stops = (l: Row, held: string[] = []): "" | "gone" | "away" | "few" | "busy" => {
+  const left = l.edition_total == null ? Infinity : l.edition_total - l.sold;
+  if (l.status !== "active" || left <= 0) return "gone";
+  if (l.away) return "away";
+  if (left < l.qty) return "few";
+  return left - l.reserved < l.qty && !held.includes(l.id) ? "busy" : "";
+};
+
+/** Same grouping as checkout_start: one group per artist, files apart. What can't be paid now waits in `aside`. */
 export function useCart() {
   const { me } = useApp();
   const local = me ? {} : guestCart.read();
   const mine = useRows(me ? "cart" : "cartGuest", me ? [] : [Object.keys(local)]);
-  const rows = mine && (me ? mine : mine.map((l) => ({ ...l, qty: local[l.id] ?? 1 }) as Row));
+  const waiting = useRows(me ? "openCheckout" : null, [me]);
+  const all = mine && (!me || waiting) ? (me ? mine : mine.map((l) => ({ ...l, qty: local[l.id] ?? 1 }) as Row)) : null;
+  const held: string[] = waiting?.[0]?.listings ?? [];
+  const rows = all && all.filter((l) => !stops(l, held));
+  const aside = all?.filter((l) => stops(l, held)).map((l) => ({ ...l, stop: stops(l, held) }) as Row) ?? [];
   const ship = shipping(rows ?? []);
   const groups = new Map<string, Row[]>();
   rows?.forEach((l) => { const k = `${l.shop_id}${l.kind === "digital"}`; groups.set(k, [...(groups.get(k) ?? []), { ...l, ship: ship.get(l.id) ?? 0 }]); });
@@ -46,7 +59,7 @@ export function useCart() {
     items, shop: items[0].shop, digital: items[0].kind === "digital",
     goods: items.reduce((n, l) => n + l.price_satang * l.qty, 0), ship: items.reduce((n, l) => n + l.ship, 0),
   }));
-  return { rows, list, goods: list.reduce((n, g) => n + g.goods, 0), ship: list.reduce((n, g) => n + g.ship, 0) };
+  return { rows, aside, list, goods: list.reduce((n, g) => n + g.goods, 0), ship: list.reduce((n, g) => n + g.ship, 0) };
 }
 /** How many works are in the cart, and how many of them left the shop since. */
 export function useCartCount(): { n: number; gone: number } {

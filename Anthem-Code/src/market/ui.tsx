@@ -175,7 +175,7 @@ export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="li
  * `look` changes it on computers only: "wide" = a two column form, "drop" = hangs under the bell.
  * `dirty` = something was typed: Esc, × and a tap outside ask before throwing it away.
  */
-export function Sheet({ title, sub, onClose, children, look, dirty, info }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide"; dirty?: boolean; info?: Topic }) {
+export function Sheet({ title, sub, onClose, children, look, dirty, info }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo"; dirty?: boolean; info?: Topic }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
   useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
@@ -216,6 +216,13 @@ export const Elsewhere = ({ profile }: { profile?: string }) => {
   return <Card title="On SAMECOR"><nav className="else" aria-label="On SAMECOR">{links.map(([icon, label, to]) => <Link key={to} to={to}><Icon name={icon} />{label}</Link>)}</nav></Card>;
 };
 
+/** A person to ask, on every page where something can go wrong. */
+export const Help = ({ about }: { about?: string }) => (
+  <Card title="Need help?" sub={tx("ทีมงานตอบภายใน 1 วันทำการ", "Our team answers within a business day")}>
+    <div className="acts"><a className="btn ghost" href="https://lin.ee/SsLcqdK" target="_blank" rel="noreferrer">LINE @samecor</a><a className="btn ghost" href={`mailto:support@samecor.com${about ? `?subject=${encodeURIComponent(about)}` : ""}`}>E-mail</a></div>
+  </Card>
+);
+
 export const LoginFirst = ({ title, text }: { title: string; text: string }) => {
   const { login } = useApp();
   return (
@@ -241,9 +248,9 @@ export function Copy({ text }: { text: string }) {
   return <button type="button" className="copy" aria-label={`Copy ${text}`} onClick={() => act(() => navigator.clipboard.writeText(text), tx("คัดลอกแล้ว", "Copied"))}><b className="num">{text}</b><Icon name="copy" /></button>;
 }
 
-/** A button that asks first, with an optional line to write. */
-export function Ask({ label, title, sub, field, run, done, kind = "line", ok = "Confirm", link, info }: {
-  label: string; title: string; sub?: string; field?: string; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean; info?: Topic;
+/** A button that asks first. With `field` there is a line to write, `least` letters long. */
+export function Ask({ label, title, sub, field, least = 3, run, done, kind = "line", ok = "Confirm", link, info }: {
+  label: string; title: string; sub?: string; field?: string; least?: number; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean; info?: Topic;
 }) {
   const { act } = useApp();
   const [open, setOpen] = useState(false);
@@ -256,7 +263,7 @@ export function Ask({ label, title, sub, field, run, done, kind = "line", ok = "
           {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>}
           <div className="acts">
             <BackBtn />
-            <Btn onClick={async () => { if (await act(() => run(text), done)) setOpen(false); }}>{ok}</Btn>
+            <Btn disabled={!!field && text.trim().length < least} onClick={async () => { if (await act(() => run(text), done)) setOpen(false); }}>{ok}</Btn>
           </div>
         </Sheet>
       )}

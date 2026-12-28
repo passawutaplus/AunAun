@@ -6,7 +6,8 @@ import { NotifySettings } from "./notify";
 import { OrderPage, OrderRow, OrderTable } from "./order";
 import { Unpaid } from "./pay";
 import { Btn, Card, Elsewhere, Empty, LoginFirst, useApp, useRows } from "./ui";
-import { tx } from "./words";
+import type { Row } from "./market";
+import { baht, tx } from "./words";
 
 /** My Shopping: everything a buyer comes back to. Apart from My Studio (posting works) and My Shop (selling). */
 export function MyApp() {
@@ -31,6 +32,15 @@ const GROUPS: [string, string, string[]][] = [
 ];
 const inGroup = (key: string, status: string) => !key || !!GROUPS.find((g) => g[0] === key)?.[2].includes(status);
 
+/** Money we can't send back until the buyer says where to. */
+const Owed = ({ rows }: { rows: Row[] }) => {
+  const { go } = useApp();
+  const o = rows.find((r) => r.owed);
+  if (!o) return null;
+  const sum = rows.reduce((n, r) => n + (r.owed ?? 0), 0);
+  return <div className="banner"><span>{tx(`ใส่บัญชีเพื่อรับเงินคืน ${baht(sum)}`, `Add your account to get ${baht(sum)} back`)}<small>{o.no}</small></span><Btn onClick={() => go(`orders/${o.id}`)}>Add account</Btn></div>;
+};
+
 function Overview() {
   const { me, go } = useApp();
   const rows = useRows("buyerOrders", [me]);
@@ -39,6 +49,7 @@ function Overview() {
   return (
     <div className="stack">
       <Unpaid />
+      <Owed rows={rows} />
       <section className="card tiles">
         {GROUPS.slice(0, 4).map(([k, l]) => <button type="button" key={k} onClick={() => go(`orders?show=${k}`)}><b>{rows.filter((o) => inGroup(k, o.status)).length}</b><small>{l}</small></button>)}
       </section>
@@ -60,10 +71,14 @@ function Orders() {
   if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} action={<Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>} />;
   const shown = rows.filter((o) => inGroup(show, o.status));
   return (
+    <div className="stack">
+    <Unpaid />
+    <Owed rows={rows} />
     <Card title="Orders">
       <div className="chips">{[["", "All"], ...GROUPS].map(([k, l]) => <button type="button" key={k as string} aria-pressed={show === k} onClick={() => setShow(k as string)}>{l}</button>)}</div>
       {shown.length ? <OrderTable>{shown.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "None here")}</p>}
     </Card>
+    </div>
   );
 }
 

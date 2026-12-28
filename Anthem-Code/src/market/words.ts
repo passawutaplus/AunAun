@@ -59,6 +59,15 @@ export const ERRORS: Record<string, [string, string]> = {
   account_number: ["เลขบัญชีต้องมี 10–15 หลัก", "An account number has 10 to 15 digits"],
   photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น ไม่เกิน 3 รูป", "That picture doesn't work. Try another, 3 at most"],
   photo_needed: ["แนบรูปอย่างน้อย 1 รูป", "Add at least one photo"],
+  reference_used: ["เลขอ้างอิงนี้ใช้ปิดรายการอื่นไปแล้ว ตรวจสลิปอีกครั้ง", "That reference already closed another transfer. Check the slip"],
+  work_sold_locked: ["มีคนซื้อไปแล้ว ชื่อ รูป และขนาดต้องเหมือนเดิม ถ้าเป็นงานใหม่ให้ลงชิ้นใหม่", "Somebody owns one, so title, picture and size stay. Add a new work instead"],
+  cart_changed: ["ราคาหรือของในตะกร้าเปลี่ยนไป ดูยอดใหม่แล้วกดจ่ายอีกครั้ง", "Your cart changed. Look at the new total, then pay"],
+  phone_wrong: ["เบอร์โทรขึ้นต้นด้วย 0 มี 9–10 หลัก หรือ + ตามด้วยรหัสประเทศ", "A phone number starts with 0 or a country code like +66"],
+  address_thai: ["ส่งเฉพาะในไทย ใส่รหัสไปรษณีย์ไทย 5 หลัก", "We ship inside Thailand only. Add a Thai postcode"],
+  too_late_for_address: ["ของออกแล้ว เปลี่ยนที่อยู่ไม่ได้", "It has shipped, the address can't change"],
+  not_allowed: ["ทำรายการนี้ไม่ได้", "You can't do that"],
+  shop_not_approved: ["ร้านถูกพักอยู่ ทำรายการนี้ไม่ได้", "Your shop is paused, so this is off"],
+  vacation_days: ["ใส่จำนวนวันเป็นเลขเต็ม 1–30", "Whole days, 1 to 30"],
   return_address: ["ใส่ที่อยู่ส่งคืนให้ครบ", "Add the full return address"],
 };
 
@@ -85,7 +94,7 @@ export const REASONS: Record<string, [string, string]> = {
 };
 /** Sentences the system itself writes into an order: the database keeps the Thai ones. */
 const SAID: Record<string, string> = { ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
-export const said = (text: string) => pick(CLOSED[text]) || tx(text, SAID[text] ?? text.replace(/^ศิลปินยกเลิก: /, "Cancelled by the artist: "));
+export const said = (text: string) => pick(CLOSED[text]) || tx(text, SAID[text] ?? text.replace(/^ศิลปินยกเลิก: /, "Cancelled by the artist: ").replace(/^ทีมงานยกเลิก: /, "Stopped by our team: "));
 export const CLOSED: Record<string, [string, string]> = {
   expired: ["หมดเวลาจ่ายเงิน", "Time to pay ran out"],
   cancelled: ["ยกเลิกก่อนจ่าย", "Cancelled before paying"],
@@ -111,6 +120,10 @@ export const DOCS: Record<string, [string, string]> = {
   refund: ["Refund note", "ใบคืนเงิน"],
   statement: ["Monthly statement", "สรุปเงินรายเดือน"],
 };
+
+/** What somebody typed as a number: 45,000 is one too. NaN when it isn't. */
+export const num = (v: string) => (v.trim() ? Number(v.replace(/[,\s฿]/g, "")) : NaN);
+export const toSatang = (v: string) => Math.round((num(v) || 0) * 100);
 
 /** What a status means, for the line under a title. */
 export const statusLine = (s: string) => tx(STATUS[s][1], STATUS[s][2]);

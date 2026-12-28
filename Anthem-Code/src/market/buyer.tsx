@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useCart, useCartCount, useSetCart } from "./cart";
+import { AddressFields, addressArgs, lastOr, wrongAddress } from "./address";
+import { stops, useCart, useCartCount, useSetCart } from "./cart";
 import { chatWithShop } from "./chat";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
 import { Stars } from "./order";
 import { Pay, Unpaid } from "./pay";
+import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, useApp, useRows } from "./ui";
 import { AI, baht, day, grams, KIND, tx } from "./words";
@@ -45,9 +47,9 @@ const Grid = ({ rows }: { rows: Row[] }) => {
 };
 
 /** What we promise, as three things to tap. */
-export const Trust = () => {
+export const Trust = ({ file }: { file?: boolean }) => {
   const { explain } = useApp();
-  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "kyc"], ["badge", "Certificate included", "certificate"]];
+  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "kyc"], file ? ["save", "Download at once", "files"] : ["badge", "Certificate included", "certificate"]];
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
@@ -63,22 +65,31 @@ const inPrice = (l: Row, price: string) => {
   return cost >= from && cost < to;
 };
 
+const THAI_KIND: Record<string, string> = { original: "ต้นฉบับ ภาพวาด original", print: "พริ้นท์ ภาพพิมพ์ โปสเตอร์ print", digital: "ดิจิทัล ไฟล์ ดาวน์โหลด digital" };
+/** Does this work fit what was picked? `but` = leave one choice out, to count what it would give. */
+const fits = (l: Row, f: Find, but?: "kind" | "shop" | "price") => {
+  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]}`.toLowerCase();
+  return (but === "kind" || !f.kind || l.kind === f.kind) && (but === "shop" || !f.shop || l.shop_id === f.shop) && (but === "price" || inPrice(l, f.price))
+    && (!f.sold || left(l) > 0) && f.words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
+};
+
 /** The same choices twice: a column beside the works on computers, a sheet on phones. */
 function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[] }) {
   const shops = [...new Map(rows.map((l) => [l.shop_id, l.shop])).entries()];
-  const group = (title: string, key: "kind" | "shop" | "price", options: [string, string, number][]) => (
-    <fieldset className="pick">
+  const group = (title: string, key: "kind" | "shop" | "price", options: [string, string][], is: (l: Row, k: string) => boolean) => {
+    const pool = rows.filter((l) => fits(l, f, key));
+    return <fieldset className="pick">
       <legend>{title}</legend>
-      {([["", "All", rows.length], ...options] as [string, string, number][]).map(([k, l, n]) => (
-        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k })}>{l}<small>{n}</small></button>
+      {[["", "All"], ...options].map(([k, l]) => (
+        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k })}>{l}<small>{k ? pool.filter((r) => is(r, k)).length : pool.length}</small></button>
       ))}
-    </fieldset>
-  );
+    </fieldset>;
+  };
   return (
     <>
-      {group("Type", "kind", Object.entries(KIND).map(([k, l]) => [k, l, rows.filter((r) => r.kind === k).length]))}
-      {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l, rows.filter((r) => inPrice(r, k)).length]))}
-      {group("Artist", "shop", shops.map(([k, l]) => [k, l, rows.filter((r) => r.shop_id === k).length]))}
+      {group("Type", "kind", Object.entries(KIND), (r, k) => r.kind === k)}
+      {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l]), inPrice)}
+      {group("Artist", "shop", shops, (r, k) => r.shop_id === k)}
       <label className="check"><input type="checkbox" checked={f.sold} onChange={(e) => set({ ...f, sold: e.target.checked })} />Hide sold works</label>
     </>
   );
@@ -94,9 +105,8 @@ function Shop() {
   const [open, setOpen] = useState(false);
   const rows = useRows("shopWindow");
   if (!rows) return null;
-  const words = f.words.trim().toLowerCase();
   const shown = rows
-    .filter((l) => (!f.kind || l.kind === f.kind) && (!f.shop || l.shop_id === f.shop) && inPrice(l, f.price) && (!f.sold || left(l) > 0) && (!words || `${l.title} ${l.shop} ${l.medium}`.toLowerCase().includes(words)))
+    .filter((l) => fits(l, f))
     .sort((a, b) => (f.sort === "low" ? a.price_satang - b.price_satang : f.sort === "high" ? b.price_satang - a.price_satang : 0));
   const more = [f.shop, f.price, f.sold].filter(Boolean).length;
   return (
@@ -139,6 +149,7 @@ function Work({ id }: { id: string }) {
   const rows = useRows("work", [id]);
   const l = rows?.[0];
   const reviews = useRows("reviewsOfWork", [id]);
+  const said = useRows(l ? "reviewsOfShop" : null, [l?.shop_id]);
   const others = useRows(l ? "worksOfShop" : null, [l?.shop_id])?.filter((x) => x.id !== id && left(x) > 0).slice(0, 4);
   const waiting = useRows(me ? "openCheckout" : null, [me])?.[0];
   const inCart = useCart().rows?.some((x) => x.id === id);
@@ -155,19 +166,20 @@ function Work({ id }: { id: string }) {
       <Back to="" label="Shop" />
       <div className="two art">
         <button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={l.image} alt={l.title} /></button>
-        {zoom && <Sheet title={l.title} onClose={() => setZoom(false)}><img className="full" src={l.image} alt={l.title} /></Sheet>}
+        {zoom && <Big src={l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
             <h1>{l.title}</h1>
             <button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><i aria-hidden="true">{l.shop[0]}</i>{l.shop}<Icon name="badge" /></button>
+            {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />{(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{baht(l.price_satang)}</p>
-            {l.story && <p>{l.story}</p>}
+            {l.story && <p className="pre">{l.story}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             <div className="acts stick">
               {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${id}`)}>Edit this work</Btn> : gone ? <Btn disabled>Sold</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
-                : <Btn disabled={l.away || busy} onClick={() => act(() => setCart(l, 1), tx("ใส่ตะกร้าแล้ว", "Added to cart"))}>Add to cart</Btn>}
+                : <Btn disabled={l.away || busy} onClick={() => act(() => setCart(l, 1), tx("ใส่ตะกร้าแล้ว", "Added to cart"))}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>}
               {!own && <Btn kind="line" onClick={() => (me ? go(chat) : login(chat))}>Ask the artist</Btn>}
             </div>
           </Card>
@@ -176,13 +188,14 @@ function Work({ id }: { id: string }) {
               ["Type", KIND[l.kind]], ["Medium", l.medium], ...(l.size ? [["Size", l.size] as [string, string]] : []),
               ["Edition", l.kind === "original" ? "1 of 1" : l.edition_total ? `${l.edition_total} copies · ${Math.max(0, left(l))} left` : "Open", "certificate"],
               ["AI", AI[l.ai_use], "ai"],
-              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย 5 วันทำการ", "Thailand only, 5 business days")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
+              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย ส่งออกภายใน 5 วันทำการ", "Thailand only, leaves within 5 business days")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
+              ["Payment", tx("PromptPay แอปธนาคารไทย", "PromptPay, from a Thai bank app"), "qr"],
               ...(l.weight_g || l.parcel ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]} />
             {l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>}
           </Card>
-          <Trust />
+          <Trust file={digital} />
           {!!reviews?.length && (
             <Card title="Reviews" side={<span>{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} / 5</span>}>
               <ul className="notes">{reviews.map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{day(r.created_at)}</small></li>)}</ul>
@@ -225,12 +238,22 @@ function ShopPage({ id }: { id: string }) {
 function Cart() {
   const { m, me, act, go, login } = useApp();
   const setCart = useSetCart();
-  const { rows, list, goods, ship } = useCart();
+  const { rows, aside, list, goods, ship } = useCart();
   const { gone } = useCartCount();
   if (!rows) return null;
   const taken = !!gone && <div className="banner"><span>{gone} {tx("งานในตะกร้าไม่ได้ขายแล้ว", gone > 1 ? "works in your cart left the shop" : "work in your cart left the shop")}</span><Btn kind="line" onClick={() => act(() => m.call(me, "cart_tidy"))}>Remove</Btn></div>;
-  if (!rows.length) return <><Unpaid />{taken}<Empty text={tx("ตะกร้ายังว่าง", "Your cart is empty")} action={<Btn onClick={() => go("")}>Browse works</Btn>} /></>;
-  const blocked = rows.some((l) => l.away || l.status !== "active" || left(l) < l.qty);
+  const why = (l: Row) => ({ gone: "Sold", away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} ใบ`, `Only ${left(l)} left`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
+  const later = !!aside.length && (
+    <Card title="Set aside" sub={tx("ไม่คิดเงิน จ่ายชิ้นอื่นได้เลย", "Not counted. You can pay for the rest")}>
+      {aside.map((l) => (
+        <div className="line" key={l.id}><img src={l.image} alt="" />
+          <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{l.shop}</small><small className="warn">{why(l)}</small>
+            <span className="qty">{l.stop === "few" && <button type="button" className="link" onClick={() => act(() => setCart(l, left(l)))}>Take {left(l)}</button>}<button type="button" className="link" onClick={() => act(() => setCart(l, 0), tx("เอาออกแล้ว", "Removed"))}>Remove</button></span></div>
+          <span>{baht(l.price_satang * l.qty)}</span></div>
+      ))}
+    </Card>
+  );
+  if (!rows.length) return <><Unpaid />{taken}{later}<Empty text={aside.length ? tx("ยังไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing here can be paid right now") : tx("ตะกร้ายังว่าง", "Your cart is empty")} action={<Btn onClick={() => go("")}>Browse works</Btn>} /></>;
   return (
     <div className="two wide">
       <div className="stack">
@@ -242,13 +265,11 @@ function Cart() {
               <div className="line" key={l.id}>
                 <img src={l.image} alt="" />
                 <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{l.size && l.size !== "-" ? l.size : KIND[l.kind]}{!g.digital && ` · ${tx("ค่าส่ง", "shipping")} ${baht(l.ship)}`}</small>
-                  {l.away && <small className="warn">{tx("ร้านพักร้อนถึง", "On vacation until")} {day(l.vacation_until)}</small>}
-                  {left(l) < l.qty && <small className="warn">{left(l) > 0 ? tx(`เหลือ ${left(l)} ใบ`, `Only ${left(l)} left`) : "Sold"}</small>}
                   <span className="qty">
                     {l.kind === "print" && !l.for_buyer && <>
                       <button type="button" aria-label={`Less ${l.title}`} disabled={l.qty < 2} onClick={() => act(() => setCart(l, l.qty - 1))}>−</button>
                       <span>{l.qty}</span>
-                      <button type="button" aria-label={`More ${l.title}`} disabled={l.qty >= 20} onClick={() => act(() => setCart(l, l.qty + 1))}>+</button>
+                      <button type="button" aria-label={`More ${l.title}`} disabled={l.qty >= Math.min(20, left(l) - l.reserved)} onClick={() => act(() => setCart(l, l.qty + 1))}>+</button>
                     </>}
                     <button type="button" className="link" onClick={() => act(() => setCart(l, 0), tx("เอาออกแล้ว", "Removed"))}>Remove</button>
                   </span>
@@ -258,11 +279,13 @@ function Cart() {
             ))}
           </Card>
         ))}
+        {later}
       </div>
       <Card title="Total" info="protection">
         <KV rows={[["Works", baht(goods)], ["Shipping", ship ? baht(ship) : "–", "shipping"]]} />
         <p className="big">{baht(goods + ship)}</p>
-        <div className="acts stick"><Btn disabled={blocked} onClick={() => (me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`))}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
+        <div className="acts stick"><Btn onClick={() => (me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`))}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
+        <p className="note-i">{tx("จ่ายด้วย PromptPay จากแอปธนาคารไทย", "PromptPay, from a Thai bank app")}<Info about="qr" /></p>
       </Card>
     </div>
   );
@@ -281,28 +304,18 @@ function CheckoutForm({ last }: { last?: Row }) {
   const total = goods + ship;
   const [request] = useState(() => crypto.randomUUID());
   const [tried, setTried] = useState(false);
-  const [f, setF] = useState({ name: last?.ship_name ?? "Mina T.", phone: last?.ship_phone ?? "0812345678", address: last?.ship_address ?? "99/1 ถนนตัวอย่าง แขวงทดสอบ กรุงเทพฯ 10110" });
+  const [f, setF] = useState(() => lastOr(last));
   if (!rows) return null;
-  if (!rows.length) return <Empty text={tx("ตะกร้ายังว่าง", "Your cart is empty")} action={<Btn onClick={() => go("")}>Browse works</Btn>} />;
+  if (!rows.length) return <Empty text={tx("ไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing to pay for right now")} action={<Btn onClick={() => go("cart")}>View cart</Btn>} />;
   const parcel = list.some((g) => !g.digital);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const bad = {
-    name: f.name.trim().length < 2 && tx("ใส่ชื่อผู้รับ", "Who gets it?"),
-    phone: f.phone.replace(/\D/g, "").length < 8 && tx("ใส่เบอร์ให้ครบ", "Add the full number"),
-    address: (f.address.trim().length < 10 && tx("ใส่ที่อยู่ให้ครบ", "Add the full address")) || (!/\b\d{5}\b/.test(f.address) && tx("ใส่รหัสไปรษณีย์ 5 หลัก", "Add the 5-digit postcode")),
-  };
-  const missing = parcel && Object.values(bad).some(Boolean);
+  const missing = parcel && Object.values(wrongAddress(f)).some(Boolean);
   return (
     <>
       <Back to="cart" label="Cart" />
       <div className="two wide">
         {parcel ? (
           <Card title="Ship to" info="shipping" side={<span className="tag">Thailand</span>}>
-            <div className="form-2">
-              <Field label="Name" bad={tried && bad.name}><input value={f.name} onChange={set("name")} autoComplete="off" /></Field>
-              <Field label="Phone" bad={tried && bad.phone}><input value={f.phone} onChange={set("phone")} inputMode="tel" autoComplete="off" placeholder="081 234 5678" /></Field>
-            </div>
-            <Field label="Address" bad={tried && bad.address} hint={tx("พรีวิว: ใช้ที่อยู่สมมติ", "Preview: use a made-up address")}><textarea rows={3} value={f.address} onChange={set("address")} autoComplete="off" /></Field>
+            <AddressFields f={f} setF={setF} tried={tried} />
           </Card>
         ) : <Card title="Digital only"><p>{tx("ดาวน์โหลดได้ทันทีหลังจ่าย", "Download as soon as you have paid")}</p></Card>}
         <Card title="Pay with PromptPay" info="qr">
@@ -317,7 +330,7 @@ function CheckoutForm({ last }: { last?: Row }) {
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_start", request, f.name, f.phone, f.address); })) go(`pay/${id}`);
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_start", request, ...addressArgs(f), total); })) go(`pay/${id}`);
             }}>Pay {baht(total)}</Btn>
           </div>
           <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
@@ -360,7 +373,7 @@ function Certificate({ code }: { code: string }) {
           <span className="lab">Certificate of authenticity<Info about="certificate" /></span>
           <h1>{c.title}</h1>
           <p>{c.artist}</p>
-          <KV rows={[["Edition", `No. ${c.edition_no}${c.edition_total ? ` of ${c.edition_total}` : ""}`], ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? day(c.issued_at) : "–"],
+          <KV rows={[["Edition", `No. ${c.edition_no}${c.edition_total ? ` of ${c.edition_total}` : ""}`], ["Medium", c.medium], ...(c.size && c.size !== "-" ? [["Size", c.size] as [string, string]] : []), ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? day(c.issued_at) : "–"],
             ["Status", <span className={c.status === "valid" ? "tag ok" : "tag"}>{c.status === "valid" ? "Valid" : c.status === "void" ? "Void" : "Pending"}</span>]]} />
           {c.status !== "valid" && <p className="th">{c.status === "void" ? tx("ใบนี้ถูกยกเลิกแล้ว", "This one was cancelled") : tx("ใช้ได้เมื่อออเดอร์เสร็จ", "Valid once the order is complete")}</p>}
         </div>

@@ -65,6 +65,12 @@ export function Tax() {
   );
 }
 
+/** The last digit of a Thai tax ID follows from the other twelve, so a slip of the finger shows. */
+const idWrong = (id: string) => {
+  const d = id.replace(/\D/g, "");
+  return d.length === 13 && (11 - ([...d].slice(0, 12).reduce((n, x, i) => n + Number(x) * (13 - i), 0) % 11)) % 10 !== Number(d[12]);
+};
+
 function Issuer({ who }: { who: Row }) {
   const { m, me, act } = useApp();
   const [f, setF] = useState({ legal_name: who.legal_name, tax_id: who.tax_id, address: who.address, form: who.form });
@@ -73,7 +79,7 @@ function Issuer({ who }: { who: Row }) {
     <Card title="Name on receipts">
       <div className="form-2"><Field label="Registered as"><select value={f.form} onChange={on("form")}><option value="person">บุคคลธรรมดา</option><option value="company">บริษัท</option></select></Field>
       <Field label="Name"><input value={f.legal_name} onChange={on("legal_name")} /></Field>
-      <Field label="Tax ID" hint={tx("13 หลัก", "13 digits")}><input inputMode="numeric" value={f.tax_id} onChange={on("tax_id")} /></Field>
+      <Field label="Tax ID" hint={tx("13 หลัก", "13 digits")} bad={idWrong(f.tax_id) && tx("เลขนี้ไม่ผ่านการตรวจ อาจพิมพ์ผิดหนึ่งหลัก", "This number doesn't add up. Check each digit")}><input inputMode="numeric" value={f.tax_id} onChange={on("tax_id")} /></Field>
       </div><Field label="Address"><textarea rows={2} value={f.address} onChange={on("address")} /></Field>
       <div className="acts"><Btn onClick={() => act(() => m.call(me, "platform_save", f), tx("บันทึกแล้ว", "Saved"))}>Save</Btn></div>
     </Card>

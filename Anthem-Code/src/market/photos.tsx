@@ -15,6 +15,9 @@ export async function shrink(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.7);
 }
 
+/** One picture as large as the screen allows. */
+export const Big = ({ src, label, onClose }: { src: string; label: string; onClose: () => void }) => <Sheet title={label} look="photo" onClose={onClose}><img className="full" src={src} alt={label} /></Sheet>;
+
 /** Small pictures in a row; a tap shows one large. */
 export function Pics({ list, label }: { list: string[]; label: string }) {
   const [big, setBig] = useState("");
@@ -22,7 +25,7 @@ export function Pics({ list, label }: { list: string[]; label: string }) {
   return (
     <div className="thumbs">
       {list.map((src, i) => <button type="button" key={i} aria-label={`${label} ${i + 1}`} onClick={() => setBig(src)}><img src={src} alt="" /></button>)}
-      {big && <Sheet title={label} onClose={() => setBig("")}><img className="full" src={big} alt={label} /></Sheet>}
+      {big && <Big src={big} label={label} onClose={() => setBig("")} />}
     </div>
   );
 }
@@ -57,7 +60,7 @@ export function ChatPhoto({ id }: { id: string }) {
   return (
     <>
       <button type="button" className="chat-pic" aria-label="Photo" onClick={() => setBig(true)}>{src && <img src={src} alt="" />}</button>
-      {big && src && <Sheet title="Photo" onClose={() => setBig(false)}><img className="full" src={src} alt="" /></Sheet>}
+      {big && src && <Big src={src} label="Photo" onClose={() => setBig(false)} />}
     </>
   );
 }
