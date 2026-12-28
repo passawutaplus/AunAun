@@ -29,6 +29,10 @@ function decision(path: string): string {
  */
 const TABLE: Record<string, string> = {
   // Pages of the new design (steps 3–13), on their old URLs.
+  // Marketplace preview: not there without VITE_MARKET_PREVIEW.
+  "/market": "404",
+  "/market/x": "404",
+  "/market/studio/orders": "404",
   "/": "page:main",
   "/showcase/x": "page:work",
   "/sc/shell": "page:not-found",

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
+import { MARKET_LINKS, MARKET_ON } from "@/market/flag";
 import { BRAND_LINE_CONTACT_URL } from "@/lib/brandConfig";
 import { SC_LINKS } from "../routes";
 import { useT } from "@/lib/i18n";
@@ -97,6 +98,14 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           </svg>
           {t("myStudio")}
         </Link>
+        {MARKET_ON ? (
+          <Link to={MARKET_LINKS.studio} role="menuitem" className="am-i" onClick={onClose}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2" />
+            </svg>
+            My Shop
+          </Link>
+        ) : null}
         {/* Future Feature (owner 2026-12-15): Desk and Shops coming in 2027, right under My Studio. */}
         <Link
           to={SC_LINKS.future}

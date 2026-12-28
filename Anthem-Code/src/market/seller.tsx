@@ -4,11 +4,10 @@ import type { Row } from "./market";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, day, dayTime, KIND, STATUS } from "./words";
 
-const ORDER = `o.*, p.name buyer, (select json_agg(json_build_object('id', i.id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang) order by i.title) from order_items i where i.order_id = o.id) items`;
 
 export function SellerApp() {
   const { me, path, m, act } = useApp();
-  const shop = useRows("select *, on_vacation(id) away from shops where id = $1", [me])?.[0];
+  const shop = useRows("shop", [me])?.[0];
   if (!shop) return null;
   if (shop.status === "invited") return <Apply />;
   if (shop.status === "in_review")
@@ -55,13 +54,13 @@ function Apply() {
 }
 
 function useWallet() {
-  return useRows("select * from wallet()")?.[0];
+  return useRows("wallet")?.[0];
 }
 
 function Overview() {
   const { me, go, now } = useApp();
   const w = useWallet();
-  const rows = useRows(`select ${ORDER} from orders o join people p on p.id = o.buyer_id where o.shop_id = $1 and (o.status in ('paid', 'preparing') or (o.status = 'disputed' and exists (select 1 from disputes d where d.order_id = o.id and d.shop_reply = ''))) order by o.ship_by`, [me]);
+  const rows = useRows("sellerTodo", [me]);
   if (!w || !rows) return null;
   return (
     <div className="stack">
@@ -80,7 +79,7 @@ function Overview() {
 
 function SellerOrders() {
   const { me } = useApp();
-  const rows = useRows(`select ${ORDER} from orders o join people p on p.id = o.buyer_id where o.shop_id = $1 and o.paid_at is not null order by o.no desc`, [me]);
+  const rows = useRows("sellerOrders", [me]);
   if (!rows) return null;
   if (!rows.length) return <Empty text="ยังไม่มีออเดอร์ (สลับเป็น Buyer แล้วลองซื้องานของร้านนี้)" />;
   return <Card title="Orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={o.buyer} to={`orders/${o.id}`} />)}</Card>;
@@ -88,10 +87,10 @@ function SellerOrders() {
 
 function SellerOrder({ id }: { id: string }) {
   const { m, me, act } = useApp();
-  const o = useRows(`select ${ORDER} from orders o join people p on p.id = o.buyer_id where o.id = $1`, [id])?.[0];
-  const to = useRows("select * from ship_to($1)", [id])?.[0];
-  const d = useRows("select * from disputes where order_id = $1", [id])?.[0];
-  const certs = useRows("select c.edition_no, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 and c.status <> 'void' order by i.title, edition_no", [id]);
+  const o = useRows("sellerOrder", [id])?.[0];
+  const to = useRows("shipTo", [id])?.[0];
+  const d = useRows("disputeOf", [id])?.[0];
+  const certs = useRows("certificatesOf", [id]);
   const [ship, setShip] = useState(false);
   if (!o) return null;
   const open = ["paid", "preparing"].includes(o.status);
@@ -146,11 +145,11 @@ function ShipSheet({ o, onClose }: { o: Row; onClose: () => void }) {
   );
 }
 
-const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/art/${a}.webp`);
+const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
 function Works() {
   const { m, me, act } = useApp();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
-  const rows = useRows("select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, edition_total, sold, status from listings where shop_id = $1 and status <> 'removed' order by created_at desc", [me]);
+  const rows = useRows("myWorks", [me]);
   if (!rows) return null;
   return (
     <Card title="Works" sub="งานที่ลงขาย" side={<button type="button" className="round dark" aria-label="Add a work" onClick={() => setEdit("new")}><Icon name="plus" /></button>}>
@@ -208,8 +207,8 @@ function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
 function Wallet() {
   const { m, me, act } = useApp();
   const w = useWallet();
-  const bank = useRows("select * from shop_private where shop_id = $1", [me])?.[0];
-  const rows = useRows("select * from payouts where shop_id = $1 order by requested_at desc", [me]);
+  const bank = useRows("bank", [me])?.[0];
+  const rows = useRows("payouts", [me]);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [request, setRequest] = useState("");
@@ -238,8 +237,8 @@ function Wallet() {
 
 function Settings({ shop }: { shop: Row }) {
   const { m, me, act, now } = useApp();
-  const bank = useRows("select * from shop_private where shop_id = $1", [me])?.[0];
-  const used = useRows("select coalesce(sum(extract(epoch from ends_at - starts_at)) / 86400, 0)::float n from vacations where starts_at > clock() - interval '1 year'")?.[0]?.n;
+  const bank = useRows("bank", [me])?.[0];
+  const used = useRows("vacationDays")?.[0]?.n;
   const [days, setDays] = useState("7");
   const [note, setNote] = useState("");
   const [b, setB] = useState({ bank: "KBank", holder: "", last4: "" });
@@ -252,7 +251,7 @@ function Settings({ shop }: { shop: Row }) {
           <Field label="Note to buyers"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ไปทะเล กลับมาส่งของวันที่ 12" /></Field>
           <p className="th">เริ่มใน 24 ชม. ({dayTime(new Date(+now + 864e5))}) ออเดอร์ที่ค้างต้องส่งตามกำหนดเดิม</p>
           <div className="acts"><Btn onClick={() => act(async () => {
-            const [{ t }] = await m.q(me, "select clock() + interval '24 hours' t");
+            const [{ t }] = await m.q(me, "tomorrow");
             await m.call(me, "vacation_set", t, Math.floor(Number(days) || 0), note);
           }, "ตั้งพักร้อนแล้ว")}>Plan vacation</Btn></div>
         </>}

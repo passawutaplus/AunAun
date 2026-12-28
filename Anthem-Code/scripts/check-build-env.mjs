@@ -32,6 +32,14 @@ if (isProductionTarget && demoEnabled) {
   );
 }
 
+// The marketplace preview lets a visitor act as any made-up person: never on samecor.com.
+if (
+  (env.VITE_MARKET_PREVIEW || "").toLowerCase() === "true" &&
+  /(^|[/.])samecor\.com/i.test(`${env.VITE_SITE_URL || ""} ${env.VERCEL_PROJECT_PRODUCTION_URL || ""}`)
+) {
+  fail("VITE_MARKET_PREVIEW must not be true on samecor.com. Set it only in the Vercel project samecor-market-preview.");
+}
+
 // Launch scope: fail-closed on production and demo deploys
 if (isProductionTarget || isDemoTarget) {
   if (fullProduct) {

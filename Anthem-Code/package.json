@@ -95,6 +95,7 @@
     "maplibre-gl": "^4.7.1",
     "next-themes": "^0.4.6",
     "pdfkit": "^0.19.1",
+    "pg": "^8.23.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-day-picker": "^8.10.1",
@@ -115,6 +116,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.60.0",
     "@react-email/components": "^1.0.12",
@@ -122,6 +124,7 @@
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
     "@types/node": "^22.16.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
     "@types/three": "^0.169.0",

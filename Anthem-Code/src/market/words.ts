@@ -1,5 +1,8 @@
 /** Codes the database raises → what people read. */
 export const ERRORS: Record<string, string> = {
+  stripe_failed: "Stripe ไม่ตอบ ลองอีกครั้งในอีกสักครู่",
+  server_error: "ระบบไม่ตอบ ลองอีกครั้ง",
+  not_found: "ไม่พบรายการนี้",
   sold_out: "มีคนจองหรือซื้อไปแล้ว",
   shop_on_vacation: "ร้านนี้พักร้อนอยู่ เอาออกจากตะกร้าก่อนนะ",
   address_needed: "ใส่ชื่อ เบอร์ 9–10 หลัก และที่อยู่ให้ครบ",

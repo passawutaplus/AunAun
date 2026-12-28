@@ -3,8 +3,6 @@ import type { Row } from "./market";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, CLOSED, day, dayTime, KIND, REASONS, STATUS } from "./words";
 
-const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.edition_total, l.sold, l.reserved,
-  l.status, s.name shop, on_vacation(s.id) away, s.vacation_until, s.vacation_note`;
 const left = (l: Row) => (l.edition_total == null ? Infinity : l.edition_total - l.sold);
 
 export function BuyerApp() {
@@ -46,7 +44,7 @@ function Shop() {
   const [kind, setKind] = useState("");
   const [sort, setSort] = useState("new");
   const [find, setFind] = useState("");
-  const rows = useRows(`select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' order by l.created_at desc, l.title`);
+  const rows = useRows("shopWindow");
   const words = find.trim().toLowerCase();
   const shown = rows
     ?.filter((l) => (!kind || l.kind === kind) && (!words || `${l.title} ${l.shop} ${l.medium}`.toLowerCase().includes(words)))
@@ -70,9 +68,9 @@ function Shop() {
 function Work({ id }: { id: string }) {
   const { m, me, act, go } = useApp();
   const [zoom, setZoom] = useState(false);
-  const rows = useRows(`select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = $1`, [id]);
-  const reviews = useRows("select * from reviews where listing_id = $1 order by created_at desc", [id]);
-  const inCart = useRows("select qty from cart_items where listing_id = $1", [id]);
+  const rows = useRows("work", [id]);
+  const reviews = useRows("reviewsOfWork", [id]);
+  const inCart = useRows("cartQty", [id]);
   if (!rows) return null;
   const l = rows[0];
   if (!l) return <Empty text="ไม่พบงานชิ้นนี้" action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
@@ -127,8 +125,8 @@ function Work({ id }: { id: string }) {
 }
 
 function ShopPage({ id }: { id: string }) {
-  const shop = useRows("select *, on_vacation(id) away from shops where id = $1", [id])?.[0];
-  const rows = useRows(`select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' order by l.created_at desc`, [id]);
+  const shop = useRows("shop", [id])?.[0];
+  const rows = useRows("worksOfShop", [id]);
   if (!shop || !rows) return null;
   return (
     <>
@@ -144,7 +142,7 @@ function ShopPage({ id }: { id: string }) {
 
 /** Same grouping as checkout_start: one group per artist, files apart. */
 function useCart() {
-  const rows = useRows(`select i.qty, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id order by s.name, l.kind = 'digital', i.added_at`);
+  const rows = useRows("cart");
   const groups = new Map<string, Row[]>();
   rows?.forEach((l) => { const k = `${l.shop_id}${l.kind === "digital"}`; groups.set(k, [...(groups.get(k) ?? []), l]); });
   const list = [...groups.values()].map((items) => ({
@@ -231,31 +229,44 @@ function Checkout() {
 
 function Pay({ id }: { id: string }) {
   const { m, me, act, go, now } = useApp();
-  const c = useRows("select * from checkouts where id = $1", [id])?.[0];
-  const n = useRows("select count(*)::int n from orders where checkout_id = $1", [id])?.[0]?.n;
+  const c = useRows("checkout", [id])?.[0];
+  const [code, setCode] = useState<{ qr: string | null; testUrl: string | null } | null>(null);
+  const status = c?.status;
+  const getCode = () => act(async () => setCode(await m.pay(me, id)));
+  useEffect(() => { if (m.stripe && status === "pending") void getCode(); }, [status]);
+  useEffect(() => {
+    if (!m.stripe || !status || status === "paid") return;
+    // Ask Stripe while the buyer waits; the page moves on by itself.
+    const t = setInterval(() => document.hidden || void act(() => m.sync(me, id)), 5000);
+    return () => clearInterval(t);
+  }, [status]);
   if (!c) return null;
-  if (c.status === "paid")
-    return <Empty text={`จ่ายสำเร็จ แยกเป็น ${n} ออเดอร์ตามศิลปินให้แล้ว`} action={<Btn onClick={() => go("orders")}>View orders</Btn>} />;
-  const late = c.status !== "pending";
+  if (status === "paid")
+    return <Empty text={`จ่ายสำเร็จ แยกเป็น ${c.orders} ออเดอร์ตามศิลปินให้แล้ว`} action={<Btn onClick={() => go("orders")}>View orders</Btn>} />;
+  const late = status !== "pending";
   const mins = Math.max(0, Math.ceil((+new Date(c.expires_at) - +now) / 60000));
   return (
     <div className="narrow">
       <Card title={late ? "Time is up" : "Scan to pay"} sub={late ? "QR หมดเวลา งานกลับไปขายแล้ว ของในตะกร้ายังอยู่" : `จองงานให้คุณ ${mins} นาที`}>
-        {!late && <div className="qr" aria-label="QR จำลอง"><span>QR จำลอง<br />สแกนจ่ายจริงไม่ได้</span></div>}
+        {!late && (code?.qr
+          ? <img className="qr" src={code.qr} alt="PromptPay QR (Stripe test)" />
+          : <div className="qr"><span>{m.stripe ? "กำลังขอ QR จาก Stripe" : <>QR จำลอง<br />สแกนจ่ายจริงไม่ได้</>}</span></div>)}
         <p className="big">{baht(c.total_satang)}</p>
+        {!late && m.stripe && <p className="th">โหมดทดสอบ ไม่ต้องสแกน กดปุ่มด้านล่างเพื่อไปหน้า Stripe แล้วเลือกจ่ายสำเร็จ หน้านี้จะไปต่อเอง</p>}
         <div className="acts">
           {late ? <Btn onClick={() => go("cart")}>Back to cart</Btn> : <>
             <Btn kind="line" onClick={async () => { if (await act(() => m.call(me, "checkout_cancel", id))) go("cart"); }}>Cancel</Btn>
-            <Btn onClick={() => act(() => m.pay(id), "จ่ายสำเร็จ (จำลอง)")}>Simulate payment</Btn>
+            {!m.stripe ? <Btn onClick={() => act(() => m.pay(me, id), "จ่ายสำเร็จ (จำลอง)")}>Simulate payment</Btn>
+              : code?.testUrl ? <a className="btn main" href={code.testUrl} target="_blank" rel="noreferrer">Pay on Stripe</a>
+              : <Btn onClick={getCode}>Get QR again</Btn>}
           </>}
         </div>
-        {late && <button type="button" className="link" onClick={() => act(() => m.pay(id), "จำลองเงินเข้าช้าแล้ว")}>ลองเคสเงินเข้าหลังหมดเวลา</button>}
+        {late && !m.stripe && <button type="button" className="link" onClick={() => act(() => m.pay(me, id), "จำลองเงินเข้าช้าแล้ว")}>ลองเคสเงินเข้าหลังหมดเวลา</button>}
       </Card>
     </div>
   );
 }
 
-const ORDER = `o.*, s.name shop, (select json_agg(json_build_object('id', i.id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang) order by i.title) from order_items i where i.order_id = o.id) items`;
 export const OrderRow = ({ o, who, to }: { o: Row; who: string; to: string }) => {
   const { go } = useApp();
   return (
@@ -269,7 +280,7 @@ export const OrderRow = ({ o, who, to }: { o: Row; who: string; to: string }) =>
 
 function Orders() {
   const { me, go } = useApp();
-  const rows = useRows(`select ${ORDER} from orders o join shops s on s.id = o.shop_id where o.buyer_id = $1 and o.paid_at is not null order by o.no desc`, [me]);
+  const rows = useRows("buyerOrders", [me]);
   if (!rows) return null;
   if (!rows.length) return <Empty text="ยังไม่มีออเดอร์" action={<Btn onClick={() => go("")}>Browse works</Btn>} />;
   return <Card title="Your orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</Card>;
@@ -297,11 +308,11 @@ export const DisputeCard = ({ d }: { d: Row }) => (
 
 function OrderPage({ id }: { id: string }) {
   const { m, me, act, go, now, toast } = useApp();
-  const o = useRows(`select ${ORDER} from orders o join shops s on s.id = o.shop_id where o.id = $1`, [id])?.[0];
-  const d = useRows("select * from disputes where order_id = $1", [id])?.[0];
-  const refund = useRows("select * from refunds where order_id = $1", [id])?.[0];
-  const certs = useRows("select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 and c.status <> 'void' order by i.title, edition_no", [id]);
-  const reviewed = useRows("select r.order_item_id from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1", [id]);
+  const o = useRows("buyerOrder", [id])?.[0];
+  const d = useRows("disputeOf", [id])?.[0];
+  const refund = useRows("refundOf", [id])?.[0];
+  const certs = useRows("certificatesOf", [id]);
+  const reviewed = useRows("reviewedIn", [id]);
   const [report, setReport] = useState(false);
   if (!o) return null;
   const overdue = o.ship_by && new Date(o.ship_by) < now;
@@ -396,7 +407,7 @@ function Certificate({ code }: { code: string }) {
   const { m, go } = useApp();
   const [c, setC] = useState<Row | null | undefined>();
   // Asked as nobody: anyone with the code can check it.
-  useEffect(() => void m.q(null, "select * from certificate_find($1)", [code]).then((r) => setC(r[0] ?? null)), [m, code]);
+  useEffect(() => void m.q(null, "certificateFind", [code]).then((r) => setC(r[0] ?? null)), [m, code]);
   if (c === undefined) return null;
   if (!c) return <Empty text="ไม่พบเลขใบรับรองนี้" action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
   return (
