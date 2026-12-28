@@ -1,12 +1,12 @@
 #!/bin/bash
 # Many people at the same moment, on a THROWAWAY Postgres (PGlite has a single connection, so it can't show races).
-# Usage: PGPORT=54329 test/race.sh   — drops and recreates database "mktrace".
+# Usage: PGPORT=54329 market/race.sh   — drops and recreates database "mktrace".
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"; PORT="${PGPORT:-54329}"
 P() { psql -h 127.0.0.1 -p "$PORT" -U postgres -qtA -v ON_ERROR_STOP=1 "$@"; }
 P -c "drop database if exists mktrace" -c "create database mktrace"
 D() { P -d mktrace "$@"; }
-D -f "$HERE/../sql/000_browser_shim.sql" -f "$HERE/../sql/001_market.sql"
+D -f "$HERE/sql/001_market.sql"
 D <<'SQL'
 set search_path = mkt_preview;
 insert into people select ('00000000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid, 'P'||n, 'p'||n, case n when 99 then 'admin' else 'member' end from generate_series(1,22) n union all select '00000000-0000-4000-8000-000000000099','A','a','admin';
@@ -17,14 +17,14 @@ insert into listings(id,shop_id,kind,title,size,price_satang,edition_total) valu
  ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000022','print','Five','A4',100000,5);
 insert into cart_items select p.id,l.id,1,now() from people p, listings l where p.handle ~ '^p([1-9]|1[0-9]|20)$' and (l.title='Five' or right(p.handle,1) in ('1','3','5'));
 SQL
-AS() { echo "set search_path=mkt_preview; set request.jwt.claim.sub='00000000-0000-4000-8000-0000000000$1'; set role authenticated;"; }
+AS() { echo "set search_path=mkt_preview; select set_config('mkt.user','00000000-0000-4000-8000-0000000000$1',false); set role mkt_user;"; }
 for n in $(seq -w 1 20); do D -c "$(AS $n) select checkout_start(gen_random_uuid(),'Name','0812345678','Some address 1')" >/dev/null 2>"/tmp/race.$n" & done; wait
 ok() { [ "$1" = "$2" ] && echo "PASS $3" || { echo "FAIL $3: got $1, want $2"; exit 1; }; }
 ok "$(cat /tmp/race.* | grep -c deadlock || true)" 0 "no deadlocks"
 ok "$(D -c "select reserved from mkt_preview.listings where title='Five'")" 5 "20 buyers, 5 copies: 5 held"
 ok "$(D -c "select reserved<=1 from mkt_preview.listings where title='One'")" t "single original held at most once"
 C=$(D -c "select id from mkt_preview.checkouts limit 1"); T=$(D -c "select total_satang from mkt_preview.checkouts where id='$C'")
-for i in $(seq 8); do D -c "set role service_role; select mkt_preview.payment_succeeded('evt','$C','pi',$T,'thb',0,now())" >/dev/null 2>&1 & done; wait
+for i in $(seq 8); do D -c "set role mkt_service; select mkt_preview.payment_succeeded('evt','$C','pi',$T,'thb',0,now())" >/dev/null 2>&1 & done; wait
 ok "$(D -c "select coalesce(sum(amount_satang),0) from mkt_preview.ledger where account='psp'")" "$T" "same payment 8 times at once: counted once"
 S=$(D -c "select shop_id from mkt_preview.orders where checkout_id='$C' limit 1")
 D -c "set search_path=mkt_preview; update orders set status='received' where checkout_id='$C'; select order_finish(id) from orders where checkout_id='$C'" >/dev/null

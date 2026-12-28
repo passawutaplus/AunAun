@@ -1,14 +1,24 @@
-/** Clicks through the whole preview as buyer, artists and admin. Usage: node test/flow.cjs <url> [folder for pictures] [--phone] */
+/** Clicks through the whole preview as buyer, artists and admin. From the main site's home page. Usage: node market/flow.cjs <url> [folder for pictures] [--phone] [--stripe] */
 const { chromium } = require("playwright");
-const [url, out] = process.argv.slice(2);
+const [url, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const stripe = process.argv.includes("--stripe");
 const phone = process.argv.includes("--phone");
+const problems = [];
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, hasTouch: phone, isMobile: phone });
   page.setDefaultTimeout(8000);
-  const problems = [];
+  
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  // A build with a made-up Supabase address can't load the main site's own data: not ours to test here.
+  page.on("console", (m) => m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text()) && problems.push(`console: ${m.text()}`));
+  const pay = async () => {
+    if (!stripe) return press("Simulate payment");
+    const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Pay on Stripe" }).click()]);
+    await tab.getByRole("button", { name: "Authorize" }).click();
+    await tab.getByText("succeeded").waitFor();
+    await tab.close();
+  };
   let n = 0;
   const shot = async (name) => {
     await page.waitForTimeout(650);
@@ -17,12 +27,19 @@ const phone = process.argv.includes("--phone");
     if (out) await page.screenshot({ path: `${out}/${phone ? "m" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
   };
   const press = (name, opts = {}) => page.getByRole("button", { name, exact: true, ...opts }).click();
-  const as = async (role, path = "") => { await page.goto(`${url}/#/${role}${path && `/${path}`}`); await page.locator("main > *").first().waitFor(); };
+  const as = async (role, path = "") => {
+    const base = role === "buyer" ? "/market" : role === "admin" ? "/market/admin" : "/market/studio";
+    await page.goto(`${url}${base}${path && `/${path}`}${base === "/market/studio" ? `?as=${role}` : ""}`);
+    await page.locator(".mk-page > *").first().waitFor();
+  };
   const skip = async (label) => { await page.locator(".pv > button").click(); await press(label); await page.locator(".toast span").waitFor(); await press("Close"); };
   const says = (t) => page.locator(".toast", { hasText: t }).waitFor();
   const confirm = async (label, ok, text) => { await press(label); const d = page.locator("dialog[open]"); if (text) await d.locator("input").fill(text); await d.getByRole("button", { name: ok, exact: true }).click(); await d.waitFor({ state: "detached" }); };
 
   await page.goto(url);
+  await page.getByRole("button", { name: /Essential only|เฉพาะที่จำเป็น/ }).click();
+  await page.locator(".mn-modes").getByRole("link", { name: "Shop" }).waitFor(); await shot("home");
+  await page.locator(".mn-modes").getByRole("link", { name: "Shop" }).click();
   await page.getByText("Seven Suns").waitFor({ timeout: 60000 });
   await shot("shop");
   for (const t of ["Seven Suns", "Night Garden", "Paper Grain Pack"]) {
@@ -36,7 +53,7 @@ const phone = process.argv.includes("--phone");
   await press("Checkout"); await shot("checkout");
   await page.getByRole("button", { name: /^Pay ฿/ }).click();
   await page.getByText("Scan to pay").waitFor(); await shot("pay");
-  await press("Simulate payment");
+  await pay();
   await press("View orders"); await shot("orders");
 
   await as("nok"); await shot("artist-overview");
@@ -79,10 +96,10 @@ const phone = process.argv.includes("--phone");
 
 
   // Paying after the 30 minutes: still in stock here, so the order goes through.
-  await as("buyer", "orders"); await page.goto(`${url}/#/buyer`); await page.getByRole("button", { name: /Vessel Study/ }).click(); await press("Add to cart");
+  await as("buyer", "orders"); await as("buyer"); await page.getByRole("button", { name: /Vessel Study/ }).click(); await press("Add to cart");
   await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Scan to pay").waitFor();
   await skip("+1 hour"); await page.getByText("Time is up").waitFor(); await shot("time-up");
-  await page.getByText("ลองเคสเงินเข้าหลังหมดเวลา").click(); await page.getByText("จ่ายสำเร็จ แยกเป็น 1 ออเดอร์").waitFor();
+  if (!stripe) { await page.getByText("ลองเคสเงินเข้าหลังหมดเวลา").click(); await page.getByText("จ่ายสำเร็จ แยกเป็น 1 ออเดอร์").waitFor(); }
   await page.locator(".pv > button").click(); await shot("preview-tools"); await press("Clear everything");
   await page.waitForTimeout(1500); await page.getByText("Vessel Study").waitFor({ timeout: 30000 });
   await as("buyer", "orders"); await page.getByText("ยังไม่มีออเดอร์").waitFor();
@@ -90,4 +107,4 @@ const phone = process.argv.includes("--phone");
   await browser.close();
   if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
   console.log(`PASS ${phone ? "phone" : "desktop"} flow`);
-})().catch((e) => { console.error("FAIL", e.message); process.exit(1); });
+})().catch((e) => { console.error("FAIL", e.message, problems.join("\n")); process.exit(1); });

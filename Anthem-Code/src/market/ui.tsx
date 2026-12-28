@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Market, Row } from "./market";
+import type { Query, Remote, Row } from "./market";
 import { ERRORS, STATUS } from "./words";
 
 export type App = {
-  m: Market;
+  m: Remote;
   me: string;
   now: Date;
   version: number;
@@ -23,13 +23,13 @@ export const errorText = (e: unknown) => {
 };
 
 /** Read again after every change. */
-export function useRows(sql: string, params: unknown[] = []): Row[] | null {
+export function useRows(name: Query, params: unknown[] = []): Row[] | null {
   const { m, me, version } = useApp();
-  const key = `${me}|${sql}|${JSON.stringify(params)}`;
+  const key = `${me}|${name}|${JSON.stringify(params)}`;
   const [state, setState] = useState<{ key: string; rows: Row[] } | null>(null);
   useEffect(() => {
     let live = true;
-    m.q(me, sql, params).then((rows) => live && setState({ key, rows }), (e) => live && (console.error(e), setState({ key, rows: [] })));
+    m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => live && (console.error(e), setState({ key, rows: [] })));
     return () => void (live = false);
   }, [key, version]);
   return state?.key === key ? state.rows : null;

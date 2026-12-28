@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { MARKET_LINKS, MARKET_ON } from "@/market/flag";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
 import { releaseBoot } from "@/lib/bootGate";
 import { COLOR_MATCH_MIN, parseColorList } from "@/lib/colorSearch";
@@ -474,6 +475,7 @@ export default function Main() {
               {modeName(key)}
             </button>
           ))}
+          {MARKET_ON ? <Link to={MARKET_LINKS.shop} className="mn-mode">Shop</Link> : null}
         </div>
         {user ? (
           <button type="button" aria-label={u("mnPost")} aria-haspopup="dialog" className="mn-add" onClick={(e) => panels.openNew(e.currentTarget)}>

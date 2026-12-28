@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Market } from "../src/market";
-import { seed, WHO } from "../src/seed";
+import { Market } from "../../../api/_market/market.js";
+import { WHO } from "../../../api/_market/people.js";
+import { seed } from "../../../api/_market/seed.js";
 
-const sql = ["000_browser_shim", "001_market"].map((f) => readFileSync(new URL(`../sql/${f}.sql`, import.meta.url), "utf8"));
+const sql = readFileSync(resolve(__dirname, "../../../market/sql/001_market.sql"), "utf8");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
   const db = new PGlite();
-  for (const s of sql) await db.exec(s);
+  await db.exec(sql);
   m = new Market(db);
   await seed(m);
 }, 60000);

@@ -1,11 +1,7 @@
-import type { Market } from "./market";
+import { WHO } from "./people.js";
 
-const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
-/** Made-up people. */
-export const WHO = { buyer: id(1), nok: id(2), ton: id(3), ploy: id(4), admin: id(9) };
-
-type Work = { by: string; kind: "original" | "print" | "digital"; title: string; medium: string; size?: string; baht: number; ship?: number; of?: number; img: string; file?: string; ai?: string; story: string };
-const WORKS: Work[] = [
+/** @type {{ by: string, kind: string, title: string, medium: string, size?: string, baht: number, ship?: number, of?: number, img: string, file?: string, ai?: string, story: string }[]} */
+const WORKS = [
   { by: WHO.nok, kind: "original", title: "Low Tide, Morning", medium: "Acrylic on canvas", size: "60 × 80 cm", baht: 12500, ship: 350, img: "tide", story: "ทะเลตอนน้ำลง วาดจากความทรงจำที่ประจวบฯ มีเท็กซ์เจอร์สีหนาช่วงขอบฟ้า" },
   { by: WHO.nok, kind: "print", title: "Seven Suns", medium: "Giclée on cotton paper 310 gsm", size: "A3 · 29.7 × 42 cm", baht: 1290, ship: 80, of: 30, img: "suns", story: "พิมพ์จำกัด 30 ใบ เซ็นและใส่เลขด้วยมือทุกใบ" },
   { by: WHO.nok, kind: "print", title: "Quiet Hills", medium: "Giclée on cotton paper 310 gsm", size: "A4 · 21 × 29.7 cm", baht: 690, ship: 60, of: 50, img: "hills", story: "เนินเขาซ้อนกันห้าชั้น จากสมุดสเก็ตช์ทริปน่าน" },
@@ -16,7 +12,8 @@ const WORKS: Work[] = [
   { by: WHO.ton, kind: "digital", title: "Loop Poster File", medium: "Print-ready PDF · A2", baht: 250, img: "loop", file: "loop-poster-a2.pdf", ai: "assisted", story: "ไฟล์พร้อมพิมพ์ ใช้ส่วนตัวเท่านั้น" },
 ];
 
-export async function seed(m: Market) {
+/** @param {import("./market.js").Market} m */
+export async function seed(m) {
   for (const [uid, name, handle, role] of [
     [WHO.buyer, "Mina", "mina", "member"],
     [WHO.nok, "Nok Studio", "nokstudio", "member"],
@@ -39,9 +36,9 @@ export async function seed(m: Market) {
   for (const i of [7, 3, 6, 2, 5, 1, 4, 0]) {
     const w = WORKS[i];
     await m.call(w.by, "listing_save", null, {
-      kind: w.kind, title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/art/${w.img}.webp`, file_name: w.file ?? "",
+      kind: w.kind, title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/images/market/${w.img}.webp`, file_name: w.file ?? "",
       ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, edition_total: w.of ?? null,
     });
   }
-  await m.q("service", "delete from notices");
+  await m.q("service", "delete from notices where true");
 }

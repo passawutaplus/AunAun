@@ -1,5 +1,7 @@
 -- SAMECOR marketplace, preview schema. Every table and function lives in mkt_preview, nothing touches the live tables.
--- The same file runs in the browser preview (PGlite) and, once the owner approves, in Supabase.
+-- The same file runs in the tests (PGlite) and in Supabase.
+-- It has its own roles: the live site's anon / authenticated / service_role get nothing here, and these get nothing there.
+--   mkt_anon  nobody signed in    mkt_user  a person (their id is in the setting mkt.user)    mkt_service  our server
 -- NOT in Solo-Code/supabase/migrations on purpose: files there run on production when merged.
 --
 -- Money is in satang (integer). The ledger is double entry: each txn adds up to 0, debits are positive.
@@ -8,13 +10,18 @@
 --   payout_pending      withdrawal asked for               refund_payable  owed back to a buyer
 --   commission_pending / commission   our 10 %, before / after the order completes
 --   psp_fee             Stripe's cut (ours to pay)         owner_reserve   what the owner put in
+do $$ declare r text; begin
+  foreach r in array array['mkt_anon', 'mkt_user', 'mkt_service'] loop
+    if not exists (select 1 from pg_roles where rolname = r) then execute format('create role %I nologin', r); end if;
+  end loop;
+end $$;
 create schema mkt_preview;
-grant usage on schema mkt_preview to anon, authenticated, service_role;
+grant usage on schema mkt_preview to mkt_anon, mkt_user, mkt_service;
 set search_path = mkt_preview;
 
 create table settings (
   id boolean primary key default true check (id),
-  mode text not null default 'simulated' check (mode in ('simulated', 'stripe_test')),
+  mode text not null default 'test' check (mode in ('test', 'live')),
   clock_offset interval not null default '0',
   commission_bps int not null default 1000,
   ship_business_days int not null default 5,
@@ -104,6 +111,8 @@ create table checkouts (
   ship_name text not null default '',
   ship_phone text not null default '',
   ship_address text not null default '',
+  intent_id text,  -- Stripe's PaymentIntent
+  intent_open boolean not null default false,  -- we still have to ask Stripe how it ended
   provider_ref text,
   psp_fee_satang int not null default 0,
   created_at timestamptz not null,
@@ -267,25 +276,28 @@ create table audit (
 create function clock() returns timestamptz language sql stable security definer set search_path = mkt_preview, pg_temp as
 $$ select now() + clock_offset from settings $$;
 
+create function uid() returns uuid language sql stable set search_path = mkt_preview, pg_temp as
+$$ select nullif(current_setting('mkt.user', true), '')::uuid $$;
+
 create function is_admin() returns boolean language sql stable security definer set search_path = mkt_preview, pg_temp as
-$$ select exists (select 1 from people where id = auth.uid() and role = 'admin') $$;
+$$ select exists (select 1 from people where id = uid() and role = 'admin') $$;
 
 create function need_user() returns uuid language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
 begin
-  if not exists (select 1 from people where id = auth.uid()) then raise exception 'sign_in'; end if;
-  return auth.uid();
+  if not exists (select 1 from people where id = uid()) then raise exception 'sign_in'; end if;
+  return uid();
 end $$;
 
 create function need_admin() returns uuid language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
 begin
   if not is_admin() then raise exception 'admin_only'; end if;
-  return auth.uid();
+  return uid();
 end $$;
 
 create function need_shop() returns uuid language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
 begin
-  if not exists (select 1 from shops where id = auth.uid() and status = 'approved') then raise exception 'shop_not_approved'; end if;
-  return auth.uid();
+  if not exists (select 1 from shops where id = uid() and status = 'approved') then raise exception 'shop_not_approved'; end if;
+  return uid();
 end $$;
 
 create function business_days_after(p_from timestamptz, p_days int) returns timestamptz language plpgsql stable set search_path = mkt_preview, pg_temp as $$
@@ -311,7 +323,7 @@ $$ select tell(id, p_kind, p_title, p_body, p_order) from people where role = 'a
 
 create function note(p_action text, p_target text, p_detail jsonb default '{}') returns void
 language sql security definer set search_path = mkt_preview, pg_temp as
-$$ insert into audit (actor, action, target, detail, at) values (auth.uid(), p_action, p_target, p_detail, clock()) $$;
+$$ insert into audit (actor, action, target, detail, at) values (uid(), p_action, p_target, p_detail, clock()) $$;
 
 -- One txn. p_lines = [[account, amount], ...]; seller accounts get p_shop.
 create function post(p_kind text, p_shop uuid, p_order uuid, p_lines jsonb) returns void
@@ -565,7 +577,14 @@ begin
   perform tell_admins('refund.todo', 'มีเงินต้องคืนลูกค้า', o.no, o.id);
 end $$;
 
--- Called by the payment webhook only. Safe to repeat: an event counts once, a checkout is paid once.
+-- Our server remembers which PaymentIntent belongs to a checkout, and when Stripe has nothing more to say about it.
+create function checkout_intent(p_id uuid, p_intent text, p_open boolean) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  update checkouts set intent_id = p_intent, intent_open = p_open where id = p_id and (intent_id is null or intent_id = p_intent);
+  if not found then raise exception 'not_found'; end if;
+end $$;
+
+-- Called by our server after Stripe says the money is in. Safe to repeat: an event counts once, a checkout is paid once.
 create function payment_succeeded(p_event text, p_checkout uuid, p_ref text, p_amount int, p_currency text, p_fee int, p_clears timestamptz)
 returns text language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare c checkouts; o orders; i order_items; late boolean; short boolean; n int; s settings; res text := 'paid';
@@ -676,7 +695,7 @@ end $$;
 create function order_delivered(p_id uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare o orders;
 begin
-  if auth.uid() is not null then perform need_admin(); end if;
+  if uid() is not null then perform need_admin(); end if;
   update orders set status = 'delivered', delivered_at = clock() where id = p_id and status = 'shipped' returning * into o;
   if o.id is null then raise exception 'wrong_status'; end if;
   perform tell(o.buyer_id, 'shipping.delivered', 'ของถึงแล้ว เปิดดูแล้วกดรับ',
@@ -785,11 +804,11 @@ end $$;
 
 create function wallet() returns table (held int, clearing int, available int, pending int, paid int)
 language sql stable security definer set search_path = mkt_preview, pg_temp as $$
-  select coalesce((select sum(net_satang) from orders where shop_id = auth.uid() and money = 'held' and status <> 'completed'), 0)::int,
-         coalesce((select sum(net_satang) from orders where shop_id = auth.uid() and money = 'held' and status = 'completed'), 0)::int,
-         case when auth.uid() is null then 0 else -balance('seller_available', auth.uid()) end,
-         case when auth.uid() is null then 0 else -balance('payout_pending', auth.uid()) end,
-         coalesce((select sum(amount_satang) from payouts where shop_id = auth.uid() and status = 'paid'), 0)::int
+  select coalesce((select sum(net_satang) from orders where shop_id = uid() and money = 'held' and status <> 'completed'), 0)::int,
+         coalesce((select sum(net_satang) from orders where shop_id = uid() and money = 'held' and status = 'completed'), 0)::int,
+         case when uid() is null then 0 else -balance('seller_available', uid()) end,
+         case when uid() is null then 0 else -balance('payout_pending', uid()) end,
+         coalesce((select sum(amount_satang) from payouts where shop_id = uid() and status = 'paid'), 0)::int
 $$;
 
 create function payout_request(p_amount int, p_request uuid) returns uuid language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -840,7 +859,7 @@ end $$;
 -- What must always be true. An empty result means the books are fine.
 create function books_check() returns table (problem text, detail text) language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
 begin
-  if auth.uid() is not null then perform need_admin(); end if;
+  if uid() is not null then perform need_admin(); end if;
   return query
     select 'txn_unbalanced', txn::text from ledger group by txn having sum(amount_satang) <> 0
     union all select 'seller_minus', shop_id::text from ledger where account in ('seller_held', 'seller_available', 'payout_pending') group by account, shop_id having sum(amount_satang) > 0
@@ -887,12 +906,21 @@ end $$;
 
 create function clock_skip(p_hours int) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 begin
-  if (select mode from settings) <> 'simulated' then raise exception 'not_in_this_mode'; end if;
+  if (select mode from settings) <> 'test' then raise exception 'not_in_this_mode'; end if;
   update settings set clock_offset = clock_offset + make_interval(hours => p_hours);
 end $$;
 
+create function reset_all() returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  if (select mode from settings) <> 'test' then raise exception 'not_in_this_mode'; end if;
+  truncate settings, people, shops, shop_private, vacations, listings, cart_items, checkouts, orders, order_items, certificates, disputes, refunds,
+    payouts, reviews, ledger, provider_events, notices, audit restart identity;
+  alter sequence order_no restart;
+  insert into settings default values;
+end $$;
+
 create function notices_read() returns void language sql security definer set search_path = mkt_preview, pg_temp as
-$$ update notices set read = true where user_id = auth.uid() and not read $$;
+$$ update notices set read = true where user_id = uid() and not read $$;
 
 create function certificate_find(p_code text) returns table (code text, title text, image text, artist text, edition_no int, edition_total int, status text, issued_at timestamptz)
 language sql stable security definer set search_path = mkt_preview, pg_temp as $$
@@ -904,7 +932,7 @@ create function file_for(p_item uuid) returns text language plpgsql stable secur
 declare f text;
 begin
   select l.file_name into f from order_items i join orders o on o.id = i.order_id join listings l on l.id = i.listing_id
-   where i.id = p_item and o.buyer_id = auth.uid() and o.money in ('held', 'released') and i.kind = 'digital';
+   where i.id = p_item and o.buyer_id = uid() and o.money in ('held', 'released') and i.kind = 'digital';
   if f is null then raise exception 'not_found'; end if;
   return f;
 end $$;
@@ -914,48 +942,49 @@ end $$;
 do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname = 'mkt_preview' loop
     execute format('alter table mkt_preview.%I enable row level security', t);
-    execute format('revoke all on mkt_preview.%I from public, anon, authenticated', t);
-    execute format('grant all on mkt_preview.%I to service_role', t);
+    execute format('revoke all on mkt_preview.%I from public, mkt_anon, mkt_user', t);
+    execute format('grant select, insert, update, delete on mkt_preview.%I to mkt_service', t);
+    execute format('create policy s on mkt_preview.%I to mkt_service using (true) with check (true)', t);
   end loop;
 end $$;
-grant select on settings, people, shops, reviews to anon, authenticated;
+grant select on settings, people, shops, reviews to mkt_anon, mkt_user;
 -- file_name stays out: only a buyer gets it, through file_for().
-grant select (id, shop_id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, edition_total, sold, reserved, status, created_at) on listings to anon, authenticated;
-grant select on shop_private, vacations, cart_items, checkouts, orders, order_items, certificates, disputes, refunds, payouts, ledger, notices, audit to authenticated;
+grant select (id, shop_id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, edition_total, sold, reserved, status, created_at) on listings to mkt_anon, mkt_user;
+grant select on shop_private, vacations, cart_items, checkouts, orders, order_items, certificates, disputes, refunds, payouts, ledger, notices, audit to mkt_user;
 
 create policy r on settings for select using (true);
 create policy r on people for select using (true);
 create policy r on shops for select using (true);
 create policy r on reviews for select using (true);
-create policy r on listings for select using ((status = 'active' and exists (select 1 from shops s where s.id = shop_id and s.status = 'approved')) or shop_id = auth.uid() or is_admin());
-create policy r on shop_private for select using (shop_id = auth.uid() or is_admin());
-create policy r on vacations for select using (shop_id = auth.uid() or is_admin());
-create policy r on cart_items for select using (buyer_id = auth.uid());
-create policy r on checkouts for select using (buyer_id = auth.uid() or is_admin());
-create policy r on orders for select using (buyer_id = auth.uid() or (shop_id = auth.uid() and paid_at is not null) or is_admin());
+create policy r on listings for select using ((status = 'active' and exists (select 1 from shops s where s.id = shop_id and s.status = 'approved')) or shop_id = uid() or is_admin());
+create policy r on shop_private for select using (shop_id = uid() or is_admin());
+create policy r on vacations for select using (shop_id = uid() or is_admin());
+create policy r on cart_items for select using (buyer_id = uid());
+create policy r on checkouts for select using (buyer_id = uid() or is_admin());
+create policy r on orders for select using (buyer_id = uid() or (shop_id = uid() and paid_at is not null) or is_admin());
 create policy r on order_items for select using (exists (select 1 from orders o where o.id = order_id));
 create policy r on certificates for select using (exists (select 1 from order_items i where i.id = order_item_id));
 create policy r on disputes for select using (exists (select 1 from orders o where o.id = order_id));
 create policy r on refunds for select using (exists (select 1 from orders o where o.id = order_id));
-create policy r on payouts for select using (shop_id = auth.uid() or is_admin());
+create policy r on payouts for select using (shop_id = uid() or is_admin());
 create policy r on ledger for select using (is_admin());
-create policy r on notices for select using (user_id = auth.uid());
+create policy r on notices for select using (user_id = uid());
 create policy r on audit for select using (is_admin());
 
 -- The artist sees where to send a parcel, and nothing else of the checkout.
 create function ship_to(p_order uuid) returns table (name text, phone text, address text) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
   select c.ship_name, c.ship_phone, c.ship_address from orders o join checkouts c on c.id = o.checkout_id
-   where o.id = p_order and not o.digital and o.paid_at is not null and (o.buyer_id = auth.uid() or o.shop_id = auth.uid() or is_admin())
+   where o.id = p_order and not o.digital and o.paid_at is not null and (o.buyer_id = uid() or o.shop_id = uid() or is_admin())
 $$;
 
-revoke execute on all functions in schema mkt_preview from public, anon, authenticated;
-grant execute on all functions in schema mkt_preview to service_role;
-grant execute on function clock(), is_admin(), on_vacation(uuid), certificate_find(text) to anon, authenticated;
+revoke execute on all functions in schema mkt_preview from public, mkt_anon, mkt_user;
+grant execute on all functions in schema mkt_preview to mkt_service;
+grant execute on function clock(), uid(), is_admin(), on_vacation(uuid), certificate_find(text) to mkt_anon, mkt_user;
 grant execute on function shop_invite(uuid), shop_apply(text, text, text, text, text), shop_decide(uuid, boolean, text), shop_suspend(uuid, boolean),
   bank_change(text, text, text), vacation_set(timestamptz, int, text), vacation_end(), listing_save(uuid, jsonb), listing_show(uuid, boolean), listing_remove(uuid, text),
   cart_set(uuid, int), checkout_start(uuid, text, text, text), checkout_cancel(uuid),
   order_accept(uuid), order_reject(uuid, text), order_ship(uuid, text, text, text, boolean), order_delivered(uuid), order_receive(uuid), order_cancel(uuid),
   dispute_open(uuid, text, text), dispute_reply(uuid, text), dispute_resolve(uuid, text, text), refund_sent(uuid, text), review_save(uuid, int, text),
   wallet(), payout_request(int, uuid), payout_close(uuid, boolean, text), reserve_add(int), books_check(), notices_read(), file_for(uuid), ship_to(uuid)
-  to authenticated;
+  to mkt_user;
 reset search_path;

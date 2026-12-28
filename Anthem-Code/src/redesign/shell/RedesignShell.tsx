@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
+import { MARKET_LINKS, MARKET_ON } from "@/market/flag";
 import { useNotifications } from "@/core/notifications";
 import { hasCompletedProfileOnboarding } from "@/hooks/useFeedInterests";
 import { getMyOnboarding } from "@/server/queries/account";
@@ -401,6 +402,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
               <img src={logoUrl} alt="samecor." />
             </Link>
             <nav aria-label={t("accountNav")} className="sc-hd-nav">
+              {MARKET_ON ? <Link to={MARKET_LINKS.shop} className="sc-hd-text">Shop</Link> : null}
               <Link to={SC_LINKS.contact} className="sc-hd-text">{t("getInTouch")}</Link>
               {/* Home page: on larger screens the search button sits in the page (Main); on phones it is here and
                   opens the store app's full-screen search with the colour search inside (owner 2026-12-11). */}

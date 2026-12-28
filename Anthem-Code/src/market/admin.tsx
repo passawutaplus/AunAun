@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
 import type { Row } from "./market";
-import { WHO } from "./seed";
 import { Ask, Btn, Card, Field, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { ACCOUNTS, baht, day, dayTime, KIND, STATUS } from "./words";
 
-const ORDER = `o.*, s.name shop, p.name buyer, (select json_agg(json_build_object('id', i.id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang) order by i.title) from order_items i where i.order_id = o.id) items`;
-const FROM = "from orders o join shops s on s.id = o.shop_id join people p on p.id = o.buyer_id";
 
 export function AdminApp() {
   const { path } = useApp();
@@ -18,11 +15,11 @@ export function AdminApp() {
 
 function Todo() {
   const { m, me, now } = useApp();
-  const payouts = useRows("select p.*, s.name shop from payouts p join shops s on s.id = p.shop_id where p.status = 'requested' order by due_at");
-  const refunds = useRows("select r.*, o.no, b.name buyer from refunds r join orders o on o.id = r.order_id join people b on b.id = o.buyer_id where r.status = 'pending' order by r.created_at");
-  const disputes = useRows(`select ${ORDER} ${FROM} where o.status = 'disputed' order by o.no`);
-  const reviews = useRows("select s.*, b.bank_name, b.account_name, b.account_last4 from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'");
-  const late = useRows(`select ${ORDER} ${FROM} where (o.status in ('paid', 'preparing') and o.ship_by < clock()) or (o.status = 'shipped' and o.shipped_at < clock() - interval '14 days') order by o.no`);
+  const payouts = useRows("payoutsTodo");
+  const refunds = useRows("refundsTodo");
+  const disputes = useRows("disputesTodo");
+  const reviews = useRows("shopsTodo");
+  const late = useRows("lateOrders");
   if (!payouts || !refunds || !disputes || !reviews || !late) return null;
   const none = ![payouts, refunds, disputes, reviews, late].some((x) => x.length);
   return (
@@ -57,15 +54,15 @@ const ShopReview = ({ s }: { s: Row }) => {
 };
 
 function AdminOrders() {
-  const rows = useRows(`select ${ORDER} ${FROM} order by o.no desc limit 200`);
+  const rows = useRows("allOrders");
   if (!rows) return null;
   return <Card title="All orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}{!rows.length && <p className="th">ยังไม่มีออเดอร์</p>}</Card>;
 }
 
 function AdminOrder({ id }: { id: string }) {
   const { m, me, act } = useApp();
-  const o = useRows(`select ${ORDER} ${FROM} where o.id = $1`, [id])?.[0];
-  const d = useRows("select * from disputes where order_id = $1", [id])?.[0];
+  const o = useRows("adminOrder", [id])?.[0];
+  const d = useRows("disputeOf", [id])?.[0];
   const [open, setOpen] = useState(false);
   if (!o) return null;
   return (
@@ -108,9 +105,9 @@ function Decide({ id, onClose }: { id: string; onClose: () => void }) {
 
 function Shops() {
   const { m, me, act } = useApp();
-  const shops = useRows("select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active') works from shops s order by s.name");
-  const works = useRows("select l.id, l.title, l.image, l.status, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' order by s.name, l.title");
-  const guests = useRows("select * from people p where role = 'member' and id <> $1 and not exists (select 1 from shops where id = p.id)", [WHO.admin]);
+  const shops = useRows("allShops");
+  const works = useRows("allWorks");
+  const guests = useRows("withoutShop");
   if (!shops || !works || !guests) return null;
   return (
     <div className="stack">
@@ -132,9 +129,9 @@ function Shops() {
 
 function Books() {
   const { m, me } = useApp();
-  const sums = useRows("select account, sum(amount_satang)::int n from ledger group by 1");
-  const bad = useRows("select * from books_check()");
-  const last = useRows("select txn, kind, min(at) at, json_agg(json_build_array(account, amount_satang) order by id) lines from ledger group by txn, kind order by max(id) desc limit 25");
+  const sums = useRows("balances");
+  const bad = useRows("booksCheck");
+  const last = useRows("lastEntries");
   if (!sums || !bad || !last) return null;
   const of = (a: string) => sums.find((s) => s.account === a)?.n ?? 0;
   const name = (a: string) => ACCOUNTS.find((x) => x[0] === a)![1];

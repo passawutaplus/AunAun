@@ -1,3 +1,5 @@
+import { MARKET_ON } from "@/market/flag";
+
 /**
  * Pages of the new design and how the shared frame behaves on each of them.
  * A path listed here renders inside RedesignShell and the old site chrome stays off.
@@ -95,6 +97,13 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/(@[^/]+|u\/[^/]+)\/?$/, page: { page: "profile", tabbar: true, tab: "", footer: true, back: true } },
   // An event or venue (step 6), on its old URL. Phones hide the header; the page has its own bottom bar.
   { match: /^\/exhibition\/(?!category(?:\/|$))[^/]+\/?$/, page: { page: "event", tabbar: false, tab: "event", footer: true } },
+  // Marketplace preview (owner 2026-12-28). One work, one order, paying: the page has its own bottom button on phones.
+  ...(MARKET_ON
+    ? [
+        { match: /^\/market\/((studio|admin)\/)?((work|shop|orders|certificate|pay)\/[^/]+|checkout)\/?$/, page: { page: "market", tabbar: false, tab: "" as const, footer: false } },
+        { match: /^\/market(\/.*)?$/, page: { page: "market", tabbar: true, tab: "" as const, footer: true } },
+      ]
+    : []),
   // Venues of a multi-venue event on their own page ("ดูเส้นทาง" on the home highlight); its own ← stays on phones (mock).
   { match: /^\/exhibition\/[^/]+\/locations\/?$/, page: { page: "locations", tabbar: false, tab: "event", footer: true } },
 ];

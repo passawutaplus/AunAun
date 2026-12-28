@@ -455,6 +455,8 @@ const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
 const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
 const RedesignStudioPeople = lazy(() => import("./redesign/pages/StudioPeople.tsx"));
 const RedesignFuture = lazy(() => import("./redesign/future/FuturePage.tsx"));
+// Written out here (not MARKET_ON) so builds without the flag leave the marketplace's files out altogether.
+const MarketPage = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./market/MarketPage.tsx")) : null;
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -640,6 +642,7 @@ const App = () => (
                         <Route path="/notifications" element={<RedesignNotifications />} />
                         {/* Future tab (owner 2026-12-15): Desk and Shops (Jobs parked 2026-12-16), coming in 2027, with their waitlist. */}
                         <Route path="/future" element={<RedesignFuture />} />
+                        {MarketPage ? <Route path="/market/*" element={<MarketPage />} /> : null}
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
                       </Route>
