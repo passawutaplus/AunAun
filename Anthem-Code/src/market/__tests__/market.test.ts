@@ -1,0 +1,287 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Market } from "../../../api/_market/market.js";
+import { WHO } from "../../../api/_market/people.js";
+import { seed } from "../../../api/_market/seed.js";
+
+const sql = readFileSync(resolve(__dirname, "../../../market/sql/001_market.sql"), "utf8");
+const { buyer, nok, ton, ploy, admin } = WHO;
+let m: Market;
+beforeEach(async () => {
+  const db = new PGlite();
+  await db.exec(sql);
+  m = new Market(db);
+  await seed(m);
+}, 60000);
+// Whatever a test did, the books must still add up.
+afterEach(async () => {
+  expect(await m.q("service", "select * from books_check()")).toEqual([]);
+});
+
+const uuid = () => crypto.randomUUID();
+const work = async (title: string) => (await m.q("service", "select * from listings where title = $1", [title]))[0];
+const add = async (title: string, qty = 1, who = buyer) => m.call(who, "cart_set", (await work(title)).id, qty);
+const start = (who = buyer, req = uuid()) => m.call<string>(who, "checkout_start", req, "Mina T", "0812345678", "99 Sukhumvit Bangkok 10110");
+const orders = (c: string) => m.q("service", "select o.*, s.name from orders o join shops s on s.id = o.shop_id where checkout_id = $1 order by s.name, digital", [c]);
+const order = async (id: string) => (await m.q("service", "select * from orders where id = $1", [id]))[0];
+const wallet = async (who: string) => (await m.q(who, "select * from wallet()"))[0];
+const bal = (a: string) => m.call<number>("service", "balance", a, null);
+async function buy(...titles: string[]) {
+  for (const t of titles) await add(t);
+  const c = await start();
+  await m.pay(c);
+  return orders(c);
+}
+async function shipped(title: string) {
+  const [o] = await buy(title);
+  await m.call(o.shop_id, "order_accept", o.id);
+  await m.call(o.shop_id, "order_ship", o.id, "Flash", "TH12345", "pack.jpg", true);
+  return o;
+}
+
+describe("cart and checkout", () => {
+  it("splits one payment into one order per artist, files apart from parcels", async () => {
+    for (const t of ["Seven Suns", "Quiet Hills", "Paper Grain Pack", "Night Garden"]) await add(t);
+    const c = await start();
+    const os = await orders(c);
+    expect(os.map((o) => [o.name, o.digital, o.goods_satang, o.shipping_satang, o.commission_satang, o.net_satang])).toEqual([
+      ["Nok Studio", false, 198000, 8000, 19800, 186200],
+      ["Nok Studio", true, 19000, 0, 1900, 17100],
+      ["Ton Press", false, 240000, 12000, 24000, 228000],
+    ]);
+    const [co] = await m.q("service", "select total_satang from checkouts where id = $1", [c]);
+    expect(co.total_satang).toBe(477000);
+  });
+
+  it("holds the only copy for one buyer and frees it when time is up", async () => {
+    await add("Vessel Study");
+    await add("Vessel Study", 1, ploy);
+    await start();
+    await expect(start(ploy)).rejects.toThrow("sold_out");
+    await m.skip(1);
+    await start(ploy);
+  });
+
+  it("answers a repeated tap with the same checkout, and a new one replaces the old", async () => {
+    await add("Vessel Study");
+    const req = uuid();
+    const a = await start(buyer, req);
+    expect(await start(buyer, req)).toBe(a);
+    const b = await start();
+    expect(b).not.toBe(a);
+    expect((await work("Vessel Study")).reserved).toBe(1);
+  });
+
+  it("counts a payment once, refuses a wrong amount, flags a second payment", async () => {
+    await add("Seven Suns");
+    const c = await start();
+    await expect(m.q("service", "select payment_succeeded('e0', $1, 'pi', 100, 'thb', 0, now())", [c])).rejects.toThrow("amount_mismatch");
+    expect(await m.pay(c, "e1", "pi1")).toBe("paid");
+    expect(await m.pay(c, "e1", "pi1")).toBe("seen");
+    expect(await m.pay(c, "e2", "pi1")).toBe("already_paid");
+    expect(await m.pay(c, "e3", "pi2")).toBe("double_payment");
+    expect((await work("Seven Suns")).sold).toBe(1);
+    expect(await m.q(buyer, "select * from cart_items")).toEqual([]);
+  });
+
+  it("refunds only the part that sold out when a payment comes late", async () => {
+    await add("Vessel Study");
+    await add("Seven Suns");
+    const late = await start();
+    await m.skip(1);
+    await add("Vessel Study", 1, ploy);
+    await m.pay(await start(ploy));
+    expect(await m.pay(late)).toBe("paid_late_part_refunded");
+    expect((await orders(late)).map((o) => o.status)).toEqual(["paid", "refunded"]);
+    expect((await work("Vessel Study")).sold).toBe(1);
+  });
+
+  it("asks for an address for parcels but not for files", async () => {
+    await add("Paper Grain Pack");
+    await m.call(buyer, "checkout_start", uuid(), "", "", "");
+    await add("Seven Suns");
+    await expect(m.call(buyer, "checkout_start", uuid(), "", "", "")).rejects.toThrow("address_needed");
+  });
+});
+
+describe("from payment to the artist's bank", () => {
+  it("runs the whole way: receive, clear, withdraw, transfer", async () => {
+    const o = await shipped("Low Tide, Morning");
+    expect(await wallet(nok)).toMatchObject({ held: 1160000, clearing: 0, available: 0 });
+    await m.call("service", "order_delivered", o.id);
+    await m.call(buyer, "order_receive", o.id);
+    expect(await wallet(nok)).toMatchObject({ held: 0, clearing: 1160000, available: 0 });
+    await expect(m.call(nok, "payout_request", 1160000, uuid())).rejects.toThrow("payout_too_much");
+    await m.skip(24 * 7);
+    expect(await wallet(nok)).toMatchObject({ clearing: 0, available: 1160000 });
+    const p = await m.call(nok, "payout_request", 1160000, uuid());
+    await expect(m.call(nok, "payout_request", 50000, uuid())).rejects.toThrow("payout_too_much");
+    await m.call(admin, "payout_close", p, true, "KB-0001");
+    await expect(m.call(admin, "payout_close", p, true, "KB-0001")).rejects.toThrow("wrong_status");
+    expect(await wallet(nok)).toMatchObject({ available: 0, pending: 0, paid: 1160000 });
+    expect(await bal("commission")).toBe(-125000);
+  });
+
+  it("receives by itself after 7 days, then waits 3 more", async () => {
+    const o = await shipped("Seven Suns");
+    await m.skip(24 * 30);
+    expect((await order(o.id)).status).toBe("shipped"); // never delivered: no money moves
+    await m.call(admin, "order_delivered", o.id);
+    await m.skip(24 * 7);
+    expect(await order(o.id)).toMatchObject({ status: "received", received_by: "auto", money: "held" });
+    await m.skip(24 * 3);
+    expect(await order(o.id)).toMatchObject({ status: "completed", money: "released" });
+  });
+
+  it("asks for a packing photo and insurance above 1,000 baht", async () => {
+    const [o] = await buy("Seven Suns");
+    await expect(m.call(nok, "order_ship", o.id, "Flash", "TH12345", "", false)).rejects.toThrow("proof_needed");
+    const [cheap] = await buy("Quiet Hills");
+    await m.call(nok, "order_ship", cheap.id, "Flash", "TH12345", "", false);
+  });
+
+  it("gives files at once and releases after the guard days", async () => {
+    const [o] = await buy("Paper Grain Pack");
+    const [i] = await m.q("service", "select id from order_items where order_id = $1", [o.id]);
+    expect(await m.call(buyer, "file_for", i.id)).toBe("paper-grain-pack.zip");
+    await expect(m.call(ploy, "file_for", i.id)).rejects.toThrow("not_found");
+    await m.skip(24 * 7);
+    expect((await order(o.id)).money).toBe("released");
+  });
+
+  it("stops withdrawals for 72 hours after the bank account changes", async () => {
+    const o = await shipped("Seven Suns");
+    await m.call(buyer, "order_receive", o.id);
+    await m.skip(24 * 7);
+    await m.call(nok, "bank_change", "SCB", "Someone", "1111");
+    await expect(m.call(nok, "payout_request", 50000, uuid())).rejects.toThrow("bank_just_changed");
+    await m.skip(73);
+    await expect(m.call(nok, "payout_request", 40000, uuid())).rejects.toThrow("payout_minimum");
+    await m.call(nok, "payout_request", 50000, uuid());
+  });
+});
+
+describe("when things go wrong", () => {
+  it("refunds a rejected order and puts the work back on sale", async () => {
+    const [o] = await buy("Vessel Study");
+    await m.call(ton, "order_reject", o.id, "กรอบแตก");
+    expect((await work("Vessel Study")).sold).toBe(0);
+    const [r] = await m.q(admin, "select * from refunds");
+    expect(r.amount_satang).toBe(495000);
+    await m.call(admin, "refund_sent", r.id, "KB-9999");
+    expect(await bal("bank")).toBe(1000000 - 495000); // the reserve pays until Stripe clears
+    await buy("Vessel Study");
+  });
+
+  it("freezes the money during a dispute, refund or release", async () => {
+    const a = await shipped("Seven Suns");
+    await m.call("service", "order_delivered", a.id);
+    await m.call(buyer, "dispute_open", a.id, "damaged", "มุมกระดาษยับ");
+    await m.skip(24 * 60);
+    expect((await order(a.id)).money).toBe("held");
+    await m.call(nok, "dispute_reply", a.id, "แพ็กแน่นแล้ว");
+    await m.call(admin, "dispute_resolve", a.id, "refund_kept", "ขนส่งทำยับ คืนเต็มจำนวน");
+    expect(await order(a.id)).toMatchObject({ status: "refunded", money: "refunded" });
+    expect((await work("Seven Suns")).sold).toBe(1);
+
+    const b = await shipped("Night Garden");
+    await m.call(buyer, "dispute_open", b.id, "changed_mind", "เปลี่ยนใจแล้ว");
+    await m.call(admin, "dispute_resolve", b.id, "release", "ตกลงกันได้แล้ว");
+    expect((await order(b.id)).status).toBe("completed");
+  });
+
+  it("lets the buyer cancel before packing or when the artist is late, not in between", async () => {
+    const [o] = await buy("Quiet Hills");
+    await m.call(nok, "order_accept", o.id);
+    await expect(m.call(buyer, "order_cancel", o.id)).rejects.toThrow("too_late_to_cancel");
+    await m.skip(24 * 8);
+    await m.call(buyer, "order_cancel", o.id);
+    expect((await order(o.id)).status).toBe("cancelled");
+  });
+
+  it("does not allow a report once the order is finished", async () => {
+    const o = await shipped("Seven Suns");
+    await m.call(buyer, "order_receive", o.id);
+    await expect(m.call(buyer, "dispute_open", o.id, "damaged", "ของแตกมา")).rejects.toThrow("too_late_to_report");
+  });
+});
+
+describe("vacation", () => {
+  const inHours = async (h: number) => (await m.q<{ t: Date }>("service", "select clock() + make_interval(hours => $1) t", [h]))[0].t;
+  it("needs 24 hours, stops new sales, keeps old orders, ends by itself", async () => {
+    const [o] = await buy("Seven Suns");
+    await expect(m.call(nok, "vacation_set", await inHours(2), 10, "")).rejects.toThrow("vacation_notice");
+    await expect(m.call(nok, "vacation_set", await inHours(24), 31, "")).rejects.toThrow("vacation_too_long");
+    await m.call(nok, "vacation_set", await inHours(24), 10, "ไปทะเล");
+    await add("Quiet Hills");
+    await m.call(buyer, "checkout_cancel", await start());
+    await m.skip(25);
+    await expect(start()).rejects.toThrow("shop_on_vacation");
+    await m.call(nok, "order_ship", o.id, "Flash", "TH12345", "p.jpg", true);
+    await m.skip(24 * 10);
+    await start();
+  });
+  it("stops at 60 days a year", async () => {
+    for (let i = 0; i < 2; i++) {
+      await m.call(nok, "vacation_set", await inHours(24), 30, "");
+      await m.skip(24 * 32);
+    }
+    await expect(m.call(nok, "vacation_set", await inHours(24), 1, "")).rejects.toThrow("vacation_year_limit");
+  });
+});
+
+describe("certificates", () => {
+  it("numbers each copy, valid only once the order is finished, number free again after a refund", async () => {
+    await add("Seven Suns", 2);
+    const c = await start();
+    await m.pay(c);
+    const [o] = await orders(c);
+    const certs = () => m.q("service", "select edition_no, status, code from certificates order by issued_at nulls last, edition_no");
+    expect((await certs()).map((x) => [x.edition_no, x.status])).toEqual([[1, "reserved"], [2, "reserved"]]);
+    await m.call(nok, "order_reject", o.id, "พิมพ์เสีย");
+    const p = await shipped("Seven Suns");
+    await m.call(buyer, "order_receive", p.id);
+    const good = (await certs()).find((x) => x.status === "valid")!;
+    expect(good.edition_no).toBe(1);
+    expect((await m.q(null, "select * from certificate_find($1)", [good.code.toLowerCase()]))[0]).toMatchObject({ title: "Seven Suns", artist: "Nok Studio", status: "valid" });
+  });
+});
+
+describe("who can do what", () => {
+  it("keeps other people out", async () => {
+    const [o] = await buy("Seven Suns");
+    for (const t of ["orders", "order_items", "checkouts", "certificates", "shop_private", "ledger", "audit"])
+      expect(await m.q(ploy, `select * from ${t}`), t).toEqual([]);
+    for (const t of ["orders", "checkouts", "shop_private", "ledger"]) await expect(m.q(null, `select * from ${t}`), t).rejects.toThrow("permission denied");
+    await expect(m.q(ploy, "select file_name from listings")).rejects.toThrow("permission denied");
+    expect(await m.q(ton, "select * from orders")).toEqual([]);
+    expect(await m.q(ton, "select * from ship_to($1)", [o.id])).toEqual([]);
+    expect(await m.q(nok, "select * from checkouts")).toEqual([]);
+    expect((await m.q(nok, "select * from ship_to($1)", [o.id]))[0].phone).toBe("0812345678");
+    await expect(m.call(ton, "order_accept", o.id)).rejects.toThrow("not_found");
+    await expect(m.call(ploy, "order_receive", o.id)).rejects.toThrow("not_found");
+  });
+
+  it("lets nobody write money or status directly", async () => {
+    const [o] = await buy("Seven Suns");
+    for (const who of [buyer, nok, admin]) {
+      await expect(m.q(who, "update orders set status = 'completed' where id = $1", [o.id])).rejects.toThrow("permission denied");
+      await expect(m.q(who, "update listings set price_satang = 2000")).rejects.toThrow("permission denied");
+      for (const f of ["tick()", "clock_skip(99)", `order_finish('${o.id}')`, `order_refund('${o.id}','refunded','x',true)`, "post('x',null,null,'[]')", "balance('bank',null)"])
+        await expect(m.q(who, `select ${f}`), f).rejects.toThrow("permission denied");
+    }
+    for (const f of ["books_check()", `payout_close('${uuid()}',true,'xxxx')`, "reserve_add(100)", `dispute_resolve('${o.id}','release','xxx')`, `order_delivered('${o.id}')`])
+      await expect(m.q(nok, `select ${f}`), f).rejects.toThrow("admin_only");
+  });
+
+  it("opens a shop by invitation and approval only", async () => {
+    await expect(m.call(buyer, "shop_apply", "X shop", "", "KBank", "Mina", "1234")).rejects.toThrow("invite_only");
+    await expect(m.call(ploy, "listing_save", null, {})).rejects.toThrow("shop_not_approved");
+    await m.call(ploy, "shop_apply", "Ploy", "", "KBank", "Ploy", "1234");
+    await expect(m.call(ploy, "listing_save", null, {})).rejects.toThrow("shop_not_approved");
+    await m.call(admin, "shop_decide", ploy, true, "");
+    await m.call(ploy, "listing_save", null, { kind: "print", title: "A", size: "A4", price_satang: 50000, edition_total: 3 });
+  });
+});

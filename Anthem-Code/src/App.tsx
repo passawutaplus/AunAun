@@ -459,6 +459,8 @@ const RedesignFuture = lazy(() => import("./redesign/future/FuturePage.tsx"));
 const RedesignGift = lazy(() => import("./redesign/pages/Gift.tsx"));
 const RedesignWallet = lazy(() => import("./redesign/pages/Wallet.tsx"));
 const RedesignVerify = lazy(() => import("./redesign/pages/Verify.tsx"));
+// Written out here (not MARKET_ON) so builds without the flag leave the marketplace's files out altogether.
+const MarketPage = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./market/MarketPage.tsx")) : null;
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
 
 /** Old site chrome (top nav, floating nav, banners, prompts): never mounted on a page of the new design. */
@@ -648,6 +650,7 @@ const App = () => (
                         <Route path="/gift/:userId" element={<RedesignGift />} />
                         <Route path="/wallet" element={<RedesignWallet />} />
                         <Route path="/verify" element={<RedesignVerify />} />
+                        {MarketPage ? <Route path="/market/*" element={<MarketPage />} /> : null}
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
                       </Route>
