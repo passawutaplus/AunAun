@@ -1,14 +1,14 @@
 import { WHO } from "./people.js";
 
-/** @type {{ by: string, kind: string, title: string, medium: string, size?: string, baht: number, ship?: number, of?: number, img: string, file?: string, ai?: string, story: string }[]} */
+/** @type {{ by: string, kind: string, title: string, medium: string, size?: string, baht: number, ship?: number, more?: number, g?: number, parcel?: string, of?: number, img: string, file?: string, ai?: string, story: string }[]} */
 const WORKS = [
-  { by: WHO.nok, kind: "original", title: "Low Tide, Morning", medium: "Acrylic on canvas", size: "60 × 80 cm", baht: 12500, ship: 350, img: "tide", story: "ทะเลตอนน้ำลง วาดจากความทรงจำที่ประจวบฯ มีเท็กซ์เจอร์สีหนาช่วงขอบฟ้า" },
-  { by: WHO.nok, kind: "print", title: "Seven Suns", medium: "Giclée on cotton paper 310 gsm", size: "A3 · 29.7 × 42 cm", baht: 1290, ship: 80, of: 30, img: "suns", story: "พิมพ์จำกัด 30 ใบ เซ็นและใส่เลขด้วยมือทุกใบ" },
-  { by: WHO.nok, kind: "print", title: "Quiet Hills", medium: "Giclée on cotton paper 310 gsm", size: "A4 · 21 × 29.7 cm", baht: 690, ship: 60, of: 50, img: "hills", story: "เนินเขาซ้อนกันห้าชั้น จากสมุดสเก็ตช์ทริปน่าน" },
+  { by: WHO.nok, kind: "original", title: "Low Tide, Morning", medium: "Acrylic on canvas", size: "60 × 80 cm", baht: 12500, ship: 350, g: 4200, parcel: "70 × 90 × 8 cm", img: "tide", story: "ทะเลตอนน้ำลง วาดจากความทรงจำที่ประจวบฯ มีเท็กซ์เจอร์สีหนาช่วงขอบฟ้า" },
+  { by: WHO.nok, kind: "print", title: "Seven Suns", medium: "Giclée on cotton paper 310 gsm", size: "A3 · 29.7 × 42 cm", baht: 1290, ship: 80, more: 20, g: 350, parcel: "Tube 45 cm", of: 30, img: "suns", story: "พิมพ์จำกัด 30 ใบ เซ็นและใส่เลขด้วยมือทุกใบ" },
+  { by: WHO.nok, kind: "print", title: "Quiet Hills", medium: "Giclée on cotton paper 310 gsm", size: "A4 · 21 × 29.7 cm", baht: 690, ship: 60, more: 15, g: 200, parcel: "Tube 32 cm", of: 50, img: "hills", story: "เนินเขาซ้อนกันห้าชั้น จากสมุดสเก็ตช์ทริปน่าน" },
   { by: WHO.nok, kind: "digital", title: "Paper Grain Pack", medium: "12 textures · PNG 6000 px", baht: 190, img: "grain", file: "paper-grain-pack.zip", story: "พื้นผิวกระดาษ 12 แบบ สแกนเอง ใช้กับงานลูกค้าได้" },
-  { by: WHO.ton, kind: "print", title: "Bangkok Grid No. 4", medium: "2-colour risograph", size: "A3 · 29.7 × 42 cm", baht: 850, ship: 80, of: 100, img: "grid", story: "ริโซสองสี แต่ละใบสีเหลื่อมไม่เท่ากัน" },
-  { by: WHO.ton, kind: "original", title: "Vessel Study", medium: "Gouache on paper", size: "30 × 40 cm", baht: 4800, ship: 150, img: "vessel", story: "งานศึกษารูปทรงภาชนะ ใส่กรอบไม้โอ๊กพร้อมแขวน" },
-  { by: WHO.ton, kind: "print", title: "Night Garden", medium: "Screen print, 4 colours", size: "50 × 70 cm", baht: 2400, ship: 120, of: 25, img: "garden", story: "ซิลก์สกรีน 4 สี พิมพ์มือที่สตูดิโอ" },
+  { by: WHO.ton, kind: "print", title: "Bangkok Grid No. 4", medium: "2-colour risograph", size: "A3 · 29.7 × 42 cm", baht: 850, ship: 80, more: 20, g: 300, parcel: "Flat 32 × 45 cm", of: 100, img: "grid", story: "ริโซสองสี แต่ละใบสีเหลื่อมไม่เท่ากัน" },
+  { by: WHO.ton, kind: "original", title: "Vessel Study", medium: "Gouache on paper", size: "30 × 40 cm", baht: 4800, ship: 150, g: 1800, parcel: "40 × 50 × 6 cm", img: "vessel", story: "งานศึกษารูปทรงภาชนะ ใส่กรอบไม้โอ๊กพร้อมแขวน" },
+  { by: WHO.ton, kind: "print", title: "Night Garden", medium: "Screen print, 4 colours", size: "50 × 70 cm", baht: 2400, ship: 120, more: 30, g: 450, parcel: "Tube 55 cm", of: 25, img: "garden", story: "ซิลก์สกรีน 4 สี พิมพ์มือที่สตูดิโอ" },
   { by: WHO.ton, kind: "digital", title: "Loop Poster File", medium: "Print-ready PDF · A2", baht: 250, img: "loop", file: "loop-poster-a2.pdf", ai: "assisted", story: "ไฟล์พร้อมพิมพ์ ใช้ส่วนตัวเท่านั้น" },
 ];
 
@@ -26,18 +26,16 @@ export async function seed(m) {
     [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา", "KBank", "4821"],
     [WHO.ton, "Ton Press", "ริโซและซิลก์สกรีน พิมพ์มือที่กรุงเทพฯ", "SCB", "0937"],
   ]) {
-    await m.call(WHO.admin, "shop_invite", uid);
     await m.call(uid, "shop_apply", name, bio, bank, name, last4);
     await m.call(WHO.admin, "shop_decide", uid, true, "");
   }
-  await m.call(WHO.admin, "shop_invite", WHO.ploy);
   await m.call(WHO.admin, "reserve_add", 1_000_000);
   // Newest first on the page, so the last one listed shows first: alternate the two artists.
   for (const i of [7, 3, 6, 2, 5, 1, 4, 0]) {
     const w = WORKS[i];
     await m.call(w.by, "listing_save", null, {
       kind: w.kind, title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/images/market/${w.img}.webp`, file_name: w.file ?? "",
-      ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, edition_total: w.of ?? null,
+      ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null,
     });
   }
   await m.q("service", "delete from notices where true");

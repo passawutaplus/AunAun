@@ -4,14 +4,18 @@ import { ERRORS, STATUS } from "./words";
 
 export type App = {
   m: Remote;
-  me: string;
+  /** null = nobody signed in */
+  me: string | null;
   now: Date;
   version: number;
   path: string[];
+  /** Inside this part of the marketplace; an address that starts with / goes anywhere. */
   go: (path: string) => void;
   /** Run a change, refresh every list, say what happened. Answers false when it was refused. */
   act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>;
   toast: (text: string) => void;
+  /** Ask to sign in, then go on to `next`. */
+  login: (next: string) => void;
 };
 export const AppContext = createContext<App>(null!);
 export const useApp = () => useContext(AppContext);
@@ -22,12 +26,13 @@ export const errorText = (e: unknown) => {
   return ERRORS[code] ?? "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
 };
 
-/** Read again after every change. */
-export function useRows(name: Query, params: unknown[] = []): Row[] | null {
+/** Read again after every change. No name = nothing to read now. */
+export function useRows(name: Query | null, params: unknown[] = []): Row[] | null {
   const { m, me, version } = useApp();
   const key = `${me}|${name}|${JSON.stringify(params)}`;
   const [state, setState] = useState<{ key: string; rows: Row[] } | null>(null);
   useEffect(() => {
+    if (!name) return;
     let live = true;
     m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => live && (console.error(e), setState({ key, rows: [] })));
     return () => void (live = false);
@@ -49,6 +54,7 @@ const PATHS: Record<string, string> = {
   back: "M15 5l-7 7 7 7",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.6-4 3.800-6 8-6s7.400 2 8 6",
   down: "M6 9l6 6 6-6",
 };
 export const Icon = ({ name }: { name: string }) => (
@@ -135,6 +141,23 @@ export function Sheet({ title, sub, onClose, children }: { title: string; sub?: 
         {children}
       </div>
     </dialog>
+  );
+}
+
+export const LoginFirst = ({ title, text }: { title: string; text: string }) => {
+  const { login } = useApp();
+  return (
+    <div className="narrow"><Card title={title} sub={text}><div className="acts"><Btn onClick={() => login(location.pathname)}>Log in</Btn></div></Card></div>
+  );
+};
+
+export function BankFields({ f, setF }: { f: Row; setF: (f: any) => void }) {
+  return (
+    <>
+      <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb"].map((b) => <option key={b}>{b}</option>)}</select></Field>
+      <Field label="Account name" hint="ต้องตรงกับชื่อที่ยืนยันตัวตน"><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
+      <Field label="Last 4 digits" hint="พรีวิวไม่เก็บเลขบัญชีเต็ม ใส่เลขสมมติได้"><input inputMode="numeric" maxLength={4} value={f.last4} onChange={(e) => setF({ ...f, last4: e.target.value.replace(/\D/g, "") })} /></Field>
+    </>
   );
 }
 

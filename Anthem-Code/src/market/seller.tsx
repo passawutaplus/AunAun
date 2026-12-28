@@ -1,18 +1,21 @@
 import { useState } from "react";
+import { Apply, InReview } from "./apply";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
 import { Docs } from "./docs";
 import type { Row } from "./market";
-import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
-import { AI, baht, day, dayTime, KIND, STATUS } from "./words";
+import { Lines, Parcel, ShipSheet } from "./parcel";
+import { Ask, BankFields, Btn, Card, Empty, Field, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
+import { AI, baht, day, dayTime, grams, KIND, STATUS } from "./words";
 
 
 export function SellerApp() {
   const { me, path, m, act } = useApp();
-  const shop = useRows("shop", [me])?.[0];
-  if (!shop) return null;
-  if (shop.status === "invited") return <Apply />;
-  if (shop.status === "in_review")
-    return <Empty text="ส่งข้อมูลแล้ว รอทีม SAMECOR ตรวจ (สลับเป็น Admin เพื่อกดอนุมัติ)" />;
+  const rows = useRows(me ? "shop" : null, [me]);
+  if (!me) return <LoginFirst title="Log in first" text="ล็อกอินก่อน แล้วสมัครเปิดร้านขายผลงานของคุณได้" />;
+  if (!rows) return null;
+  const shop = rows[0];
+  if (!shop || shop.status === "invited") return <Apply shop={shop} />;
+  if (shop.status === "in_review") return <InReview shop={shop} />;
   if (shop.status === "suspended") return <Empty text="ร้านถูกพักการขาย ติดต่อ support@samecor.com" />;
   return (
     <>
@@ -25,32 +28,6 @@ export function SellerApp() {
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
         : path[0] === "works" ? <Works /> : path[0] === "wallet" ? <Wallet /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview />}
     </>
-  );
-}
-
-function BankFields({ f, setF }: { f: Row; setF: (f: any) => void }) {
-  return (
-    <>
-      <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb"].map((b) => <option key={b}>{b}</option>)}</select></Field>
-      <Field label="Account name" hint="ต้องตรงกับชื่อที่ยืนยันตัวตน"><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
-      <Field label="Last 4 digits" hint="พรีวิวไม่เก็บเลขบัญชีเต็ม ใส่เลขสมมติได้"><input inputMode="numeric" maxLength={4} value={f.last4} onChange={(e) => setF({ ...f, last4: e.target.value.replace(/\D/g, "") })} /></Field>
-    </>
-  );
-}
-
-function Apply() {
-  const { m, me, act } = useApp();
-  const [f, setF] = useState({ name: "Ploy Ceramics", bio: "", bank: "KBank", holder: "Ploy", last4: "", id: false });
-  return (
-    <div className="narrow">
-      <Card title="Open your shop" sub="คุณได้รับเชิญ กรอก 2 ส่วนนี้แล้วเราจะตรวจให้">
-        <Field label="Shop name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="About"><textarea rows={2} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
-        <label className="check"><input type="checkbox" checked={f.id} onChange={(e) => setF({ ...f, id: e.target.checked })} />ยืนยันตัวตนแล้ว (จำลอง ไม่ต้องส่งบัตรจริง)</label>
-        <BankFields f={f} setF={setF} />
-        <div className="acts"><Btn disabled={!f.id} onClick={() => act(() => m.call(me, "shop_apply", f.name, f.bio, f.bank, f.holder, f.last4), "ส่งให้ทีมตรวจแล้ว")}>Send for review</Btn></div>
-      </Card>
-    </div>
   );
 }
 
@@ -82,7 +59,7 @@ function SellerOrders() {
   const { me } = useApp();
   const rows = useRows("sellerOrders", [me]);
   if (!rows) return null;
-  if (!rows.length) return <Empty text="ยังไม่มีออเดอร์ (สลับเป็น Buyer แล้วลองซื้องานของร้านนี้)" />;
+  if (!rows.length) return <Empty text="ยังไม่มีออเดอร์ (สลับเป็น Mina แล้วลองซื้องานของร้านนี้)" />;
   return <Card title="Orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={o.buyer} to={`orders/${o.id}`} />)}</Card>;
 }
 
@@ -114,35 +91,17 @@ function SellerOrder({ id }: { id: string }) {
           {d && <DisputeCard d={d} />}
           {d && !d.outcome && <Card title="Your side"><Ask kind="main" label={d.shop_reply ? "Edit reply" : "Reply"} title="Your side" sub="ลูกค้าและทีมงานจะเห็นข้อความนี้" field="Reply" run={(t) => m.call(me, "dispute_reply", id, t)} done="ส่งคำตอบแล้ว" ok="Send" /></Card>}
           <Card title="Works">
-            {o.items.map((i: Row) => <div className="line" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
-              {certs?.some((c) => c.title === i.title) && <small>เซ็นเลข {certs.filter((c) => c.title === i.title).map((c) => `No. ${c.edition_no}`).join(", ")}</small>}</div><span>{baht(i.unit * i.qty)}</span></div>)}
+            <Lines items={o.items} extra={(i) => { const nos = certs?.filter((c) => c.title === i.title); return !!nos?.length && <small>เซ็นเลข {nos.map((c) => `No. ${c.edition_no}`).join(", ")}</small>; }} />
           </Card>
         </div>
         <div className="stack">
+          <Parcel o={o} />
           {to && <Card title="Ship to"><KV rows={[["Name", to.name], ["Phone", to.phone], ["Address", to.address]]} /></Card>}
           <Card title="Your money"><Money o={o} mine /></Card>
         </div>
       </div>
       {ship && <ShipSheet o={o} onClose={() => setShip(false)} />}
     </>
-  );
-}
-
-function ShipSheet({ o, onClose }: { o: Row; onClose: () => void }) {
-  const { m, me, act } = useApp();
-  const need = o.goods_satang > 100000;
-  const [f, setF] = useState({ carrier: "Flash Express", tracking: "", proof: "", insured: false });
-  return (
-    <Sheet title="Ship this order" sub={need ? "งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกันขนส่ง" : undefined} onClose={onClose}>
-      <Field label="Carrier"><select value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })}>{["Flash Express", "Thailand Post EMS", "J&T Express", "SPX Express", "Messenger"].map((c) => <option key={c}>{c}</option>)}</select></Field>
-      <Field label="Tracking number"><input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value })} placeholder="TH0123456789" /></Field>
-      <Field label={need ? "Packing photo" : "Packing photo (optional)"} hint="พรีวิวเก็บแค่ชื่อไฟล์ รูปไม่ถูกส่งออกจากเครื่อง"><input type="file" accept="image/*" onChange={(e) => setF({ ...f, proof: e.target.files?.[0]?.name ?? "" })} /></Field>
-      {!f.proof && <button type="button" className="link" onClick={() => setF({ ...f, proof: "sample-pack.jpg" })}>Use a sample photo</button>}
-      {f.proof && <p className="th">{f.proof}</p>}
-      <label className="check"><input type="checkbox" checked={f.insured} onChange={(e) => setF({ ...f, insured: e.target.checked })} />ซื้อประกันขนส่งแล้ว</label>
-      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
-        <Btn onClick={async () => { if (await act(() => m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof, f.insured), "แจ้งส่งแล้ว")) onClose(); }}>Mark as shipped</Btn></div>
-    </Sheet>
   );
 }
 
@@ -158,6 +117,7 @@ function Works() {
         <div className="line" key={l.id}>
           <img src={l.image} alt="" />
           <div><b>{l.title}</b><small>{KIND[l.kind]} · ขายแล้ว {l.sold}{l.edition_total ? ` จาก ${l.edition_total}` : ""}{l.status === "hidden" && " · ซ่อนอยู่"}</small>
+            {l.kind !== "digital" && <small>ค่าส่ง {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}{l.parcel && ` · ${l.parcel}`}</small>}
             <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? "แสดงแล้ว" : "ซ่อนแล้ว")}>{l.status === "hidden" ? "Show" : "Hide"}</button></span></div>
           <span>{baht(l.price_satang)}</span>
@@ -173,7 +133,7 @@ function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
   const { m, me, act } = useApp();
   const [f, setF] = useState({
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? ART[0],
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "",
+    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "",
   });
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const satang = (v: string) => Math.round((Number(v) || 0) * 100);
@@ -192,13 +152,23 @@ function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
         : <Field label="Size"><input value={f.size} onChange={on("size")} placeholder="A3 · 29.7 × 42 cm" /></Field>}
       {f.kind === "print" && <Field label="Copies" hint="เว้นว่าง = ไม่จำกัดจำนวน"><input inputMode="numeric" value={f.of} onChange={on("of")} /></Field>}
       <Field label="Price (THB)" hint={price ? `คุณได้ ${baht(price - Math.round(price / 10))} หลังหักค่าคอม 10%` : undefined}><input inputMode="decimal" value={f.price} onChange={on("price")} /></Field>
-      {!digital && <Field label="Shipping (THB)" hint="ค่าส่งเป็นของคุณทั้งหมด"><input inputMode="decimal" value={f.ship} onChange={on("ship")} /></Field>}
+      {!digital && <fieldset>
+        <legend>Shipping</legend>
+        <p className="th">ตั้งตามน้ำหนักและขนาดหลังแพ็กของชิ้นนี้ ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม</p>
+        <div className="two-up">
+          <Field label="Packed weight (g)"><input inputMode="numeric" value={f.weight} onChange={on("weight")} placeholder="350" /></Field>
+          <Field label="Packed size"><input value={f.parcel} maxLength={60} onChange={on("parcel")} placeholder="Tube 45 cm" /></Field>
+          <Field label="Shipping (THB)" hint="เมื่อซื้อชิ้นเดียว"><input inputMode="decimal" value={f.ship} onChange={on("ship")} /></Field>
+          <Field label="Each extra piece" hint="ส่งรวมกล่อง เว้นว่าง = คิดเต็ม"><input inputMode="decimal" value={f.more} onChange={on("more")} /></Field>
+        </div>
+      </fieldset>}
       <Field label="AI use" hint="บอกลูกค้าตรง ๆ ช่วยให้เชื่อใจ"><select value={f.ai} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
         <Btn onClick={async () => {
           if (await act(() => m.call(me, "listing_save", l?.id ?? null, {
             kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file : "", ai_use: f.ai,
-            price_satang: price, shipping_satang: digital ? 0 : satang(f.ship), edition_total: f.kind === "print" && Number(f.of) ? Math.floor(Number(f.of)) : null,
+            price_satang: price, shipping_satang: digital ? 0 : satang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : satang(f.more),
+            weight_g: digital || !f.weight.trim() ? null : Math.round(Number(f.weight) || 0), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && Number(f.of) ? Math.floor(Number(f.of)) : null,
           }), "บันทึกแล้ว")) onClose();
         }}>Save</Btn></div>
     </Sheet>
@@ -225,7 +195,7 @@ function Wallet() {
       {!!rows.length && <Card title="Withdrawals">{rows.map((p) => (
         <div className="line" key={p.id}><div><b>{baht(p.amount_satang)}</b><small>{p.bank_label}</small><small>{p.status === "requested" ? `โอนภายใน ${dayTime(p.due_at)}` : p.reference}</small></div><span className="tag">{p.status === "requested" ? "In progress" : p.status === "paid" ? "Paid" : "Returned"}</span></div>
       ))}</Card>}
-      <Docs name="myDocs" args={[me]} title="Receipts and statements" sub="ส่งให้ทางอีเมลด้วย ทุกวันที่ 1 มีสรุปเงินทั้งเดือน" empty="ยังไม่มีใบ จะออกให้เมื่อออเดอร์เสร็จและเมื่อเราโอนเงิน" />
+      <Docs name="myDocs" args={[me, "seller"]} title="Receipts and statements" sub="ส่งให้ทางอีเมลด้วย ทุกวันที่ 1 มีสรุปเงินทั้งเดือน" empty="ยังไม่มีใบ จะออกให้เมื่อออเดอร์เสร็จและเมื่อเราโอนเงิน" />
       {open && (
         <Sheet title="Withdraw" sub={`เข้าบัญชี ${bank.bank_name} ••${bank.account_last4} ${bank.account_name}`} onClose={() => setOpen(false)}>
           <Field label="Amount (THB)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>

@@ -18,10 +18,10 @@ export class Remote {
     return this;
   }
   q = (actor: string | null, name: Query, args: unknown[] = []) => this.post<Row[]>({ op: "read", actor, name, args });
-  call = <T = any>(actor: string, name: string, ...args: unknown[]) => this.post<T>({ op: "call", actor, name, args });
+  call = <T = any>(actor: string | null, name: string, ...args: unknown[]) => this.post<T>({ op: "call", actor, name, args });
   /** With Stripe: the QR to show. Without: paid, simulated. */
-  pay = (actor: string, id: string) => this.post<{ qr: string | null; testUrl: string | null } | null>({ op: "pay", actor, id });
-  sync = (actor: string, id: string) => this.post<null>({ op: "sync", actor, id });
+  pay = (actor: string | null, id: string) => this.post<{ qr: string | null; testUrl: string | null } | null>({ op: "pay", actor, id });
+  sync = (actor: string | null, id: string) => this.post<null>({ op: "sync", actor, id });
   tick = () => this.post<null>({ op: "tick" });
   skip = (hours: number) => this.post<null>({ op: "skip", hours });
   reset = () => this.post<null>({ op: "reset" });

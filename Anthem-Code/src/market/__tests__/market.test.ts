@@ -4,9 +4,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
+import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
+import { shipping } from "../cart";
 
-const sql = ["001_market", "002_autopilot"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
@@ -47,12 +49,37 @@ describe("cart and checkout", () => {
     const c = await start();
     const os = await orders(c);
     expect(os.map((o) => [o.name, o.digital, o.goods_satang, o.shipping_satang, o.commission_satang, o.net_satang])).toEqual([
-      ["Nok Studio", false, 198000, 8000, 19800, 186200],
+      ["Nok Studio", false, 198000, 9500, 19800, 187700],
       ["Nok Studio", true, 19000, 0, 1900, 17100],
       ["Ton Press", false, 240000, 12000, 24000, 228000],
     ]);
     const [co] = await m.q("service", "select total_satang from checkouts where id = $1", [c]);
-    expect(co.total_satang).toBe(477000);
+    expect(co.total_satang).toBe(478500);
+  });
+
+  it("charges shipping by the piece, one full price per parcel, and the page counts the same", async () => {
+    for (const [title, qty] of [["Low Tide, Morning", 1], ["Seven Suns", 3], ["Quiet Hills", 2], ["Paper Grain Pack", 1], ["Vessel Study", 1], ["Night Garden", 2]] as const) await add(title, qty);
+    const page = shipping(await m.q(buyer, QUERIES.cart));
+    const c = await start();
+    const items = await m.q("service", "select i.listing_id, i.title, i.shipping_satang, i.weight_g from order_items i join orders o on o.id = i.order_id where o.checkout_id = $1", [c]);
+    const ship = Object.fromEntries(items.map((i) => [i.title, i.shipping_satang / 100]));
+    // Nok: the canvas pays 350 in full, the rest their extra-piece price. Ton: 150 in full, then 2 × 30.
+    expect(ship).toEqual({ "Low Tide, Morning": 350, "Seven Suns": 60, "Quiet Hills": 30, "Paper Grain Pack": 0, "Vessel Study": 150, "Night Garden": 60 });
+    for (const i of items) expect(page.get(i.listing_id) ?? 0).toBe(i.shipping_satang);
+    const os = await orders(c);
+    for (const o of os) expect(o.commission_satang).toBe(Math.round(o.goods_satang / 10));
+    expect(os.reduce((n, o) => n + o.shipping_satang, 0)).toBe(65000);
+    expect(items.find((i) => i.title === "Low Tide, Morning")!.weight_g).toBe(4200);
+  });
+
+  it("asks full shipping for every piece when the artist gives no extra-piece price", async () => {
+    const l = await work("Seven Suns");
+    const save = (p: object) => m.call(nok, "listing_save", l.id, { ...l, ...p });
+    await expect(save({ shipping_extra_satang: 9000 })).rejects.toThrow("extra_too_high");
+    await expect(save({ weight_g: 0 })).rejects.toThrow("weight_range");
+    await save({ shipping_extra_satang: null });
+    await add("Seven Suns", 2);
+    expect((await orders(await start()))[0].shipping_satang).toBe(16000);
   });
 
   it("holds the only copy for one buyer and frees it when time is up", async () => {
@@ -276,12 +303,31 @@ describe("who can do what", () => {
       await expect(m.q(nok, `select ${f}`), f).rejects.toThrow("admin_only");
   });
 
-  it("opens a shop by invitation and approval only", async () => {
-    await expect(m.call(buyer, "shop_apply", "X shop", "", "KBank", "Mina", "1234")).rejects.toThrow("invite_only");
-    await expect(m.call(ploy, "listing_save", null, {})).rejects.toThrow("shop_not_approved");
-    await m.call(ploy, "shop_apply", "Ploy", "", "KBank", "Ploy", "1234");
-    await expect(m.call(ploy, "listing_save", null, {})).rejects.toThrow("shop_not_approved");
+  it("lets any member apply, and opens the shop only when we approve", async () => {
+    const apply = (who: string | null) => m.call(who, "shop_apply", "Ploy Ceramics", "", "KBank", "Ploy", "1234");
+    const add = () => m.call(ploy, "listing_save", null, { kind: "print", title: "A", size: "A4", price_satang: 50000, edition_total: 3 });
+    const shop = async () => (await m.q(ploy, "select status, review_note from shops where id = $1", [ploy]))[0];
+    await expect(apply(null)).rejects.toThrow();
+    await expect(apply(admin)).rejects.toThrow("not_allowed");
+    await expect(add()).rejects.toThrow("shop_not_approved");
+    await apply(ploy);
+    await expect(apply(ploy)).rejects.toThrow("wrong_status");
+    await expect(add()).rejects.toThrow("shop_not_approved");
+    await expect(m.call(ploy, "shop_decide", ploy, true, "")).rejects.toThrow();
+    await m.call(admin, "shop_decide", ploy, false, "ชื่อบัญชีไม่ตรง");
+    expect(await shop()).toEqual({ status: "invited", review_note: "ชื่อบัญชีไม่ตรง" });
+    await apply(ploy);
     await m.call(admin, "shop_decide", ploy, true, "");
-    await m.call(ploy, "listing_save", null, { kind: "print", title: "A", size: "A4", price_satang: 50000, edition_total: 3 });
+    expect(await shop()).toEqual({ status: "approved", review_note: "" });
+    await add();
+    // Without a shop: buying works all the same.
+    await buy("Quiet Hills");
+  });
+
+  it("shows a guest the works but neither a cart nor a checkout", async () => {
+    const l = await work("Seven Suns");
+    expect(await m.q(null, QUERIES.cartGuest, [[l.id]])).toHaveLength(1);
+    await expect(m.call(null, "cart_set", l.id, 1)).rejects.toThrow();
+    await expect(m.call(null, "checkout_start", uuid(), "Mina T", "0812345678", "99 Sukhumvit Bangkok 10110")).rejects.toThrow();
   });
 });

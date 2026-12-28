@@ -6,7 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; PORT="${PGPORT:-54329}"
 P() { psql -h 127.0.0.1 -p "$PORT" -U postgres -qtA -v ON_ERROR_STOP=1 "$@"; }
 P -c "drop database if exists mktrace" -c "create database mktrace"
 D() { P -d mktrace "$@"; }
-D -f "$HERE/sql/001_market.sql" -f "$HERE/sql/002_autopilot.sql"
+D -f "$HERE/sql/001_market.sql" -f "$HERE/sql/002_autopilot.sql" -f "$HERE/sql/003_shops_shipping.sql"
 D <<'SQL'
 set search_path = mkt_preview;
 insert into people select ('00000000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid, 'P'||n, 'p'||n, case n when 99 then 'admin' else 'member' end from generate_series(1,22) n union all select '00000000-0000-4000-8000-000000000099','A','a','admin';
