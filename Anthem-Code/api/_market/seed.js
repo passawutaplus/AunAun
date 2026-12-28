@@ -22,11 +22,11 @@ export async function seed(m) {
     [WHO.admin, "SAMECOR", "samecor", "admin"],
   ]) await m.q("service", "insert into people values ($1, $2, $3, $4)", [uid, name, handle, role]);
 
-  for (const [uid, name, bio, bank, last4] of [
-    [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา", "KBank", "4821"],
-    [WHO.ton, "Ton Press", "ริโซและซิลก์สกรีน พิมพ์มือที่กรุงเทพฯ", "SCB", "0937"],
+  for (const [uid, name, bio, bank, account] of [
+    [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา", "KBank", "0123454821"],
+    [WHO.ton, "Ton Press", "ริโซและซิลก์สกรีน พิมพ์มือที่กรุงเทพฯ", "SCB", "0009870937"],
   ]) {
-    await m.call(uid, "shop_apply", name, bio, bank, name, last4);
+    await m.call(uid, "shop_apply", { name, bio, legal_name: name, card: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp", bank, account_name: name, account_no: account });
     await m.call(WHO.admin, "shop_decide", uid, true, "");
   }
   await m.call(WHO.admin, "reserve_add", 1_000_000);

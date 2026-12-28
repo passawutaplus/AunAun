@@ -8,7 +8,7 @@ import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { shipping } from "../cart";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
@@ -22,6 +22,8 @@ afterEach(async () => {
   expect(await m.q("service", "select * from books_check()")).toEqual([]);
 });
 
+const PIC = "/images/market/sample-pack.webp";
+const FORM = { name: "Ploy", bio: "", legal_name: "Ploy", card: PIC, face: PIC, bank: "KBank", account_name: "Ploy", account_no: "0123451234" };
 const uuid = () => crypto.randomUUID();
 const work = async (title: string) => (await m.q("service", "select * from listings where title = $1", [title]))[0];
 const add = async (title: string, qty = 1, who = buyer) => m.call(who, "cart_set", (await work(title)).id, qty);
@@ -75,7 +77,7 @@ describe("messages and links to the main site", () => {
     const o = await shipped("Quiet Hills");
     await say(nok, buyer, nok, "ส่งแล้วนะครับ");
     expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
-    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมกระดาษยับมา");
+    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมกระดาษยับมา", [PIC]);
     expect((await m.q(admin, QUERIES.thread, [buyer, nok])).length).toBe(1);
   });
   it("ties a listing to a post and a shop to a profile, only by their owner", async () => {
@@ -230,7 +232,7 @@ describe("from payment to the artist's bank", () => {
     const o = await shipped("Seven Suns");
     await m.call(buyer, "order_receive", o.id);
     await m.skip(24 * 7);
-    await m.call(nok, "bank_change", "SCB", "Someone", "1111");
+    await m.call(nok, "bank_change", "SCB", "Nok Studio", "0123451111");
     await expect(m.call(nok, "payout_request", 50000, uuid())).rejects.toThrow("bank_just_changed");
     await m.skip(73);
     await expect(m.call(nok, "payout_request", 40000, uuid())).rejects.toThrow("payout_minimum");
@@ -253,7 +255,7 @@ describe("when things go wrong", () => {
   it("freezes the money during a dispute, refund or release", async () => {
     const a = await shipped("Seven Suns");
     await m.call("service", "order_delivered", a.id);
-    await m.call(buyer, "dispute_open", a.id, "damaged", "มุมกระดาษยับ");
+    await m.call(buyer, "dispute_open", a.id, "damaged", "มุมกระดาษยับ", [PIC]);
     await m.skip(24 * 60);
     expect((await order(a.id)).money).toBe("held");
     await m.call(nok, "dispute_reply", a.id, "แพ็กแน่นแล้ว");
@@ -279,7 +281,7 @@ describe("when things go wrong", () => {
   it("does not allow a report once the order is finished", async () => {
     const o = await shipped("Seven Suns");
     await m.call(buyer, "order_receive", o.id);
-    await expect(m.call(buyer, "dispute_open", o.id, "damaged", "ของแตกมา")).rejects.toThrow("too_late_to_report");
+    await expect(m.call(buyer, "dispute_open", o.id, "damaged", "ของแตกมา", [PIC])).rejects.toThrow("too_late_to_report");
   });
 });
 
@@ -352,7 +354,7 @@ describe("who can do what", () => {
   });
 
   it("lets any member apply, and opens the shop only when we approve", async () => {
-    const apply = (who: string | null) => m.call(who, "shop_apply", "Ploy Ceramics", "", "KBank", "Ploy", "1234");
+    const apply = (who: string | null) => m.call(who, "shop_apply", { ...FORM, name: "Ploy Ceramics" });
     const add = () => m.call(ploy, "listing_save", null, { kind: "print", title: "A", size: "A4", price_satang: 50000, edition_total: 3 });
     const shop = async () => (await m.q(ploy, "select status, review_note from shops where id = $1", [ploy]))[0];
     await expect(apply(null)).rejects.toThrow();

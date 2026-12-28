@@ -1,7 +1,7 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
 const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.sold, l.reserved, l.post,
-  l.status, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_until, s.vacation_note`;
+  l.status, l.for_buyer, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
@@ -13,35 +13,38 @@ const PHOTO = (/** @type {string} */ sql) => sql.replace("o.carrier,", "o.carrie
 
 export const QUERIES = {
   clock: "select clock() t",
-  notices: "select n.*, (select case when is_admin() then 'admin' when o.shop_id = n.user_id then 'shop' else 'buyer' end from orders o where o.id = n.order_id) side from notices n order by id desc limit 40",
+  notices: "select id, kind, topic, title, body, title_en, body_en, push, path, read, at from notices order by id desc limit 60",
+  prefs: "select * from notice_prefs where user_id = $1",
   // Between a buyer and a shop: $1 = me, $2 = as a buyer?
-  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' order by l.created_at limit 1) image
-    from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, sender, at, id,
+  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null order by l.created_at limit 1) image
+    from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, photo <> '' has_photo, sender, at, id,
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
-  thread: `select m.*, l.title, l.image, l.price_satang from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.for_buyer is not null offer, l.sold > 0 bought from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
   person: "select id, name from people where id = $1",
 
   // Asked by the main site: is this post for sale, does this person have a shop?
-  forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' order by l.created_at`,
-  shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active') works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
+  forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at`,
+  shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active' and l.for_buyer is null) works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
   disputeOf: "select * from disputes where order_id = $1",
   myDocs: "select * from documents where user_id = $1 and (kind in ('receipt', 'refund')) = ($2 = 'buyer') order by issued_at desc, no desc",
   orderDocs: "select * from documents where order_id = $1 and user_id = $2 order by issued_at",
   certificateFind: "select * from certificate_find($1)",
 
   // Buyer
-  shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' order by l.created_at desc, l.title`,
+  shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null order by l.created_at desc, l.title`,
   work: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = $1`,
-  worksOfShop: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' order by l.created_at desc`,
+  worksOfShop: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
   reviewsOfWork: "select * from reviews where listing_id = $1 order by created_at desc",
   shop: "select *, on_vacation(id) away from shops where id = $1",
-  cart: `select i.qty, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id order by s.name, l.kind = 'digital', i.added_at`,
+  cart: `select i.qty, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,
   cartGuest: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = any($1::uuid[]) order by s.name, l.kind = 'digital', l.title`,
   lastAddress: "select ship_name, ship_phone, ship_address from checkouts where buyer_id = $1 and ship_address <> '' order by created_at desc limit 1",
-  cartCount: "select count(*)::int n from cart_items",
+  // Works taken off sale can't be read any more, so they are only counted.
+  cartCount: "select count(l.id)::int n, count(*) filter (where l.id is null)::int gone from cart_items i left join listings l on l.id = i.listing_id and l.status = 'active'",
   checkout: "select *, (select count(*)::int from orders where checkout_id = c.id) orders, (select count(*)::int from orders where checkout_id = c.id and closed_reason = 'sold_out_after_late_payment') returned from checkouts c where id = $1",
   // A QR still waiting to be paid, to come back to after a visit to the bank app.
   openCheckout: "select c.id, c.total_satang, c.expires_at, (select json_agg(i.listing_id) from order_items i join orders o on o.id = i.order_id where o.checkout_id = c.id) listings from checkouts c where c.buyer_id = $1 and c.status = 'pending' and c.expires_at > clock() order by c.created_at desc limit 1",
@@ -50,16 +53,19 @@ export const QUERIES = {
   buyerOrder: `${PHOTO(BUYER)} where o.id = $1`,
   refundOf: "select * from refunds where order_id = $1",
   certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 and c.status <> 'void' order by i.title, edition_no",
+  reviewsOfShop: "select r.*, l.title, l.image from reviews r join listings l on l.id = r.listing_id where l.shop_id = $1 order by r.created_at desc limit 50",
   myCertificates: "select c.code, c.edition_no, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
   reviewedIn: "select r.order_item_id from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1",
 
   // Artist
   wallet: "select * from wallet()",
-  sellerTodo: `${SELLER} where o.shop_id = $1 and (o.status in ('paid', 'preparing') or (o.status = 'disputed' and exists (select 1 from disputes d where d.order_id = o.id and d.shop_reply = ''))) order by o.ship_by`,
+  walletOrders: "select * from wallet_orders()",
+  bankOpens: "select bank_changed_at + (select make_interval(hours => bank_change_hold_hours) from settings) t from shop_private where shop_id = $1 and bank_changed_at + (select make_interval(hours => bank_change_hold_hours) from settings) > clock()",
+  sellerTodo: `${SELLER} where o.shop_id = $1 and (o.status in ('paid', 'preparing') or (o.status = 'disputed' and exists (select 1 from disputes d where d.order_id = o.id and (d.shop_reply = '' or d.return_state = 'sent')))) order by o.ship_by`,
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
   shipTo: "select * from ship_to($1)",
-  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, status, post from listings where shop_id = $1 and status <> 'removed' order by created_at desc",
+  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, reserved, status, post from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",
   vacationDays: "select coalesce(sum(extract(epoch from ends_at - starts_at)) / 86400, 0)::float n from vacations where starts_at > clock() - interval '1 year'",
@@ -69,16 +75,19 @@ export const QUERIES = {
   payoutsTodo: "select p.*, s.name shop from payouts p join shops s on s.id = p.shop_id where p.status = 'requested' order by due_at",
   refundsTodo: "select r.*, o.no, b.name buyer from refunds r join orders o on o.id = r.order_id join people b on b.id = o.buyer_id where r.status = 'pending' order by r.created_at",
   disputesTodo: `${ADMIN} where o.status = 'disputed' order by o.no`,
-  shopsTodo: "select s.*, b.bank_name, b.account_name, b.account_last4 from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'",
+  shopsTodo: "select s.*, b.bank_name, b.account_name, b.account_no, b.account_last4 from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'",
+  kycOf: "select k.*, b.bank_name, b.account_name, b.account_no, b.account_last4, b.return_address from kyc k join shop_private b on b.shop_id = k.shop_id where k.shop_id = $1",
+  sales: "select sales_now() v",
   lateOrders: `${ADMIN} where (o.status in ('paid', 'preparing') and o.ship_by < clock()) or (o.status = 'shipped' and o.shipped_at < clock() - interval '14 days') order by o.no`,
   taxYear: "select tax_year($1::int) v",
   platform: "select legal_name, tax_id, address, form from platform",
-  allDocs: "select * from documents order by issued_at desc, no desc limit 100",
+  allDocs: "select * from documents order by issued_at desc, no desc limit 500",
   allOrders: `${ADMIN} order by o.no desc limit 200`,
   adminOrder: `${PHOTO(ADMIN)} where o.id = $1`,
-  allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active') works from shops s order by s.name",
-  allWorks: "select l.id, l.title, l.image, l.status, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' order by s.name, l.title",
+  allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
+  allWorks: "select l.id, l.title, l.image, l.status, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null order by s.name, l.title",
   balances: "select account, sum(amount_satang)::int n from ledger group by 1",
   booksCheck: "select * from books_check()",
+  allEntries: "select l.at, l.kind, l.account, l.amount_satang, o.no, s.name shop from ledger l left join orders o on o.id = l.order_id left join shops s on s.id = l.shop_id order by l.id limit 20000",
   lastEntries: "select txn, kind, min(at) at, json_agg(json_build_array(account, amount_satang) order by id) lines from ledger group by txn, kind order by max(id) desc limit 25",
 };

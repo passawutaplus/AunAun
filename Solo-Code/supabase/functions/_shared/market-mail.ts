@@ -1,4 +1,4 @@
-// The mail that carries a marketplace receipt. The same document is in the person's back office.
+// The marketplace's mail: receipts, and the notices worth a mail. Both are also in the person's back office.
 import { blocks, esc, layoutV2, V2 } from "./samecor-email-v2.ts";
 import { baht } from "./market-line.ts";
 
@@ -92,5 +92,77 @@ export function documentMail(
   return {
     subject: `[Preview] ${title} ${d.no}`,
     ...layoutV2({ preview: `${title} ${d.no} · ${amount(d.total_satang)}`, bodyRows, text: plain }),
+  };
+}
+
+export type MarketNotice = {
+  topic: string;
+  title: string;
+  body: string;
+  title_en: string;
+  body_en: string;
+  path: string;
+  name: string;
+  lang: string;
+  order_status: string | null;
+  digital: boolean | null;
+};
+const STEPS: [string, string][] = [
+  ["จ่ายแล้ว", "Paid"],
+  ["ส่งแล้ว", "Shipped"],
+  ["ถึงแล้ว", "Delivered"],
+  ["เสร็จ", "Complete"],
+];
+const REACHED: Record<string, number> = {
+  paid: 1,
+  preparing: 1,
+  shipped: 2,
+  delivered: 3,
+  received: 3,
+  completed: 4,
+};
+
+/** One notice as a mail, in the reader's language. An order on its way also shows how far it has come. */
+export function noticeMail(
+  n: MarketNotice,
+  site: string,
+): { subject: string; html: string; text: string } {
+  const en = n.lang === "en";
+  const title =
+    n.topic === "chat"
+      ? en
+        ? `New message from ${n.title_en}`
+        : `ข้อความใหม่จาก ${n.title}`
+      : en
+        ? n.title_en
+        : n.title;
+  const body = en ? n.body_en : n.body;
+  const at = n.digital ? 0 : (REACHED[n.order_status ?? ""] ?? 0);
+  const href = `${site}${n.path}`;
+  const bar = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>${STEPS.map(
+    ([th, e], i) =>
+      `<td width="25%" style="padding:10px 6px 0 0;border-top:3px solid ${i < at ? V2.ink : V2.line};font-size:12px;color:${i < at ? V2.ink : V2.faint}">${en ? e : th}</td>`,
+  ).join("")}</tr></table>`;
+  const why =
+    n.topic === "money" || n.topic === "account"
+      ? en
+        ? "We always mail you about money and your account."
+        : "เรื่องเงินและบัญชีส่งเมลเสมอ"
+      : en
+        ? "Choose what you get by mail in Marketplace, Notifications."
+        : "เลือกเรื่องที่อยากได้ทางเมลได้ที่ Marketplace หน้า Notifications";
+  return {
+    subject: `[Preview] ${title}`,
+    ...layoutV2({
+      preview: body || title,
+      bodyRows:
+        blocks.overline("Marketplace · Preview") +
+        blocks.title(title) +
+        (n.topic === "chat" ? blocks.quote(body) : blocks.p(esc(body))) +
+        (at ? blocks.raw(bar, "4px 0 24px") : "") +
+        blocks.button(n.topic === "chat" ? "Reply" : "Open", href) +
+        blocks.small(esc(why)),
+      text: [title, body, href, why].join("\n"),
+    }),
   };
 }

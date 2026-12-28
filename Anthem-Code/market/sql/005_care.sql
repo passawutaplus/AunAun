@@ -1,0 +1,657 @@
+-- Care: what people are told and how, returns and proof, and the rules bots found missing. Runs after 004_chat_links.sql.
+set search_path = mkt_preview;
+
+-- ---------------------------------------------------------------- pictures
+/* A small photo kept as text (the preview has no file storage), or one of the site's own sample pictures. */
+create function photo_ok(p text) returns boolean language sql immutable as
+$$ select p = '' or (length(p) < 600000 and p ~ '^(data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|/images/market/[a-z0-9-]+\.webp)$') $$;
+create function photos_ok(p text[]) returns boolean language sql immutable as
+$$ select cardinality(p) <= 3 and coalesce((select bool_and(x is not null and x <> '' and mkt_preview.photo_ok(x)) from unnest(p) x), true) $$;
+
+-- ---------------------------------------------------------------- new columns
+alter table people add column lang text not null default 'th' check (lang in ('th', 'en'));
+alter table shop_private
+  add column account_no text not null default '' check (account_no ~ '^([0-9]{10,15})?$'),
+  add column return_address text not null default '';
+/* Who the artist is. Only they and our team can read it. */
+create table kyc (
+  shop_id uuid primary key references shops,
+  legal_name text not null,
+  card text not null check (card <> '' and photo_ok(card)),
+  face text not null check (face <> '' and photo_ok(face)),
+  at timestamptz not null
+);
+create unique index shops_name on shops (lower(regexp_replace(name, '[^[:alnum:]ก-๙]', '', 'g'))) where status <> 'invited';
+create unique index shops_profile on shops (lower(profile)) where profile <> '';
+alter table payouts add column account_no text not null default '', add column account_name text not null default '';
+alter table refunds add column to_bank text not null default '', add column to_name text not null default '',
+  add column to_account text not null default '' check (to_account ~ '^([0-9]{10,15})?$');
+alter table disputes
+  add column photos text[] not null default '{}' check (photos_ok(photos)),
+  add column shop_photos text[] not null default '{}' check (photos_ok(shop_photos)),
+  add column return_state text not null default '' check (return_state in ('', 'asked', 'sent', 'back')),
+  add column return_address text not null default '',
+  add column return_carrier text not null default '',
+  add column return_tracking text not null default '';
+alter table messages drop constraint messages_body_check, add column photo text not null default '' check (photo_ok(photo)),
+  add constraint messages_body_check check (length(body) <= 1000 and (body <> '' or photo <> ''));
+-- A price made for one person (a frame, a bigger print): only they see it and can buy it.
+alter table listings add column for_buyer uuid references people;
+grant select (for_buyer) on listings to mkt_anon, mkt_user;
+drop policy r on listings;
+create policy r on listings for select using (shop_id = uid() or is_admin()
+  or (status = 'active' and (for_buyer is null or for_buyer = uid()) and exists (select 1 from shops s where s.id = shop_id and s.status = 'approved')));
+
+-- ---------------------------------------------------------------- notices: the words, in one place
+-- push = to the phone, mail = by e-mail as well. topic: people may switch off orders, chat and tips; money and account always arrive.
+-- {no} order, {works} its works, {total} paid, {net} the artist's share, {ship_by} {auto} {guard} {clears} dates, {reason} why it closed, {track} parcel, {text} the caller's words.
+create table notice_kinds (
+  kind text primary key,
+  topic text not null check (topic in ('orders', 'chat', 'money', 'account', 'tips')),
+  push boolean not null, mail boolean not null, path text not null,
+  title text not null, body text not null, title_en text not null, body_en text not null
+);
+insert into notice_kinds values
+  -- buyer
+  ('payment.ok', 'orders', true, false, '', 'จ่ายเงินสำเร็จ', '{works} · {no} ศิลปินจะส่งภายใน {ship_by}', 'Payment received', '{works} · {no} The artist ships by {ship_by}'),
+  ('payment.ok:file', 'orders', true, false, '', 'จ่ายเงินสำเร็จ', '{works} · {no} ดาวน์โหลดไฟล์ได้เลย', 'Payment received', '{works} · {no} Your files are ready to download'),
+  ('payment.expired', 'orders', true, false, '/market/cart', 'QR หมดเวลาแล้ว', 'ยังไม่มีเงินเข้า งานยังอยู่ในตะกร้า ขอ QR ใหม่ได้ อย่าสแกนรูปเก่า', 'The QR has run out', 'No payment came in. Your works are still in the cart. Ask for a new QR, don''t scan the old one'),
+  ('order.preparing', 'orders', true, false, '', 'ศิลปินกำลังเตรียมของ', '{works} · {no} จะส่งภายใน {ship_by}', 'The artist is preparing your order', '{works} · {no} Ships by {ship_by}'),
+  ('order.vacation', 'orders', true, false, '', 'ร้านกำลังจะพักร้อน', '{no} ยังส่งตามกำหนดเดิม ภายใน {ship_by}', 'The shop is going on vacation', '{no} still ships by {ship_by}'),
+  ('order.late', 'orders', true, true, '', 'ศิลปินส่งไม่ทันกำหนด', '{works} · {no} ครบกำหนด {ship_by} แล้ว รอต่อหรือยกเลิกรับเงินคืนเต็มจำนวนได้', 'Your order is late', '{works} · {no} was due {ship_by}. Keep waiting, or cancel for a full refund'),
+  ('shipping.sent', 'orders', true, true, '', 'ของออกเดินทางแล้ว', '{works} · {track}', 'Your order is on its way', '{works} · {track}'),
+  ('shipping.fixed', 'orders', true, false, '', 'เลขพัสดุเปลี่ยนแล้ว', '{no} ใช้เลขใหม่ {track}', 'New tracking number', '{no} Use the new number {track}'),
+  ('shipping.ask', 'tips', true, false, '', 'ของถึงหรือยัง', '{works} ถ้าได้ของแล้ว ตรวจให้เรียบร้อยแล้วกด It arrived', 'Has it arrived?', '{works} If you have it, check it and press It arrived'),
+  ('shipping.delivered', 'orders', true, true, '', 'ของถึงแล้ว ตรวจแล้วกดรับ', '{works} · {no} ถ้าไม่กด ระบบรับให้เอง {auto}', 'Delivered. Check it, then confirm', '{works} · {no} We confirm for you on {auto} if you don''t'),
+  ('order.receive_soon', 'orders', true, true, '', 'อีก 2 วันระบบจะกดรับให้', '{works} · {no} มีปัญหา แจ้งก่อน {auto}', 'We confirm for you in 2 days', '{works} · {no} Something wrong? Report it before {auto}'),
+  ('order.auto_received', 'orders', true, true, '', 'ระบบกดรับของให้แล้ว', '{no} มีปัญหายังแจ้งได้ถึง {guard}', 'We confirmed your order for you', '{no} You can still report a problem until {guard}'),
+  ('order.guard_soon', 'tips', true, false, '', 'พรุ่งนี้ปิดรับแจ้งปัญหา', '{works} · {no} แจ้งได้ถึง {guard}', 'Last day to report a problem', '{works} · {no} Open until {guard}'),
+  ('order.completed', 'orders', true, false, '', 'ออเดอร์เสร็จสมบูรณ์', '{works} ใบรับรองใช้ได้แล้ว เล่าให้คนอื่นฟังหน่อยว่าเป็นยังไง', 'Order complete', '{works} Your certificate is valid now. Tell others how you like it'),
+  ('refund.started', 'money', true, true, '', 'กำลังคืนเงิน {total}', '{no} {reason} เปิดออเดอร์เพื่อดูบัญชีรับเงินคืน เราโอนภายใน 3 วันทำการ', 'We are refunding {total}', '{no} {reason} Open the order to check which account gets it. We transfer within 3 business days'),
+  ('refund.need_account', 'money', true, true, '', 'ใส่บัญชีรับเงินคืน', '{no} เรารอเลขบัญชีเพื่อโอนคืน {total}', 'Where should your refund go?', '{no} We need your account number to send back {total}'),
+  ('refund.sent', 'money', true, false, '', 'คืนเงิน {total} แล้ว', '{no} เข้าบัญชีที่คุณใส่ไว้ {text}', 'Refund sent: {total}', '{no} To the account you gave us {text}'),
+  ('dispute.sent', 'orders', true, false, '', 'เราได้รับเรื่องแล้ว', '{no} เงินถูกพักไว้ ศิลปินจะตอบก่อน เราสรุปภายใน 5 วันทำการ', 'We have your report', '{no} The money is on hold. The artist answers first, we decide within 5 business days'),
+  ('dispute.reply', 'orders', true, true, '', 'ร้านตอบเรื่องที่คุณแจ้ง', '{no} {text}', 'The shop answered your report', '{no} {text}'),
+  ('return.asked', 'orders', true, true, '', 'ส่งของคืนได้เลย', '{no} ที่อยู่ส่งคืนอยู่ในออเดอร์ ส่งแล้วใส่เลขพัสดุ', 'You can send it back', '{no} The address is in the order. Add the tracking number once sent'),
+  ('dispute.result:buyer:refund', 'money', true, false, '', 'สรุปแล้ว คืนเงินเต็มจำนวน', '{no} คืน {total} เหตุผล: {text}', 'Decided: full refund', '{no} You get {total} back. Why: {text}'),
+  ('dispute.result:buyer:release', 'money', true, true, '', 'สรุปแล้ว ไม่คืนเงิน', '{no} เงินเป็นของศิลปิน เหตุผล: {text}', 'Decided: no refund', '{no} The artist is paid. Why: {text}'),
+  ('shop.open', 'tips', true, false, '/market/cart', 'ร้านเปิดแล้ว', '{text} กลับมาขายแล้ว งานในตะกร้าซื้อได้เลย', 'The shop is open again', '{text} is back. You can buy what is in your cart'),
+  -- artist
+  ('order.new', 'orders', true, true, '', 'ขายได้แล้ว มีออเดอร์ใหม่', '{works} · {no} ส่งภายใน {ship_by}', 'You made a sale', '{works} · {no} Ship by {ship_by}'),
+  ('order.new:file', 'orders', true, true, '', 'ขายไฟล์ได้แล้ว', '{works} · {no} ลูกค้าดาวน์โหลดเอง ไม่ต้องทำอะไร', 'You sold a file', '{works} · {no} The buyer downloads it, nothing for you to do'),
+  ('order.ship_soon', 'orders', true, true, '', 'พรุ่งนี้ครบกำหนดส่ง', '{works} · {no} ส่งภายใน {ship_by}', 'Ship by tomorrow', '{works} · {no} is due {ship_by}'),
+  ('order.ship_late', 'orders', true, true, '', 'เลยกำหนดส่งแล้ว', '{works} · {no} ลูกค้ายกเลิกได้แล้ว รีบส่งหรือทักบอกลูกค้า', 'You are late to ship', '{works} · {no} The buyer may cancel now. Ship it or write to them'),
+  ('order.cancelled', 'orders', true, true, '', 'ลูกค้ายกเลิกออเดอร์', '{works} · {no} ไม่ต้องส่งแล้ว งานกลับไปขายให้แล้ว', 'The buyer cancelled', '{works} · {no} Don''t ship it. The work is back on sale'),
+  ('shipping.arrived', 'orders', true, false, '', 'ของถึงลูกค้าแล้ว', '{works} · {no} รอลูกค้าตรวจ ไม่เกิน {auto}', 'Delivered to the buyer', '{works} · {no} They check it until {auto} at the latest'),
+  ('wallet.clearing', 'money', true, false, '/market/my-shop/wallet', 'ลูกค้ารับของแล้ว', '{no} {net} จะเข้ากระเป๋าหลัง Stripe เคลียร์ {clears}', 'The buyer has it', '{no} {net} reaches your wallet when Stripe clears it, {clears}'),
+  ('wallet.in', 'money', true, false, '/market/my-shop/wallet', 'เงินเข้ากระเป๋า {net}', '{works} · {no} ถอนได้เลย', '{net} is in your wallet', '{works} · {no} You can withdraw it now'),
+  ('payout.asked', 'money', true, false, '/market/my-shop/wallet', 'รับคำขอถอนแล้ว', '{text}', 'Withdrawal on its way', '{text}'),
+  ('payout.result:paid', 'money', true, false, '/market/my-shop/wallet', 'โอนเงินให้คุณแล้ว', '{text}', 'We sent your money', '{text}'),
+  ('payout.result:back', 'money', true, true, '/market/my-shop/wallet', 'ถอนไม่ผ่าน เงินกลับเข้ากระเป๋า', '{text}', 'Withdrawal returned to your wallet', '{text}'),
+  ('wallet.bank_ready', 'money', true, false, '/market/my-shop/wallet', 'ถอนเงินได้แล้ว', 'ครบ 72 ชม. หลังเปลี่ยนบัญชี', 'You can withdraw again', '72 hours have passed since you changed your account'),
+  ('security.bank', 'account', true, true, '/market/my-shop/settings', 'เปลี่ยนบัญชีรับเงินแล้ว', 'ถอนเงินได้อีกครั้งใน 72 ชม. ถ้าไม่ใช่คุณ แจ้ง support@samecor.com ทันที', 'Your bank account was changed', 'You can withdraw again in 72 hours. If this wasn''t you, write to support@samecor.com now'),
+  ('security.shop:off', 'account', true, true, '/market/my-shop', 'ร้านถูกพักการขาย', 'การถอนเงินหยุดไว้ก่อน ติดต่อ support@samecor.com', 'Your shop is paused', 'Withdrawals are on hold. Write to support@samecor.com'),
+  ('security.shop:on', 'account', true, true, '/market/my-shop', 'ร้านกลับมาขายได้แล้ว', 'ลูกค้าเห็นงานของคุณอีกครั้ง', 'Your shop is open again', 'Buyers can see your works again'),
+  ('dispute.opened', 'orders', true, true, '', 'ลูกค้าแจ้งปัญหา', '{works} · {no} เงินถูกพักไว้ เปิดดูรูปแล้วตอบลูกค้า', 'A buyer reported a problem', '{works} · {no} The money is on hold. See their photos and answer'),
+  ('return.sent', 'orders', true, true, '', 'ลูกค้าส่งของคืนแล้ว', '{no} {text} ได้ของแล้วกดยืนยัน', 'The buyer sent it back', '{no} {text} Confirm when you have it'),
+  ('dispute.result:shop:refund_returned', 'money', true, true, '', 'สรุปแล้ว คืนเงินให้ลูกค้า', '{no} งานกลับไปขายให้แล้ว เหตุผล: {text}', 'Decided: refund to the buyer', '{no} The work is back on sale. Why: {text}'),
+  ('dispute.result:shop:refund_kept', 'money', true, true, '', 'สรุปแล้ว คืนเงินให้ลูกค้า', '{no} งานไม่กลับไปขาย เหตุผล: {text}', 'Decided: refund to the buyer', '{no} The work does not go back on sale. Why: {text}'),
+  ('dispute.result:shop:release', 'money', true, true, '', 'สรุปแล้ว เงินเป็นของคุณ', '{no} {net} เหตุผล: {text}', 'Decided: you are paid', '{no} {net} Why: {text}'),
+  ('review.new', 'tips', true, false, '', 'มีรีวิวใหม่', '{text}', 'New review', '{text}'),
+  ('work.sold_out', 'tips', true, false, '/market/my-shop/works', 'ขายครบทุกใบแล้ว', '{text}', 'Sold out', '{text}'),
+  ('kyc.sent', 'account', true, false, '/market/my-shop', 'ได้รับใบสมัครแล้ว', 'เราตรวจภายใน 2 วันทำการ แล้วแจ้งผลที่นี่', 'We have your application', 'We check it within 2 business days and tell you here'),
+  ('kyc.result:approved', 'account', true, true, '/market/my-shop', 'ร้านของคุณเปิดแล้ว', 'เริ่มลงผลงานขายได้เลย', 'Your shop is open', 'You can put your works on sale now'),
+  ('kyc.result:returned', 'account', true, true, '/market/my-shop', 'ใบสมัครต้องแก้นิดหน่อย', '{text}', 'Your application needs a fix', '{text}'),
+  ('vacation.start', 'tips', true, false, '/market/my-shop/settings', 'ร้านเริ่มพักร้อนแล้ว', 'งานยังโชว์อยู่ แต่ซื้อไม่ได้', 'Your vacation has started', 'Your works still show, but nobody can buy them'),
+  ('order.vacation_end', 'tips', true, false, '/market/my-shop/settings', 'พักร้อนใกล้ครบกำหนด', 'ร้านจะเปิดเองเมื่อครบ', 'Your vacation ends soon', 'Your shop opens by itself'),
+  ('vacation.end', 'tips', true, false, '/market/my-shop', 'ร้านเปิดแล้ว', 'พักร้อนครบกำหนด ลูกค้าซื้องานได้แล้ว', 'Your shop is open again', 'Your vacation is over. Buyers can buy again'),
+  ('listing.removed', 'account', true, true, '/market/my-shop/works', 'ผลงานถูกนำออก', '{text}', 'A work was taken down', '{text}'),
+  -- both
+  ('chat.shop', 'chat', true, false, '/market/my-shop/messages', '{text}', '', '{text}', ''),
+  ('chat.buyer', 'chat', true, false, '/market/my/messages', '{text}', '', '{text}', ''),
+  -- our team
+  ('kyc.review', 'account', true, false, '/market/admin', 'มีร้านรอตรวจ', '{text}', 'A shop to review', '{text}'),
+  ('payout.todo', 'money', true, false, '/market/admin', 'ศิลปินขอถอนเงิน', '{text}', 'An artist wants to withdraw', '{text}'),
+  ('refund.todo', 'money', true, false, '', 'มีเงินต้องคืนลูกค้า', '{no} {total}', 'A refund to send', '{no} {total}'),
+  ('payment.double', 'money', true, false, '/market/admin', 'ลูกค้าจ่ายซ้ำ ต้องตรวจ', '{text}', 'Somebody paid twice', '{text}');
+
+alter table notices add column topic text not null default 'orders', add column title_en text not null default '', add column body_en text not null default '',
+  add column push boolean not null default true, add column path text not null default '';
+create table notice_prefs (
+  user_id uuid primary key references people,
+  push_off text[] not null default '{}' check (push_off <@ array['orders', 'chat', 'tips']),
+  mail_off text[] not null default '{}' check (mail_off <@ array['orders', 'chat', 'tips'])
+);
+
+create function day_words(p timestamptz, p_lang text) returns text language sql immutable as $$
+  select extract(day from d)::int || ' ' || case when p_lang = 'en' then to_char(d, 'FMMon')
+    else (array['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'])[extract(month from d)::int] end
+  from (select p at time zone 'Asia/Bangkok' d) x
+$$;
+/* The words of a notice with its {gaps} filled. */
+create function fill_in(p text, v jsonb) returns text language plpgsql immutable as $$
+declare k text; x text;
+begin
+  for k, x in select * from jsonb_each_text(v) loop p := replace(p, '{' || k || '}', coalesce(x, '')); end loop;
+  return trim(regexp_replace(p, '\s+', ' ', 'g'));
+end $$;
+
+/* Every notice goes through here. The words come from notice_kinds; a kind that isn't there keeps the caller's. */
+create or replace function tell(p_user uuid, p_kind text, p_title text, p_body text, p_order uuid default null) returns void
+language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare k notice_kinds; o orders; v jsonb := jsonb_build_object('text', left(coalesce(p_body, ''), 300)); en jsonb; th jsonb; side text; variant text := ''; s settings; link text; n bigint;
+  f notice_prefs; works text;
+begin
+  if p_order is not null then
+    select * into o from orders where id = p_order;
+    select * into s from settings;
+    side := case when exists (select 1 from people where id = p_user and role = 'admin') then 'admin' when o.shop_id = p_user then 'shop' else 'buyer' end;
+    select string_agg(title || case when qty > 1 then ' × ' || qty else '' end, ', ' order by title) into works from order_items where order_id = o.id;
+    v := v || jsonb_build_object('no', o.no, 'works', left(works, 120), 'total', thb(o.total_satang), 'net', thb(o.net_satang), 'reason', case when p_kind = 'refund.started' then o.closed_reason end,
+      'track', trim(o.carrier || ' ' || o.tracking));
+  end if;
+  -- Some kinds say something else depending on what happened.
+  variant := case p_kind
+    when 'payment.ok' then case when o.digital then 'file' end
+    when 'order.new' then case when o.digital then 'file' end
+    when 'kyc.result' then (select case when status = 'approved' then 'approved' else 'returned' end from shops where id = p_user)
+    when 'security.shop' then (select case when status = 'suspended' then 'off' else 'on' end from shops where id = p_user)
+    when 'payout.result' then case when p_title like 'โอน%' then 'paid' else 'back' end
+    when 'dispute.result' then side || ':' || (select case when side = 'buyer' and outcome like 'refund%' then 'refund' else outcome end from disputes where order_id = p_order)
+  end;
+  select * into k from notice_kinds where kind = p_kind || coalesce(':' || variant, '');
+  if k.kind is null then
+    insert into notices (user_id, kind, title, body, order_id, at) values (p_user, p_kind, p_title, p_body, p_order, clock());
+    return;
+  end if;
+  with d(name, at) as (values ('ship_by', o.ship_by), ('auto', o.delivered_at + make_interval(days => s.auto_receive_days)), ('guard', o.guard_until),
+    ('clears', (select clears_at from checkouts where id = o.checkout_id)))
+  select v || jsonb_object_agg(name, coalesce(day_words(at, 'th'), '')), v || jsonb_object_agg(name, coalesce(day_words(at, 'en'), '')) into th, en from d;
+  link := coalesce(nullif(k.path, ''), case side when 'admin' then '/market/admin/orders/' when 'shop' then '/market/my-shop/orders/' else '/market/my/orders/' end || p_order);
+  select * into f from notice_prefs where user_id = p_user;
+  insert into notices (user_id, kind, topic, title, body, title_en, body_en, push, path, order_id, at)
+  values (p_user, p_kind, k.topic, fill_in(k.title, th), fill_in(k.body, th), fill_in(k.title_en, en), fill_in(k.body_en, en),
+    k.push and not k.topic = any(coalesce(f.push_off, '{}')), link, p_order, clock()) returning id into n;
+  if k.mail and not k.topic = any(coalesce(f.mail_off, '{}')) and (side is distinct from 'admin') then perform queue('notice:' || n, 'mail', 'notice', jsonb_build_object('id', n)); end if;
+end $$;
+/* The same thing about the same order only once. */
+create function tell_once(p_user uuid, p_kind text, p_order uuid) returns void language sql security definer set search_path = mkt_preview, pg_temp as
+$$ select tell(p_user, p_kind, '', '', p_order) where not exists (select 1 from notices where user_id = p_user and kind = p_kind and order_id = p_order) $$;
+
+create function prefs_save(p_push_off text[], p_mail_off text[]) returns void language sql security definer set search_path = mkt_preview, pg_temp as
+$$ insert into notice_prefs values (need_user(), p_push_off, p_mail_off) on conflict (user_id) do update set push_off = excluded.push_off, mail_off = excluded.mail_off $$;
+create function lang_set(p_lang text) returns void language sql security definer set search_path = mkt_preview, pg_temp as
+$$ update people set lang = p_lang where id = need_user() $$;
+
+/* Receipts before other mail: the day's limit must not hold them back. */
+create or replace function outbox_take(p_channel text, p_max int) returns setof outbox language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare room int;
+begin
+  perform pg_advisory_xact_lock(hashtext('mkt_preview.outbox'));
+  -- The LINE and mail plans are shared with samecor.com: a busy test day must not use them up.
+  select case p_channel when 'line' then line_per_day else mail_per_day end
+    - (select count(*) from outbox where channel = p_channel and bkk(coalesce(sent_at, taken_at)) = bkk(now()))::int into room from platform;
+  return query update outbox set taken_at = now(), tries = tries + 1
+    where id in (select id from outbox where channel = p_channel and sent_at is null and tries < 5 and (taken_at is null or taken_at < now() - interval '5 minutes')
+      order by kind in ('todo', 'report', 'tax', 'document') desc, id limit greatest(0, least(p_max, room))) returning *;
+end $$;
+
+-- ---------------------------------------------------------------- shops: who they are, their money
+drop function shop_apply(text, text, text, text, text);
+/* p: name, bio, legal_name, card, face, bank, account_name, account_no */
+create function shop_apply(p jsonb) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_user(); s text; a text := regexp_replace(coalesce(p->>'account_no', ''), '[^0-9]', '', 'g');
+begin
+  if not exists (select 1 from people where id = u and role = 'member') then raise exception 'not_allowed'; end if;
+  select status into s from shops where id = u for update;
+  if s <> 'invited' then raise exception 'wrong_status'; end if;
+  if length(trim(coalesce(p->>'name', ''))) < 2 or length(trim(coalesce(p->>'bank', ''))) < 2 or length(plain_name(p->>'legal_name')) < 2
+    or coalesce(p->>'card', '') = '' or coalesce(p->>'face', '') = '' then raise exception 'missing_fields'; end if;
+  if lower(p->>'name') like '%samecor%' then raise exception 'shop_name_taken'; end if;
+  if a !~ '^[0-9]{10,15}$' then raise exception 'account_number'; end if;
+  if plain_name(p->>'account_name') <> plain_name(p->>'legal_name') then raise exception 'bank_name_differs'; end if;
+  insert into shops (id, name) values (u, trim(p->>'name')) on conflict do nothing;
+  insert into shop_private (shop_id, bank_name, account_name, account_last4, account_no, bank_changed_at)
+    values (u, trim(p->>'bank'), trim(p->>'account_name'), right(a, 4), a, clock() - interval '30 days')
+    on conflict (shop_id) do update set bank_name = excluded.bank_name, account_name = excluded.account_name, account_last4 = excluded.account_last4, account_no = excluded.account_no;
+  insert into kyc values (u, trim(p->>'legal_name'), p->>'card', p->>'face', clock())
+    on conflict (shop_id) do update set legal_name = excluded.legal_name, card = excluded.card, face = excluded.face, at = excluded.at;
+  update shops set name = trim(p->>'name'), bio = trim(coalesce(p->>'bio', '')), status = 'in_review', review_note = '', applied_at = clock() where id = u;
+  perform tell(u, 'kyc.sent', '', '');
+  perform tell_admins('kyc.review', '', trim(p->>'name'));
+exception
+  when unique_violation then raise exception 'shop_name_taken';
+  when check_violation then raise exception 'photo_wrong';
+end $$;
+
+create function shop_edit(p_name text, p_bio text, p_return_address text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_shop();
+begin
+  if length(trim(coalesce(p_name, ''))) not between 2 and 60 then raise exception 'missing_fields'; end if;
+  if lower(p_name) like '%samecor%' then raise exception 'shop_name_taken'; end if;
+  update shops set name = trim(p_name), bio = left(trim(coalesce(p_bio, '')), 600) where id = u;
+  update shop_private set return_address = left(trim(coalesce(p_return_address, '')), 400) where shop_id = u;
+exception when unique_violation then raise exception 'shop_name_taken';
+end $$;
+-- One profile belongs to one shop.
+create or replace function shop_profile(p_handle text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  update shops set profile = ltrim(trim(coalesce(p_handle, '')), '@') where id = need_shop();
+exception
+  when check_violation then raise exception 'profile_handle';
+  when unique_violation then raise exception 'profile_taken';
+end $$;
+
+drop function bank_change(text, text, text);
+create function bank_change(p_bank text, p_account_name text, p_account_no text) returns void
+language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_shop(); a text := regexp_replace(coalesce(p_account_no, ''), '[^0-9]', '', 'g');
+begin
+  if length(trim(coalesce(p_bank, ''))) < 2 then raise exception 'missing_fields'; end if;
+  if a !~ '^[0-9]{10,15}$' then raise exception 'account_number'; end if;
+  if plain_name(p_account_name) is distinct from (select plain_name(legal_name) from kyc where shop_id = u) then raise exception 'bank_name_differs'; end if;
+  update shop_private set bank_name = trim(p_bank), account_name = trim(p_account_name), account_last4 = right(a, 4), account_no = a, bank_changed_at = clock() where shop_id = u;
+  perform tell(u, 'security.bank', '', '');
+  perform note('bank_change', u::text);
+end $$;
+
+/* The account as it was when the money was asked for. */
+create function payout_account() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  select account_no, account_name into new.account_no, new.account_name from shop_private where shop_id = new.shop_id;
+  return new;
+end $$;
+create trigger account before insert on payouts for each row execute function payout_account();
+create function payout_told() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare en text := (select lang from people where id = new.shop_id);
+begin
+  perform tell(new.shop_id, 'payout.asked', '', thb(new.amount_satang) || ' → ' || new.bank_label || case when en = 'en' then ' by ' else ' ภายใน ' end || day_words(new.due_at, en));
+  return null;
+end $$;
+create trigger told after insert on payouts for each row execute function payout_told();
+
+/* Every order that makes up the wallet, and when each part arrives. */
+create function wallet_orders() returns table (id uuid, no text, works text, status text, money text, net_satang int, clears_at timestamptz, paid_at timestamptz)
+language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  select o.id, o.no, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id), o.status, o.money, o.net_satang, c.clears_at, o.paid_at
+    from orders o join checkouts c on c.id = o.checkout_id where o.shop_id = uid() and o.money in ('held', 'released') order by o.no desc limit 100
+$$;
+
+-- ---------------------------------------------------------------- works
+/* How many copies exist is a promise to whoever already bought one. */
+create function edition_lock() returns trigger language plpgsql set search_path = mkt_preview, pg_temp as $$
+begin
+  if old.sold + old.reserved > 0 and new.edition_total is distinct from old.edition_total then raise exception 'edition_locked'; end if;
+  return new;
+end $$;
+create trigger edition_lock before update of edition_total on listings for each row execute function edition_lock();
+create function sold_out() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform tell(new.shop_id, 'work.sold_out', '', new.title || ' · ' || new.sold || '/' || new.edition_total);
+  return null;
+end $$;
+create trigger sold_out after update of sold on listings for each row when (new.kind = 'print' and new.for_buyer is null and new.sold >= new.edition_total and old.sold < old.edition_total) execute function sold_out();
+create function review_told() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform tell(l.shop_id, 'review.new', '', repeat('★', new.stars) || ' ' || l.title || case when new.body <> '' then ': ' || left(new.body, 100) else '' end, i.order_id)
+    from listings l, order_items i where l.id = new.listing_id and i.id = new.order_item_id;
+  return null;
+end $$;
+create trigger told after insert on reviews for each row execute function review_told();
+
+/* Works that left the shop while they lay in a cart. */
+create function cart_tidy() returns void language sql security definer set search_path = mkt_preview, pg_temp as $$
+  delete from cart_items i where buyer_id = uid() and not exists (select 1 from listings l join shops s on s.id = l.shop_id where l.id = i.listing_id and l.status = 'active' and s.status = 'approved')
+$$;
+create function cart_private() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  if exists (select 1 from listings where id = new.listing_id and for_buyer <> new.buyer_id) then raise exception 'not_for_sale'; end if;
+  return new;
+end $$;
+create trigger private before insert on cart_items for each row execute function cart_private();
+/* An offer (a frame, a bigger size) is paid like a work but is not one, so it gets no certificate. */
+create function certificate_skip() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  return case when exists (select 1 from listings where id = new.listing_id and for_buyer is not null) then null else new end;
+end $$;
+create trigger offers before insert on certificates for each row execute function certificate_skip();
+
+-- ---------------------------------------------------------------- messages
+create function message_send(p_buyer uuid, p_shop uuid, p_body text, p_listing uuid default null, p_photo text default '') returns void
+language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_user(); other uuid; b text := regexp_replace(coalesce(p_body, ''), '^[\s\u00a0\u200b-\u200f\u2060\ufeff]+|[\s\u00a0\u200b-\u200f\u2060\ufeff]+$', '', 'g'); k text; who text;
+begin
+  if u = p_buyer and u <> p_shop then
+    other := p_shop;
+    if not exists (select 1 from shops where id = p_shop and status in ('approved', 'suspended')) then raise exception 'not_found'; end if;
+  elsif u = p_shop and u <> p_buyer then
+    other := p_buyer;
+    -- A shop answers and writes about orders; it can't write to strangers.
+    if not exists (select 1 from messages where buyer_id = p_buyer and shop_id = u and sender = p_buyer)
+       and not exists (select 1 from orders where buyer_id = p_buyer and shop_id = u and paid_at is not null) then raise exception 'not_allowed'; end if;
+  else raise exception 'not_allowed';
+  end if;
+  if b = '' and coalesce(p_photo, '') = '' then raise exception 'message_empty'; end if;
+  if length(b) > 1000 then raise exception 'message_long'; end if;
+  if not photo_ok(coalesce(p_photo, '')) then raise exception 'photo_wrong'; end if;
+  if (select count(*) from messages where sender = u and at > clock() - interval '1 minute') >= 20 then raise exception 'slow_down'; end if;
+  if p_listing is not null and not exists (select 1 from listings where id = p_listing and shop_id = p_shop) then raise exception 'not_found'; end if;
+  insert into messages (buyer_id, shop_id, sender, body, photo, listing_id, at) values (p_buyer, p_shop, u, b, coalesce(p_photo, ''), p_listing, clock());
+  -- One unread notice per conversation, not one per message.
+  k := case when other = p_shop then 'chat.shop' else 'chat.buyer' end;
+  who := case when u = p_shop then (select name from shops where id = u) else (select name from people where id = u) end;
+  delete from notices where user_id = other and from_id = u and kind = k and not read;
+  perform tell(other, k, '', who);
+  update notices set from_id = u, body = coalesce(nullif(left(b, 120), ''), 'ส่งรูปมา'), body_en = coalesce(nullif(left(b, 120), ''), 'Sent a photo'), path = path || '/' || u
+    where user_id = other and kind = k and from_id is null;
+end $$;
+
+/* A price for one buyer, sent into the conversation. They pay for it like any work. */
+create function offer_send(p_buyer uuid, p_title text, p_price int, p_ship int, p_about uuid default null) returns uuid
+language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_shop(); v uuid; pic text;
+begin
+  if length(trim(coalesce(p_title, ''))) not between 1 and 120 then raise exception 'missing_fields'; end if;
+  if p_price is null or p_price not between 2000 and 100000000 then raise exception 'price_range'; end if;
+  if coalesce(p_ship, 0) not between 0 and 500000 then raise exception 'missing_fields'; end if;
+  select image into pic from listings where shop_id = u and (id = p_about or p_about is null) order by created_at desc limit 1;
+  insert into listings (shop_id, kind, title, story, size, image, price_satang, shipping_satang, edition_total, for_buyer, created_at)
+  values (u, 'print', trim(p_title), 'ราคาพิเศษที่ศิลปินทำให้คุณ', '-', coalesce(pic, ''), p_price, coalesce(p_ship, 0), 1, p_buyer, clock()) returning id into v;
+  perform message_send(p_buyer, u, trim(p_title), v);
+  return v;
+end $$;
+
+-- ---------------------------------------------------------------- parcels
+/* A typed number can be wrong: put it right until the parcel is there. */
+create function order_track_fix(p_id uuid, p_carrier text, p_tracking text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := shop_order(p_id);
+begin
+  if o.status <> 'shipped' then raise exception 'wrong_status'; end if;
+  if length(trim(coalesce(p_carrier, ''))) = 0 or length(trim(coalesce(p_tracking, ''))) < 4 then raise exception 'tracking_needed'; end if;
+  update orders set carrier = trim(p_carrier), tracking = trim(p_tracking) where id = p_id;
+  perform tell(o.buyer_id, 'shipping.fixed', '', '', p_id);
+  perform note('tracking_fix', o.no, jsonb_build_object('from', o.carrier || ' ' || o.tracking));
+end $$;
+create or replace function order_delivered(p_id uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders;
+begin
+  if uid() is not null then perform need_admin(); end if;
+  update orders set status = 'delivered', delivered_at = clock() where id = p_id and status = 'shipped' returning * into o;
+  if o.id is null then raise exception 'wrong_status'; end if;
+  perform tell(o.buyer_id, 'shipping.delivered', '', '', o.id);
+  perform tell(o.shop_id, 'shipping.arrived', '', '', o.id);
+end $$;
+create or replace function order_finish(p_id uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders;
+begin
+  update orders set status = 'completed', completed_at = clock() where id = p_id and status in ('received', 'disputed') returning * into o;
+  if o.id is null then return; end if;
+  update certificates set status = 'valid', issued_at = clock() where status = 'reserved' and order_item_id in (select id from order_items where order_id = p_id);
+  perform order_release(p_id);
+  if (select money from orders where id = p_id) = 'held' then perform tell(o.shop_id, 'wallet.clearing', '', '', p_id); end if;
+  if not o.digital then perform tell(o.buyer_id, 'order.completed', '', '', p_id); end if;
+end $$;
+-- Phones from other countries: + and 8 to 15 digits.
+do $$ declare d text := pg_get_functiondef('mkt_preview.checkout_start(uuid, text, text, text)'::regprocedure);
+begin
+  if position('^[0-9]{9,10}$' in d) = 0 or position('''[^0-9]''' in d) = 0 then raise exception 'checkout_start is not the one from 003'; end if;
+  execute replace(replace(d, '^[0-9]{9,10}$', '^[+]?[0-9]{8,15}$'), '''[^0-9]''', '''[^0-9+]''');
+end $$;
+
+-- ---------------------------------------------------------------- problems: proof, sending back, refunds
+drop function dispute_open(uuid, text, text);
+create function dispute_open(p_id uuid, p_reason text, p_detail text, p_photos text[] default '{}') returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := buyer_order(p_id);
+begin
+  if o.status not in ('shipped', 'delivered', 'received') or (o.guard_until is not null and o.guard_until <= clock()) then raise exception 'too_late_to_report'; end if;
+  if length(trim(coalesce(p_detail, ''))) < 5 then raise exception 'reason_needed'; end if;
+  if p_reason in ('damaged', 'not_as_described') and not o.digital and cardinality(p_photos) = 0 then raise exception 'photo_needed'; end if;
+  insert into disputes (order_id, reason, detail, photos, opened_at) values (p_id, p_reason, trim(p_detail), p_photos, clock());
+  update orders set status = 'disputed' where id = p_id;
+  perform tell(o.shop_id, 'dispute.opened', '', '', o.id);
+  perform tell(o.buyer_id, 'dispute.sent', '', '', o.id);
+  perform tell_admins('dispute.opened', '', '', o.id);
+exception when check_violation then raise exception 'photo_wrong';
+end $$;
+
+drop function dispute_reply(uuid, text);
+create function dispute_reply(p_order uuid, p_text text, p_photos text[] default '{}') returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := shop_order(p_order);
+begin
+  if length(trim(coalesce(p_text, ''))) < 3 then raise exception 'reason_needed'; end if;
+  update disputes set shop_reply = trim(p_text), shop_photos = p_photos where order_id = p_order and outcome = '';
+  if not found then raise exception 'wrong_status'; end if;
+  perform tell(o.buyer_id, 'dispute.reply', '', left(trim(p_text), 160), o.id);
+exception when check_violation then raise exception 'photo_wrong';
+end $$;
+
+/* The end of a problem, whoever decided it. */
+create function dispute_end(p_order uuid, p_outcome text, p_note text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders;
+begin
+  select * into o from orders where id = p_order and status = 'disputed' for update;
+  if not found then raise exception 'wrong_status'; end if;
+  update disputes set outcome = p_outcome, note = trim(p_note), resolved_at = clock() where order_id = p_order;
+  if p_outcome = 'release' then perform order_finish(p_order);
+  else perform order_refund(p_order, 'refunded', trim(p_note), p_outcome = 'refund_returned'); end if;
+  perform tell(o.buyer_id, 'dispute.result', '', trim(p_note), o.id);
+  perform tell(o.shop_id, 'dispute.result', '', trim(p_note), o.id);
+  perform note('dispute_resolve', o.no, jsonb_build_object('outcome', p_outcome));
+end $$;
+create or replace function dispute_resolve(p_order uuid, p_outcome text, p_note text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform need_admin();
+  if p_outcome not in ('refund_returned', 'refund_kept', 'release') then raise exception 'missing_fields'; end if;
+  if length(trim(coalesce(p_note, ''))) < 3 then raise exception 'reason_needed'; end if;
+  perform dispute_end(p_order, p_outcome, p_note);
+end $$;
+
+/* The artist agrees. Either the work comes back first (asked → sent → back, then the refund goes by itself), or it needn't. */
+create function return_ask(p_order uuid, p_address text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := shop_order(p_order);
+begin
+  if o.digital then raise exception 'wrong_status'; end if;
+  if length(trim(coalesce(p_address, ''))) < 10 then raise exception 'return_address'; end if;
+  update disputes set return_state = 'asked', return_address = left(trim(p_address), 400) where order_id = p_order and outcome = '' and return_state in ('', 'asked');
+  if not found then raise exception 'wrong_status'; end if;
+  update shop_private set return_address = left(trim(p_address), 400) where shop_id = o.shop_id and return_address = '';
+  perform tell(o.buyer_id, 'return.asked', '', '', o.id);
+end $$;
+create function return_send(p_order uuid, p_carrier text, p_tracking text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := buyer_order(p_order);
+begin
+  if length(trim(coalesce(p_carrier, ''))) = 0 or length(trim(coalesce(p_tracking, ''))) < 4 then raise exception 'tracking_needed'; end if;
+  update disputes set return_state = 'sent', return_carrier = trim(p_carrier), return_tracking = trim(p_tracking) where order_id = p_order and outcome = '' and return_state in ('asked', 'sent');
+  if not found then raise exception 'wrong_status'; end if;
+  perform tell(o.shop_id, 'return.sent', '', trim(p_carrier) || ' ' || trim(p_tracking), o.id);
+end $$;
+create function return_confirm(p_order uuid, p_resell boolean) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform shop_order(p_order);
+  update disputes set return_state = 'back' where order_id = p_order and outcome = '' and return_state in ('asked', 'sent');
+  if not found then raise exception 'wrong_status'; end if;
+  perform dispute_end(p_order, case when p_resell then 'refund_returned' else 'refund_kept' end, 'ศิลปินได้ของคืนแล้ว');
+end $$;
+create function shop_refund(p_order uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform shop_order(p_order);
+  perform dispute_end(p_order, 'refund_kept', 'ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ');
+end $$;
+
+/* Where a refund goes. PromptPay doesn't tell us the payer's account, so the buyer does; the last one is remembered. */
+create function refund_to(p_order uuid, p_bank text, p_name text, p_account text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := buyer_order(p_order); a text := regexp_replace(coalesce(p_account, ''), '[^0-9]', '', 'g');
+begin
+  if length(trim(coalesce(p_bank, ''))) < 2 or length(trim(coalesce(p_name, ''))) < 2 then raise exception 'missing_fields'; end if;
+  if a !~ '^[0-9]{10,15}$' then raise exception 'account_number'; end if;
+  update refunds set to_bank = trim(p_bank), to_name = trim(p_name), to_account = a where order_id = o.id and status = 'pending';
+  if not found then raise exception 'wrong_status'; end if;
+end $$;
+create function refund_account() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  select r.to_bank, r.to_name, r.to_account into new.to_bank, new.to_name, new.to_account from refunds r join orders o on o.id = r.order_id
+    where r.to_account <> '' and o.buyer_id = (select buyer_id from orders where id = new.order_id) order by r.created_at desc limit 1;
+  new.to_bank := coalesce(new.to_bank, ''); new.to_name := coalesce(new.to_name, ''); new.to_account := coalesce(new.to_account, '');
+  return new;
+end $$;
+create trigger account before insert on refunds for each row execute function refund_account();
+/* Our LINE card comes once we know where to send the money. Until then the daily list still counts it. */
+create or replace function on_refund() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders;
+begin
+  if new.status = 'pending' and new.to_account <> '' and (tg_op = 'INSERT' or old.to_account <> new.to_account) then
+    perform queue('refund:' || new.id || ':' || new.to_account, 'line', 'refund', jsonb_build_object('id', new.id));
+  elsif tg_op = 'UPDATE' and old.status = 'pending' and new.status = 'sent' then
+    select * into o from orders where id = new.order_id;
+    perform doc_issue('refund', o.buyer_id, o.id, null, new.amount_satang, jsonb_build_object('order', o.no, 'reference', new.reference,
+      'cancels', (select no from documents where kind = 'receipt' and order_id = o.id),
+      'bank', nullif(trim(new.to_bank || case when new.to_account <> '' then ' ••' || right(new.to_account, 4) else '' end || ' ' || new.to_name), ''),
+      'lines', jsonb_build_array(jsonb_build_array('Refund for ' || o.no, new.amount_satang))));
+  end if;
+  return null;
+end $$;
+drop trigger auto on refunds;
+create trigger auto after insert or update of status, to_account on refunds for each row execute function on_refund();
+
+-- ---------------------------------------------------------------- our side
+/* As in 002, with whole account numbers to transfer to. */
+create or replace function todo() returns jsonb language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  select jsonb_build_object(
+    'payouts', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'who', s.name, 'amount', p.amount_satang, 'bank', case when p.account_no = '' then p.bank_label else split_part(p.bank_label, ' ••', 1) || ' ' || p.account_no || ' ' || p.account_name end,
+        'account', p.account_no, 'due', p.due_at, 'since', p.requested_at, 'late', p.due_at < clock()) order by p.due_at), '[]') from payouts p join shops s on s.id = p.shop_id where p.status = 'requested'),
+    'refunds', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'who', b.name, 'amount', r.amount_satang, 'order', o.no, 'since', r.created_at,
+        'bank', trim(r.to_bank || ' ' || r.to_account || ' ' || r.to_name), 'account', r.to_account) order by r.created_at), '[]')
+        from refunds r join orders o on o.id = r.order_id join people b on b.id = o.buyer_id where r.status = 'pending'),
+    'shops', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'who', s.name, 'bio', s.bio, 'bank', b.bank_name || ' ' || coalesce(nullif(b.account_no, ''), '••' || b.account_last4) || ' ' || b.account_name) order by s.name), '[]')
+        from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'),
+    'disputes', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'who', b.name || ' → ' || s.name, 'order', o.no, 'amount', o.total_satang, 'reason', d.reason, 'detail', d.detail,
+        'reply', d.shop_reply, 'photos', cardinality(d.photos), 'return', d.return_state, 'since', d.opened_at) order by d.opened_at), '[]')
+        from disputes d join orders o on o.id = d.order_id join people b on b.id = o.buyer_id join shops s on s.id = o.shop_id where d.outcome = ''),
+    'late', (select count(*) from orders where status in ('paid', 'preparing') and ship_by < clock()),
+    'bank', balance('bank'))
+$$;
+/* As in 002; a refund is matched against the account the buyer gave. */
+do $$ declare d text := pg_get_functiondef('mkt_preview.slip_in(text, jsonb)'::regprocedure); was text := 'c.name, o.no, f.amount_satang, c.name, '''', f.created_at';
+begin
+  if position(was in d) = 0 then raise exception 'slip_in is not the one from 002'; end if;
+  execute replace(d, was, 'c.name, o.no, f.amount_satang, coalesce(nullif(f.to_name, ''''), c.name), right(f.to_account, 4), f.created_at');
+end $$;
+create function sales_now() returns jsonb language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
+declare t date := bkk(clock());
+begin
+  perform need_admin();
+  return jsonb_build_object('today', report(t, t), 'week', report(t - 6, t), 'month', report(t - 29, t), 'all', report('2000-01-01', t));
+end $$;
+
+-- ---------------------------------------------------------------- time
+create function shop_opened(p_shop uuid) returns void language sql security definer set search_path = mkt_preview, pg_temp as $$
+  select tell(x.buyer_id, 'shop.open', '', s.name) from shops s, (select distinct i.buyer_id from cart_items i join listings l on l.id = i.listing_id where l.shop_id = p_shop) x where s.id = p_shop
+$$;
+create or replace function vacation_end() returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare u uuid := need_shop(); f timestamptz;
+begin
+  select vacation_from into f from shops where id = u and vacation_until > clock() for update;
+  if f is null then raise exception 'no_vacation'; end if;
+  -- Only the days really taken count against the year.
+  if f > clock() then delete from vacations where shop_id = u and starts_at = f;
+  else update vacations set ends_at = clock() where shop_id = u and starts_at = f; end if;
+  update shops set vacation_from = null, vacation_until = null, vacation_note = '' where id = u;
+  if f <= clock() then perform shop_opened(u); end if;
+end $$;
+
+/* What nobody did yet: a word before a deadline, and one when it has passed. Each only once. */
+create function nudge() returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare s settings; r record; t timestamptz := clock();
+begin
+  select * into s from settings;
+  perform tell_once(shop_id, 'order.ship_soon', id) from orders where status in ('paid', 'preparing') and ship_by > t and ship_by <= t + interval '1 day';
+  perform tell_once(shop_id, 'order.ship_late', id), tell_once(buyer_id, 'order.late', id) from orders where status in ('paid', 'preparing') and ship_by <= t;
+  -- No carrier tells us yet that a parcel is there, so ask.
+  perform tell_once(buyer_id, 'shipping.ask', id) from orders where status = 'shipped' and shipped_at <= t - interval '4 days';
+  perform tell_once(buyer_id, 'order.receive_soon', id) from orders where status = 'delivered' and delivered_at <= t - make_interval(days => s.auto_receive_days - 2);
+  perform tell_once(buyer_id, 'order.guard_soon', id) from orders where status = 'received' and not digital and guard_until <= t + interval '1 day';
+  perform tell_once(o.buyer_id, 'refund.need_account', o.id) from refunds f join orders o on o.id = f.order_id where f.status = 'pending' and f.to_account = '' and f.created_at <= t - interval '1 day';
+  perform tell(b.shop_id, 'wallet.bank_ready', '', '') from shop_private b where b.bank_changed_at <= t - make_interval(hours => s.bank_change_hold_hours)
+    and exists (select 1 from notices where user_id = b.shop_id and kind = 'security.bank' and at >= b.bank_changed_at)
+    and not exists (select 1 from notices where user_id = b.shop_id and kind = 'wallet.bank_ready' and at >= b.bank_changed_at);
+  perform tell(id, 'vacation.start', '', '') from shops h where vacation_from <= t and vacation_until > t
+    and not exists (select 1 from notices where user_id = h.id and kind = 'vacation.start' and at >= h.vacation_from);
+  -- A message nobody opened for a day: by mail, once per conversation until it is read.
+  for r in select distinct on (n.user_id, n.from_id) n.id from notices n left join notice_prefs f on f.user_id = n.user_id
+    where n.topic = 'chat' and not n.read and n.at <= t - interval '1 day' and not 'chat' = any(coalesce(f.mail_off, '{}')) loop
+    perform queue('notice:' || r.id, 'mail', 'notice', jsonb_build_object('id', r.id));
+  end loop;
+end $$;
+
+create or replace function tick() returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare r record; s settings;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('mkt_preview.tick')) then return; end if;
+  select * into s from settings;
+  for r in select id, buyer_id from checkouts where status = 'pending' and expires_at <= clock() loop
+    perform 1 from listings where id in (select i.listing_id from order_items i join orders o on o.id = i.order_id where o.checkout_id = r.id) order by id for update;
+    perform 1 from checkouts where id = r.id for update;
+    perform checkout_drop(r.id, 'expired');
+    perform tell(r.buyer_id, 'payment.expired', '', '');
+  end loop;
+  -- Stripe pays our bank.
+  for r in update checkouts set settled_at = clock() where status = 'paid' and settled_at is null and clears_at <= clock() returning total_satang - psp_fee_satang as net loop
+    perform post('settle', null, null, jsonb_build_array(jsonb_build_array('bank', r.net), jsonb_build_array('psp', -r.net)));
+  end loop;
+  for r in update orders set status = 'received', received_at = delivered_at + make_interval(days => s.auto_receive_days), received_by = 'auto',
+             guard_until = delivered_at + make_interval(days => s.auto_receive_days + s.return_guard_days)
+           where status = 'delivered' and delivered_at + make_interval(days => s.auto_receive_days) <= clock() returning id, buyer_id loop
+    perform tell(r.buyer_id, 'order.auto_received', '', '', r.id);
+  end loop;
+  for r in select id from orders where status = 'received' and guard_until <= clock() for update loop perform order_finish(r.id); end loop;
+  for r in select o.id from orders o join checkouts c on c.id = o.checkout_id where o.status = 'completed' and o.money = 'held' and c.clears_at <= clock() loop
+    perform order_release(r.id);
+  end loop;
+  for r in update shops set vacation_warned = true where not vacation_warned and vacation_from <= clock()
+             and vacation_until > clock() and vacation_until <= clock() + interval '3 days' returning id loop
+    perform tell(r.id, 'order.vacation_end', '', '');
+  end loop;
+  for r in update shops set vacation_from = null, vacation_until = null, vacation_note = '' where vacation_until <= clock() returning id loop
+    perform tell(r.id, 'vacation.end', '', '');
+    perform shop_opened(r.id);
+  end loop;
+  perform nudge();
+end $$;
+
+create or replace function reset_all() returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  if (select mode from settings) <> 'test' then raise exception 'not_in_this_mode'; end if;
+  truncate settings, people, shops, shop_private, vacations, listings, cart_items, checkouts, orders, order_items, certificates, disputes, refunds,
+    payouts, reviews, ledger, provider_events, notices, audit, documents, doc_counters, slips, messages, kyc, notice_prefs restart identity;
+  -- What was sent today still counts towards today's limit.
+  delete from outbox where sent_at is null or sent_at < now() - interval '1 day';
+  update outbox set key = 'old:' || id where key not like 'old:%';
+  alter sequence order_no restart;
+  insert into settings default values;
+end $$;
+
+-- ---------------------------------------------------------------- who may do what
+do $$ declare t text; begin
+  foreach t in array array['kyc', 'notice_kinds', 'notice_prefs'] loop
+    execute format('alter table mkt_preview.%I enable row level security', t);
+    execute format('revoke all on mkt_preview.%I from public, mkt_anon, mkt_user', t);
+    execute format('grant select, insert, update, delete on mkt_preview.%I to mkt_service', t);
+    execute format('create policy s on mkt_preview.%I to mkt_service using (true) with check (true)', t);
+  end loop;
+end $$;
+grant select on kyc, notice_prefs to mkt_user;
+create policy r on kyc for select using (shop_id = uid() or is_admin());
+create policy r on notice_prefs for select using (user_id = uid());
+do $$ declare f regprocedure; begin
+  -- New functions are open to everyone until told otherwise: close them all, then open the ones people call.
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace and p.proname in ('photo_ok', 'photos_ok', 'day_words', 'fill_in', 'tell', 'tell_once', 'prefs_save', 'lang_set',
+    'shop_apply', 'shop_edit', 'bank_change', 'payout_account', 'payout_told', 'wallet_orders', 'edition_lock', 'sold_out', 'review_told', 'cart_tidy', 'cart_private', 'certificate_skip', 'message_send', 'offer_send',
+    'order_track_fix', 'dispute_open', 'dispute_reply', 'dispute_end', 'return_ask', 'return_send', 'return_confirm', 'shop_refund', 'refund_to', 'refund_account', 'sales_now', 'shop_opened', 'nudge') loop
+    execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
+    execute format('grant execute on function %s to mkt_service', f);
+  end loop;
+end $$;
+grant execute on function prefs_save(text[], text[]), lang_set(text), shop_apply(jsonb), shop_edit(text, text, text), bank_change(text, text, text), wallet_orders(), cart_tidy(),
+  message_send(uuid, uuid, text, uuid, text), offer_send(uuid, text, int, int, uuid), order_track_fix(uuid, text, text), dispute_open(uuid, text, text, text[]), dispute_reply(uuid, text, text[]),
+  return_ask(uuid, text), return_send(uuid, text, text), return_confirm(uuid, boolean), shop_refund(uuid), refund_to(uuid, text, text, text), sales_now() to mkt_user;
+reset search_path;

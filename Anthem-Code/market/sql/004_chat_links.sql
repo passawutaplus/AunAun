@@ -1,4 +1,4 @@
--- Buyers and artists write to each other, and shops point to the artist's SAMECOR profile and posts. Runs after 003_shops_shipping.sql.
+-- Buyers and artists write to each other (sending is in 005), and shops point to the artist's SAMECOR profile and posts. Runs after 003_shops_shipping.sql.
 set search_path = mkt_preview;
 
 -- The post on samecor.com this listing sells (projects.id there), and the artist's @handle. Plain text: the preview shares no keys with the main site.
@@ -36,32 +36,6 @@ create index on messages (buyer_id, shop_id, id);
 create index on messages (shop_id, id);
 alter table notices add column from_id uuid references people;
 
-create function message_send(p_buyer uuid, p_shop uuid, p_body text, p_listing uuid default null) returns void
-language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
-declare u uuid := need_user(); other uuid; b text := trim(coalesce(p_body, ''));
-begin
-  if u = p_buyer and u <> p_shop then
-    other := p_shop;
-    if not exists (select 1 from shops where id = p_shop and status in ('approved', 'suspended')) then raise exception 'not_found'; end if;
-  elsif u = p_shop and u <> p_buyer then
-    other := p_buyer;
-    -- A shop answers and writes about orders; it can't write to strangers.
-    if not exists (select 1 from messages where buyer_id = p_buyer and shop_id = u and sender = p_buyer)
-       and not exists (select 1 from orders where buyer_id = p_buyer and shop_id = u and paid_at is not null) then raise exception 'not_allowed'; end if;
-  else raise exception 'not_allowed';
-  end if;
-  if b = '' then raise exception 'message_empty'; end if;
-  if length(b) > 1000 then raise exception 'message_long'; end if;
-  if (select count(*) from messages where sender = u and at > clock() - interval '1 minute') >= 20 then raise exception 'slow_down'; end if;
-  if p_listing is not null and not exists (select 1 from listings where id = p_listing and shop_id = p_shop) then raise exception 'not_found'; end if;
-  insert into messages (buyer_id, shop_id, sender, body, listing_id, at) values (p_buyer, p_shop, u, b, p_listing, clock());
-  -- One unread notice per conversation, not one per message.
-  delete from notices where user_id = other and from_id = u and kind in ('chat.shop', 'chat.buyer') and not read;
-  insert into notices (user_id, kind, title, body, from_id, at)
-  values (other, case when other = p_shop then 'chat.shop' else 'chat.buyer' end,
-    'ข้อความจาก ' || case when u = p_shop then (select name from shops where id = u) else (select name from people where id = u) end, left(b, 120), u, clock());
-end $$;
-
 create function messages_read(p_buyer uuid, p_shop uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare u uuid := need_user();
 begin
@@ -92,7 +66,7 @@ create policy s on messages to mkt_service using (true) with check (true);
 -- Our team reads a conversation only when one of its orders was reported as a problem.
 create policy r on messages for select using (uid() in (buyer_id, shop_id)
   or (is_admin() and exists (select 1 from orders o join disputes d on d.order_id = o.id where o.buyer_id = messages.buyer_id and o.shop_id = messages.shop_id)));
-revoke execute on function listing_post(uuid, text), shop_profile(text), message_send(uuid, uuid, text, uuid), messages_read(uuid, uuid) from public, mkt_anon;
-grant execute on function listing_post(uuid, text), shop_profile(text), message_send(uuid, uuid, text, uuid), messages_read(uuid, uuid) to mkt_user, mkt_service;
+revoke execute on function listing_post(uuid, text), shop_profile(text), messages_read(uuid, uuid) from public, mkt_anon;
+grant execute on function listing_post(uuid, text), shop_profile(text), messages_read(uuid, uuid) to mkt_user, mkt_service;
 
 reset search_path;

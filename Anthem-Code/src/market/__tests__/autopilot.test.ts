@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { seed } from "../../../api/_market/seed.js";
 import { lineFor, onMarketEvent, parseSlip, type SlipRead } from "../../../../Solo-Code/supabase/functions/_shared/market-line";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ploy, admin } = WHO;
 let m: Market;
 const ask = (q: string, p: string[] = []) => m.q("service", q, p);
@@ -18,6 +18,8 @@ beforeEach(async () => {
   await seed(m);
 }, 60000);
 
+const PIC = "/images/market/sample-pack.webp";
+const FORM = { name: "Ploy", bio: "", legal_name: "Ploy", card: PIC, face: PIC, bank: "KBank", account_name: "Ploy", account_no: "0123451234" };
 const waiting = (channel = "line") => m.q("service", "select kind, data from outbox where channel = $1 and sent_at is null order by id", [channel]);
 const docs = (who: string) => m.q(who, "select * from documents order by no");
 async function withdraw() {
@@ -83,7 +85,7 @@ describe("bank slips in LINE", () => {
 
 describe("managing from LINE", () => {
   it("approves a shop and decides a problem, with a second tap for what can't be undone", async () => {
-    await m.call(ploy, "shop_apply", "Ploy", "", "KBank", "Ploy", "1234");
+    await m.call(ploy, "shop_apply", FORM);
     expect(words(await lineFor(ask, "shop", { id: ploy }))).toContain("อนุมัติ");
     await press(`mkt|shop|${ploy}|yes`);
     expect((await m.q("service", "select status from shops where id = $1", [ploy]))[0].status).toBe("approved");
@@ -95,7 +97,7 @@ describe("managing from LINE", () => {
     await m.pay(c);
     const [o] = await m.q("service", "select * from orders where checkout_id = $1", [c]);
     await m.call(nok, "order_ship", o.id, "Flash", "TH12345", "", false);
-    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมยับมาก");
+    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมยับมาก", [PIC]);
     expect(words(await lineFor(ask, "dispute", { id: o.id }))).toContain("มุมยับมาก");
     expect(words(await press(`mkt|dispute|${o.id}|refund_kept`))).toContain("ยืนยัน");
     expect((await m.q("service", "select status from orders where id = $1", [o.id]))[0].status).toBe("disputed");
@@ -188,7 +190,7 @@ describe("receipts and tax page", () => {
     expect(mine[0].no).toMatch(/^RC-\d{4}-00001$/);
     expect((await docs(nok)).map((d) => [d.kind, d.total_satang])).toEqual([["fee", 12900]]);
     expect((await docs(admin)).length).toBe(2);
-    expect((await waiting("mail")).length).toBe(2);
+    expect((await waiting("mail")).filter((x) => x.kind === "document").length).toBe(2);
     await expect(m.q(null, "select * from documents")).rejects.toThrow("permission denied");
     for (const t of ["outbox", "slips", "doc_counters"]) await expect(m.q(admin, `select * from ${t}`), t).rejects.toThrow("permission denied");
     await expect(m.q(admin, "select bot_url from platform")).rejects.toThrow("permission denied");

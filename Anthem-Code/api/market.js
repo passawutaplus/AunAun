@@ -8,6 +8,7 @@ import { Market } from "./_market/market.js";
 import { QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
 import { seed } from "./_market/seed.js";
+import { postBelongs, profileOf } from "./_market/samecor.js";
 import { qrFor, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
 const PEOPLE = new Set(Object.values(WHO));
@@ -42,6 +43,15 @@ async function run(b) {
     if (!Object.hasOwn(QUERIES, b.name)) throw new Error("bad_request");
     return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list);
   }
+  // Links to the main site are checked there first. "post_check" only looks, so a form can ask before it saves.
+  if (b.op === "post_check" || (b.op === "call" && b.name === "listing_post" && list[1])) {
+    const post = String(b.op === "call" ? list[1] : b.post).toLowerCase();
+    if (!UUID.test(post)) throw new Error("post_wrong");
+    const [shop] = await m.q(actor, QUERIES.shop, [actor]);
+    await postBelongs(post, shop?.profile ?? "");
+    if (b.op === "post_check") return null;
+  }
+  if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
   if (b.op === "call") return m.call(actor, String(b.name), ...list);
   if (b.op === "tick") return round(m, ask);
   if (b.op === "skip") {
