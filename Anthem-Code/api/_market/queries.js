@@ -21,7 +21,7 @@ export const QUERIES = {
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
-  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.for_buyer is not null offer, l.sold > 0 bought from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
   photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
   person: "select id, name from people where id = $1",

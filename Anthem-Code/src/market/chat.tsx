@@ -108,7 +108,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
           {[...rows].reverse().map((r) => (
             <li key={r.id} className={r.sender === me ? "mine" : ""}>
               {r.offer ? (
-                <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)}</span></div>
+                <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)}{r.shipping_satang > 0 && ` + ${baht(r.shipping_satang)} ${tx("ค่าส่ง", "shipping")}`}</span></div>
                   {r.bought ? <span className="tag ok">Bought</span> : side === "buyer" ? <Btn onClick={() => buy(r.listing_id)}>Buy</Btn> : <span className="tag">Waiting</span>}</div>
               ) : <>
                 {r.title && <button type="button" className="about" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><span>{r.title}<small>{baht(r.price_satang)}</small></span></button>}

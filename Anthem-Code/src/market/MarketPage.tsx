@@ -124,7 +124,7 @@ function Header({ on, person, onBell }: { on: string; person: (typeof PEOPLE)[nu
           <Link to={`${MARKET_LINKS.shop}/cart`} className="sc-ib mk-cart" aria-label={cart ? `Cart, ${cart}` : "Cart"} aria-current={on === "cart" ? "page" : undefined}><Icon name="cart" />{!!cart && <span className="sc-hd-bd" aria-hidden="true">{cart}</span>}</Link>
           {person.who
             ? <button type="button" className="sc-ib" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} onClick={onBell}><Icon name="bell" />{!!unread && <i className="mk-dot" />}</button>
-            : <button type="button" className="sc-hd-text" onClick={() => login(pathname)}>Log In</button>}
+            : <button type="button" className="sc-hd-text sc-hd-login" onClick={() => login(pathname)}>Log In</button>}
         </nav>
       </div>
     </header>

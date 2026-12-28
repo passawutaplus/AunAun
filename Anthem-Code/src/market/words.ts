@@ -72,7 +72,7 @@ export const STATUS: Record<string, [string, string, string]> = {
   disputed: ["Problem reported", "พักเงินไว้ รอสรุปผล", "The money is on hold"],
   completed: ["Completed", "เสร็จสมบูรณ์", "All done"],
   cancelled: ["Cancelled", "ยกเลิกแล้ว", "Cancelled"],
-  refunded: ["Refunded", "คืนเงินแล้ว", "Money sent back"],
+  refunded: ["Full refund", "คืนเงินลูกค้าเต็มจำนวน", "All the money goes back to the buyer"],
 };
 export const KIND: Record<string, string> = { original: "Original", print: "Print", digital: "Digital" };
 export const AI: Record<string, string> = { none: "Made without AI", assisted: "AI-assisted", generated: "AI-generated" };

@@ -45,9 +45,11 @@ export function usePush(as: string) {
   const { me } = useApp();
   const rows = useRows(me ? "notices" : null);
   useEffect(() => {
-    if (!me || !rows?.length || !pushOn()) return;
-    const last = Number(localStorage.getItem(lastKey(me)) ?? rows[0].id);
-    localStorage.setItem(lastKey(me), String(rows[0].id));
+    if (!me || !rows) return;
+    const top = rows[0]?.id ?? 0;
+    const last = Number(localStorage.getItem(lastKey(me)) ?? top);
+    localStorage.setItem(lastKey(me), String(top));
+    if (!pushOn()) return;
     const fresh = rows.filter((n) => n.id > last && n.push && !n.read).slice(0, 4).reverse();
     if (fresh.length) void navigator.serviceWorker.ready.then((reg) => Promise.all(fresh.map((n) => {
       const w = wordsOf(n);
@@ -58,7 +60,7 @@ export function usePush(as: string) {
 
 const TOPICS: [string, string, [string, string], boolean][] = [
   ["orders", "Orders", ["ของออก ของถึง ครบกำหนด", "Shipped, arrived, due"], true],
-  ["chat", "Messages", ["ข้อความใหม่", "New messages"], false],
+  ["chat", "Messages", ["ข้อความใหม่ ส่งเมลเมื่อไม่ได้อ่านครบวัน", "New ones. By e-mail when unread for a day"], true],
   ["tips", "Reminders", ["รีวิว ร้านกลับมาเปิด", "Reviews, shops opening again"], false],
   ["money", "Money", ["จ่าย คืน ถอน", "Paid, refunded, withdrawn"], true],
   ["account", "Security", ["บัญชีและร้านของคุณ", "Your account and shop"], true],

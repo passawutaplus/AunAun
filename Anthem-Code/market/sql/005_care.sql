@@ -486,6 +486,8 @@ begin
   if a !~ '^[0-9]{10,15}$' then raise exception 'account_number'; end if;
   update refunds set to_bank = trim(p_bank), to_name = trim(p_name), to_account = a where order_id = o.id and status = 'pending';
   if not found then raise exception 'wrong_status'; end if;
+  -- One answer is enough: other refunds that still wait for an account go there too.
+  update refunds r set to_bank = trim(p_bank), to_name = trim(p_name), to_account = a from orders x where x.id = r.order_id and x.buyer_id = o.buyer_id and r.status = 'pending' and r.to_account = '';
 end $$;
 create function refund_account() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 begin

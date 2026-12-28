@@ -535,7 +535,8 @@
 .sc-app .mk-name { padding-left: 14px; border-left: 1px solid var(--sc-line); font-size: 18px; line-height: 28px; font-weight: 300; text-decoration: none; }
 .sc-app .mk-hd .sc-hd-text[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
 .sc-app .mk-hd button { background: none; border: 0; cursor: pointer; font: inherit; color: inherit; }
-.sc-app .mk-lang { min-width: 44px; }
+.sc-app .mk-hd .sc-hd-login { white-space: nowrap; }
+.sc-app .mk-hd .sc-hd-text.mk-lang { display: inline-grid; place-items: center; min-width: 44px; padding: 0; }
 .sc-app .mk-dot { position: absolute; top: 11px; right: 12px; width: 7px; height: 7px; border-radius: 50%; background: var(--sc-red); }
 @media (max-width: 600px) {
   .sc-app .mk-hd a.sc-hd-text, .sc-app .mk-hd .mk-cart { display: none; }
@@ -554,4 +555,9 @@
   body:has(.mk .paper) .mk .sheet:has(.paper), body:has(.mk .paper) .mk .sheet:has(.paper) * { visibility: visible; }
   .mk .sheet:has(.paper) { position: absolute; inset: 0; width: 100%; max-width: none; max-height: none; margin: 0; box-shadow: none; }
   .mk .sheet:has(.paper) button { display: none; }
+}
+/* Small phones: only the mark of the logo, so the words beside it keep their size. */
+@media (max-width: 480px) {
+  .sc-app .mk-hd .sc-hd-logo { width: 23px; overflow: hidden; }
+  .sc-app .mk-hd .sc-hd-logo img { max-width: none; }
 }

@@ -2,7 +2,7 @@
 
 The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-shop`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql` and `sql/004_chat_links.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql` and `sql/005_care.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -28,7 +28,19 @@ Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time le
 ## Chat and the main site
 
 One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.
-A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). Nothing checks yet that the post or profile belongs to the shop's owner, since the shops are made-up people.
+A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). `api/_market/samecor.js` asks the main site (public key, read only) whether the profile exists and the post is that profile's; saving fails otherwise. That the profile is the applicant's own is still ours to check when we review the application.
+
+## Notices, language, explanations
+
+- Every notice has a kind in `notice_kinds` (`005_care.sql`): topic, push or mail or both, where it leads, and its words in Thai and English. People switch topics off in Notifications (buyers) and Settings (artists); money and account can't be switched off. A message goes out by mail only when it stays unread for a day.
+- Push in the preview: `usePush` shows new notices through the site's `public/sw.js` while the site is open. On samecor.com they belong in the site's own push, which also works when it is closed. Mail: `noticeMail` in `_shared/market-mail.ts`, sent by `market-bot`.
+- Headings and buttons are English. Small explanations follow the site's language through `tx(thai, english)` in `words.ts`; the button in the header switches.
+- Long explanations live behind the "i" buttons: `guide.tsx`, one drawing and a few lines per topic. When a rule in the SQL changes, change its topic too.
+
+## Returns, refunds, offers
+
+A buyer reports a problem with photos; the artist answers, refunds, or asks for the work back with a return address. The buyer enters the parcel number and the refund starts when the artist has the work. Our team decides when they don't agree. A refund waits for the buyer's bank account, then shows in `/market/admin` to transfer. That the shop pays the return postage when the work is faulty is a draft rule.
+In a chat the shop can send an offer (price, shipping, what it is); only that buyer can put it in the cart.
 
 ## Settings of samecor-market-preview
 
@@ -36,7 +48,7 @@ A listing may name its post (`listings.post`) and a shop its profile (`shops.pro
 
 ## Before samecor.com
 
-Check that a listing's post and a shop's profile are the signed-in person's own · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · the artist's whole account number stored encrypted (today only the last 4 digits, so the owner needs it to transfer) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
+Check that a shop's profile is the signed-in person's own · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · 中文 words · bank account numbers encrypted (now plain text that only our own role can read) · cards for buyers abroad (PromptPay needs a Thai bank) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
 
 ## Rules in the SQL (table `settings`)
 

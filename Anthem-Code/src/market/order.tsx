@@ -34,7 +34,7 @@ export function Track({ o }: { o: Row }) {
   return <ol className="track">{steps.map(([l, t]) => <li key={l} className={t ? "done" : ""}><b>{l}</b><small>{t ? dayTime(t) : ""}</small></li>)}</ol>;
 }
 
-export const Money = ({ o, mine }: { o: Row; mine?: boolean }) => mine && o.money === "refunded" ? <p>{tx("คืนเงินให้ลูกค้าแล้ว ไม่มียอดเข้ากระเป๋า", "Refunded to the buyer, nothing reaches your wallet")}</p> : (
+export const Money = ({ o, mine }: { o: Row; mine?: boolean }) => mine && o.money === "refunded" ? <p>{tx("เงินคืนให้ลูกค้า ไม่มียอดเข้ากระเป๋า", "The money goes back to the buyer, nothing reaches your wallet")}</p> : (
   <KV rows={[
     ["Works", baht(o.goods_satang)], ["Shipping", baht(o.shipping_satang)],
     ...(mine ? [["SAMECOR 10%", `−${baht(o.commission_satang)}`, "commission"], ["You get", <b>{baht(o.net_satang)}</b>]] as [string, ReactNode, "commission"?][] : [["Total", <b>{baht(o.total_satang)}</b>]] as [string, ReactNode][]),
@@ -110,7 +110,7 @@ function HaveItBack({ onPick }: { onPick: (sale: boolean) => Promise<unknown> })
             <button type="button" aria-pressed={sale} onClick={() => setSale(true)}><b>Put it back on sale</b><small>{tx("ของสมบูรณ์ ขายต่อได้", "It is in good shape")}</small></button>
             <button type="button" aria-pressed={!sale} onClick={() => setSale(false)}><b>Don't sell it again</b><small>{tx("ของเสียหาย", "It is damaged")}</small></button>
           </div>
-          <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => onPick(sale), tx("คืนเงินให้ลูกค้าแล้ว", "Refund started"))) setOpen(false); }}>Yes, refund</Btn></div>
+          <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => onPick(sale), tx("เริ่มคืนเงินให้ลูกค้าแล้ว", "Refund started"))) setOpen(false); }}>Yes, refund</Btn></div>
         </Sheet>
       )}
     </>
@@ -131,7 +131,7 @@ function ShopAnswers({ o, d }: { o: Row; d: Row }) {
       <div className="acts">
         <Btn kind={d.shop_reply ? "line" : "main"} onClick={() => show("reply")}>{d.shop_reply ? "Edit answer" : "Answer"}</Btn>
         {!o.digital && ["", "asked"].includes(d.return_state) && <Btn kind="line" onClick={() => show("return")}>{d.return_state ? "Edit address" : "Ask for it back"}</Btn>}
-        <Ask label="Refund now" title="Refund without a return?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเก็บของไว้ ย้อนกลับไม่ได้", "The buyer gets everything back and keeps the work. This can't be undone")} run={() => m.call(me, "shop_refund", o.id)} done={tx("คืนเงินแล้ว", "Refund started")} ok="Yes, refund" />
+        <Ask label="Refund now" title="Refund without a return?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเก็บของไว้ ย้อนกลับไม่ได้", "The buyer gets everything back and keeps the work. This can't be undone")} run={() => m.call(me, "shop_refund", o.id)} done={tx("เริ่มคืนเงินแล้ว", "Refund started")} ok="Yes, refund" />
       </div>
       {open === "reply" && (
         <Sheet title="Your side" sub={tx("ลูกค้าและทีมงานจะเห็น", "The buyer and our team will see it")} dirty={text !== d.shop_reply} onClose={close}>

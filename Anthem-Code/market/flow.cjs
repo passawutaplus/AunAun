@@ -4,11 +4,12 @@ const [url, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const stripe = process.argv.includes("--stripe");
 const phone = process.argv.includes("--phone");
 const problems = [];
+const SAMPLE = "Use a sample photo (preview)";
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
   const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, deviceScaleFactor: out ? 2 : 1, hasTouch: phone, isMobile: phone });
   page.setDefaultTimeout(8000);
-  
+  await page.context().grantPermissions(["notifications"]);
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
   // "Failed to fetch": this script moved on while the page was still asking.
   // A build with a made-up Supabase address can't load the main site's own data: not ours to test here.
@@ -51,13 +52,13 @@ const problems = [];
   for (const t of ["Seven Suns", "Quiet Hills", "Night Garden", "Paper Grain Pack"]) {
     await shop("guest");
     await page.getByRole("button", { name: new RegExp(t) }).click();
-    if (t === "Seven Suns") await shot("work");
+    if (t === "Seven Suns") { await shot("work"); await press("Money held safely"); await page.locator(".g-art").waitFor(); await shot("popup"); await press("Got it"); }
     await press("Add to cart");
     await page.getByRole("button", { name: /In your cart/ }).waitFor();
   }
   await shop("guest", "cart"); await shot("guest-cart");
-  await my("", "guest"); await page.getByText("ล็อกอินเพื่อดูออเดอร์").waitFor(); await shot("guest-my-shopping");
-  await shop("guest", "checkout"); await page.getByText("ล็อกอินแล้วไปจ่ายต่อ").waitFor();
+  await my("", "guest"); await page.getByText("To see your orders").waitFor(); await shot("guest-my-shopping");
+  await shop("guest", "checkout"); await page.getByText("Your cart is kept").waitFor();
   await shop("guest", "cart"); await press("Log in to pay"); await shot("login");
   await page.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click();
   await page.getByText("Pay with PromptPay").waitFor(); await page.getByText("Quiet Hills").waitFor(); await shot("checkout");
@@ -71,61 +72,79 @@ const problems = [];
   // A question before buying more, answered by the artist; the bell leads there.
   await shop(); await page.getByRole("button", { name: /Seven Suns/ }).click(); await press("Ask the artist");
   await page.getByLabel("Message").fill("ใส่กรอบให้ได้ไหม"); await press("Send"); await page.locator(".talk li").first().waitFor();
-  await as("nok"); await page.getByRole("button", { name: "Notifications, new" }).click(); await shot("notices"); await page.getByRole("button", { name: /ข้อความจาก Mina/ }).click();
+  await as("nok"); await page.getByRole("button", { name: /^Notifications, \d+ new/ }).click(); await shot("notices"); await page.locator(".bells button", { hasText: "ใส่กรอบให้ได้ไหม" }).click();
   await page.locator(".talk li").first().waitFor(); await page.getByLabel("Message").fill("ได้ค่ะ กรอบไม้โอ๊ก เพิ่ม 450 บาท"); await press("Send"); await page.locator(".talk li.mine").waitFor(); await shot("artist-chat");
   await as("nok", "messages"); await page.locator(".order").first().waitFor(); await shot("artist-messages");
   await my("messages"); await page.locator(".order").first().click(); await page.locator(".talk li").nth(1).waitFor(); await shot("buyer-chat");
 
+  // A price made for her: bought in the chat, never arrives, our team decides.
+  await as("nok", "messages"); await page.locator(".order").first().click(); await press("Make an offer"); await page.getByLabel("What it is").fill("Seven Suns, oak frame"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Shipping (THB)").fill("120"); await shot("offer"); await press("Send offer"); await says("Offer sent");
+  await my("messages"); await page.locator(".order").first().click(); await shot("offer-in-chat"); await press("Buy"); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor(); await pay(); await page.getByText("Payment received").waitFor();
+  await as("nok", "orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Accept order"); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH0000000001"); await press("Mark as shipped"); await says("Shipped");
+  await press("Fix number"); await page.getByRole("textbox", { name: "Tracking number" }).fill("TH0000000002"); await press("Save"); await says("Fixed");
+  await my("orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await page.getByText("TH0000000002").waitFor(); await press("Report a problem"); await press("It never arrived"); await page.getByLabel("What happened").fill("Nothing for two weeks"); await press("Send"); await says("Report sent");
+  await as("admin"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Decide"); await page.getByRole("button", { name: /work is gone/ }).click(); await page.getByLabel("Reason").fill("Lost by the carrier"); await shot("decide"); await press("Confirm"); await says("Decided");
+
   await as("nok"); await shot("artist-overview");
-  await as("nok", "orders"); await page.locator(".order", { hasText: "Seven Suns" }).click();
+  await as("nok", "orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click();
   await press("Accept order"); await press("Ship it");
   await page.getByLabel("Tracking number").fill("TH0123456789");
-  await press("Mark as shipped"); await says("แนบรูปแพ็ก");
-  await press("Use a sample photo"); await shot("artist-ship"); await page.getByLabel("ซื้อประกันขนส่งแล้ว").check(); await press("Mark as shipped"); await says("แจ้งส่งแล้ว");
+  await press("Mark as shipped"); await says("Works over");
+  await press(SAMPLE); await shot("artist-ship"); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
   await shot("artist-order");
   await as("ton", "orders"); await page.locator(".order", { hasText: "Night Garden" }).click();
   await press("Accept order"); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH999999");
-  await press("Use a sample photo"); await page.getByLabel("ซื้อประกันขนส่งแล้ว").check(); await press("Mark as shipped"); await says("แจ้งส่งแล้ว");
+  await press(SAMPLE); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
 
-  await my("orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await page.getByText("TH0123456789").waitFor();
+  await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByText("TH0123456789").waitFor();
   await page.getByRole("link", { name: /^Track on/ }).waitFor(); await page.getByRole("button", { name: "It arrived" }).waitFor(); await shot("order-on-the-way");
-  await as("admin", "orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await press("Mark delivered"); await says("ของถึงแล้ว");
-  await my("orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await shot("order-delivered");
+  await as("admin", "orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await press("Mark delivered"); await says("Marked delivered");
+  await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await shot("order-delivered");
   await confirm("Confirm received", "Yes, received"); await page.getByText("Completed").first().waitFor();
-  await page.getByRole("button", { name: "Write a review" }).first().click(); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง"); await press("Post"); await says("ลงรีวิวแล้ว");
+  await page.getByRole("button", { name: "Write a review" }).first().click(); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง"); await press("Post"); await says("Review posted");
   await page.locator(".order", { hasText: "SCA-" }).first().click(); await page.getByText("Certificate of authenticity").waitFor(); await page.getByText("Valid", { exact: true }).waitFor(); await shot("certificate");
 
-  await my("orders"); await page.locator(".order", { hasText: "Night Garden" }).click();
-  await press("Report a problem"); await page.getByLabel("Details").fill("มุมกระดาษยับมา"); await shot("report"); await press("Send"); await says("ส่งเรื่องแล้ว");
-  await as("ton", "orders"); await page.locator(".order", { hasText: "Night Garden" }).click(); await confirm("Reply", "Send", "แพ็กสองชั้นแล้ว");
-  await as("admin"); await page.locator(".order", { hasText: "Night Garden" }).click(); await press("Decide"); await page.getByRole("button", { name: /work is gone/ }).click();
-  await page.getByLabel("Reason").fill("ขนส่งทำยับ คืนเต็มจำนวน"); await shot("decide"); await press("Confirm"); await says("สรุปผลแล้ว");
+  // Damaged: a photo, an answer, the way back, and the refund to her account.
+  const night = async (who) => { await (who === "ton" ? as("ton", "orders") : my("orders")); await page.locator(".order", { hasText: "Night Garden" }).click(); };
+  await night("buyer"); await press("Report a problem"); await page.getByLabel("What happened").fill("มุมกระดาษยับมา"); await press("Send"); await says("at least one photo"); await press(SAMPLE); await shot("report"); await press("Send"); await says("Report sent");
+  await night("ton"); await press("Answer"); await page.getByLabel("What happened, what you offer").fill("ขอโทษครับ ส่งคืนได้เลย"); await press("Send"); await says("Answer sent"); await page.waitForTimeout(400);
+  await press("Ask for it back"); await page.getByLabel("Return address").fill("Ton Press 12 ซอยตัวอย่าง กรุงเทพฯ 10200"); await press("Send"); await says("The buyer knows"); await shot("problem-artist");
+  await night("buyer"); await shot("problem-buyer"); await press("I sent it back"); await page.getByLabel("Tracking number").fill("RT55555555"); await press("Save"); await says("The shop knows");
+  await night("ton"); await confirm("I have it back", "Yes, refund"); await says("Refund started");
+  for (const t of ["Night Garden", "oak frame"]) {
+    await my("orders"); await page.locator(".order", { hasText: t }).click();
+    if (t === "Night Garden") { await page.getByLabel("Account name").fill("Mina T."); await page.getByLabel("Account number").fill("0998887776"); await shot("refund-account"); await press("Send it here"); await says("Saved"); }
+    else { await press("Change account"); await page.getByLabel("Account name").fill("Mina T."); await page.getByLabel("Account number").fill("0998887776"); await press("Send it here"); await says("Saved"); }
+  }
 
   await skip("+7 days");
   await my("receipts"); await shot("my-receipts"); await my("certificates"); await page.getByText("Valid").first().waitFor(); await shot("my-certificates");
   await as("nok", "wallet"); await shot("wallet");
-  await press("Withdraw"); await page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click(); await says("ส่งคำขอถอนแล้ว");
+  await press("Withdraw"); await page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click(); await says("On its way");
   await as("admin"); await shot("admin-todo");
   await page.getByRole("button", { name: "Test slip" }).first().click(); await page.getByAltText("Test slip").waitFor(); await shot("test-slip"); await press("Close");
-  await confirm("Transferred", "Confirm", "KB20261228"); await confirm("Refunded", "Confirm", "KB20261229");
-  await as("admin", "books"); await page.getByText("ยอดตรงทุกบัญชี").waitFor(); await shot("books");
+  await confirm("Transferred", "Confirm", "KB20261228"); await as("admin"); await page.getByRole("button", { name: "Refunded", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261229"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await as("admin", "books"); await page.getByText("Balanced").waitFor(); await shot("books");
   await as("admin", "tax"); await page.getByText("Month by month").waitFor(); await shot("tax");
-  await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 หลัก");
-  await page.getByLabel("Tax ID").fill("1234567890123"); await press("Save"); await says("บันทึกแล้ว"); await page.waitForTimeout(500);
+  await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 digits");
+  await page.getByLabel("Tax ID").fill("1234567890123"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
   await as("admin", "receipts"); await page.getByText("Refund note").first().waitFor(); await shot("receipts");
   await as("nok", "wallet"); await page.getByRole("button", { name: /Commission receipt/ }).first().click(); await shot("fee-receipt"); await press("Close");
-  await my("orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await page.getByRole("button", { name: /^Receipt/ }).click(); await shot("receipt"); await press("Close");
+  await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByRole("button", { name: /^Receipt/ }).click(); await shot("receipt"); await press("Close");
 
-  await as("nok", "settings"); await press("Plan vacation"); await says("ตั้งพักร้อนแล้ว"); await skip("+1 day"); await skip("+1 hour"); await shot("vacation");
+  await as("nok", "settings"); await press("Plan vacation"); await says("Vacation planned"); await skip("+1 day"); await skip("+1 hour"); await shot("vacation");
   await shop(); await page.getByText("On vacation").first().waitFor(); await shot("shop-vacation");
   await as("ploy"); if (await page.locator(".tabs").count()) problems.push("shop tools before approval");
   await shot("apply-start"); await press("Apply to sell"); await page.getByLabel("Shop name").fill("Ploy Ceramics"); await page.getByLabel("About").fill("ปั้นมือ เคลือบเอง"); await shot("apply-shop"); await press("Next");
-  await page.getByLabel("Full name on ID card").fill("Ploy Sample"); await page.getByRole("button", { name: /^ID card/ }).click(); await page.getByRole("button", { name: /^Selfie/ }).click(); await shot("apply-identity"); await press("Next");
-  await page.getByLabel("Last 4 digits").fill("1234"); await shot("apply-bank"); await press("Next"); await page.locator(".check input").check(); await shot("apply-review"); await press("Send for review"); await says("ส่งให้ทีมตรวจแล้ว");
+  await page.getByLabel("Full name on ID card").fill("Ploy Sample"); await page.getByRole("button", { name: SAMPLE }).first().click(); await page.getByRole("button", { name: SAMPLE }).first().click(); await shot("apply-identity"); await press("Next");
+  await page.getByLabel("Account number").fill("0112223334"); await shot("apply-bank"); await press("Next"); await page.locator(".check input").check(); await shot("apply-review"); await press("Send for review"); await says("Sent for review");
   await shot("in-review"); if (await page.locator(".tabs").count()) problems.push("shop tools while in review");
-  await as("admin"); await shot("admin-review"); await press("Approve"); await says("อนุมัติแล้ว");
+  await as("admin"); await shot("admin-review"); await press("Approve"); await says("Approved");
   await as("ploy"); await page.locator(".tabs").waitFor(); await shot("shop-open");
-  await as("ploy", "works"); await press("Add a work"); await page.getByLabel("Title").fill("Clay Moon"); await page.getByLabel("Size", { exact: true }).fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await page.locator("fieldset").scrollIntoViewIfNeeded(); await shot("add-work"); await press("Save"); await says("บันทึกแล้ว"); await page.waitForTimeout(500);
+  await as("ploy", "works"); await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.getByLabel("Title").fill("Clay Moon"); await press("Save"); await says("marked fields"); await page.getByLabel("Medium").fill("Stoneware"); await page.getByLabel("Size", { exact: true }).fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await shot("add-work"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
+  // Notices: off by topic, on for this device; the other language.
+  await my("notifications"); await page.getByRole("switch", { name: "Messages push" }).click(); await page.locator("[aria-label='Messages push'][aria-checked=false]").waitFor(); await press("Turn on"); await press("Turn off"); await shot("notifications");
+  await press("ภาษาไทย"); await page.getByText("ของออก ของถึง ครบกำหนด").waitFor(); await shot("thai"); await page.getByLabel("Language", { exact: true }).getByRole("button", { name: "English" }).click();
   await as("admin", "shops"); await shot("shops");
   await page.reload(); await page.getByText("Clay Moon").waitFor({ timeout: 30000 }); // kept after a refresh
 
@@ -134,10 +153,10 @@ const problems = [];
   await my("orders"); await shop(); await page.getByRole("button", { name: /Vessel Study/ }).click(); await press("Add to cart");
   await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor();
   await skip("+1 hour"); await page.getByText("Time is up").waitFor(); await shot("time-up");
-  if (!stripe) { await page.getByText("ลองเคสเงินเข้าหลังหมดเวลา").click(); await page.getByText("Payment received").waitFor(); await shot("paid"); }
+  if (!stripe) { await page.getByText("simulate a late payment").click(); await page.getByText("Payment received").waitFor(); await shot("paid"); }
   await page.locator(".pv > button").click(); await shot("preview-tools"); await press("Clear everything");
   await page.waitForTimeout(1500); await page.getByText("Vessel Study").waitFor({ timeout: 30000 });
-  await my("orders"); await page.getByText("ยังไม่มีออเดอร์").waitFor();
+  await my("orders"); await page.getByText("No orders yet").waitFor();
 
   await browser.close();
   if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
