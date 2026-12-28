@@ -97,11 +97,12 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   { match: /^\/(@[^/]+|u\/[^/]+)\/?$/, page: { page: "profile", tabbar: true, tab: "", footer: true, back: true } },
   // An event or venue (step 6), on its old URL. Phones hide the header; the page has its own bottom bar.
   { match: /^\/exhibition\/(?!category(?:\/|$))[^/]+\/?$/, page: { page: "event", tabbar: false, tab: "event", footer: true } },
-  // Marketplace preview (owner 2026-12-28). One work, one order, paying: the page has its own bottom button on phones.
+  // Marketplace preview (owner 2026-12-28). It draws its own header and tab bar (src/market/MarketPage.tsx).
+  // One work, one order, paying: a bottom button on phones instead of the tab bar.
   ...(MARKET_ON
     ? [
-        { match: /^\/market\/((studio|admin)\/)?((work|shop|orders|certificate|pay)\/[^/]+|checkout)\/?$/, page: { page: "market", tabbar: false, tab: "" as const, footer: false } },
-        { match: /^\/market(\/.*)?$/, page: { page: "market", tabbar: true, tab: "" as const, footer: true } },
+        { match: /^\/market\/((my|my-shop|admin)\/)?((work|shop|orders|certificate|pay)\/[^/]+|checkout)\/?$/, page: { page: "market", tabbar: false, tab: "" as const, footer: false, header: "none" as const } },
+        { match: /^\/market(\/.*)?$/, page: { page: "market", tabbar: true, tab: "" as const, footer: true, header: "none" as const } },
       ]
     : []),
   // Venues of a multi-venue event on their own page ("ดูเส้นทาง" on the home highlight); its own ← stays on phones (mock).

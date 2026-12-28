@@ -8,6 +8,9 @@ export const ERRORS: Record<string, string> = {
   address_needed: "ใส่ชื่อ เบอร์ 9–10 หลัก และที่อยู่ให้ครบ",
   not_for_sale: "ชิ้นนี้ไม่ได้เปิดขายแล้ว",
   own_work: "ซื้องานของตัวเองไม่ได้",
+  sign_in: "ล็อกอินก่อนนะ",
+  extra_too_high: "ค่าส่งชิ้นถัดไปต้องไม่เกินค่าส่งชิ้นแรก",
+  weight_range: "น้ำหนักต้องอยู่ระหว่าง 1 กรัม ถึง 100 กิโลกรัม",
   cart_empty: "ตะกร้าว่าง",
   wrong_status: "สถานะเปลี่ยนไปแล้ว ลองเปิดใหม่อีกครั้ง",
   too_late_to_cancel: "ศิลปินเริ่มเตรียมของแล้ว ยกเลิกเองไม่ได้",
@@ -82,6 +85,7 @@ export const DOCS: Record<string, [string, string]> = {
 
 export const baht = (satang: number) =>
   "฿" + ((satang || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
+export const grams = (g: number) => (g < 1000 ? `${g} g` : `${+(g / 1000).toFixed(2)} kg`);
 export const day = (d: string | Date | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }) : "";
 export const dayTime = (d: string | Date) =>

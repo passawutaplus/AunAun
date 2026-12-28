@@ -3,6 +3,7 @@ import { Docs } from "./docs";
 import { Tax, TestSlip } from "./tax";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
 import type { Row } from "./market";
+import { Lines, Parcel } from "./parcel";
 import { Ask, Btn, Card, Field, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { ACCOUNTS, baht, day, dayTime, KIND, STATUS } from "./words";
 
@@ -31,7 +32,7 @@ function Todo() {
       <section className="card three">
         {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes]] as [string, Row[]][]).map(([l, r]) => <div key={l}><b>{r.length}</b><small>{l}</small></div>)}
       </section>
-      {none && <Card><p className="th">ไม่มีงานค้าง ลองสลับเป็น Buyer แล้วซื้องานดู</p></Card>}
+      {none && <Card><p className="th">ไม่มีงานค้าง ลองสลับเป็น Mina แล้วซื้องานดู</p></Card>}
       {!!payouts.length && <Card title="Send to artists" sub="โอนแล้วส่งสลิปในกลุ่มไลน์ ระบบปิดให้เอง หรือกดปิดเองตรงนี้">{payouts.map((p) => (
         <div className="line" key={p.id}><div><b>{p.shop} · {baht(p.amount_satang)}</b><small>{p.bank_label}</small><small className={new Date(p.due_at) < now ? "warn" : ""}>ภายใน {dayTime(p.due_at)}</small>
           <span className="acts"><Ask label="Return" title="Return to wallet?" sub="เงินกลับเข้ากระเป๋าศิลปิน" field="Reason" run={(t) => m.call(me, "payout_close", p.id, false, t)} done="คืนเข้ากระเป๋าแล้ว" />
@@ -51,7 +52,7 @@ function Todo() {
 const ShopReview = ({ s }: { s: Row }) => {
   const { m, me, act } = useApp();
   return (
-    <div className="line"><div><b>{s.name}</b><small>{s.bank_name} ••{s.account_last4} {s.account_name}</small><small>{s.bio}</small>
+    <div className="line"><div><b>{s.name}</b><small>{s.bank_name} ••{s.account_last4} {s.account_name}</small><small>{s.bio}</small>{s.applied_at && <small>สมัครเมื่อ {dayTime(s.applied_at)}</small>}
       <span className="acts"><Ask label="Send back" title="Send back?" field="What to fix" run={(t) => m.call(me, "shop_decide", s.id, false, t)} done="ส่งกลับแล้ว" />
         <Btn onClick={() => act(() => m.call(me, "shop_decide", s.id, true, ""), "อนุมัติแล้ว")}>Approve</Btn></span></div></div>
   );
@@ -76,12 +77,13 @@ function AdminOrder({ id }: { id: string }) {
         <div className="stack">
           <Card title={o.no} sub={STATUS[o.status][1]} side={<Status s={o.status} />}>
             {o.paid_at ? <Track o={o} /> : <p className="box">ยังไม่ได้จ่ายเงิน</p>}
-            <KV rows={[["Buyer", o.buyer], ["Artist", o.shop], ...(o.tracking ? [["Tracking", `${o.carrier} ${o.tracking}`] as [string, string]] : []), ...(o.pack_proof ? [["Packing photo", o.pack_proof] as [string, string]] : [])]} />
+            <KV rows={[["Buyer", o.buyer], ["Artist", o.shop]]} />
             {o.status === "shipped" && <div className="acts"><Btn onClick={() => act(() => m.call(me, "order_delivered", id), "บันทึกว่าของถึงแล้ว")}>Mark delivered</Btn></div>}
           </Card>
+          <Parcel o={o} />
           {d && <DisputeCard d={d} />}
           {d && !d.outcome && <Card title="Decide"><div className="acts"><Btn onClick={() => setOpen(true)}>Decide</Btn></div></Card>}
-          <Card title="Works">{o.items.map((i: Row) => <div className="line" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small></div><span>{baht(i.unit * i.qty)}</span></div>)}</Card>
+          <Card title="Works"><Lines items={o.items} /></Card>
         </div>
         <Card title="Money" sub={{ none: "ยังไม่มีเงินเข้า", held: "พักเงินไว้", released: "เข้ากระเป๋าศิลปินแล้ว", refunded: "คืนลูกค้า" }[o.money as string]}><Money o={o} /><KV rows={[["Our 10%", baht(o.commission_satang)], ["Artist gets", baht(o.net_satang)]]} /></Card>
       </div>
@@ -111,17 +113,15 @@ function Shops() {
   const { m, me, act } = useApp();
   const shops = useRows("allShops");
   const works = useRows("allWorks");
-  const guests = useRows("withoutShop");
-  if (!shops || !works || !guests) return null;
+  if (!shops || !works) return null;
   return (
     <div className="stack">
       <Card title="Shops">
         {shops.map((s) => (
-          <div className="line" key={s.id}><div><b>{s.name}</b><small>{{ invited: "เชิญแล้ว รอกรอกข้อมูล", in_review: "รอตรวจ", approved: `เปิดขาย · ${s.works} งาน`, suspended: "ถูกพัก" }[s.status as string]}{s.away && ` · พักร้อนถึง ${day(s.vacation_until)}`}</small></div>
+          <div className="line" key={s.id}><div><b>{s.name}</b><small>{{ invited: "ส่งกลับให้แก้ข้อมูล", in_review: "รอตรวจ", approved: `เปิดขาย · ${s.works} งาน`, suspended: "ถูกพัก" }[s.status as string]}{s.away && ` · พักร้อนถึง ${day(s.vacation_until)}`}</small></div>
             {s.status === "approved" && <Ask label="Suspend" title={`Suspend ${s.name}?`} sub="งานหายจากหน้าร้าน และถอนเงินไม่ได้" run={() => m.call(me, "shop_suspend", s.id, true)} done="พักร้านแล้ว" />}
             {s.status === "suspended" && <Btn kind="line" onClick={() => act(() => m.call(me, "shop_suspend", s.id, false), "เปิดร้านแล้ว")}>Restore</Btn>}</div>
         ))}
-        {guests.map((g) => <div className="line" key={g.id}><div><b>{g.name}</b><small>ยังไม่มีร้าน</small></div><Btn kind="line" onClick={() => act(() => m.call(me, "shop_invite", g.id), "เชิญแล้ว")}>Invite</Btn></div>)}
       </Card>
       <Card title="Works on sale" sub="นำออกได้ถ้าละเมิดลิขสิทธิ์หรือผิดกติกา">
         {works.map((l) => <div className="line" key={l.id}><img src={l.image} alt="" /><div><b>{l.title}</b><small>{l.shop} · {baht(l.price_satang)}</small></div>
