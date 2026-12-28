@@ -56,6 +56,13 @@ const PATHS: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.6-4 3.800-6 8-6s7.400 2 8 6",
   down: "M6 9l6 6 6-6",
+  chat: "M4 5h16v11H10l-4 4v-4H4z",
+  badge: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",
+  chart: "M5 20V10M12 20V4M19 20v-7",
+  list: "M4 7l1.5 1.5L8 6M4 14l1.500 1.500L8 13M11 7.500h9M11 14.500h9",
+  filter: "M4 7h16M7 12h10M10 17h4",
+  check: "M5 12.500l4.500 4.500L19 7.500",
+  save: "M12 4v11M7 10.500l5 5 5-5M5 20h14",
 };
 export const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -88,8 +95,8 @@ export const Field = ({ label, hint, children }: { label: string; hint?: string;
   </label>
 );
 
-export const Card = ({ title, sub, children, side }: { title?: string; sub?: string; children?: ReactNode; side?: ReactNode }) => (
-  <section className="card">
+export const Card = ({ title, sub, children, side, look }: { title?: string; sub?: string; children?: ReactNode; side?: ReactNode; look?: string }) => (
+  <section className={look ? `card ${look}` : "card"}>
     {(title || side) && (
       <header>
         <div>
@@ -123,11 +130,12 @@ export const KV = ({ rows }: { rows: [string, ReactNode][] }) => (
   </dl>
 );
 
-export function Sheet({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: ReactNode }) {
+/** `look` changes it on computers only: "wide" = a two column form, "drop" = hangs under the bell. */
+export function Sheet({ title, sub, onClose, children, look }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+    <dialog ref={ref} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <div className="sheet-in">
         <header>
           <div>
@@ -162,15 +170,15 @@ export function BankFields({ f, setF }: { f: Row; setF: (f: any) => void }) {
 }
 
 /** A button that asks first, with an optional line to write. */
-export function Ask({ label, title, sub, field, run, done, kind = "line", ok = "Confirm" }: {
-  label: string; title: string; sub?: string; field?: string; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string;
+export function Ask({ label, title, sub, field, run, done, kind = "line", ok = "Confirm", link }: {
+  label: string; title: string; sub?: string; field?: string; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean;
 }) {
   const { act } = useApp();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   return (
     <>
-      <Btn kind={kind} onClick={() => setOpen(true)}>{label}</Btn>
+      {link ? <button type="button" className="link" onClick={() => setOpen(true)}>{label}</button> : <Btn kind={kind} onClick={() => setOpen(true)}>{label}</Btn>}
       {open && (
         <Sheet title={title} sub={sub} onClose={() => setOpen(false)}>
           {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>}

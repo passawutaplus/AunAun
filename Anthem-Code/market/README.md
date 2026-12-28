@@ -20,6 +20,11 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 `/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-shop` My Shop: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
 Tracking: the artist picks the carrier, types the number and adds a packing photo; the buyer copies the number into the carrier's own page. Nothing asks the carriers yet, so "Delivered" comes from us or the buyer's "It arrived".
 
+## Phone and computer
+
+Two layouts from one set of pages, split at 1000 px in `market.css`. Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form in three columns, notifications under the bell.
+Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time left; "Save QR" draws the same ticket as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay.
+
 ## Chat and the main site
 
 One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.

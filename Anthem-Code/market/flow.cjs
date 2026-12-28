@@ -63,7 +63,8 @@ const problems = [];
   await page.getByText("Pay with PromptPay").waitFor(); await page.getByText("Quiet Hills").waitFor(); await shot("checkout");
   await shop("buyer", "cart"); await shot("cart"); await press("Checkout");
   await page.getByRole("button", { name: /^Pay ฿/ }).click();
-  await page.getByText("Scan to pay").waitFor(); await shot("pay");
+  await page.getByText("Waiting for your payment").waitFor(); await shot("pay");
+  { const [file] = phone ? [] : await Promise.all([page.waitForEvent("download"), press("Save QR")]); if (file && out) await file.saveAs(`${out}/saved-qr.png`); }
   await pay();
   await press("View orders"); await page.locator(".order").first().waitFor(); await shot("my-orders"); await my(); await shot("my-shopping");
 
@@ -131,9 +132,9 @@ const problems = [];
 
   // Paying after the 30 minutes: still in stock here, so the order goes through.
   await my("orders"); await shop(); await page.getByRole("button", { name: /Vessel Study/ }).click(); await press("Add to cart");
-  await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Scan to pay").waitFor();
+  await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor();
   await skip("+1 hour"); await page.getByText("Time is up").waitFor(); await shot("time-up");
-  if (!stripe) { await page.getByText("ลองเคสเงินเข้าหลังหมดเวลา").click(); await page.getByText("จ่ายสำเร็จ แยกเป็น 1 ออเดอร์").waitFor(); }
+  if (!stripe) { await page.getByText("ลองเคสเงินเข้าหลังหมดเวลา").click(); await page.getByText("Payment received").waitFor(); await shot("paid"); }
   await page.locator(".pv > button").click(); await shot("preview-tools"); await press("Clear everything");
   await page.waitForTimeout(1500); await page.getByText("Vessel Study").waitFor({ timeout: 30000 });
   await my("orders"); await page.getByText("ยังไม่มีออเดอร์").waitFor();

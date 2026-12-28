@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import logoUrl from "@/redesign/assets/logo.svg";
 import { usePageSeo } from "@/redesign/lib/usePageSeo";
@@ -25,11 +25,12 @@ const PEOPLE = [
   { id: "admin", who: WHO.admin, name: "SAMECOR", role: "Admin", th: "หลังบ้านของเรา" },
 ];
 type Area = "shop" | "my" | "studio" | "admin";
-const TABS: Record<Area, [string, string][]> = {
+/** Address, name, icon (computers only). */
+const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
-  my: [["", "Overview"], ["orders", "Orders"], ["messages", "Messages"], ["receipts", "Receipts"], ["certificates", "Certificates"]],
-  studio: [["", "Overview"], ["orders", "Orders"], ["messages", "Messages"], ["works", "Works"], ["wallet", "Wallet"], ["settings", "Settings"]],
-  admin: [["", "To do"], ["orders", "Orders"], ["shops", "Shops"], ["books", "Books"], ["tax", "Reports & tax"], ["receipts", "Receipts"]],
+  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"]],
+  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"], ["settings", "Settings", "gear"]],
+  admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Shop", admin: "Back office" };
 const areaOf = (pathname: string): Area =>
@@ -96,7 +97,7 @@ function Notices({ onClose }: { onClose: () => void }) {
   const { m, me, act, go } = useApp();
   const rows = useRows("notices");
   return (
-    <Sheet title="Notifications" onClose={() => { onClose(); if (rows?.some((n) => !n.read)) void act(() => m.call(me, "notices_read")); }}>
+    <Sheet title="Notifications" look="drop" onClose={() => { onClose(); if (rows?.some((n) => !n.read)) void act(() => m.call(me, "notices_read")); }}>
       {rows && !rows.length && <p className="th">ยังไม่มีแจ้งเตือน</p>}
       <ul className="notes">
         {rows?.map((n) => (
@@ -238,11 +239,13 @@ function Shell({ m }: { m: Remote }) {
       <Header on={on} person={person} onBell={() => setBell(true)} />
       <main className="sc-main mk">
         <PreviewBar person={person} become={become} />
-        {!inDetail && (area !== "shop" || !path[0]) && <h1 className="area">{TITLE[area]}</h1>}
-        {!!TABS[area].length && allowed && (area !== "my" || me) && <Tabs area={area} here={path[0] ?? ""} />}
-        <div className={inDetail ? "mk-page detail" : "mk-page"} key={`${person.id}-${area}`}>
-          {!allowed ? <Empty text="ส่วนนี้สำหรับทีม SAMECOR เท่านั้น" />
-            : area === "shop" ? <BuyerApp /> : area === "my" ? <MyApp /> : area === "admin" ? <AdminApp /> : <SellerApp />}
+        <div className={area !== "shop" && allowed && me ? "lay" : undefined}>
+          {area !== "shop" && allowed && me ? <Side area={area} here={path[0] ?? ""} name={person.name} detail={inDetail} />
+            : !inDetail && !path[0] && <h1 className="area">{TITLE[area]}</h1>}
+          <div className={inDetail ? "mk-page detail" : "mk-page"} key={`${person.id}-${area}`}>
+            {!allowed ? <Empty text="ส่วนนี้สำหรับทีม SAMECOR เท่านั้น" />
+              : area === "shop" ? <BuyerApp /> : area === "my" ? <MyApp /> : area === "admin" ? <AdminApp /> : <SellerApp />}
+          </div>
         </div>
         {bell && <Notices onClose={() => setBell(false)} />}
         {next && <Login onPick={(id) => void signIn(id)} onClose={() => setNext(null)} />}
@@ -253,18 +256,44 @@ function Shell({ m }: { m: Remote }) {
   );
 }
 
-/** Sections inside My Shopping, My Shop and the back office. An artist's tools show only once the shop is approved. */
-function Tabs({ area, here }: { area: Area; here: string }) {
-  const { me } = useApp();
-  const shop = useRows(area === "studio" && me ? "shop" : null, [me])?.[0];
-  const chats = useRows(me && area !== "admin" ? "unreadChats" : null, [me, area === "my"])?.[0]?.n;
-  if (area === "studio" && shop?.status !== "approved") return null;
+/**
+ * Who is here and the sections of this area. Phones: a title and a strip of tabs above the page.
+ * Computers: a column on the left with the person, what they do most, and the sections, like a profile on the main site.
+ * An artist's tools show only once the shop is approved.
+ */
+function Side({ area, here, name, detail }: { area: Area; here: string; name: string; detail: boolean }) {
+  const { me, go } = useApp();
+  const selling = area === "studio";
+  const shop = useRows(selling ? "shop" : null, [me])?.[0];
+  const chats = useRows(area !== "admin" ? "unreadChats" : null, [me, area === "my"])?.[0]?.n;
+  const ready = !selling || shop?.status === "approved";
+  const strip = useRef<HTMLElement>(null);
+  // On phones the strip is wider than the screen: bring the open section into view.
+  useEffect(() => {
+    const on = strip.current?.querySelector<HTMLElement>("[aria-current]");
+    if (on) strip.current!.scrollLeft = on.offsetLeft - 40;
+  }, [here, ready]);
   return (
-    <nav className="tabs" aria-label={TITLE[area]}>
-      {TABS[area].map(([p, label]) => (
-        <Link key={p} to={p ? `${MARKET_LINKS[area]}/${p}` : MARKET_LINKS[area]} aria-current={here === p ? "page" : undefined}>{label}{p === "messages" && !!chats && <i className="count" aria-label={`${chats} unread`}>{chats}</i>}</Link>
-      ))}
-    </nav>
+    <aside className={detail ? "side in-detail" : "side"}>
+      <span className="face" aria-hidden="true">{(shop?.name ?? name)[0]}</span>
+      <h1 className="area">{TITLE[area]}</h1>
+      <p className="handle">{shop?.name ?? name}</p>
+      {area !== "admin" && ready && (
+        <div className="side-do">
+          {selling ? <><Btn onClick={() => go("works?new")}>Add a work</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/shop/${me}`)}>View shop</Btn></>
+            : <Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>}
+        </div>
+      )}
+      {ready && (
+        <nav className="tabs" ref={strip} aria-label={TITLE[area]}>
+          {TABS[area].map(([p, label, icon]) => (
+            <Link key={p} to={p ? `${MARKET_LINKS[area]}/${p}` : MARKET_LINKS[area]} aria-current={here === p ? "page" : undefined}>
+              <Icon name={icon} />{label}{p === "messages" && !!chats && <i className="count" aria-label={`${chats} unread`}>{chats}</i>}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </aside>
   );
 }
 

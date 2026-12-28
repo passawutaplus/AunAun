@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Certificates, OrderPage, OrderRow } from "./buyer";
-import { Messages } from "./chat";
+import { Certificates, OrderPage, OrderRow, OrderTable } from "./buyer";
+import { Latest, Messages } from "./chat";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { Btn, Card, Empty, LoginFirst, useApp, useRows } from "./ui";
@@ -38,9 +38,10 @@ function Overview() {
         {GROUPS.slice(0, 3).map(([k, l]) => <button type="button" key={k} onClick={() => go(`orders?show=${k}`)}><b>{rows.filter((o) => inGroup(k, o.status)).length}</b><small>{l}</small></button>)}
       </section>
       <Card title="Orders in progress" sub="ของถึงแล้วค่อยกดรับ เงินถึงจะเป็นของศิลปิน">
-        {open.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}
+        {!!open.length && <OrderTable>{open.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</OrderTable>}
         {!open.length && <><p className="th">ไม่มีออเดอร์ค้าง</p><div className="acts"><Btn kind="line" onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn></div></>}
       </Card>
+      <Latest side="buyer" />
     </div>
   );
 }
@@ -55,7 +56,7 @@ function Orders() {
   return (
     <Card title="Orders">
       <div className="chips">{[["", "All"], ...GROUPS].map(([k, l]) => <button type="button" key={k as string} aria-pressed={show === k} onClick={() => setShow(k as string)}>{l}</button>)}</div>
-      {shown.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}
+      {!!shown.length && <OrderTable>{shown.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</OrderTable>}
       {!shown.length && <p className="th">ไม่มีออเดอร์ในกลุ่มนี้</p>}
     </Card>
   );

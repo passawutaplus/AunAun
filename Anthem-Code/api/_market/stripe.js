@@ -58,7 +58,7 @@ export async function qrFor(m, ask, c) {
   // The last QR ran out or was refused: ask for a new one on the same PaymentIntent.
   if (intent.status === "requires_payment_method") intent = await ask(`/payment_intents/${encodeURIComponent(intent.id)}/confirm`, PROMPTPAY);
   const qr = intent.next_action?.promptpay_display_qr_code;
-  return { qr: qr?.image_url_png ?? null, testUrl: qr?.hosted_instructions_url ?? null };
+  return { data: qr?.data ?? null, qr: qr?.image_url_png ?? null, testUrl: qr?.hosted_instructions_url ?? null };
 }
 
 /** Bring one checkout in line with Stripe. Safe to repeat. @param {import("./market.js").Market} m @param {Ask} ask @param {any} c checkout */

@@ -6,12 +6,11 @@ import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { Lines, Parcel } from "./parcel";
+import { Pay } from "./pay";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, CLOSED, day, dayTime, grams, KIND, REASONS, STATUS } from "./words";
 
 const left = (l: Row) => (l.edition_total == null ? Infinity : l.edition_total - l.sold);
-
-const MY_ORDERS = `${MARKET_LINKS.my}/orders`;
 
 /** The shop window and the way to paying. What comes after is in my.tsx. */
 export function BuyerApp() {
@@ -48,28 +47,68 @@ const Grid = ({ rows }: { rows: Row[] }) => {
   );
 };
 
-function Shop() {
-  const [kind, setKind] = useState("");
-  const [sort, setSort] = useState("new");
-  const [find, setFind] = useState("");
-  const rows = useRows("shopWindow");
-  const words = find.trim().toLowerCase();
-  const shown = rows
-    ?.filter((l) => (!kind || l.kind === kind) && (!words || `${l.title} ${l.shop} ${l.medium}`.toLowerCase().includes(words)))
-    .sort((a, b) => (sort === "low" ? a.price_satang - b.price_satang : sort === "high" ? b.price_satang - a.price_satang : 0));
+type Find = { kind: string; shop: string; price: string; sort: string; words: string; sold: boolean };
+const ALL: Find = { kind: "", shop: "", price: "", sort: "new", words: "", sold: false };
+/** Label and range in baht. */
+const PRICES: Record<string, [string, number, number]> = { a: ["Under ฿1,000", 0, 1000], b: ["฿1,000 – 3,000", 1000, 3000], c: ["฿3,000 and up", 3000, Infinity] };
+
+const inPrice = (l: Row, price: string) => {
+  if (!price) return true;
+  const [, from, to] = PRICES[price];
+  const cost = l.price_satang / 100;
+  return cost >= from && cost < to;
+};
+
+/** The same choices twice: a column beside the works on computers, a sheet on phones. */
+function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[] }) {
+  const shops = [...new Map(rows.map((l) => [l.shop_id, l.shop])).entries()];
+  const pick = (title: string, key: "kind" | "shop" | "price", options: [string, string, number][]) => (
+    <fieldset className="pick">
+      <legend>{title}</legend>
+      {([["", "All", rows.length], ...options] as [string, string, number][]).map(([k, l, n]) => (
+        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k })}>{l}<small>{n}</small></button>
+      ))}
+    </fieldset>
+  );
   return (
     <>
-      <div className="filters">
-        <input type="search" aria-label="Search" placeholder="Search works or artists" value={find} onChange={(e) => setFind(e.target.value)} />
-        <div className="chips">
-          {[["", "All"], ...Object.entries(KIND)].map(([k, l]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
-          <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
-          </select>
-        </div>
-      </div>
-      <section className="card">{shown && (shown.length ? <Grid rows={shown} /> : <Empty text="ไม่พบงานที่ตรงกับที่ค้นหา" action={<Btn kind="line" onClick={() => { setKind(""); setFind(""); }}>Show all</Btn>} />)}</section>
+      {pick("Type", "kind", Object.entries(KIND).map(([k, l]) => [k, l, rows.filter((r) => r.kind === k).length]))}
+      {pick("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l, rows.filter((r) => inPrice(r, k)).length]))}
+      {pick("Artist", "shop", shops.map(([k, l]) => [k, l, rows.filter((r) => r.shop_id === k).length]))}
+      <label className="check"><input type="checkbox" checked={f.sold} onChange={(e) => set({ ...f, sold: e.target.checked })} />Hide sold works</label>
     </>
+  );
+}
+
+function Shop() {
+  const [f, set] = useState(ALL);
+  const [open, setOpen] = useState(false);
+  const rows = useRows("shopWindow");
+  if (!rows) return null;
+  const words = f.words.trim().toLowerCase();
+  const shown = rows
+    .filter((l) => (!f.kind || l.kind === f.kind) && (!f.shop || l.shop_id === f.shop) && inPrice(l, f.price) && (!f.sold || left(l) > 0) && (!words || `${l.title} ${l.shop} ${l.medium}`.toLowerCase().includes(words)))
+    .sort((a, b) => (f.sort === "low" ? a.price_satang - b.price_satang : f.sort === "high" ? b.price_satang - a.price_satang : 0));
+  const more = [f.shop, f.price, f.sold].filter(Boolean).length;
+  return (
+    <div className="lay shop">
+      <aside className="side filter-side" aria-label="Filters"><Filters f={f} set={set} rows={rows} /></aside>
+      <div>
+        <div className="filters">
+          <input type="search" aria-label="Search" placeholder="Search works or artists" value={f.words} onChange={(e) => set({ ...f, words: e.target.value })} />
+          <div className="chips">
+            <button type="button" className="phone" aria-pressed={!!more} onClick={() => setOpen(true)}><Icon name="filter" />Filters{!!more && ` · ${more}`}</button>
+            {[["", "All"], ...Object.entries(KIND)].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k })}>{l}</button>)}
+            <span className="found">{shown.length} works</span>
+            <select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })}>
+              <option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
+            </select>
+          </div>
+        </div>
+        <section className="card">{shown.length ? <Grid rows={shown} /> : <Empty text="ไม่พบงานที่ตรงกับที่ค้นหา" action={<Btn kind="line" onClick={() => set(ALL)}>Show all</Btn>} />}</section>
+      </div>
+      {open && <Sheet title="Filters" onClose={() => setOpen(false)}><Filters f={f} set={set} rows={rows} /><div className="acts"><Btn kind="line" onClick={() => set({ ...ALL, words: f.words, sort: f.sort })}>Clear</Btn><Btn onClick={() => setOpen(false)}>Show {shown.length} works</Btn></div></Sheet>}
+    </div>
   );
 }
 
@@ -86,10 +125,10 @@ function Work({ id }: { id: string }) {
   const gone = left(l) <= 0;
   const busy = !gone && l.edition_total != null && left(l) - l.reserved <= 0;
   const digital = l.kind === "digital";
-    return (
+  return (
     <>
       <Back to="" label="Shop" />
-      <div className="two">
+      <div className="two art">
         <button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={l.image} alt={l.title} /></button>
         {zoom && <Sheet title={l.title} onClose={() => setZoom(false)}><img className="full" src={l.image} alt={l.title} /></Sheet>}
         <div className="stack">
@@ -252,56 +291,22 @@ function CheckoutForm({ last }: { last?: Row }) {
   );
 }
 
-function Pay({ id }: { id: string }) {
-  const { m, me, act, go, now } = useApp();
-  const c = useRows("checkout", [id])?.[0];
-  const [code, setCode] = useState<{ qr: string | null; testUrl: string | null } | null>(null);
-  const status = c?.status;
-  const getCode = () => act(async () => setCode(await m.pay(me, id)));
-  useEffect(() => { if (m.stripe && status === "pending") void getCode(); }, [status]);
-  useEffect(() => {
-    if (!m.stripe || !status || status === "paid") return;
-    // Ask Stripe while the buyer waits; the page moves on by itself.
-    const t = setInterval(() => document.hidden || void act(() => m.sync(me, id)), 5000);
-    return () => clearInterval(t);
-  }, [status]);
-  if (!c) return null;
-  if (status === "paid")
-    return <Empty text={`จ่ายสำเร็จ แยกเป็น ${c.orders} ออเดอร์ตามศิลปินให้แล้ว`} action={<Btn onClick={() => go(MY_ORDERS)}>View orders</Btn>} />;
-  const late = status !== "pending";
-  const mins = Math.max(0, Math.ceil((+new Date(c.expires_at) - +now) / 60000));
-  return (
-    <div className="narrow">
-      <Card title={late ? "Time is up" : "Scan to pay"} sub={late ? "QR หมดเวลา งานกลับไปขายแล้ว ของในตะกร้ายังอยู่" : `จองงานให้คุณ ${mins} นาที`}>
-        {!late && (code?.qr
-          ? <img className="qr" src={code.qr} alt="PromptPay QR (Stripe test)" />
-          : <div className="qr"><span>{m.stripe ? "กำลังขอ QR จาก Stripe" : <>QR จำลอง<br />สแกนจ่ายจริงไม่ได้</>}</span></div>)}
-        <p className="big">{baht(c.total_satang)}</p>
-        {!late && m.stripe && <p className="th">โหมดทดสอบ ไม่ต้องสแกน กดปุ่มด้านล่างเพื่อไปหน้า Stripe แล้วเลือกจ่ายสำเร็จ หน้านี้จะไปต่อเอง</p>}
-        <div className="acts">
-          {late ? <Btn onClick={() => go("cart")}>Back to cart</Btn> : <>
-            <Btn kind="line" onClick={async () => { if (await act(() => m.call(me, "checkout_cancel", id))) go("cart"); }}>Cancel</Btn>
-            {!m.stripe ? <Btn onClick={() => act(() => m.pay(me, id), "จ่ายสำเร็จ (จำลอง)")}>Simulate payment</Btn>
-              : code?.testUrl ? <a className="btn main" href={code.testUrl} target="_blank" rel="noreferrer">Pay on Stripe</a>
-              : <Btn onClick={getCode}>Get QR again</Btn>}
-          </>}
-        </div>
-        {late && !m.stripe && <button type="button" className="link" onClick={() => act(() => m.pay(me, id), "จำลองเงินเข้าช้าแล้ว")}>ลองเคสเงินเข้าหลังหมดเวลา</button>}
-      </Card>
-    </div>
-  );
-}
-
 export const OrderRow = ({ o, who, to }: { o: Row; who: string; to: string }) => {
   const { go } = useApp();
   return (
-    <button type="button" className="line order" onClick={() => go(to)}>
+    <button type="button" className="line order row" onClick={() => go(to)}>
       <img src={o.items[0].image} alt="" />
-      <div><b>{o.items.map((i: Row) => i.title).join(", ")}</b><small>{o.no} · {who}</small><Status s={o.status} /></div>
+      <div><b>{o.items.map((i: Row) => i.title).join(", ")}</b><small>{o.no} · {who}</small></div>
+      <small className="when">{o.paid_at && day(o.paid_at)}</small>
+      <Status s={o.status} />
       <span>{baht(o.total_satang)}</span>
     </button>
   );
 };
+/** A list of orders. Computers show it as a table, so it gets a head there. */
+export const OrderTable = ({ children }: { children: React.ReactNode }) => (
+  <div className="orders"><div className="cols" aria-hidden="true"><span>Work</span><span>Paid</span><span>Status</span><span>Total</span></div>{children}</div>
+);
 
 /** Where the order is, for both sides. */
 export function Track({ o }: { o: Row }) {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Talk } from "./chat";
 import { Docs } from "./docs";
 import { Tax, TestSlip } from "./tax";
-import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
+import { Back, DisputeCard, Money, OrderRow, OrderTable, Track } from "./buyer";
 import type { Row } from "./market";
 import { Lines, Parcel } from "./parcel";
 import { Ask, Btn, Card, Field, KV, Sheet, Status, useApp, useRows } from "./ui";
@@ -62,7 +62,7 @@ const ShopReview = ({ s }: { s: Row }) => {
 function AdminOrders() {
   const rows = useRows("allOrders");
   if (!rows) return null;
-  return <Card title="All orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}{!rows.length && <p className="th">ยังไม่มีออเดอร์</p>}</Card>;
+  return <Card title="All orders">{!!rows.length && <OrderTable>{rows.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}</OrderTable>}{!rows.length && <p className="th">ยังไม่มีออเดอร์</p>}</Card>;
 }
 
 function AdminOrder({ id }: { id: string }) {

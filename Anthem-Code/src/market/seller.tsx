@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { getWork } from "@/server/queries/work";
 import { Apply, InReview } from "./apply";
-import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
-import { chatWithBuyer, Messages } from "./chat";
+import { Back, DisputeCard, Money, OrderRow, OrderTable, Track } from "./buyer";
+import { chatWithBuyer, Latest, Messages } from "./chat";
 import { Docs } from "./docs";
 import type { Row } from "./market";
 import { Lines, Parcel, ShipSheet } from "./parcel";
@@ -50,9 +51,10 @@ function Overview() {
         <button type="button" onClick={() => go("wallet")}><b>{baht(w.held + w.clearing)}</b><small>On the way</small></button>
       </section>
       <Card title="To do" sub="เรียงตามกำหนดส่ง">
-        {rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={o.status === "disputed" ? "ตอบลูกค้า" : new Date(o.ship_by) < now ? "เลยกำหนดส่ง" : `ส่งภายใน ${day(o.ship_by)}`} />)}
+        {!!rows.length && <OrderTable>{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={o.status === "disputed" ? "ตอบลูกค้า" : new Date(o.ship_by) < now ? "เลยกำหนดส่ง" : `ส่งภายใน ${day(o.ship_by)}`} />)}</OrderTable>}
         {!rows.length && <p className="th">ไม่มีอะไรค้าง</p>}
       </Card>
+      <Latest side="shop" />
     </div>
   );
 }
@@ -62,7 +64,7 @@ function SellerOrders() {
   const rows = useRows("sellerOrders", [me]);
   if (!rows) return null;
   if (!rows.length) return <Empty text="ยังไม่มีออเดอร์ (สลับเป็น Mina แล้วลองซื้องานของร้านนี้)" />;
-  return <Card title="Orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={o.buyer} to={`orders/${o.id}`} />)}</Card>;
+  return <Card title="Orders"><OrderTable>{rows.map((o) => <OrderRow key={o.id} o={o} who={o.buyer} to={`orders/${o.id}`} />)}</OrderTable></Card>;
 }
 
 function SellerOrder({ id }: { id: string }) {
@@ -112,26 +114,30 @@ const postId = (link: string) => link.toLowerCase().match(/[0-9a-f]{8}(-[0-9a-f]
 const postLink = (id: string) => `samecor.com/showcase/${id}`;
 const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
 function Works() {
-  const { m, me, act } = useApp();
-  const post = new URLSearchParams(location.search).get("post");
-  // "Sell this work" on a post opens the form with that post.
-  const [edit, setEdit] = useState<Row | "new" | null>(post ? "new" : null);
+  const { m, me, act, go } = useApp();
+  const { search } = useLocation();
+  const asked = new URLSearchParams(search);
+  const post = asked.get("post");
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
+  // "Sell this work" on a post opens the form with that post; "Add a work" opens it empty.
+  useEffect(() => { if (post || asked.has("new")) setEdit("new"); }, [search]);
   const rows = useRows("myWorks", [me]);
   if (!rows) return null;
   return (
     <Card title="Works" sub="งานที่ลงขาย" side={<button type="button" className="round dark" aria-label="Add a work" onClick={() => setEdit("new")}><Icon name="plus" /></button>}>
       {rows.map((l) => (
-        <div className="line" key={l.id}>
+        <div className="line own" key={l.id}>
           <img src={l.image} alt="" />
-          <div><b>{l.title}</b><small>{KIND[l.kind]} · ขายแล้ว {l.sold}{l.edition_total ? ` จาก ${l.edition_total}` : ""}{l.status === "hidden" && " · ซ่อนอยู่"}</small>
-            {l.kind !== "digital" && <small>ค่าส่ง {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}{l.parcel && ` · ${l.parcel}`}</small>}
-            <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
-              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? "แสดงแล้ว" : "ซ่อนแล้ว")}>{l.status === "hidden" ? "Show" : "Hide"}</button></span></div>
+          <div><b>{l.title}</b><small>{KIND[l.kind]}{l.status === "hidden" && " · ซ่อนอยู่"}</small></div>
+          <small>ขายแล้ว {l.sold}{l.edition_total ? ` จาก ${l.edition_total}` : ""}</small>
+          <small>{l.kind === "digital" ? "ไฟล์ดาวน์โหลด" : <>ค่าส่ง {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}{l.parcel && ` · ${l.parcel}`}</>}</small>
+          <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
+              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? "แสดงแล้ว" : "ซ่อนแล้ว")}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
           <span>{baht(l.price_satang)}</span>
         </div>
       ))}
       {!rows.length && <p className="th">ยังไม่มีงาน กด + เพื่อลงชิ้นแรก</p>}
-      {edit && <WorkSheet l={edit === "new" ? null : edit} post={post} onClose={() => setEdit(null)} />}
+      {edit && <WorkSheet l={edit === "new" ? null : edit} post={post} onClose={() => { setEdit(null); if (search) go("works"); }} />}
     </Card>
   );
 }
@@ -156,7 +162,8 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
   const price = satang(f.price);
   const digital = f.kind === "digital";
   return (
-    <Sheet title={l ? "Edit work" : "Add a work"} onClose={onClose}>
+    <Sheet title={l ? "Edit work" : "Add a work"} look="wide" onClose={onClose}>
+      <div className="form"><div>
       <span className="lab">Type</span>
       <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={!!l?.sold} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{v}</button>)}</div>
       <Field label="Post on SAMECOR (optional)" hint="วางลิงก์ผลงานที่ลงไว้แล้ว ชื่อกับรูปจะมาเอง และหน้าผลงานจะมีปุ่มซื้อ">
@@ -164,6 +171,7 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
       </Field>
       <span className="lab">Picture</span>
       <div className="pics">{[...(ART.includes(f.image) ? [] : [f.image]), ...ART].map((a) => <button type="button" key={a} aria-label={a.slice(5, -5)} aria-pressed={f.image === a} onClick={() => setF({ ...f, image: a })}><img src={a} alt="" /></button>)}</div>
+      </div><div>
       <Field label="Title"><input value={f.title} maxLength={120} onChange={on("title")} /></Field>
       <Field label="Story"><textarea rows={2} value={f.story} onChange={on("story")} /></Field>
       <Field label="Medium"><input value={f.medium} onChange={on("medium")} placeholder="Giclée on cotton paper" /></Field>
@@ -171,6 +179,7 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
         : <Field label="Size"><input value={f.size} onChange={on("size")} placeholder="A3 · 29.7 × 42 cm" /></Field>}
       {f.kind === "print" && <Field label="Copies" hint="เว้นว่าง = ไม่จำกัดจำนวน"><input inputMode="numeric" value={f.of} onChange={on("of")} /></Field>}
       <Field label="Price (THB)" hint={price ? `คุณได้ ${baht(price - Math.round(price / 10))} หลังหักค่าคอม 10%` : undefined}><input inputMode="decimal" value={f.price} onChange={on("price")} /></Field>
+      </div><div>
       {!digital && <fieldset>
         <legend>Shipping</legend>
         <p className="th">ตั้งตามน้ำหนักและขนาดหลังแพ็กของชิ้นนี้ ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม</p>
@@ -182,6 +191,7 @@ function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; o
         </div>
       </fieldset>}
       <Field label="AI use" hint="บอกลูกค้าตรง ๆ ช่วยให้เชื่อใจ"><select value={f.ai} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+      </div></div>
       <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
         <Btn onClick={async () => {
           if (await act(async () => m.call(me, "listing_post", await m.call(me, "listing_save", l?.id ?? null, {
@@ -247,11 +257,13 @@ function Settings({ shop }: { shop: Row }) {
           }, "ตั้งพักร้อนแล้ว")}>Plan vacation</Btn></div>
         </>}
       </Card>
+      <div className="stack">
       <ProfileLink shop={shop} />
       <Card title="Bank account">
         {bank && <KV rows={[["Bank", bank.bank_name], ["Name", bank.account_name], ["Account", `•• ${bank.account_last4}`]]} />}
         <div className="acts"><Btn kind="line" onClick={() => setOpen(true)}>Change</Btn></div>
       </Card>
+      </div>
       {open && (
         <Sheet title="Change bank account" sub="เพื่อกันคนอื่นแอบเปลี่ยน จะถอนเงินไม่ได้ 72 ชม. หลังเปลี่ยน" onClose={() => setOpen(false)}>
           <BankFields f={b} setF={setB} />

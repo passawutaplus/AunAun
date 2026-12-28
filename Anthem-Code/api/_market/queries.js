@@ -43,6 +43,7 @@ export const QUERIES = {
   lastAddress: "select ship_name, ship_phone, ship_address from checkouts where buyer_id = $1 and ship_address <> '' order by created_at desc limit 1",
   cartCount: "select count(*)::int n from cart_items",
   checkout: "select *, (select count(*)::int from orders where checkout_id = c.id) orders from checkouts c where id = $1",
+  checkoutItems: "select i.id, i.title, i.image, i.qty, i.unit_satang unit, s.name shop from order_items i join orders o on o.id = i.order_id join shops s on s.id = o.shop_id where o.checkout_id = $1 order by s.name, i.title",
   buyerOrders: `${BUYER} where o.buyer_id = $1 and o.paid_at is not null order by o.no desc`,
   buyerOrder: `${PHOTO(BUYER)} where o.id = $1`,
   refundOf: "select * from refunds where order_id = $1",

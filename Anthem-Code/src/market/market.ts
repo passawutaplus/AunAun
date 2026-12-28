@@ -3,6 +3,9 @@ import type { QUERIES } from "../../api/_market/queries.js";
 export type Row = Record<string, any>;
 export type Query = Extract<keyof typeof QUERIES, string>;
 
+/** What Stripe gives to show: the code itself, a picture of it, and in test mode a page to pay on. */
+export type PayCode = { data: string | null; qr: string | null; testUrl: string | null };
+
 /** The page's side of api/market.js. */
 export class Remote {
   stripe = false;
@@ -20,7 +23,7 @@ export class Remote {
   q = (actor: string | null, name: Query, args: unknown[] = []) => this.post<Row[]>({ op: "read", actor, name, args });
   call = <T = any>(actor: string | null, name: string, ...args: unknown[]) => this.post<T>({ op: "call", actor, name, args });
   /** With Stripe: the QR to show. Without: paid, simulated. */
-  pay = (actor: string | null, id: string) => this.post<{ qr: string | null; testUrl: string | null } | null>({ op: "pay", actor, id });
+  pay = (actor: string | null, id: string) => this.post<PayCode | null>({ op: "pay", actor, id });
   sync = (actor: string | null, id: string) => this.post<null>({ op: "sync", actor, id });
   tick = () => this.post<null>({ op: "tick" });
   skip = (hours: number) => this.post<null>({ op: "skip", hours });

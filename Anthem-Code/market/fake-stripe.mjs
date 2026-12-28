@@ -4,7 +4,7 @@ import http from "node:http";
 const port = Number(process.argv[2] ?? 8790);
 const intents = new Map();
 const byKey = new Map();
-const flat = { image_url_png: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", hosted_instructions_url: "" };
+const flat = { data: "FAKE STRIPE: not a payment", image_url_png: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", hosted_instructions_url: "" };
 const ready = (i) => {
   i.status = "requires_action";
   i.next_action = { promptpay_display_qr_code: { ...flat, hosted_instructions_url: `http://127.0.0.1:${port}/test/${i.id}` } };
