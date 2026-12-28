@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Talk } from "./chat";
 import { Docs } from "./docs";
 import { Tax, TestSlip } from "./tax";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
@@ -82,6 +83,7 @@ function AdminOrder({ id }: { id: string }) {
           </Card>
           <Parcel o={o} />
           {d && <DisputeCard d={d} />}
+          {d && <Talk o={o} />}
           {d && !d.outcome && <Card title="Decide"><div className="acts"><Btn onClick={() => setOpen(true)}>Decide</Btn></div></Card>}
           <Card title="Works"><Lines items={o.items} /></Card>
         </div>

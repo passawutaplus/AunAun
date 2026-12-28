@@ -1,8 +1,8 @@
 # Marketplace (preview)
 
-The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/studio`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
+The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-shop`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql` and `sql/003_shops_shipping.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql` and `sql/004_chat_links.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -20,13 +20,18 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 `/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-shop` My Shop: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
 Tracking: the artist picks the carrier, types the number and adds a packing photo; the buyer copies the number into the carrier's own page. Nothing asks the carriers yet, so "Delivered" comes from us or the buyer's "It arrived".
 
+## Chat and the main site
+
+One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.
+A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). Nothing checks yet that the post or profile belongs to the shop's owner, since the shops are made-up people.
+
 ## Settings of samecor-market-preview
 
 `VITE_MARKET_PREVIEW=true`, `VITE_REDESIGN=true`, `VITE_SITE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `MARKET_DATABASE_URL` (login `mkt_app`), `STRIPE_SANDBOX_API_KEY` (`sk_test_…`, the owner enters it; without it payments are simulated, a live key is ignored).
 
 ## Before samecor.com
 
-Take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · the artist's whole account number stored encrypted (today only the last 4 digits, so the owner needs it to transfer) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
+Check that a listing's post and a shop's profile are the signed-in person's own · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · the artist's whole account number stored encrypted (today only the last 4 digits, so the owner needs it to transfer) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
 
 ## Rules in the SQL (table `settings`)
 

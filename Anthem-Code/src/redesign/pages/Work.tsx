@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, type Location } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,7 @@ import { getBackgroundLocation } from "@/lib/projectOverlay";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ShowcaseRow } from "@/server/queries/showcase";
 import { getWork } from "@/server/queries/work";
+import { MARKET_ON } from "@/market/flag";
 import { SC_LINKS } from "../routes";
 import { homeWorksQuery, profileHref } from "../main/useCreators";
 import { useFollows } from "../main/useFollows";
@@ -50,6 +51,9 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/work.css";
 import "../styles/work-body.css";
+
+/** Marketplace preview: "Buy this work" on a post that is for sale. Not in samecor.com's build. */
+const PostForSale = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.PostForSale }))) : null;
 
 /** Router state of a work opened over another page (home grid): the page underneath and the ‹ › list. */
 export type WorkOverlayState = { backgroundLocation: Location; scList?: string[] };
@@ -630,6 +634,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 )}
               </div>
 
+              {PostForSale && ownerId ? <Suspense><PostForSale post={id} own={isOwn} /></Suspense> : null}
               {credits.people.length || credits.studio ? (
                 <div className="wk-credits">
                   <span className="wk-lbl">{tw("wkMadeWith")}</span>

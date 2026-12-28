@@ -1,0 +1,6 @@
+/* The marketplace's one button on the main site's Work and Profile pages. */
+.sc-app .mk-buy { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; margin: 14px 0; padding: 8px 22px; border-radius: 999px; background: var(--sc-ink); color: #fff; text-align: left; text-decoration: none; }
+.sc-app .mk-buy span { display: grid; min-width: 0; }
+.sc-app .mk-buy b { font-weight: 400; }
+.sc-app .mk-buy small { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.sc-app .mk-buy i { font-style: normal; }

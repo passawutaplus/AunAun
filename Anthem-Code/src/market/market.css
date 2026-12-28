@@ -122,6 +122,26 @@
   .notes li { display: grid; padding: 12px 0; border-top: 1px solid var(--divider); }
   .notes li.new b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--red); vertical-align: 2px; }
   .notes b::first-letter { text-transform: uppercase; }
+  .notes button { display: grid; width: 100%; }
+  .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font: 400 12px/1 "Elms Sans"; vertical-align: 3px; }
+  .acts.start .btn { flex: 0 1 auto; }
+  .cut { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .asks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+  .chat { max-width: 640px; }
+  .chat header .link { flex: none; }
+  .talk { display: grid; gap: 14px; max-height: min(56dvh, 620px); overflow-y: auto; overscroll-behavior: contain; }
+  .talk li { display: grid; gap: 4px; justify-items: start; max-width: 82%; }
+  .talk li.mine { justify-self: end; justify-items: end; }
+  .talk p { padding: 10px 16px; border-radius: 20px; background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .talk .mine p { background: var(--ink); color: #fff; }
+  .about, .asking { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .about span { display: grid; }
+  .about img, .asking img { width: 40px; height: 50px; object-fit: cover; border-radius: 5px; }
+  .asking span { flex: 1; }
+  .write { display: flex; align-items: end; gap: 8px; }
+  .write textarea { flex: 1; field-sizing: content; max-height: 160px; border-radius: 24px; }
+
   .entry { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
   .acc li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider); }
   .acc div { display: grid; }

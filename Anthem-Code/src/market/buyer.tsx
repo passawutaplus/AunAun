@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useCart, useSetCart } from "./cart";
+import { chatWithShop } from "./chat";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
@@ -72,7 +74,7 @@ function Shop() {
 }
 
 function Work({ id }: { id: string }) {
-  const { me, act, go } = useApp();
+  const { me, act, go, login } = useApp();
   const setCart = useSetCart();
   const [zoom, setZoom] = useState(false);
   const rows = useRows("work", [id]);
@@ -102,6 +104,10 @@ function Work({ id }: { id: string }) {
               {gone ? <Btn disabled>Sold</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn> : (
                 <Btn disabled={l.away || busy || l.shop_id === me} onClick={() => act(() => setCart(l, 1), "ใส่ตะกร้าแล้ว")}>{l.shop_id === me ? "Your own work" : "Add to cart"}</Btn>
               )}
+            </div>
+            <div className="asks">
+              {l.shop_id !== me && <Btn kind="line" onClick={() => (me ? go(chatWithShop(l.shop_id, l.id)) : login(chatWithShop(l.shop_id, l.id)))}>Ask the artist</Btn>}
+              {l.post && <Link className="link" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>}
             </div>
           </Card>
           <Card title="Details">
@@ -133,6 +139,7 @@ function Work({ id }: { id: string }) {
 }
 
 function ShopPage({ id }: { id: string }) {
+  const { me, go, login } = useApp();
   const shop = useRows("shop", [id])?.[0];
   const rows = useRows("worksOfShop", [id]);
   if (!shop || !rows) return null;
@@ -141,6 +148,10 @@ function ShopPage({ id }: { id: string }) {
       <Back to="" label="Shop" />
       <Card>
         <h1>{shop.name}</h1><p>{shop.bio}</p><p className="th">ยืนยันตัวตนแล้ว</p>
+        <div className="acts start">
+          {id !== me && <Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn>}
+          {shop.profile && <Link className="btn ghost" to={`/@${shop.profile}`}>Profile @{shop.profile}</Link>}
+        </div>
         {shop.away && <p className="box">พักร้อนถึง {day(shop.vacation_until)}{shop.vacation_note && ` · ${shop.vacation_note}`}</p>}
         <Grid rows={rows} />
       </Card>
@@ -362,7 +373,7 @@ export function OrderPage({ id }: { id: string }) {
             </Card>
           )}
         </div>
-        <Card title="Payment"><Money o={o} /></Card>
+        <Card title="Payment"><Money o={o} /><div className="acts"><Btn kind="line" onClick={() => go(chatWithShop(o.shop_id))}>Message {o.shop}</Btn></div></Card>
       </div>
       {report && <Report o={o} onClose={() => setReport(false)} />}
     </>

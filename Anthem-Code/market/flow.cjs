@@ -67,6 +67,14 @@ const problems = [];
   await pay();
   await press("View orders"); await page.locator(".order").first().waitFor(); await shot("my-orders"); await my(); await shot("my-shopping");
 
+  // A question before buying more, answered by the artist; the bell leads there.
+  await shop(); await page.getByRole("button", { name: /Seven Suns/ }).click(); await press("Ask the artist");
+  await page.getByLabel("Message").fill("ใส่กรอบให้ได้ไหม"); await press("Send"); await page.locator(".talk li").first().waitFor();
+  await as("nok"); await page.getByRole("button", { name: "Notifications, new" }).click(); await shot("notices"); await page.getByRole("button", { name: /ข้อความจาก Mina/ }).click();
+  await page.locator(".talk li").first().waitFor(); await page.getByLabel("Message").fill("ได้ค่ะ กรอบไม้โอ๊ก เพิ่ม 450 บาท"); await press("Send"); await page.locator(".talk li.mine").waitFor(); await shot("artist-chat");
+  await as("nok", "messages"); await page.locator(".order").first().waitFor(); await shot("artist-messages");
+  await my("messages"); await page.locator(".order").first().click(); await page.locator(".talk li").nth(1).waitFor(); await shot("buyer-chat");
+
   await as("nok"); await shot("artist-overview");
   await as("nok", "orders"); await page.locator(".order", { hasText: "Seven Suns" }).click();
   await press("Accept order"); await press("Ship it");

@@ -8,7 +8,7 @@ import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
 import { guestCart, useCartCount } from "./cart";
 import { MARKET_LINKS } from "./flag";
-import { Remote } from "./market";
+import { Remote, type Row } from "./market";
 import { MyApp } from "./my";
 import { SellerApp } from "./seller";
 import "./market.css";
@@ -27,8 +27,8 @@ const PEOPLE = [
 type Area = "shop" | "my" | "studio" | "admin";
 const TABS: Record<Area, [string, string][]> = {
   shop: [],
-  my: [["", "Overview"], ["orders", "Orders"], ["receipts", "Receipts"], ["certificates", "Certificates"]],
-  studio: [["", "Overview"], ["orders", "Orders"], ["works", "Works"], ["wallet", "Wallet"], ["settings", "Settings"]],
+  my: [["", "Overview"], ["orders", "Orders"], ["messages", "Messages"], ["receipts", "Receipts"], ["certificates", "Certificates"]],
+  studio: [["", "Overview"], ["orders", "Orders"], ["messages", "Messages"], ["works", "Works"], ["wallet", "Wallet"], ["settings", "Settings"]],
   admin: [["", "To do"], ["orders", "Orders"], ["shops", "Shops"], ["books", "Books"], ["tax", "Reports & tax"], ["receipts", "Receipts"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Shop", admin: "Back office" };
@@ -80,15 +80,27 @@ function PreviewBar({ person, become }: { person: (typeof PEOPLE)[number]; becom
   );
 }
 
+/** Where a notice leads. */
+function placeOf(n: Row): string {
+  const { my, studio, admin } = MARKET_LINKS;
+  if (n.order_id) return `${n.side === "admin" ? admin : n.side === "shop" ? studio : my}/orders/${n.order_id}`;
+  if (n.kind === "chat.shop") return `${studio}/messages/${n.from_id}`;
+  if (n.kind === "chat.buyer") return `${my}/messages/${n.from_id}`;
+  if (/^(wallet|payout)\./.test(n.kind)) return `${studio}/wallet`;
+  if (n.kind === "security.bank") return `${studio}/settings`;
+  if (n.kind.startsWith("listing.")) return `${studio}/works`;
+  return n.kind === "kyc.review" ? admin : studio;
+}
+
 function Notices({ onClose }: { onClose: () => void }) {
-  const { m, me, act } = useApp();
+  const { m, me, act, go } = useApp();
   const rows = useRows("notices");
   return (
     <Sheet title="Notifications" onClose={() => { onClose(); if (rows?.some((n) => !n.read)) void act(() => m.call(me, "notices_read")); }}>
       {rows && !rows.length && <p className="th">ยังไม่มีแจ้งเตือน</p>}
       <ul className="notes">
         {rows?.map((n) => (
-          <li key={n.id} className={n.read ? "" : "new"}><b>{n.title}</b><span>{n.body}</span><small>{dayTime(n.at)}</small></li>
+          <li key={n.id} className={n.read ? "" : "new"}><button type="button" onClick={(e) => { e.currentTarget.closest("dialog")?.close(); go(placeOf(n)); }}><b>{n.title}</b><span>{n.body}</span><small>{dayTime(n.at)}</small></button></li>
         ))}
       </ul>
     </Sheet>
@@ -215,7 +227,7 @@ function Shell({ m }: { m: Remote }) {
     for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch(console.info);
     guestCart.clear();
     setNext(null);
-    navigate(`${next}?as=${id}`);
+    navigate(`${next}${next?.includes("?") ? "&" : "?"}as=${id}`);
   };
   const inDetail = path.length > 1 || path[0] === "checkout";
   const on = area === "shop" && ["cart", "checkout", "pay"].includes(path[0]) ? "cart" : area;
@@ -245,11 +257,12 @@ function Shell({ m }: { m: Remote }) {
 function Tabs({ area, here }: { area: Area; here: string }) {
   const { me } = useApp();
   const shop = useRows(area === "studio" && me ? "shop" : null, [me])?.[0];
+  const chats = useRows(me && area !== "admin" ? "unreadChats" : null, [me, area === "my"])?.[0]?.n;
   if (area === "studio" && shop?.status !== "approved") return null;
   return (
     <nav className="tabs" aria-label={TITLE[area]}>
       {TABS[area].map(([p, label]) => (
-        <Link key={p} to={p ? `${MARKET_LINKS[area]}/${p}` : MARKET_LINKS[area]} aria-current={here === p ? "page" : undefined}>{label}</Link>
+        <Link key={p} to={p ? `${MARKET_LINKS[area]}/${p}` : MARKET_LINKS[area]} aria-current={here === p ? "page" : undefined}>{label}{p === "messages" && !!chats && <i className="count" aria-label={`${chats} unread`}>{chats}</i>}</Link>
       ))}
     </nav>
   );

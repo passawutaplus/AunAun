@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getWork } from "@/server/queries/work";
 import { Apply, InReview } from "./apply";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
+import { chatWithBuyer, Messages } from "./chat";
 import { Docs } from "./docs";
 import type { Row } from "./market";
 import { Lines, Parcel, ShipSheet } from "./parcel";
@@ -26,7 +28,7 @@ export function SellerApp() {
         </div>
       )}
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
-        : path[0] === "works" ? <Works /> : path[0] === "wallet" ? <Wallet /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview />}
+        : path[0] === "messages" ? <Messages side="shop" /> : path[0] === "works" ? <Works /> : path[0] === "wallet" ? <Wallet /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview />}
     </>
   );
 }
@@ -64,7 +66,7 @@ function SellerOrders() {
 }
 
 function SellerOrder({ id }: { id: string }) {
-  const { m, me, act } = useApp();
+  const { m, me, act, go } = useApp();
   const o = useRows("sellerOrder", [id])?.[0];
   const to = useRows("shipTo", [id])?.[0];
   const d = useRows("disputeOf", [id])?.[0];
@@ -97,6 +99,7 @@ function SellerOrder({ id }: { id: string }) {
         <div className="stack">
           <Parcel o={o} />
           {to && <Card title="Ship to"><KV rows={[["Name", to.name], ["Phone", to.phone], ["Address", to.address]]} /></Card>}
+          <Card title={o.buyer} sub="ลูกค้าของออเดอร์นี้"><div className="acts"><Btn kind="line" onClick={() => go(chatWithBuyer(o.buyer_id))}>Message {o.buyer}</Btn></div></Card>
           <Card title="Your money"><Money o={o} mine /></Card>
         </div>
       </div>
@@ -105,10 +108,14 @@ function SellerOrder({ id }: { id: string }) {
   );
 }
 
+const postId = (link: string) => link.toLowerCase().match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)?.[0] ?? "";
+const postLink = (id: string) => `samecor.com/showcase/${id}`;
 const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
 function Works() {
   const { m, me, act } = useApp();
-  const [edit, setEdit] = useState<Row | "new" | null>(null);
+  const post = new URLSearchParams(location.search).get("post");
+  // "Sell this work" on a post opens the form with that post.
+  const [edit, setEdit] = useState<Row | "new" | null>(post ? "new" : null);
   const rows = useRows("myWorks", [me]);
   if (!rows) return null;
   return (
@@ -124,17 +131,26 @@ function Works() {
         </div>
       ))}
       {!rows.length && <p className="th">ยังไม่มีงาน กด + เพื่อลงชิ้นแรก</p>}
-      {edit && <WorkSheet l={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {edit && <WorkSheet l={edit === "new" ? null : edit} post={post} onClose={() => setEdit(null)} />}
     </Card>
   );
 }
 
-function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
-  const { m, me, act } = useApp();
+function WorkSheet({ l, post, onClose }: { l: Row | null; post: string | null; onClose: () => void }) {
+  const { m, me, act, toast } = useApp();
   const [f, setF] = useState({
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? ART[0],
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "",
+    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "", post: l?.post ? postLink(l.post) : "",
   });
+  /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
+  const fromPost = async (link: string) => {
+    const id = postId(link);
+    if (!id) return void (link.trim() && toast("วางลิงก์หน้าผลงานบน SAMECOR เช่น samecor.com/showcase/…"));
+    const w = await getWork(id).catch(() => null);
+    if (!w) return toast("ไม่พบผลงานนี้บน SAMECOR");
+    setF((v) => ({ ...v, post: postLink(id), title: v.title || (w.title ?? "").slice(0, 120), story: v.story || (w.description ?? "").slice(0, 600), image: w.cover_url || v.image }));
+  };
+  useEffect(() => { if (!l && post) void fromPost(post); }, []);
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const satang = (v: string) => Math.round((Number(v) || 0) * 100);
   const price = satang(f.price);
@@ -143,8 +159,11 @@ function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
     <Sheet title={l ? "Edit work" : "Add a work"} onClose={onClose}>
       <span className="lab">Type</span>
       <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={!!l?.sold} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{v}</button>)}</div>
+      <Field label="Post on SAMECOR (optional)" hint="วางลิงก์ผลงานที่ลงไว้แล้ว ชื่อกับรูปจะมาเอง และหน้าผลงานจะมีปุ่มซื้อ">
+        <input value={f.post} onChange={on("post")} onBlur={(e) => void fromPost(e.target.value)} placeholder="samecor.com/showcase/…" autoComplete="off" />
+      </Field>
       <span className="lab">Picture</span>
-      <div className="pics">{ART.map((a) => <button type="button" key={a} aria-label={a.slice(5, -5)} aria-pressed={f.image === a} onClick={() => setF({ ...f, image: a })}><img src={a} alt="" /></button>)}</div>
+      <div className="pics">{[...(ART.includes(f.image) ? [] : [f.image]), ...ART].map((a) => <button type="button" key={a} aria-label={a.slice(5, -5)} aria-pressed={f.image === a} onClick={() => setF({ ...f, image: a })}><img src={a} alt="" /></button>)}</div>
       <Field label="Title"><input value={f.title} maxLength={120} onChange={on("title")} /></Field>
       <Field label="Story"><textarea rows={2} value={f.story} onChange={on("story")} /></Field>
       <Field label="Medium"><input value={f.medium} onChange={on("medium")} placeholder="Giclée on cotton paper" /></Field>
@@ -165,11 +184,11 @@ function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
       <Field label="AI use" hint="บอกลูกค้าตรง ๆ ช่วยให้เชื่อใจ"><select value={f.ai} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
       <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
         <Btn onClick={async () => {
-          if (await act(() => m.call(me, "listing_save", l?.id ?? null, {
+          if (await act(async () => m.call(me, "listing_post", await m.call(me, "listing_save", l?.id ?? null, {
             kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file : "", ai_use: f.ai,
             price_satang: price, shipping_satang: digital ? 0 : satang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : satang(f.more),
             weight_g: digital || !f.weight.trim() ? null : Math.round(Number(f.weight) || 0), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && Number(f.of) ? Math.floor(Number(f.of)) : null,
-          }), "บันทึกแล้ว")) onClose();
+          }), postId(f.post)), "บันทึกแล้ว")) onClose();
         }}>Save</Btn></div>
     </Sheet>
   );
@@ -228,6 +247,7 @@ function Settings({ shop }: { shop: Row }) {
           }, "ตั้งพักร้อนแล้ว")}>Plan vacation</Btn></div>
         </>}
       </Card>
+      <ProfileLink shop={shop} />
       <Card title="Bank account">
         {bank && <KV rows={[["Bank", bank.bank_name], ["Name", bank.account_name], ["Account", `•• ${bank.account_last4}`]]} />}
         <div className="acts"><Btn kind="line" onClick={() => setOpen(true)}>Change</Btn></div>
@@ -239,5 +259,17 @@ function Settings({ shop }: { shop: Row }) {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Ties the shop to the artist's profile on the main site, both ways. */
+function ProfileLink({ shop }: { shop: Row }) {
+  const { m, me, act } = useApp();
+  const [handle, setHandle] = useState<string>(shop.profile);
+  return (
+    <Card title="SAMECOR profile" sub="หน้าร้านจะลิงก์ไปโปรไฟล์ และโปรไฟล์จะมีปุ่มเข้าร้าน">
+      <Field label="Handle"><input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@yourname" autoComplete="off" /></Field>
+      <div className="acts"><Btn kind="line" onClick={() => act(() => m.call(me, "shop_profile", handle), "บันทึกแล้ว")}>Save</Btn></div>
+    </Card>
   );
 }

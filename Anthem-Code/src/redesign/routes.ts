@@ -101,7 +101,7 @@ const PAGES: ReadonlyArray<{ match: RegExp; page: ShellPage }> = [
   // One work, one order, paying: a bottom button on phones instead of the tab bar.
   ...(MARKET_ON
     ? [
-        { match: /^\/market\/((my|my-shop|admin)\/)?((work|shop|orders|certificate|pay)\/[^/]+|checkout)\/?$/, page: { page: "market", tabbar: false, tab: "" as const, footer: false, header: "none" as const } },
+        { match: /^\/market\/((my|my-shop|admin)\/)?((work|shop|orders|messages|certificate|pay)\/[^/]+|checkout)\/?$/, page: { page: "market", tabbar: false, tab: "" as const, footer: false, header: "none" as const } },
         { match: /^\/market(\/.*)?$/, page: { page: "market", tabbar: true, tab: "" as const, footer: true, header: "none" as const } },
       ]
     : []),

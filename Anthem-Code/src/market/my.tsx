@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Certificates, OrderPage, OrderRow } from "./buyer";
+import { Messages } from "./chat";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { Btn, Card, Empty, LoginFirst, useApp, useRows } from "./ui";
@@ -7,11 +8,12 @@ import { Btn, Card, Empty, LoginFirst, useApp, useRows } from "./ui";
 /** My Shopping: everything a buyer comes back to. Apart from My Studio (posting works) and My Shop (selling). */
 export function MyApp() {
   const { me, path } = useApp();
-  if (!me) return <LoginFirst title="Log in first" text="ล็อกอินเพื่อดูออเดอร์ ใบเสร็จ และใบรับรองของคุณ" />;
+  if (!me) return <LoginFirst title="Log in first" text="ล็อกอินเพื่อดูออเดอร์ ข้อความ ใบเสร็จ และใบรับรองของคุณ" />;
   switch (path[0]) {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
     case "receipts": return <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" sub="ส่งให้ทางอีเมลด้วย" empty="ยังไม่มีใบเสร็จ จะออกให้ทันทีที่จ่ายเงิน" />;
     case "certificates": return <Certificates />;
+    case "messages": return <Messages side="buyer" />;
     default: return <Overview />;
   }
 }

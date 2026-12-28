@@ -8,7 +8,7 @@ import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { shipping } from "../cart";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
@@ -42,6 +42,54 @@ async function shipped(title: string) {
   await m.call(o.shop_id, "order_ship", o.id, "Flash", "TH12345", "pack.jpg", true);
   return o;
 }
+
+describe("messages and links to the main site", () => {
+  const say = (from: string, b: string, s: string, text: string, listing: string | null = null) => m.call(from, "message_send", b, s, text, listing);
+  it("lets a buyer ask and the shop answer, with one unread notice per conversation", async () => {
+    await say(buyer, buyer, nok, "ใส่กรอบได้ไหม", (await work("Seven Suns")).id);
+    await say(buyer, buyer, nok, "ขอสีเข้ม");
+    const mine = await m.q(nok, "select kind, body from notices where from_id = $1", [buyer]);
+    expect(mine).toEqual([{ kind: "chat.shop", body: "ขอสีเข้ม" }]);
+    expect((await m.q(nok, QUERIES.threads, [nok, false])).map((t) => [t.name, t.unread])).toEqual([["Mina", 2]]);
+    await say(nok, buyer, nok, "ได้ครับ");
+    await m.call(nok, "messages_read", buyer, nok);
+    expect((await m.q(nok, QUERIES.unreadChats, [nok, false]))[0].n).toBe(0);
+    expect((await m.q(buyer, QUERIES.unreadChats, [buyer, true]))[0].n).toBe(1);
+    expect((await m.q(buyer, QUERIES.thread, [buyer, nok])).map((r) => [r.body, r.title])).toEqual([["ได้ครับ", null], ["ขอสีเข้ม", null], ["ใส่กรอบได้ไหม", "Seven Suns"]]);
+  });
+  it("keeps strangers, other people's names and empty messages out", async () => {
+    await expect(say(nok, buyer, nok, "ซื้อไหม")).rejects.toThrow("not_allowed");
+    await expect(say(ton, buyer, nok, "x")).rejects.toThrow("not_allowed");
+    await expect(say(buyer, buyer, ploy, "x")).rejects.toThrow("not_found");
+    await expect(say(nok, nok, nok, "x")).rejects.toThrow("not_allowed");
+    await expect(say(buyer, buyer, nok, "  ")).rejects.toThrow("message_empty");
+    await say(buyer, buyer, nok, "สวัสดี");
+    for (const who of [ton, admin]) expect(await m.q(who, QUERIES.thread, [buyer, nok])).toEqual([]);
+    await expect(m.q(null, QUERIES.thread, [buyer, nok])).rejects.toThrow("permission denied");
+    await expect(m.call(ton, "messages_read", buyer, nok)).rejects.toThrow("not_allowed");
+    await expect(m.q(buyer, "insert into messages (buyer_id, shop_id, sender, body, at) values ($1, $2, $1, 'x', now())", [buyer, nok])).rejects.toThrow("permission denied");
+    for (let i = 0; i < 19; i++) await say(buyer, buyer, nok, `${i}`);
+    await expect(say(buyer, buyer, nok, "อีกข้อความ")).rejects.toThrow("slow_down");
+  });
+  it("lets a shop write to its buyer, and our team read it once a problem is reported", async () => {
+    const o = await shipped("Quiet Hills");
+    await say(nok, buyer, nok, "ส่งแล้วนะครับ");
+    expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
+    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมกระดาษยับมา");
+    expect((await m.q(admin, QUERIES.thread, [buyer, nok])).length).toBe(1);
+  });
+  it("ties a listing to a post and a shop to a profile, only by their owner", async () => {
+    const id = (await work("Seven Suns")).id, post = "0a1b2c3d-0000-4000-8000-00000000abcd";
+    await m.call(nok, "listing_post", id, post);
+    await m.call(nok, "shop_profile", "@Nok.Studio");
+    expect((await m.q(null, QUERIES.forPost, [post])).map((l) => [l.title, l.profile])).toEqual([["Seven Suns", "Nok.Studio"]]);
+    expect((await m.q(null, QUERIES.shopOfProfile, ["nok.studio"])).map((s) => [s.name, s.works])).toEqual([["Nok Studio", 4]]);
+    expect(await m.q(null, QUERIES.shopOfProfile, [""])).toEqual([]);
+    await expect(m.call(ton, "listing_post", id, post)).rejects.toThrow("not_found");
+    await expect(m.call(nok, "listing_post", id, "javascript:alert(1)")).rejects.toThrow("post_link");
+    await expect(m.call(nok, "shop_profile", "a/../b")).rejects.toThrow("profile_handle");
+  });
+});
 
 describe("cart and checkout", () => {
   it("splits one payment into one order per artist, files apart from parcels", async () => {

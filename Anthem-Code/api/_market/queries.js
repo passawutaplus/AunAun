@@ -1,7 +1,7 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
-const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.sold, l.reserved,
-  l.status, s.name shop, on_vacation(s.id) away, s.vacation_until, s.vacation_note`;
+const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.sold, l.reserved, l.post,
+  l.status, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_until, s.vacation_note`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
@@ -13,7 +13,20 @@ const PHOTO = (/** @type {string} */ sql) => sql.replace("o.carrier,", "o.carrie
 
 export const QUERIES = {
   clock: "select clock() t",
-  notices: "select * from notices order by id desc limit 40",
+  notices: "select n.*, (select case when is_admin() then 'admin' when o.shop_id = n.user_id then 'shop' else 'buyer' end from orders o where o.id = n.order_id) side from notices n order by id desc limit 40",
+  // Between a buyer and a shop: $1 = me, $2 = as a buyer?
+  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' order by l.created_at limit 1) image
+    from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, sender, at, id,
+      (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
+      from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
+    join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
+  thread: `select m.*, l.title, l.image, l.price_satang from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
+  person: "select id, name from people where id = $1",
+
+  // Asked by the main site: is this post for sale, does this person have a shop?
+  forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' order by l.created_at`,
+  shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active') works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
   disputeOf: "select * from disputes where order_id = $1",
   myDocs: "select * from documents where user_id = $1 and (kind in ('receipt', 'refund')) = ($2 = 'buyer') order by issued_at desc, no desc",
   orderDocs: "select * from documents where order_id = $1 and user_id = $2 order by issued_at",
@@ -43,7 +56,7 @@ export const QUERIES = {
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
   shipTo: "select * from ship_to($1)",
-  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, status from listings where shop_id = $1 and status <> 'removed' order by created_at desc",
+  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, status, post from listings where shop_id = $1 and status <> 'removed' order by created_at desc",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",
   vacationDays: "select coalesce(sum(extract(epoch from ends_at - starts_at)) / 86400, 0)::float n from vacations where starts_at > clock() - interval '1 year'",

@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
+import { MARKET_ON } from "@/market/flag";
 import ProfileSkeleton from "../profile/ProfileSkeleton";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
@@ -43,6 +44,9 @@ import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
+
+/** Marketplace preview: the way to this person's shop. Not in samecor.com's build. */
+const ProfileShop = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShop }))) : null;
 
 type Tab = "works" | "collections" | "events" | "about";
 const TAB_LABEL: Record<Tab, ProfKey> = { works: "pfTabWorks", collections: "pfTabCollections", events: "pfTabEvents", about: "pfTabAbout" };
@@ -219,6 +223,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
               </button>
             </div>
           )}
+          {ProfileShop && handle ? <Suspense><ProfileShop handle={handle} /></Suspense> : null}
           {contactIcons ? (
             <div className="pf-cc-row">
               {ig ? (
