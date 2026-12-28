@@ -75,13 +75,14 @@ insert into notice_kinds values
   ('payment.expired', 'orders', true, false, '/market/cart', 'QR หมดเวลาแล้ว', 'ยังไม่มีเงินเข้า ถ้ายังอยากได้ ขอ QR ใหม่จากตะกร้า อย่าสแกนรูปเก่า', 'The QR has run out', 'No payment came in. Still want it? Get a new QR from your cart, don''t scan the old one'),
   ('cart.sold', 'tips', true, false, '/market/cart', 'งานในตะกร้าขายไปแล้ว', '{text} มีคนซื้อไปก่อน', 'A work in your cart was sold', '{text}. Somebody else was faster'),
   ('order.preparing', 'orders', true, false, '', 'ศิลปินกำลังเตรียมของ', '{works} · {no} จะส่งภายใน {ship_by}', 'The artist is preparing your order', '{works} · {no}. Ships by {ship_by}'),
-  ('order.vacation', 'orders', true, false, '', 'ร้านกำลังจะพักร้อน', '{no} ยังส่งตามกำหนดเดิม ภายใน {ship_by}', 'The shop is going on vacation', '{no} still ships by {ship_by}'),
+  ('order.vacation', 'orders', true, false, '', '{shop} พักร้อน {away}', '{no} ยังส่งตามกำหนดเดิม ภายใน {ship_by}', '{shop} is on vacation {away}', '{no} still ships by {ship_by}'),
   ('order.late', 'orders', true, true, '', 'ศิลปินส่งไม่ทันกำหนด', '{works} · {no} ครบกำหนด {ship_by} แล้ว รอต่อหรือยกเลิกรับเงินคืนเต็มจำนวนได้', 'Your order is late', '{works} · {no} was due {ship_by}. Keep waiting, or cancel for a full refund'),
   ('shipping.sent', 'orders', true, true, '', 'ของออกเดินทางแล้ว', '{works} · {track}', 'Your order is on its way', '{works} · {track}'),
   ('shipping.fixed', 'orders', true, false, '', 'เลขพัสดุเปลี่ยนแล้ว', '{no} ใช้เลขใหม่ {track}', 'New tracking number', '{no}. Use the new number {track}'),
   ('shipping.ask', 'tips', true, false, '', 'ของถึงหรือยัง', '{works} ถ้าได้ของแล้ว ตรวจให้เรียบร้อยแล้วกด Confirm received', 'Has it arrived?', '{works}. If you have it, check it and press Confirm received'),
   ('shipping.assumed', 'orders', true, true, '', 'ส่งไป 10 วันแล้ว ได้ของหรือยัง', '{works} · {no} ยังไม่ได้ของ แจ้งก่อน {auto} ถ้าไม่แจ้ง ระบบรับให้เอง', 'Shipped 10 days ago. Do you have it?', '{works} · {no}. Not there yet? Report it before {auto}, or we confirm it for you'),
-  ('order.vacation_off', 'orders', true, false, '', 'ร้านไม่พักร้อนแล้ว', '{no} ส่งตามกำหนดเดิม ภายใน {ship_by}', 'The shop is not going away after all', '{no} still ships by {ship_by}'),
+  ('order.vacation_off', 'orders', true, false, '', '{shop} ไม่พักร้อนแล้ว', '{no} ส่งตามกำหนดเดิม ภายใน {ship_by}', '{shop} is not going away after all', '{no} still ships by {ship_by}'),
+  ('cart.vacation', 'tips', true, false, '/market/cart', 'ร้านในตะกร้าจะพักร้อน', '{text} ซื้อก่อนนั้นยังส่งตามกำหนด', 'A shop in your cart is going on vacation', '{text}. Orders before it still ship on time'),
   ('order.stopped', 'orders', true, true, '', 'ทีมงานยกเลิกออเดอร์', '{works} · {no} เหตุผล: {text}', 'Our team cancelled an order', '{works} · {no}. Why: {text}'),
   ('shipping.delivered', 'orders', true, true, '', 'ของถึงแล้ว ตรวจแล้วกดรับ', '{works} · {no} ถ้าไม่กด ระบบรับให้เอง {auto}', 'Delivered. Check it, then confirm', '{works} · {no}. We confirm for you on {auto} if you don''t'),
   ('order.receive_soon', 'orders', true, true, '', 'อีก 2 วันระบบจะกดรับให้', '{works} · {no} มีปัญหา แจ้งก่อน {auto}', 'We confirm for you in 2 days', '{works} · {no}. Something wrong? Report it before {auto}'),
@@ -92,7 +93,8 @@ insert into notice_kinds values
   ('refund.started:need', 'money', true, true, '', 'ใส่บัญชีเพื่อรับเงินคืน {total}', '{no} {reason} เราโอนได้เมื่อมีเลขบัญชีของคุณ', 'Add your account to get {total} back', '{no} {reason} We can send it once we have your account number'),
   ('refund.late', 'money', true, true, '', 'เงินคืนของคุณช้ากว่ากำหนด', '{no} {total} เราขอโทษ กำลังเร่งโอนให้ ถามได้ที่ support@samecor.com', 'Your refund is late', '{no} {total}. We are sorry and are on it. Questions: support@samecor.com'),
   ('refund.need_account', 'money', true, true, '', 'ใส่บัญชีรับเงินคืน', '{no} เรารอเลขบัญชีเพื่อโอนคืน {total}', 'Where should your refund go?', '{no}. We need your account number to send back {total}'),
-  ('refund.sent', 'money', true, false, '', 'คืนเงิน {total} แล้ว', '{no} เข้าบัญชีที่คุณใส่ไว้ {text}', 'Refund sent: {total}', '{no}. To the account you gave us {text}'),
+  ('refund.sent', 'money', true, false, '', 'คืนเงิน {total} แล้ว', '{no} เข้า {account} อ้างอิง {ref}', 'Refund sent: {total}', '{no}. To {account}, reference {ref}'),
+  ('security.refund', 'account', true, true, '', 'บัญชีรับเงินคืนคือ {account}', '{no} {total} ถ้าไม่ใช่คุณ แก้ในออเดอร์หรือแจ้ง support@samecor.com ทันที', 'Your refund goes to {account}', '{no} {total}. Not you? Change it in the order or write to support@samecor.com now'),
   ('dispute.sent', 'orders', true, false, '', 'เราได้รับเรื่องแล้ว', '{no} เงินถูกพักไว้ ศิลปินจะตอบก่อน เราสรุปภายใน 5 วันทำการ', 'We have your report', '{no}. The money is on hold. The artist answers first, we decide within 5 business days'),
   ('dispute.reply', 'orders', true, true, '', 'ร้านตอบเรื่องที่คุณแจ้ง', '{no} {text}', 'The shop answered your report', '{no} {text}'),
   ('dispute.more', 'orders', true, true, '', 'มีข้อมูลเพิ่มในเรื่องที่แจ้ง', '{no} {text}', 'Something new in the report', '{no} {text}'),
@@ -108,6 +110,8 @@ insert into notice_kinds values
   ('order.new:file', 'orders', true, true, '', 'ขายไฟล์ได้แล้ว', '{works} · {no} ลูกค้าดาวน์โหลดเอง ไม่ต้องทำอะไร', 'You sold a file', '{works} · {no}. The buyer downloads it, nothing for you to do'),
   ('order.address', 'orders', true, true, '', 'ลูกค้าเปลี่ยนที่อยู่', '{no} ใช้ที่อยู่ใหม่ในออเดอร์', 'The buyer changed the address', '{no}. Use the new address in the order'),
   ('order.ship_soon', 'orders', true, true, '', 'พรุ่งนี้ครบกำหนดส่ง', '{works} · {no} ส่งภายใน {ship_by}', 'Ship by tomorrow', '{works} · {no} is due {ship_by}'),
+  ('order.ship_today', 'orders', true, true, '', 'วันนี้ครบกำหนดส่ง', '{works} · {no} เลยวันนี้ลูกค้ายกเลิกได้', 'Ship it today', '{works} · {no}. After today the buyer may cancel'),
+  ('order.auto_shop', 'orders', true, false, '', 'ระบบรับของแทนลูกค้าแล้ว', '{works} · {no} ลูกค้ายังแจ้งปัญหาได้ถึง {guard} แล้ว {net} เริ่มเข้ากระเป๋า', 'We confirmed it for the buyer', '{works} · {no}. They can still report a problem until {guard}, then {net} is on its way to you'),
   ('order.ship_late', 'orders', true, true, '', 'เลยกำหนดส่งแล้ว', '{works} · {no} ลูกค้ายกเลิกได้แล้ว รีบส่งหรือทักบอกลูกค้า', 'You are late to ship', '{works} · {no}. The buyer may cancel now. Ship it or write to them'),
   ('order.cancelled', 'orders', true, true, '', 'ลูกค้ายกเลิกออเดอร์', '{works} · {no} ไม่ต้องส่งแล้ว งานกลับไปขายให้แล้ว', 'The buyer cancelled', '{works} · {no}. Don''t ship it. The work is back on sale'),
   ('shipping.arrived', 'orders', true, false, '', 'ของถึงลูกค้าแล้ว', '{works} · {no} รอลูกค้าตรวจ ไม่เกิน {auto}', 'Delivered to the buyer', '{works} · {no}. They check it until {auto} at the latest'),
@@ -136,14 +140,18 @@ insert into notice_kinds values
   ('kyc.result:approved', 'account', true, true, '/market/my-shop', 'ร้านของคุณเปิดแล้ว', 'เริ่มลงผลงานขายได้เลย', 'Your shop is open', 'You can put your works on sale now'),
   ('kyc.result:returned', 'account', true, true, '/market/my-shop', 'ใบสมัครต้องแก้นิดหน่อย', '{text}', 'Your application needs a fix', '{text}'),
   ('vacation.start', 'tips', true, false, '/market/my-shop/settings', 'ร้านเริ่มพักร้อนแล้ว', 'งานยังโชว์อยู่ แต่ซื้อไม่ได้', 'Your vacation has started', 'Your works still show, but nobody can buy them'),
-  ('order.vacation_end', 'tips', true, false, '/market/my-shop/settings', 'พักร้อนใกล้ครบกำหนด', 'ร้านจะเปิดเองเมื่อครบ', 'Your vacation ends soon', 'Your shop opens by itself'),
+  ('order.vacation_end', 'tips', true, false, '/market/my-shop/settings', 'ร้านจะเปิดเอง {text}', 'พักร้อนใกล้ครบ อยากเปิดก่อนกด Open now', 'Your shop opens again on {text}', 'Your vacation ends soon. Press Open now to open earlier'),
   ('vacation.end', 'tips', true, false, '/market/my-shop', 'ร้านเปิดแล้ว', 'พักร้อนครบกำหนด ลูกค้าซื้องานได้แล้ว', 'Your shop is open again', 'Your vacation is over. Buyers can buy again'),
   ('listing.removed', 'account', true, true, '/market/my-shop/works', 'ผลงานถูกนำออก', '{text}', 'A work was taken down', '{text}'),
   -- both
   ('chat.shop', 'chat', true, false, '/market/my-shop/messages', '{text}', '', '{text}', ''),
   ('chat.buyer', 'chat', true, false, '/market/my/messages', '{text}', '', '{text}', ''),
+  ('chat.reported', 'account', true, false, '', 'เราได้รับเรื่องแล้ว', 'ทีมงานจะอ่านแชทกับ {text} แล้วแจ้งผลที่นี่', 'We have your report', 'Our team reads your chat with {text} and tells you here'),
+  ('chat.report_done', 'account', true, false, '', 'เราดูเรื่องที่คุณรายงานแล้ว', '{text}', 'We looked into your report', '{text}'),
+  ('dispute.late', 'orders', true, true, '', 'เราสรุปช้ากว่าที่บอกไว้', '{no} เราขอโทษ เงินยังถูกพักไว้ปลอดภัย', 'Our decision is late', '{no}. We are sorry. The money is still held safely'),
   -- our team
-  ('chat.report', 'account', true, false, '/market/admin', 'มีคนรายงานแชท', '{text}', 'Somebody reported a chat', '{text}'),
+  ('dispute.overdue', 'orders', true, false, '', 'เรื่องนี้เลยกำหนดสรุปแล้ว', '{no} {works}', 'This decision is overdue', '{no} {works}'),
+  ('refund.overdue', 'money', true, false, '', 'เงินคืนนี้เลยกำหนดโอน', '{no} {total}', 'This refund is overdue', '{no} {total}'),  ('chat.report', 'account', true, false, '/market/admin', 'มีคนรายงานแชท', '{text}', 'Somebody reported a chat', '{text}'),
   ('dispute.due', 'orders', true, false, '', 'ศิลปินไม่ตอบ ต้องสรุปแล้ว', '{no} สรุปภายใน {decide}', 'No answer from the artist. Please decide', '{no}. Decide by {decide}'),
   ('kyc.review', 'account', true, false, '/market/admin', 'มีร้านรอตรวจ', '{text}', 'A shop to review', '{text}'),
   ('payout.todo', 'money', true, false, '/market/admin', 'ศิลปินขอถอนเงิน', '{text}', 'An artist wants to withdraw', '{text}'),
@@ -195,7 +203,8 @@ begin
     side := case when exists (select 1 from people where id = p_user and role = 'admin') then 'admin' when o.shop_id = p_user then 'shop' else 'buyer' end;
     select string_agg(title || case when qty > 1 then ' × ' || qty else '' end, ', ' order by title) into works from order_items where order_id = o.id;
     v := v || jsonb_build_object('no', o.no, 'works', left(works, 120), 'total', thb(o.total_satang), 'net', thb(o.net_satang), 'min', thb(s.min_payout_satang),
-      'track', trim(o.carrier || ' ' || o.tracking));
+      'track', trim(o.carrier || ' ' || o.tracking), 'shop', (select name from shops where id = o.shop_id))
+      || coalesce((select jsonb_build_object('account', trim(to_bank || ' ••' || right(to_account, 4)), 'ref', reference) from refunds where order_id = o.id), '{}');
   end if;
   -- Some kinds say something else depending on what happened.
   variant := case p_kind
@@ -219,7 +228,9 @@ begin
   select v || jsonb_object_agg(name, coalesce(day_words(at, 'th'), '')), v || jsonb_object_agg(name, coalesce(day_words(at, 'en'), '')) into th, en from d;
   th := th || jsonb_build_object('text', reason_words(v->>'text', 'th'), 'reason', reason_words(o.closed_reason, 'th'));
   en := en || jsonb_build_object('text', reason_words(v->>'text', 'en'), 'reason', reason_words(o.closed_reason, 'en'));
-  link := coalesce(nullif(k.path, ''), case side when 'admin' then '/market/admin/orders/' when 'shop' then '/market/my-shop/orders/' else '/market/my/orders/' end || p_order);
+  select th || jsonb_build_object('away', day_words(vacation_from, 'th') || ' – ' || day_words(vacation_until, 'th')), en || jsonb_build_object('away', day_words(vacation_from, 'en') || ' – ' || day_words(vacation_until, 'en'))
+    into th, en from (select o.shop_id) x(id) left join shops h using (id);
+  link := coalesce(nullif(k.path, ''), case side when 'admin' then '/market/admin/orders/' when 'shop' then '/market/my-shop/orders/' else '/market/my/orders/' end || p_order, '');
   select * into f from notice_prefs where user_id = p_user;
   insert into notices (user_id, kind, topic, title, body, title_en, body_en, push, path, order_id, at)
   values (p_user, p_kind, k.topic, fill_in(k.title, th), fill_in(k.body, th), fill_in(k.title_en, en), fill_in(k.body_en, en),
@@ -358,9 +369,11 @@ create trigger once before update of status on payouts for each row when (new.st
 create trigger once before update of status on refunds for each row when (new.status = 'sent') execute function reference_once();
 
 /* Every order that makes up the wallet, and when each part arrives. */
-create function wallet_orders() returns table (id uuid, no text, works text, status text, money text, net_satang int, clears_at timestamptz, paid_at timestamptz)
+create function wallet_orders() returns table (id uuid, no text, works text, status text, money text, net_satang int, clears_at timestamptz, paid_at timestamptz, expected timestamptz)
 language sql stable security definer set search_path = mkt_preview, pg_temp as $$
-  select o.id, o.no, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id), o.status, o.money, o.net_satang, c.clears_at, o.paid_at
+  select o.id, o.no, (select string_agg(title, ', ' order by title) from order_items where order_id = o.id), o.status, o.money, o.net_satang, c.clears_at, o.paid_at,
+    -- If the buyer never presses anything: the day the money is there at the latest.
+    case when o.status = 'disputed' then null else greatest(c.clears_at, coalesce(o.guard_until, o.delivered_at + interval '10 days', o.shipped_at + interval '20 days')) end
     from orders o join checkouts c on c.id = o.checkout_id where o.shop_id = uid() and o.money in ('held', 'released') order by o.no desc limit 100
 $$;
 
@@ -375,7 +388,27 @@ create trigger edition_lock before update of edition_total on listings for each 
 /* A certificate names the work: once a copy is sold, what it is stays. Price, shipping and story may change. */
 create function identity_lock() returns trigger language plpgsql set search_path = mkt_preview, pg_temp as $$ begin raise exception 'work_sold_locked'; end $$;
 create trigger identity_lock before update of title, image, medium, size, ai_use on listings for each row
-  when (old.kind <> 'digital' and old.sold > 0 and (old.title, old.image, old.medium, old.size, old.ai_use) is distinct from (new.title, new.image, new.medium, new.size, new.ai_use)) execute function identity_lock();
+  when (old.kind <> 'digital' and old.sold + old.reserved > 0 and (old.title, old.image, old.medium, old.size, old.ai_use) is distinct from (new.title, new.image, new.medium, new.size, new.ai_use)) execute function identity_lock();
+/* All sold: the price stays what people paid. */
+create trigger price_lock before update of price_satang on listings for each row when (old.sold >= old.edition_total and new.price_satang <> old.price_satang) execute function identity_lock();
+/* One copy of a work in the cart: a price made for this buyer takes the place of the usual one. */
+create function cart_offer() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  if exists (select 1 from cart_items i join listings l on l.id = i.listing_id where i.buyer_id = new.buyer_id and l.offer_of = new.listing_id) then return null; end if;
+  delete from cart_items i using listings l where l.id = new.listing_id and i.buyer_id = new.buyer_id and i.listing_id = l.offer_of;
+  return new;
+end $$;
+create trigger offer before insert on cart_items for each row execute function cart_offer();
+/* A shop plans its days off: whoever has its works in the cart can still buy first. */
+create function cart_vacation() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  delete from notices where kind in ('order.vacation', 'order.vacation_off') and not read and order_id in (select id from orders where shop_id = new.id);
+  perform tell(x.buyer_id, 'cart.vacation', '', new.name || ' ' || day_words(new.vacation_from, x.lang) || ' – ' || day_words(new.vacation_until, x.lang))
+    from (select distinct i.buyer_id, p.lang from cart_items i join listings l on l.id = i.listing_id join people p on p.id = i.buyer_id where l.shop_id = new.id) x
+   where not exists (select 1 from notices where user_id = x.buyer_id and kind = 'cart.vacation' and not read);
+  return null;
+end $$;
+create trigger vacation after update of vacation_from on shops for each row when (new.vacation_from is not null and new.vacation_from is distinct from old.vacation_from) execute function cart_vacation();
 /* An offer about a work takes a copy of that work, and gives it back the same way. */
 create function offer_takes() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare l listings;
@@ -585,6 +618,20 @@ begin
   perform note('order_stop', o.no, jsonb_build_object('reason', p_reason));
 end $$;
 
+/* Can't make it. p_back = the copies can still be sold; a spoiled print can't. */
+drop function order_reject(uuid, text);
+create function order_reject(p_id uuid, p_reason text, p_back boolean default true) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := shop_order(p_id);
+begin
+  if o.status not in ('paid', 'preparing') then raise exception 'wrong_status'; end if;
+  if length(trim(coalesce(p_reason, ''))) < 3 then raise exception 'reason_needed'; end if;
+  perform order_refund(p_id, 'cancelled', 'ศิลปินยกเลิก: ' || trim(p_reason), p_back);
+end $$;
+/* What anyone may know about a shop: since when, and how many orders ended well. */
+create function shop_facts(p_shop uuid) returns table (since timestamptz, done int) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  select applied_at, (select count(*)::int from orders where shop_id = p_shop and status = 'completed') from shops where id = p_shop and status = 'approved'
+$$;
+
 -- ---------------------------------------------------------------- messages
 create function message_send(p_buyer uuid, p_shop uuid, p_body text, p_listing uuid default null, p_photo text default '') returns void
 language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -622,14 +669,15 @@ declare u uuid := need_shop(); v uuid; w listings; whole boolean;
 begin
   if length(trim(coalesce(p_title, ''))) not between 1 and 120 then raise exception 'missing_fields'; end if;
   if p_price is null or p_price not between 2000 and 100000000 then raise exception 'price_range'; end if;
-  if coalesce(p_ship, 0) not between 0 and 500000 then raise exception 'missing_fields'; end if;
+  if p_ship is null or p_ship not between 0 and 500000 then raise exception 'price_missing'; end if;
+  if on_vacation(u) then raise exception 'you_are_away'; end if;
   select * into w from listings where shop_id = u and (id = p_about or p_about is null) order by created_at desc limit 1;
   if p_about is not null and w.id is null then raise exception 'not_found'; end if;
   whole := p_about is not null and w.kind <> 'digital' and w.for_buyer is null;
   if whole and w.edition_total - w.sold - w.reserved < 1 then raise exception 'sold_out'; end if;
   insert into listings (shop_id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, weight_g, parcel, edition_total, for_buyer, offer_of, created_at)
   values (u, case when whole then w.kind else 'print' end, trim(p_title), 'ราคาพิเศษที่ศิลปินทำให้คุณ', case when whole then w.medium else '' end, case when whole then w.size else '-' end, coalesce(w.image, ''),
-    case when whole then w.ai_use else 'none' end, p_price, coalesce(p_ship, 0), case when whole then w.weight_g end, case when whole then w.parcel else '' end, 1, p_buyer, case when whole then w.id end, clock()) returning id into v;
+    case when whole then w.ai_use else 'none' end, p_price, p_ship, case when whole then w.weight_g end, case when whole then w.parcel else '' end, 1, p_buyer, case when whole then w.id end, clock()) returning id into v;
   perform message_send(p_buyer, u, thb(p_price) || ' · ' || trim(p_title), v);
   update notices set body = 'เสนอราคาให้คุณ ' || body, body_en = 'An offer for you: ' || body_en where user_id = p_buyer and from_id = u and kind = 'chat.buyer' and not read;
   return v;
@@ -642,14 +690,19 @@ begin
   if u not in (p_buyer, p_shop) or not exists (select 1 from messages where buyer_id = p_buyer and shop_id = p_shop) then raise exception 'not_allowed'; end if;
   if length(trim(coalesce(p_note, ''))) < 3 then raise exception 'reason_needed'; end if;
   insert into chat_reports (buyer_id, shop_id, by_id, note, at) values (p_buyer, p_shop, u, left(trim(p_note), 500), clock()) on conflict do nothing;
+  perform tell(u, 'chat.reported', '', case when u = p_buyer then (select name from shops where id = p_shop) else (select name from people where id = p_buyer) end);
   perform tell_admins('chat.report', '', (select name from people where id = p_buyer) || ' ↔ ' || (select name from shops where id = p_shop) || ': ' || left(trim(p_note), 160));
 end $$;
-create function chat_report_close(p_id uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+/* p_result: what we did about it, for the one who reported. */
+create function chat_report_close(p_id uuid, p_result text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare c chat_reports;
 begin
   perform need_admin();
-  update chat_reports set closed_at = clock() where id = p_id and closed_at is null;
+  if length(trim(coalesce(p_result, ''))) < 3 then raise exception 'reason_needed'; end if;
+  update chat_reports set closed_at = clock() where id = p_id and closed_at is null returning * into c;
   if not found then raise exception 'wrong_status'; end if;
-  perform note('chat_report_close', p_id::text);
+  perform tell(c.by_id, 'chat.report_done', '', trim(p_result));
+  perform note('chat_report_close', p_id::text, jsonb_build_object('result', p_result));
 end $$;
 create policy reported on messages for select using (is_admin() and exists (select 1 from chat_reports c where c.buyer_id = messages.buyer_id and c.shop_id = messages.shop_id and c.closed_at is null));
 
@@ -725,6 +778,7 @@ begin
     where order_id = p_order and outcome = '' and jsonb_array_length(more) < 10;
   if not found then raise exception 'slow_down'; end if;
   perform tell(case when u = o.shop_id then o.buyer_id else o.shop_id end, 'dispute.more', '', left(trim(p_text), 160), p_order);
+  perform tell_admins('dispute.more', '', left(trim(p_text), 160), p_order);
 end $$;
 
 /* The end of a problem, whoever decided it. */
@@ -795,6 +849,7 @@ begin
   if a !~ '^[0-9]{10,15}$' then raise exception 'account_number'; end if;
   update refunds set to_bank = trim(p_bank), to_name = trim(p_name), to_account = a, due_at = coalesce(due_at, business_days_after(clock(), 3)) where order_id = o.id and status = 'pending';
   if not found then raise exception 'wrong_status'; end if;
+  perform tell(o.buyer_id, 'security.refund', '', '', o.id);
   -- One answer is enough: other refunds that still wait for an account go there too.
   update refunds r set to_bank = trim(p_bank), to_name = trim(p_name), to_account = a, due_at = business_days_after(clock(), 3) from orders x where x.id = r.order_id and x.buyer_id = o.buyer_id and r.status = 'pending' and r.to_account = '';
 end $$;
@@ -878,7 +933,11 @@ create function nudge() returns void language plpgsql security definer set searc
 declare s settings; r record; t timestamptz := clock();
 begin
   select * into s from settings;
-  perform tell_once(shop_id, 'order.ship_soon', id) from orders where status in ('paid', 'preparing') and ship_by > t and ship_by <= t + interval '1 day';
+  -- In the morning, Bangkok time: the day before, and the day itself. A preview whose clock was moved doesn't wait for the morning.
+  if extract(hour from t at time zone 'Asia/Bangkok') >= 9 or s.clock_offset <> '0' then
+    perform tell_once(shop_id, 'order.ship_soon', id) from orders where status in ('paid', 'preparing') and bkk(ship_by) = bkk(t) + 1;
+    perform tell_once(shop_id, 'order.ship_today', id) from orders where status in ('paid', 'preparing') and bkk(ship_by) = bkk(t) and ship_by > t;
+  end if;
   perform tell_once(shop_id, 'order.ship_late', id), tell_once(buyer_id, 'order.late', id) from orders where status in ('paid', 'preparing') and ship_by <= t;
   -- No carrier tells us yet that a parcel is there, so ask.
   perform tell_once(buyer_id, 'shipping.ask', id) from orders where status = 'shipped' and shipped_at <= t - interval '4 days';
@@ -887,7 +946,9 @@ begin
   -- Without an account the money can't leave: asked again every three days.
   perform tell(o.buyer_id, 'refund.need_account', '', '', o.id) from refunds f join orders o on o.id = f.order_id where f.status = 'pending' and f.to_account = '' and f.created_at <= t - interval '1 day'
     and not exists (select 1 from notices where user_id = o.buyer_id and kind = 'refund.need_account' and order_id = o.id and at > t - interval '3 days');
-  perform tell_once(o.buyer_id, 'refund.late', o.id) from refunds f join orders o on o.id = f.order_id where f.status = 'pending' and f.due_at < t;
+  perform tell_once(o.buyer_id, 'refund.late', o.id), tell_once(a.id, 'refund.overdue', o.id) from refunds f join orders o on o.id = f.order_id, people a where a.role = 'admin' and f.status = 'pending' and f.due_at < t;
+  perform tell_once(x.who, x.kind, o.id) from disputes d join orders o on o.id = d.order_id, people a, lateral (values (o.buyer_id, 'dispute.late'), (o.shop_id, 'dispute.late'), (a.id, 'dispute.overdue')) x(who, kind)
+    where a.role = 'admin' and d.outcome = '' and d.return_state = '' and business_days_after(d.opened_at, 5) < t;
   perform tell(p.shop_id, 'payout.late', '', thb(p.amount_satang)) from payouts p where p.status = 'requested' and p.due_at < t
     and not exists (select 1 from notices where user_id = p.shop_id and kind = 'payout.late' and at >= p.due_at);
   -- A report the artist doesn't answer goes on without them.
@@ -935,16 +996,17 @@ begin
   end loop;
   for r in update orders set status = 'received', received_at = delivered_at + make_interval(days => s.auto_receive_days), received_by = 'auto',
              guard_until = delivered_at + make_interval(days => s.auto_receive_days + s.return_guard_days)
-           where status = 'delivered' and delivered_at + make_interval(days => s.auto_receive_days) <= clock() returning id, buyer_id loop
+           where status = 'delivered' and delivered_at + make_interval(days => s.auto_receive_days) <= clock() returning id, buyer_id, shop_id loop
     perform tell(r.buyer_id, 'order.auto_received', '', '', r.id);
+    perform tell(r.shop_id, 'order.auto_shop', '', '', r.id);
   end loop;
   for r in select id from orders where status = 'received' and guard_until <= clock() for update loop perform order_finish(r.id); end loop;
   for r in select o.id from orders o join checkouts c on c.id = o.checkout_id where o.status = 'completed' and o.money = 'held' and c.clears_at <= clock() loop
     perform order_release(r.id);
   end loop;
   for r in update shops set vacation_warned = true where not vacation_warned and vacation_from <= clock()
-             and vacation_until > clock() and vacation_until <= clock() + interval '3 days' returning id loop
-    perform tell(r.id, 'order.vacation_end', '', '');
+             and vacation_until > clock() and vacation_until <= clock() + interval '3 days' returning id, vacation_until loop
+    perform tell(r.id, 'order.vacation_end', '', day_words(r.vacation_until, (select lang from people where id = r.id)));
   end loop;
   for r in update shops set vacation_from = null, vacation_until = null, vacation_note = '' where vacation_until <= clock() returning id loop
     perform tell(r.id, 'vacation.end', '', '');
@@ -975,7 +1037,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 grant select on kyc, notice_prefs, chat_reports to mkt_user;
-create policy r on chat_reports for select using (is_admin());
+create policy r on chat_reports for select using (is_admin() or by_id = uid());
 create policy r on kyc for select using (shop_id = uid() or is_admin());
 create policy r on notice_prefs for select using (user_id = uid());
 do $$ declare f regprocedure; begin
@@ -984,7 +1046,7 @@ do $$ declare f regprocedure; begin
     'shop_apply', 'shop_edit', 'bank_change', 'payout_account', 'payout_told', 'wallet_orders', 'edition_lock', 'sold_out', 'review_told', 'cart_tidy', 'cart_private', 'certificate_skip', 'message_send', 'offer_send',
     'order_track_fix', 'dispute_open', 'dispute_reply', 'dispute_end', 'return_ask', 'return_send', 'return_confirm', 'shop_refund', 'refund_to', 'refund_account', 'sales_now', 'shop_opened', 'nudge',
     'reason_words', 'name_free', 'decide_reason', 'shop_suspend', 'reference_once', 'identity_lock', 'offer_takes', 'cart_sold', 'file_new', 'certificate_find', 'listing_restore', 'cart_ready', 'cart_shipping', 'checkout_start',
-    'thai_address', 'order_address', 'order_stop', 'dispute_add', 'chat_report', 'chat_report_close', 'my_files') loop
+    'thai_address', 'order_address', 'order_stop', 'dispute_add', 'chat_report', 'chat_report_close', 'my_files', 'order_reject', 'shop_facts', 'cart_offer', 'cart_vacation') loop
     execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
@@ -993,6 +1055,6 @@ grant execute on function prefs_save(text[], text[]), lang_set(text), shop_apply
   message_send(uuid, uuid, text, uuid, text), offer_send(uuid, text, int, int, uuid), order_track_fix(uuid, text, text), dispute_open(uuid, text, text, text[]), dispute_reply(uuid, text, text[]),
   return_ask(uuid, text), return_send(uuid, text, text), return_confirm(uuid, boolean), shop_refund(uuid), refund_to(uuid, text, text, text), sales_now(),
   name_free(text), my_files(), shop_suspend(uuid, boolean, text), listing_restore(uuid), checkout_start(uuid, text, text, text, int), order_address(uuid, text, text, text), order_stop(uuid, text),
-  dispute_add(uuid, text, text[]), chat_report(uuid, uuid, text), chat_report_close(uuid), business_days_after(timestamptz, int) to mkt_user;
-grant execute on function certificate_find(text) to mkt_anon, mkt_user;
+  dispute_add(uuid, text, text[]), chat_report(uuid, uuid, text), chat_report_close(uuid, text), order_reject(uuid, text, boolean), business_days_after(timestamptz, int) to mkt_user;
+grant execute on function certificate_find(text), shop_facts(uuid) to mkt_anon, mkt_user;
 reset search_path;

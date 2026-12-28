@@ -82,12 +82,15 @@
   .count-left { display: block; text-align: right; color: var(--ink-3); }
   .field input.short { width: 140px; }
   .file { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+  .field > .file { display: flex; margin-top: 6px; } .file > svg { flex: none; }
+  .file b { flex: none; }
   .file span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .file b { font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .file:focus-within { border-color: var(--ink); }
   .field.bad .file { border-color: #c92f1d; }
   .pics button:disabled { cursor: default; }
+  .field :is(input, textarea, select):disabled { background: var(--soft); color: var(--ink-3); }
   .big { font-size: 28px; line-height: 1.2; }
   .plain li { padding: 8px 0; border-top: 1px solid var(--divider); }
   .box { padding: 10px 14px; border-radius: 14px; background: var(--soft); font-size: 14px; }
@@ -260,6 +263,8 @@
   .total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--ink); }
   .total b { font-size: 26px; font-weight: 300; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); padding: 24px 0 !important; }
+  .tiles.six { grid-template-columns: repeat(6, 1fr); }
+  @media (max-width: 999px) { .tiles.six { grid-template-columns: repeat(3, 1fr); row-gap: 14px; } .tiles.six > :nth-child(4) { border-left: 0; } }
   .tiles > * { display: grid; margin: 0 !important; padding: 0 8px; text-align: center; }
   .tiles > * + * { border-left: 1px solid var(--divider); }
   .tiles b { font-size: 26px; font-weight: 300; }
@@ -304,6 +309,8 @@
   .pockets div { display: grid; gap: 2px; padding: 16px; border-radius: 18px; background: var(--soft); }
   .pockets svg { margin-bottom: 6px; } .pockets b { font-size: 18px; }
   .thin { padding: 10px 0; align-items: center; } .thin > img { width: 40px; height: 50px; } .thin > .tag { align-self: center; }
+  .form .two-up > :only-child { grid-column: 1 / -1; }
+  .acts.hold { position: sticky; bottom: 0; margin: 14px -26px -26px; padding: 20px 26px 18px; background: linear-gradient(transparent, var(--card) 14px); }
   .acts.end { justify-content: flex-end; } .acts.end .btn { flex: 0 1 180px; }
   .device { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; border-radius: 999px; background: var(--soft); }
   .device b { flex: 1; }

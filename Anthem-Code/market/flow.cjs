@@ -79,7 +79,7 @@ const SAMPLE = "Use a sample photo (preview)";
 
   // Told to pay elsewhere: reported, read and closed by our team.
   await page.locator(".safe").getByRole("button", { name: "Report" }).click(); await page.locator("dialog[open] input").fill("Wants a bank transfer"); await press("Confirm"); await says("Our team will look");
-  await as("admin"); await page.getByText("Reported conversation").waitFor(); await shot("chat-report"); await press("Close"); await says("Closed");
+  await as("admin"); await page.getByText("Reported conversation").waitFor(); await shot("chat-report"); await press("Close"); await page.getByLabel("What we did").fill("Told the shop to use the cart only"); await press("Confirm"); await says("Closed");
   // The parcel hasn't left: another address.
   await my("orders"); await page.locator(".order", { hasText: "Night Garden" }).click(); await press("Change address"); await page.getByLabel("Postcode").fill("50200"); await page.getByText("Chiang Mai").waitFor(); await shot("change-address"); await press("Save"); await says("Address changed");
 

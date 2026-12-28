@@ -4,7 +4,7 @@ import { ChatPhoto, shrink } from "./photos";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { Ask, Back, BackBtn, Btn, Card, Empty, Field, Icon, Info, Sheet, useApp, useRows } from "./ui";
-import { baht, day, dayTime, toSatang, tx } from "./words";
+import { baht, day, dayTime, num, toSatang, tx } from "./words";
 
 /** Where a conversation is, for the buyer and for the shop. `work` = the piece it is about. */
 export const chatWithShop = (shop: string, work?: string) => `${MARKET_LINKS.my}/messages/${shop}${work ? `?work=${work}` : ""}`;
@@ -79,6 +79,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   const [about, setAbout] = useState(asked);
   const who = useRows(side === "buyer" ? "shop" : "person", [side === "buyer" ? shop : buyer]);
   const work = useRows(about ? "work" : null, [about])?.[0];
+  const reported = useRows("myReport", [buyer, shop, me])?.length;
   const talk = useRef<HTMLOListElement>(null);
   const last = rows?.[0]?.id;
 
@@ -115,7 +116,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
           {[...rows].reverse().map((r) => (
             <li key={r.id} className={r.sender === me ? "mine" : ""}>
               {r.offer ? (
-                <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)}{r.shipping_satang > 0 && ` + ${baht(r.shipping_satang)} ${tx("ค่าส่ง", "shipping")}`}</span>{r.usual > r.price_satang && <small>{tx("ปกติ", "Usually")} <s>{baht(r.usual)}</s></small>}</div>
+                <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)} {r.shipping_satang > 0 ? `+ ${baht(r.shipping_satang)} ${tx("ค่าส่ง", "shipping")}` : tx("ส่งฟรี", "free shipping")}</span>{r.usual > r.price_satang && <small>{tx("ปกติ", "Usually")} <s>{baht(r.usual)}</s></small>}</div>
                   {r.bought ? <span className="tag ok">Bought</span> : r.gone ? <span className="tag">Sold</span> : !r.open ? <span className="tag">Closed</span> : side === "buyer" ? <Btn onClick={() => buy(r.listing_id)}>Buy</Btn> : <span className="tag">Waiting</span>}</div>
               ) : <>
                 {r.title && <button type="button" className="about" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><span>{r.title}<small>{baht(r.price_satang)}</small></span></button>}
@@ -130,14 +131,14 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
         {work && <p className="box asking"><img src={work.image} alt="" /><span>{work.title}</span><button type="button" className="link" onClick={() => setAbout(null)}>Remove</button></p>}
         {photo && <p className="box asking"><img src={photo} alt="" /><span>{tx("รูปที่จะส่ง", "Photo to send")}</span><button type="button" className="link" onClick={() => setPhoto("")}>Remove</button></p>}
         <div className={risky ? "safe risky" : "safe"}><Icon name="lock" /><span>{risky ? tx("จ่ายผ่านตะกร้าเท่านั้น โอนตรงแล้วเราตามเงินให้ไม่ได้", "Pay through the cart only. We can't get back money sent directly") : tx("จ่ายผ่านตะกร้าเท่านั้น", "Pay through the cart only")}</span>
-          {!!rows.length && <Ask link label="Report" title="Report this conversation?" sub={tx("ทีมงานจะอ่านบทสนทนานี้ได้ อีกฝ่ายไม่รู้", "Our team can then read it. The other person isn't told")} field="What is wrong" run={(t) => m.call(me, "chat_report", buyer, shop, t)} done={tx("ส่งเรื่องแล้ว ทีมงานจะดูให้", "Sent. Our team will look")} />}</div>
+          {reported ? <span className="tag">Reported</span> : !!rows.length && <Ask link label="Report" title="Report this conversation?" sub={tx("ทีมงานจะอ่านบทสนทนานี้ได้ อีกฝ่ายไม่รู้", "Our team can then read it. The other person isn't told")} field="What is wrong" run={(t) => m.call(me, "chat_report", buyer, shop, t)} done={tx("ส่งเรื่องแล้ว ทีมงานจะดูให้", "Sent. Our team will look")} />}</div>
         <form className="write" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <label className="round soft" aria-label="Add a photo"><Icon name="camera" /><input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => setPhoto(await shrink(file))); }} /></label>
-          <textarea rows={1} aria-label="Message" placeholder={tx("พิมพ์ข้อความ", "Write a message")} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
+          <textarea rows={1} aria-label="Message" placeholder={tx("พิมพ์ข้อความ", "Write a message")} value={text} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
-          <Btn onClick={send} disabled={!text.trim() && !photo}>Send</Btn>
+          <Btn onClick={send} disabled={(!text.trim() && !photo) || text.length > 1000}>Send</Btn>
         </form>
-        {text.length > 800 && <small className="count-left">{text.length.toLocaleString("en-US")} / 1,000</small>}
+        {text.length > 800 && <small className={text.length > 1000 ? "count-left warn" : "count-left"}>{text.length.toLocaleString("en-US")} / 1,000{text.length > 1000 && tx(" ยาวเกินไป แบ่งส่ง", " Too long, send it in parts")}</small>}
       </Card>
       {offer && <OfferSheet buyer={buyer} name={who[0].name} rows={rows} onClose={() => setOffer(false)} />}
     </div>
@@ -150,14 +151,16 @@ function OfferSheet({ buyer, name, rows, onClose }: { buyer: string; name: strin
   const about = rows.find((r) => r.listing_id && !r.offer);
   const start = { title: about ? `${about.title}, ` : "", price: about ? String(about.price_satang / 100) : "", ship: about?.shipping_satang ? String(about.shipping_satang / 100) : "" };
   const [f, setF] = useState(start);
+  const [tried, setTried] = useState(false);
+  const noShip = tried && !(num(f.ship) >= 0) && tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0");
   return (
     <Sheet title={`Offer for ${name}`} sub={tx("เห็นและซื้อได้คนเดียว ในแชทนี้", "Only they can see and buy it, right in this chat")} info="shopChat" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
       <Field label="What it is"><input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Seven Suns, oak frame" /></Field>
       <div className="two-up">
         <Field label="Price (THB)" info="commission"><input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
-        <Field label="Shipping (THB)" info="shipPrice"><input inputMode="decimal" value={f.ship} onChange={(e) => setF({ ...f, ship: e.target.value })} placeholder="0" /></Field>
+        <Field label="Shipping (THB)" info="shipPrice" bad={noShip}><input inputMode="decimal" value={f.ship} onChange={(e) => setF({ ...f, ship: e.target.value })} /></Field>
       </div>
-      <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "offer_send", buyer, f.title.replace(/[,\s]+$/, ""), toSatang(f.price), toSatang(f.ship), about?.listing_id ?? null), tx("ส่งข้อเสนอแล้ว", "Offer sent"))) onClose(); }}>Send offer</Btn></div>
+      <div className="acts"><BackBtn /><Btn onClick={async () => { setTried(true); if (await act(() => m.call(me, "offer_send", buyer, f.title.replace(/[,\s]+$/, ""), toSatang(f.price), num(f.ship) >= 0 ? toSatang(f.ship) : null, about?.listing_id ?? null), tx("ส่งข้อเสนอแล้ว", "Offer sent"))) onClose(); }}>Send offer</Btn></div>
     </Sheet>
   );
 }

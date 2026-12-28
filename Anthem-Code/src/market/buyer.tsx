@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AddressFields, addressArgs, lastOr, wrongAddress } from "./address";
+import { AddressFields, addressArgs, lastOr, province, wrongAddress } from "./address";
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
 import { chatWithShop } from "./chat";
 import { MARKET_LINKS } from "./flag";
@@ -49,7 +49,7 @@ const Grid = ({ rows }: { rows: Row[] }) => {
 /** What we promise, as three things to tap. */
 export const Trust = ({ file }: { file?: boolean }) => {
   const { explain } = useApp();
-  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "kyc"], file ? ["save", "Download at once", "files"] : ["badge", "Certificate included", "certificate"]];
+  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : ["badge", "Certificate included", "certificate"]];
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
@@ -219,8 +219,8 @@ function ShopPage({ id }: { id: string }) {
       <Back to="" label="Shop" />
       <section className="card shop-top">
         <span className="face" aria-hidden="true">{shop.name[0]}</span>
-        <div><h1>{shop.name}</h1><p>{shop.bio}</p>
-          <p className="facts"><span><Icon name="badge" />Verified<Info about="kyc" /></span><span>{rows.length} works</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
+        <div><h1>{shop.name}</h1><p className="pre">{shop.bio}</p>
+          <p className="facts"><span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
         <div className="acts">
           {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage shop</Btn> : <Btn onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn>}
           {shop.profile && <Link className="btn ghost" to={`/@${shop.profile}`}>@{shop.profile}</Link>}
@@ -264,7 +264,7 @@ function Cart() {
             {g.items.map((l) => (
               <div className="line" key={l.id}>
                 <img src={l.image} alt="" />
-                <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{l.size && l.size !== "-" ? l.size : KIND[l.kind]}{!g.digital && ` · ${tx("ค่าส่ง", "shipping")} ${baht(l.ship)}`}</small>
+                <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{l.size && l.size !== "-" ? l.size : KIND[l.kind]}{!g.digital && ` · ${tx("ค่าส่ง", "shipping")} ${baht(l.ship)}`}</small>{l.vacation_from && <small>{tx("ร้านจะพักร้อน", "Shop on vacation")} {day(l.vacation_from)} – {day(l.vacation_until)}</small>}
                   <span className="qty">
                     {l.kind === "print" && !l.for_buyer && <>
                       <button type="button" aria-label={`Less ${l.title}`} disabled={l.qty < 2} onClick={() => act(() => setCart(l, l.qty - 1))}>−</button>
@@ -333,6 +333,7 @@ function CheckoutForm({ last }: { last?: Row }) {
               if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_start", request, ...addressArgs(f), total); })) go(`pay/${id}`);
             }}>Pay {baht(total)}</Btn>
           </div>
+          {parcel && !wrongAddress(f).zip && <p className="note-i"><Icon name="truck" />{tx("ส่งไป", "Ships to")} {province(f.zip)}, Thailand</p>}
           <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
         </Card>
       </div>

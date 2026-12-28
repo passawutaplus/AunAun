@@ -28,8 +28,10 @@ const Transfer = ({ who, amount, bank, account, holder, when, late, children }: 
   </div>
 );
 
+const lateBy = (o: Row, now: Date) => { const n = Math.max(1, Math.floor((+now - +new Date(o.status === "shipped" ? o.shipped_at : o.ship_by)) / 864e5)); return o.status === "shipped" ? tx(`ส่งไป ${n} วันแล้ว`, `shipped ${n} days ago`) : tx(`เลยกำหนด ${n} วัน`, `${n} ${n > 1 ? "days" : "day"} late`); };
+
 function Todo() {
-  const { m, me, act, now } = useApp();
+  const { m, me, go, now } = useApp();
   const payouts = useRows("payoutsTodo");
   const refunds = useRows("refundsTodo");
   const disputes = useRows("disputesTodo");
@@ -43,13 +45,13 @@ function Todo() {
   const owe = [...payouts, ...refunds.filter((r) => r.to_account)].reduce((n, r) => n + r.amount_satang, 0);
   return (
     <div className="stack">
-      <section className="card tiles">
-        {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes], ["Shops to review", reviews]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
+      <section className="card tiles six">
+        {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes], ["Shops to review", reviews], ["Stuck orders", late], ["Reports", reports]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
       </section>
       {owe > bank && <div className="banner" role="alert"><span>{tx(`ต้องโอน ${baht(owe)} แต่บัญชีเรามี ${baht(bank)}`, `${baht(owe)} to send, ${baht(bank)} in our bank`)}<small>{tx("รอ Stripe โอนเข้า หรือเติมเงินสำรองใน Books", "Wait for Stripe, or add reserve in Books")}</small></span></div>}
       {none && <Card><p className="th">{tx("ไม่มีงานค้าง", "Nothing waiting")}</p></Card>}
       {!!payouts.length && <Card title="Send to artists" info="slip">{payouts.map((p) => (
-        <Transfer key={p.id} who={p.shop} amount={p.amount_satang} bank={p.bank_label.split(" ••")[0]} account={p.account_no} holder={p.account_name} when={`${tx("ภายใน", "By")} ${dayTime(p.due_at)}`} late={new Date(p.due_at) < now}>
+        <Transfer key={p.id} who={p.shop} amount={p.amount_satang} bank={p.bank_label.split(" ••")[0]} account={p.account_no} holder={p.account_name} when={`${tx("ขอ", "Asked")} ${dayTime(p.requested_at)} · ${tx("โอนภายใน", "send by")} ${dayTime(p.due_at)}`} late={new Date(p.due_at) < now}>
           <Ask kind="main" label="Transferred" title={`Sent ${baht(p.amount_satang)}?`} sub={p.bank_label} field="Bank reference" least={4} run={(t) => m.call(me, "payout_close", p.id, true, t)} done={tx("บันทึกการโอนแล้ว", "Saved")} />
           <Ask label="Return" title="Return to wallet?" sub={tx("เงินกลับเข้ากระเป๋าศิลปิน และเขาเห็นเหตุผล", "Back to the artist's wallet, with your reason")} field="Reason" least={4} run={(t) => m.call(me, "payout_close", p.id, false, t)} done={tx("คืนเข้ากระเป๋าแล้ว", "Returned")} />
           <TestSlip amount={p.amount_satang} account={p.account_no} name={p.account_name} />
@@ -62,8 +64,8 @@ function Todo() {
       ))}</Card>}
       {!!disputes.length && <Card title="Problems to decide"><OrderTable>{disputes.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}</OrderTable></Card>}
       {!!reviews.length && <Card title="Shops to review" info="kyc">{reviews.map((s) => <Review key={s.id} s={s} />)}</Card>}
-      {!!late.length && <Card title="Stuck orders"><OrderTable>{late.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</OrderTable></Card>}
-      {reports.map((c) => <Card key={c.id} title="Reported conversation" side={<Btn kind="line" onClick={() => act(() => m.call(me, "chat_report_close", c.id), tx("ปิดเรื่องแล้ว", "Closed"))}>Close</Btn>} sub={`${c.by_shop ? c.shop : c.buyer}: ${c.note}`}><Talk o={c} bare /></Card>)}
+      {!!late.length && <Card title="Stuck orders"><OrderTable>{late.map((o) => <OrderRow key={o.id} o={o} who={`${o.shop} · ${lateBy(o, now)}`} late to={`orders/${o.id}`} />)}</OrderTable></Card>}
+      {reports.map((c) => <Card key={c.id} title="Reported conversation" side={<span className="acts"><Btn kind="line" onClick={() => go(`shops/${c.shop_id}`)}>View shop</Btn><Ask label="Close" title="Close this report?" sub={tx("ผู้รายงานจะได้อ่านข้อความนี้", "Whoever reported it reads this")} field="What we did" run={(t) => m.call(me, "chat_report_close", c.id, t)} done={tx("ปิดเรื่องแล้ว", "Closed")} /></span>} sub={`${c.by_shop ? c.shop : c.buyer} → ${c.by_shop ? c.buyer : c.shop}: ${c.note}`}><Talk o={c} bare /></Card>)}
       <Card title="Sales" info="books"><div className="scroll"><table className="months"><thead><tr><th /><th>Today</th><th>7 days</th><th>30 days</th><th>All</th></tr></thead><tbody>
         {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunds", "refunds"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
       </tbody></table></div></Card>
@@ -120,19 +122,21 @@ function AdminOrder({ id }: { id: string }) {
         </div>
         <Card title="Money" info="books" side={<span className="tag">{{ none: "Not paid", held: "Held", released: "Paid out", refunded: "Refunded" }[o.money as string]}</span>}><Money o={o} />{o.money !== "refunded" && <KV rows={[["Our 10%", baht(o.commission_satang)], ["Artist gets", baht(o.net_satang)]]} />}</Card>
       </div>
-      {open && <Decide id={id} digital={o.digital} onClose={() => setOpen(false)} />}
+      {open && <Decide o={o} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function Decide({ id, digital, onClose }: { id: string; digital: boolean; onClose: () => void }) {
+function Decide({ o, onClose }: { o: Row; onClose: () => void }) {
   const { m, me, act } = useApp();
+  const { id, digital } = o;
+  const back = tx(`ลูกค้าได้ ${baht(o.total_satang)}`, `Buyer gets ${baht(o.total_satang)}`);
   const [choice, setChoice] = useState("");
   const [text, setText] = useState("");
   return (
     <Sheet title="Decide" sub={tx("ทั้งสองฝ่ายเห็นเหตุผลนี้ แก้ทีหลังไม่ได้", "Both sides see your reason. It can't be changed")} dirty={!!text} onClose={onClose}>
       <div className="roles">
-        {[["refund_returned", "Refund, work came back", tx("ศิลปินได้ของคืนแล้ว งานกลับไปขายทันที", "The artist has it. It goes back on sale")], ["refund_kept", "Refund, work is gone", tx("ของเสียหายหรือสูญหาย", "Damaged or lost")], ["release", "Pay the artist", tx("ไม่คืนเงิน", "No refund")]].filter(([k]) => !digital || k !== "refund_returned").map(([k, l, th]) => (
+        {[["refund_returned", "Refund, work came back", `${back} · ${tx("งานกลับไปขาย", "back on sale")}`], ["refund_kept", "Refund, work is gone", `${back} · ${tx("ของเสียหายหรือสูญหาย", "damaged or lost")}`], ["release", "Pay the artist", tx(`ศิลปินได้ ${baht(o.net_satang)} ไม่คืนเงินลูกค้า`, `Artist gets ${baht(o.net_satang)}, no refund`)]].filter(([k]) => !digital || k !== "refund_returned").map(([k, l, th]) => (
           <button type="button" key={k} aria-pressed={choice === k} onClick={() => setChoice(k)}><b>{l}</b><small>{th}</small></button>
         ))}
       </div>
@@ -185,7 +189,7 @@ function ShopDetail({ id }: { id: string }) {
       <div className="two wide">
         <div className="stack">
           <Card title={s.name} side={<span className={s.status === "approved" ? "tag ok" : "tag"}>{SHOP[s.status]}</span>}>
-            <p>{s.bio}</p>
+            <p className="pre">{s.bio}</p>
             <KV rows={[["Works on sale", s.works], ["Sold", baht(s.sales)], ["Orders", orders.length], ["Profile", s.profile ? `@${s.profile}` : "–"], ["Vacation", s.vacation_until ? `${day(s.vacation_from)} – ${day(s.vacation_until)}` : "–"]]} />
             <div className="acts">
               <Btn kind="line" onClick={() => go(`/market/shop/${id}`)}>View shop</Btn>

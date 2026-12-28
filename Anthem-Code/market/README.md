@@ -39,8 +39,9 @@ A listing may name its post (`listings.post`) and a shop its profile (`shops.pro
 
 ## Returns, refunds, offers
 
-A buyer reports a problem with photos; the artist answers, refunds, or asks for the work back with a return address. The buyer enters the parcel number and the refund starts when the artist has the work. Our team decides when they don't agree. A refund waits for the buyer's bank account, then shows in `/market/admin` to transfer. That the shop pays the return postage when the work is faulty is a draft rule.
-In a chat the shop can send an offer (price, shipping, what it is); only that buyer can put it in the cart.
+A buyer reports a problem with photos; the artist answers, refunds, or asks for the work back with a return address. The buyer enters the parcel number and the refund starts when the artist has the work. Our team decides when they don't agree, within five business days; after that both sides and we are told it is late. A refund waits for the buyer's bank account, then shows in `/market/admin` to transfer. That the shop pays the return postage when the work is faulty is a draft rule.
+In a chat the shop can send an offer (price, shipping, what it is); only that buyer can put it in the cart, and it takes the place of the usual price there. Shipping must be filled in (0 = free).
+Either side can report a conversation; our team can read it until it is closed with a sentence about what was done, which the reporter gets. Our team can stop an unshipped or lost order and refund it (`order_stop`).
 
 ## Settings of samecor-market-preview
 
@@ -52,7 +53,7 @@ Check that a shop's profile is the signed-in person's own · take the acting per
 
 ## Rules in the SQL (table `settings`)
 
-One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · received by itself 7 days after delivery, then 3 days to report · 10 % on works, none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
+One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · a parcel nobody spoke about counts as delivered after 10 days · received by itself 7 days after delivery, then 3 days to report · Thai addresses only, changeable until it ships · title, picture, size, medium and AI use locked while someone pays and once a copy is sold; the price once all are sold · 10 % on works, none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
 
 ## Try it on this computer
 

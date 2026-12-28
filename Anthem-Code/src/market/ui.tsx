@@ -249,8 +249,8 @@ export function Copy({ text }: { text: string }) {
 }
 
 /** A button that asks first. With `field` there is a line to write, `least` letters long. */
-export function Ask({ label, title, sub, field, least = 3, run, done, kind = "line", ok = "Confirm", link, info }: {
-  label: string; title: string; sub?: string; field?: string; least?: number; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean; info?: Topic;
+export function Ask({ label, title, sub, field, least = 3, run, done, kind = "line", ok = "Confirm", link, info, children }: {
+  label: string; title: string; sub?: string; field?: string; children?: ReactNode; least?: number; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean; info?: Topic;
 }) {
   const { act } = useApp();
   const [open, setOpen] = useState(false);
@@ -261,6 +261,7 @@ export function Ask({ label, title, sub, field, least = 3, run, done, kind = "li
       {open && (
         <Sheet title={title} sub={sub} info={info} onClose={() => setOpen(false)}>
           {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>}
+          {children}
           <div className="acts">
             <BackBtn />
             <Btn disabled={!!field && text.trim().length < least} onClick={async () => { if (await act(() => run(text), done)) setOpen(false); }}>{ok}</Btn>

@@ -54,7 +54,7 @@ export function Pay({ id }: { id: string }) {
     return (
       <div className="narrow">
         <Card>
-          <div className="paid"><span className="tick"><Icon name="check" /></span><h1>Payment received</h1><p className="th">{dayTime(c.paid_at)} · {c.orders > 1 ? tx(`แยกเป็น ${c.orders} ออเดอร์ตามศิลปิน`, `${c.orders} orders, one per artist`) : tx("แจ้งศิลปินให้แล้ว", "The artist knows")}</p>{!!c.returned && <p className="box">{tx("งานบางชิ้นขายไปก่อนเงินเข้า เราคืนเงินส่วนนั้นให้", "Some works were sold before your money came in. We refund those")}</p>}</div>
+          <div className="paid"><span className="tick"><Icon name="check" /></span><h1>Payment received</h1><p className="th">{dayTime(c.paid_at)} · {c.orders > 1 ? tx(`แยกเป็น ${c.orders} ออเดอร์ตามศิลปิน`, `${c.orders} orders, one per artist`) : tx("แจ้งศิลปินให้แล้ว", "The artist knows")}</p><p className="num">{[...new Set(items.map((i) => i.no))].join(" · ")}</p>{!!c.returned && <p className="box">{tx("งานบางชิ้นขายไปก่อนเงินเข้า เราคืนเงินส่วนนั้นให้", "Some works were sold before your money came in. We refund those")}</p>}</div>
           {what}
           {!c.returned && <Download items={items} />}
           <div className="acts"><Btn onClick={() => go(`${MARKET_LINKS.my}/orders${c.orders === 1 ? `/${items[0].order_id}` : ""}`)}>{c.orders === 1 ? "View order" : "View orders"}</Btn></div>

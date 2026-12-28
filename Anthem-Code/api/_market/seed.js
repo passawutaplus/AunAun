@@ -23,8 +23,8 @@ export async function seed(m) {
   ]) await m.q("service", "insert into people values ($1, $2, $3, $4)", [uid, name, handle, role]);
 
   for (const [uid, name, bio, bank, account] of [
-    [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา", "KBank", "0123454821"],
-    [WHO.ton, "Ton Press", "ริโซและซิลก์สกรีน พิมพ์มือที่กรุงเทพฯ", "SCB", "0009870937"],
+    [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา\nAcrylic painter. Sea and mountains", "KBank", "0123454821"],
+    [WHO.ton, "Ton Press", "ริโซและซิลก์สกรีน พิมพ์มือที่กรุงเทพฯ\nRisograph and screen prints, made by hand in Bangkok", "SCB", "0009870937"],
   ]) {
     await m.call(uid, "shop_apply", { name, bio, legal_name: name, card: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp", bank, account_name: name, account_no: account });
     await m.call(WHO.admin, "shop_decide", uid, true, "");

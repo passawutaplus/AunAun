@@ -10,12 +10,13 @@ import { PhotoInput, Pics, SAMPLE } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Copy, Field, Help, Icon, Info, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { baht, day, dayTime, pick, REASONS, said, statusLine, tx } from "./words";
 
-export const OrderRow = ({ o, who, to }: { o: Row; who: string; to: string }) => {
+/** `late` = the line under the title is a warning. */
+export const OrderRow = ({ o, who, to, late }: { o: Row; who: string; to: string; late?: boolean }) => {
   const { go } = useApp();
   return (
     <button type="button" className="line order row" onClick={() => go(to)}>
       <img src={o.items[0].image} alt="" />
-      <div><b>{o.items.map((i: Row) => i.title).join(", ")}</b><small>{o.no} · {who}</small></div>
+      <div><b>{o.items.map((i: Row) => i.title + (i.qty > 1 ? ` × ${i.qty}` : "")).join(", ")}</b><small className={late ? "warn" : ""}>{o.no} · {who}</small></div>
       <small className="when">{o.paid_at && day(o.paid_at)}</small>
       {o.owed ? <span className="tag s-paid">Needs your account</span> : <Status s={o.status} />}
       <span>{baht(o.total_satang)}</span>
@@ -129,7 +130,7 @@ function HaveItBack({ onPick }: { onPick: (sale: boolean) => Promise<unknown> })
     <>
       <Btn onClick={() => setOpen(true)}>I have it back</Btn>
       {open && (
-        <Sheet title="You have the work back?" sub={tx("ลูกค้าจะได้เงินคืนเต็มจำนวนทันที", "The buyer gets a full refund at once")} info="returns" onClose={() => setOpen(false)}>
+        <Sheet title="You have the work back?" sub={tx("ลูกค้าจะได้เงินคืนเต็มจำนวนทันที", "The buyer gets a full refund at once")} info="returnsShop" onClose={() => setOpen(false)}>
           <div className="roles">
             <button type="button" aria-pressed={sale} onClick={() => setSale(true)}><b>Put it back on sale</b><small>{tx("ของสมบูรณ์ ขายต่อได้", "It is in good shape")}</small></button>
             <button type="button" aria-pressed={!sale} onClick={() => setSale(false)}><b>Don't sell it again</b><small>{tx("ของเสียหาย", "It is damaged")}</small></button>
@@ -166,7 +167,7 @@ function ShopAnswers({ o, d }: { o: Row; d: Row }) {
         </Sheet>
       )}
       {open === "return" && (
-        <Sheet title="Ask for it back" info="returns" onClose={close}>
+        <Sheet title="Ask for it back" info="returnsShop" onClose={close}>
           <Field label="Return address"><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("ชื่อ ที่อยู่ เบอร์โทร", "Name, address, phone")} /></Field>
           <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "return_ask", o.id, text), tx("บอกลูกค้าแล้ว", "The buyer knows"))) close(); }}>Send</Btn></div>
         </Sheet>
@@ -185,7 +186,7 @@ function Refund({ r }: { r: Row }) {
   return (
     <Card title={`Refund ${baht(r.amount_satang)}`} info="refunds" look={ask ? "now" : undefined} side={<span className="tag">{sent ? "Sent" : r.to_account ? "On its way" : "Needs your account"}</span>}>
       {ask ? <>
-        <p>{tx("โอนคืนเข้าบัญชีไหนดี", "Which account should it go to?")}</p>
+        <p>{tx("โอนคืนเข้าบัญชีไหนดี ใช้บัญชีธนาคารไทยเท่านั้น", "Which account should it go to? Thai banks only")}</p>
         <div className="form-2"><BankFields f={f} setF={setF} /></div>
         <div className="acts"><Btn onClick={async () => { if (await act(() => m.call(me, "refund_to", r.order_id, f.bank, f.holder, f.account), tx("บันทึกแล้ว เราโอนภายใน 3 วันทำการ", "Saved. We transfer within 3 business days"))) setEdit(false); }}>Send it here</Btn></div>
       </> : <KV rows={[["To", `${r.to_bank} ••${r.to_account.slice(-4)} ${r.to_name}`], sent ? ["Reference", r.reference] : ["Sent by", r.due_at ? day(r.due_at) : tx("ภายใน 3 วันทำการ", "Within 3 business days")]]} />}
@@ -215,15 +216,15 @@ export function OrderPage({ id }: { id: string }) {
       <Back to="orders" label="Orders" />
       <div className="two wide">
         <div className="stack">
-          <Card title={o.no} sub={waiting ? (overdue ? tx("ศิลปินส่งไม่ทันกำหนด", "The artist is late") : `${tx("ศิลปินส่งภายใน", "Ships by")} ${day(o.ship_by)}`) : o.status === "received" ? `${tx("แจ้งปัญหาได้ถึง", "You can report a problem until")} ${dayTime(o.guard_until)}` : statusLine(o.status)} side={<Status s={o.status} />}>
+          <Card title={o.no} sub={waiting ? (overdue ? tx("ศิลปินส่งไม่ทันกำหนด", "The artist is late") : `${tx("ศิลปินส่งภายใน", "Ships by")} ${day(o.ship_by)}`) : o.status === "received" ? `${tx("แจ้งปัญหาได้ถึง", "You can report a problem until")} ${dayTime(o.guard_until)}` : o.status === "disputed" && d?.return_state === "asked" ? tx("ถึงตาคุณ ส่งของคืนแล้วใส่เลขพัสดุด้านล่าง", "Your turn: send it back and add the tracking number below") : o.status === "disputed" && d?.return_state === "sent" ? tx("ของกำลังกลับไปหาศิลปิน", "It is on its way back to the artist") : statusLine(o.status)} side={<Status s={o.status} />}>
             <Track o={o} />
             {o.status === "delivered" && <p className="note-i">{tx("ตรวจของก่อนกดรับ ระบบรับให้เอง", "Check it first. We confirm for you on")} {day(auto)}<Info about="receiving" /></p>}
             <div className="acts">
               {["shipped", "delivered"].includes(o.status) &&
-                <Ask kind={o.status === "delivered" ? "main" : "line"} label="Confirm received" title="Opened it, and all is good?" sub={tx("กดแล้วเงินไปถึงศิลปินทันที แจ้งปัญหาย้อนหลังไม่ได้ ยังไม่ได้แกะกล่อง อย่าเพิ่งกด", "This pays the artist and closes the order: no reports afterwards. Not opened yet? Wait")} info="receiving" run={() => m.call(me, "order_receive", id)} done={tx("ขอบคุณ รับของเรียบร้อย", "Thank you, all done")} ok="Yes, received" />}
+                <Ask kind={o.status === "delivered" ? "main" : "line"} label="Confirm received" title="Opened it, and all is good?" sub={tx("กดแล้วเราเริ่มปล่อยเงินให้ศิลปิน แจ้งปัญหาย้อนหลังไม่ได้ ยังไม่ได้แกะกล่อง อย่าเพิ่งกด", "This releases the money to the artist and closes the order: no reports afterwards. Not opened yet? Wait")} info="receiving" run={() => m.call(me, "order_receive", id)} done={tx("ขอบคุณ รับของเรียบร้อย", "Thank you, all done")} ok="Yes, received" />}
               {canReport && <Btn kind="line" onClick={() => setReport(true)}>Report a problem</Btn>}
               {(o.status === "paid" || (o.status === "preparing" && overdue)) &&
-                <Ask label="Cancel order" title="Cancel this order?" sub={tx("เราคืนเงินให้เต็มจำนวน", "You get a full refund")} info="refunds" run={() => m.call(me, "order_cancel", id)} done={tx("ยกเลิกแล้ว กำลังคืนเงิน", "Cancelled. Your refund has started")} />}
+                <Ask label="Cancel order" title="Cancel this order?" sub={tx(`คืน ${baht(o.total_satang)} เต็มจำนวน เข้าบัญชีธนาคารไทยของคุณ`, `You get all ${baht(o.total_satang)} back, to a Thai bank account`)} info="refunds" run={() => m.call(me, "order_cancel", id)} done={tx("ยกเลิกแล้ว กำลังคืนเงิน", "Cancelled. Your refund has started")} />}
             </div>
             {o.status === "completed" && !d && <p className="th">{tx("เลยช่วงแจ้งปัญหาแล้ว มีอะไรผิดปกติทักทีมงานได้", "The time to report is over. If something is wrong, ask our team")}</p>}
             {o.money !== "refunded" && <Download items={o.items} />}
@@ -248,7 +249,7 @@ export function OrderPage({ id }: { id: string }) {
           )}
         </div>
         <div className="stack">
-          <Card title="Payment" info="protection"><Money o={o} /></Card>
+          <Card title="Payment" info="protection"><Money o={o} /><p className="th">{tx("อ้างอิงการจ่าย", "Payment reference")} <span className="num">{o.checkout_id.slice(0, 8).toUpperCase()}</span></p></Card>
           <Card title={o.shop}><div className="acts"><Btn kind="line" onClick={() => go(chatWithShop(o.shop_id))}>Message</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/shop/${o.shop_id}`)}>View shop</Btn></div></Card>
           {to && <Card title="Ship to"><p>{to.name}<br />{to.phone}<br />{to.address}</p>{waiting && <div className="acts"><Btn kind="line" onClick={() => setMove(true)}>Change address</Btn></div>}</Card>}
           <Docs name="orderDocs" args={[id, me]} title="Receipts" />
@@ -289,7 +290,7 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
   return (
     <Sheet title="Report a problem" sub={tx("เงินหยุดทันที จนกว่าจะสรุปผล", "The money stops until this is settled")} info="returns" dirty={!!text || !!photos.length} onClose={onClose}>
       <div className="roles two-up">{options.map((r) => <button type="button" key={r} aria-pressed={r === reason} onClick={() => setReason(r)}><b>{pick(REASONS[r])}</b></button>)}</div>
-      {reason === "changed_mind" && <p className="box">{tx("เปลี่ยนใจ คุณออกค่าส่งคืนเอง", "If you changed your mind, you pay to send it back")}</p>}
+      {reason === "changed_mind" && <p className="box">{tx(`ถ้าศิลปินรับคืน คุณได้คืน ${baht(o.total_satang)} และออกค่าส่งกลับเอง ถ้าไม่ตกลงกัน ทีมงานตัดสิน`, `If the artist takes it back, you get ${baht(o.total_satang)} and pay to send it. If the two of you disagree, our team decides`)}</p>}
       <Field label="What happened" bad={tried && text.trim().length < 5 && tx("เล่าสั้น ๆ สักหน่อย", "A few words, please")}><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("เช่น มุมขวาบนยับ กล่องบุบ", "For example: top right corner is creased")} /></Field>
       <PhotoInput label={needPhoto ? "Photos (needed)" : "Photos"} value={photos} onChange={setPhotos} sample={SAMPLE.damage} />
       {tried && needPhoto && !photos.length && <p className="warn">{tx("แนบรูปอย่างน้อย 1 รูป", "Add at least one photo")}</p>}

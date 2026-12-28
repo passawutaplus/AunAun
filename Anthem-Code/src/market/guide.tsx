@@ -212,6 +212,24 @@ const G = {
       ["พรีวิว: ใช้รูปตัวอย่างและชื่อสมมติ อย่าใส่ของจริง", "Preview: use the sample pictures and a made-up name, not the real thing."],
     ],
   },
+  verified: {
+    title: "Verified artists",
+    art: () => <Flow steps={[["user", ["บัตรและหน้าตรงกัน", "ID and face match"]], ["bank", ["บัญชีชื่อเดียวกัน", "Bank in that name"]], ["badge", ["ร้านยืนยันแล้ว", "Verified shop"]]]} />,
+    lines: [
+      ["ทีมงานตรวจบัตร รูปหน้า และบัญชีธนาคารของทุกร้านก่อนเปิดขาย", "Our team checks the ID, the face and the bank account of every shop before it opens."],
+      ["ร้านที่ทำผิดกติกาถูกพักการขาย และเงินที่ค้างไว้ยังคืนให้คุณได้", "A shop that breaks the rules is paused, and money still on hold can go back to you."],
+      ["คุณซื้อได้เลย ไม่ต้องส่งบัตรให้ใคร", "You can just buy. Nobody asks for your ID."],
+    ],
+  },
+  returnsShop: {
+    title: "Getting a work back",
+    art: () => <Flow steps={[["truck", ["ลูกค้าส่งคืน", "Buyer sends it"]], ["search", ["คุณตรวจของ", "You check it"]], ["wallet", ["ลูกค้าได้เงินคืน", "Buyer is refunded"]]]} />,
+    lines: [
+      ["กด I have it back เมื่อของถึงมือแล้ว เงินคืนลูกค้าเริ่มทันที", "Press I have it back once it is in your hands. The refund starts at once."],
+      ["ถ้าไม่ตรงกับที่ส่งไป อย่าเพิ่งกด เพิ่มรูปในเรื่องนี้ ทีมงานได้รับแจ้งและตัดสินให้", "Not what you sent? Don't press yet. Add photos to the report: our team is told and decides."],
+      ["ของเสียหรือไม่ตรง คุณออกค่าส่งคืน ลูกค้าเปลี่ยนใจ ลูกค้าออกเอง", "Damaged or wrong: you pay for the way back. A changed mind: the buyer pays."],
+    ],
+  },
   shipPrice: {
     title: "Setting shipping", art: OneBox,
     lines: [

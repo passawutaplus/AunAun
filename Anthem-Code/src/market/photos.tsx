@@ -23,10 +23,10 @@ export function Pics({ list, label }: { list: string[]; label: string }) {
   const [big, setBig] = useState("");
   if (!list.length) return null;
   return (
-    <div className="thumbs">
-      {list.map((src, i) => <button type="button" key={i} aria-label={`${label} ${i + 1}`} onClick={() => setBig(src)}><img src={src} alt="" /></button>)}
+    <>
+      <div className="thumbs">{list.map((src, i) => <button type="button" key={i} aria-label={`${label} ${i + 1}`} onClick={() => setBig(src)}><img src={src} alt="" /></button>)}</div>
       {big && <Big src={big} label={label} onClose={() => setBig("")} />}
-    </div>
+    </>
   );
 }
 

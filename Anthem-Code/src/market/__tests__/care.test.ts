@@ -59,13 +59,49 @@ describe("what people are told", () => {
   it("warns before a deadline and after it, each once", async () => {
     const a = await buy("Quiet Hills");
     for (let d = 0; d < 9; d++) await m.skip(24);
-    expect(await notices(nok)).toEqual(["order.new", "order.ship_soon", "order.ship_late"]);
+    expect(await notices(nok)).toEqual(["order.new", "order.ship_soon", "order.ship_today", "order.ship_late"]);
     expect(await notices(buyer)).toEqual(["payment.ok", "order.late"]);
     await ship(a);
     for (let d = 0; d < 5; d++) await m.skip(24);
     await m.call(admin, "order_delivered", a.id);
     for (let d = 0; d < 11; d++) await m.skip(24);
     expect((await notices(buyer)).slice(2)).toEqual(["shipping.sent", "shipping.ask", "shipping.delivered", "order.receive_soon", "order.auto_received", "order.guard_soon", "order.completed"]);
+  });
+
+  it("reminds the artist on the calendar day before, never on the day itself as 'tomorrow'", async () => {
+    const o = await buy("Quiet Hills");
+    const bkk = "(($1::timestamptz at time zone 'Asia/Bangkok')::date - (at at time zone 'Asia/Bangkok')::date) d";
+    for (let h = 0; h < 9 * 24; h += 6) await m.skip(6);
+    const days = async (kind: string) => (await m.q("service", `select ${bkk} from notices where kind = $2 and order_id = $3`, [(await order(o.id)).ship_by, kind, o.id])).map((r) => r.d);
+    expect(await days("order.ship_soon")).toEqual([1]);
+    expect(await days("order.ship_today")).toEqual([0]);
+  });
+
+  it("tells both sides when we are late to decide, and the artist when we confirm for the buyer", async () => {
+    const a = await buy("Seven Suns");
+    await ship(a);
+    await m.call(admin, "order_delivered", a.id);
+    for (let d = 0; d < 8; d++) await m.skip(24);
+    expect(await notices(nok)).toContain("order.auto_shop");
+    const b = await buy("Quiet Hills");
+    await ship(b);
+    await m.call(admin, "order_delivered", b.id);
+    await m.call(buyer, "dispute_open", b.id, "damaged", "มุมกระดาษยับ", [PIC]);
+    await m.call(nok, "dispute_reply", b.id, "แพ็กแน่นแล้ว");
+    for (let d = 0; d < 9; d++) await m.skip(24);
+    expect((await notices(buyer)).filter((k) => k === "dispute.late")).toHaveLength(1);
+    expect(await notices(admin)).toContain("dispute.overdue");
+  });
+
+  it("tells who has the works in the cart before a shop goes away, once", async () => {
+    await m.call(buyer, "cart_set", (await work("Seven Suns")).id, 1);
+    for (let i = 0; i < 2; i++) {
+      await m.call(nok, "vacation_set", new Date(Date.now() + 48 * 36e5).toISOString(), 7, "ทะเล");
+      if (!i) await m.call(nok, "vacation_end");
+    }
+    const rows = await m.q(buyer, QUERIES.notices);
+    expect(rows.map((n) => n.kind)).toEqual(["cart.vacation"]);
+    expect(rows[0].body).toContain("Nok Studio");
   });
 
   it("says when a QR ran out, a print sold out, and mails a message left unread for a day", async () => {
@@ -99,6 +135,34 @@ describe("rules against cheating and mistakes", () => {
     for (const n of [null, 0, 41, 10]) await expect(save("Seven Suns", { edition_total: n || null }), String(n)).rejects.toThrow("edition_locked");
     await save("Seven Suns", { edition_total: 40, story: "The second wall" });
     await expect(save("Seven Suns", { edition_total: 40, title: "Seven Suns II" })).rejects.toThrow("work_sold_locked");
+  });
+
+  it("keeps a work as it is while somebody is paying, and its price once all are sold", async () => {
+    await m.call(buyer, "cart_set", (await work("Vessel Study")).id, 1);
+    const c = await m.call(buyer, "checkout_start", crypto.randomUUID(), "Mina T", "0812345678", "99 Sukhumvit Bangkok 10110");
+    await expect(save("Vessel Study", { title: "Vase" })).rejects.toThrow("work_sold_locked");
+    await m.pay(c);
+    await expect(save("Vessel Study", { price_satang: 9900 })).rejects.toThrow("work_sold_locked");
+  });
+
+  it("puts one copy in the cart: the offer takes the place of the usual price", async () => {
+    const l = await work("Low Tide, Morning");
+    await m.call(buyer, "message_send", buyer, nok, "ลดได้ไหม");
+    await m.call(buyer, "cart_set", l.id, 1);
+    await expect(m.call(nok, "offer_send", buyer, "Low Tide", 1100000, null, l.id)).rejects.toThrow("price_missing");
+    const offer = await m.call(nok, "offer_send", buyer, "Low Tide", 1100000, 0, l.id);
+    await m.call(buyer, "cart_set", offer, 1);
+    await m.call(buyer, "cart_set", l.id, 1);
+    expect((await m.q(buyer, QUERIES.cart)).map((r) => r.id)).toEqual([offer]);
+  });
+
+  it("lets an artist who can't make it keep the spoiled copy off sale", async () => {
+    const o = await buy("Vessel Study");
+    await m.call(ton, "order_reject", o.id, "เปื้อน", false);
+    expect((await work("Vessel Study")).sold).toBe(1);
+    await m.call(buyer, "refund_to", o.id, "KBank", "Mina T", "0123457776");
+    const [n] = await m.q(buyer, QUERIES.notices);
+    expect(n).toMatchObject({ kind: "security.refund", title: "บัญชีรับเงินคืนคือ KBank ••7776" });
   });
 
   it("wants the bank account in the name on the ID, one name per shop and one profile per shop", async () => {
@@ -258,7 +322,11 @@ describe("orders that go sideways", () => {
     const [r] = await m.q(admin, QUERIES.chatReports);
     expect(r).toMatchObject({ buyer: "Mina", note: "ให้โอนนอกระบบ" });
     expect(await m.q(nok, QUERIES.chatReports)).toEqual([]);
-    await m.call(admin, "chat_report_close", r.id);
+    expect(await m.q(buyer, QUERIES.myReport, [buyer, nok, buyer])).toHaveLength(1);
+    expect(await m.q(nok, QUERIES.myReport, [buyer, nok, buyer])).toEqual([]);
+    await expect(m.call(admin, "chat_report_close", r.id, "")).rejects.toThrow("reason_needed");
+    await m.call(admin, "chat_report_close", r.id, "เตือนร้านแล้ว");
+    expect((await notices(buyer)).slice(-2)).toEqual(["chat.reported", "chat.report_done"]);
     expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
   });
 

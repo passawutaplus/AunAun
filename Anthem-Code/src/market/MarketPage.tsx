@@ -214,7 +214,7 @@ function Shell({ m }: { m: Remote }) {
   const signIn = async (id: string) => {
     const who = PEOPLE.find((p) => p.id === id)!.who;
     // Own works and sold out ones stay behind.
-    for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch(console.info);
+    for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch((e: Error) => { if (e.message === "own_work") toast(tx("งานของคุณเองซื้อไม่ได้ เอาออกจากตะกร้าให้แล้ว", "We took your own work out of the cart")); });
     guestCart.clear();
     setNext(null);
     navigate(`${next}${next?.includes("?") ? "&" : "?"}as=${id}`);
