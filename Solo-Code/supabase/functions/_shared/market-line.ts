@@ -215,9 +215,7 @@ const disputeCard = (d: Json, site: string) =>
       ["ลูกค้า", String(d.detail).slice(0, 300)],
       ["ศิลปิน", String(d.reply || "ยังไม่ตอบ").slice(0, 300)],
       ...(d.photos ? [["รูปจากลูกค้า", `${d.photos} รูป`] as [string, string]] : []),
-      ...(d.return
-        ? [["ส่งของคืน", RETURN[d.return] ?? d.return] as [string, string]]
-        : []),
+      ...(d.return ? [["ส่งของคืน", RETURN[d.return] ?? d.return] as [string, string]] : []),
     ],
     buttons: [
       ...Object.entries(OUTCOME).map(([k, [label]]) => ({ label, data: `dispute|${d.id}|${k}` })),

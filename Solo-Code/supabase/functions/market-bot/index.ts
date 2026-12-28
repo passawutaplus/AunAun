@@ -4,7 +4,12 @@
 // Buttons, words and slips from LINE come in through line-admin-webhook.
 import { lineFor, type Msg } from "../_shared/market-line.ts";
 import { withMarket } from "../_shared/market-db.ts";
-import { documentMail, type MarketDoc, type MarketNotice, noticeMail } from "../_shared/market-mail.ts";
+import {
+  documentMail,
+  type MarketDoc,
+  type MarketNotice,
+  noticeMail,
+} from "../_shared/market-mail.ts";
 import { sendResendEmail } from "../_shared/resend-send.ts";
 
 const json = (b: unknown, s = 200) =>
