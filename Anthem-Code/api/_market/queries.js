@@ -10,6 +10,8 @@ export const QUERIES = {
   clock: "select clock() t",
   notices: "select * from notices order by id desc limit 40",
   disputeOf: "select * from disputes where order_id = $1",
+  myDocs: "select * from documents where user_id = $1 order by issued_at desc, no desc",
+  orderDocs: "select * from documents where order_id = $1 and user_id = $2 order by issued_at",
   certificateFind: "select * from certificate_find($1)",
 
   // Buyer
@@ -46,6 +48,9 @@ export const QUERIES = {
   disputesTodo: `${ADMIN} where o.status = 'disputed' order by o.no`,
   shopsTodo: "select s.*, b.bank_name, b.account_name, b.account_last4 from shops s join shop_private b on b.shop_id = s.id where s.status = 'in_review'",
   lateOrders: `${ADMIN} where (o.status in ('paid', 'preparing') and o.ship_by < clock()) or (o.status = 'shipped' and o.shipped_at < clock() - interval '14 days') order by o.no`,
+  taxYear: "select tax_year($1::int) v",
+  platform: "select legal_name, tax_id, address, form from platform",
+  allDocs: "select * from documents order by issued_at desc, no desc limit 100",
   allOrders: `${ADMIN} order by o.no desc limit 200`,
   adminOrder: `${ADMIN} where o.id = $1`,
   allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active') works from shops s order by s.name",

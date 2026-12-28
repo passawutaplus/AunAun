@@ -23,6 +23,8 @@ const problems = [];
   const shot = async (name) => {
     await page.waitForTimeout(650);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const cut = await page.evaluate(() => [...document.querySelectorAll(".mk .card")].filter((c) => c.getBoundingClientRect().right > innerWidth).length);
+    if (cut) problems.push(`${name}: ${cut} cards run off the screen`);
     if (wide > 0) problems.push(`${name}: ${wide}px wider than the screen`);
     if (out) await page.screenshot({ path: `${out}/${phone ? "m" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
   };
@@ -83,14 +85,21 @@ const problems = [];
   await as("nok", "wallet"); await shot("wallet");
   await press("Withdraw"); await page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click(); await says("ส่งคำขอถอนแล้ว");
   await as("admin"); await shot("admin-todo");
+  await page.getByRole("button", { name: "Test slip" }).first().click(); await page.getByAltText("Test slip").waitFor(); await shot("test-slip"); await press("Close");
   await confirm("Transferred", "Confirm", "KB20261228"); await confirm("Refunded", "Confirm", "KB20261229");
   await as("admin", "books"); await page.getByText("ยอดตรงทุกบัญชี").waitFor(); await shot("books");
+  await as("admin", "tax"); await page.getByText("Month by month").waitFor(); await shot("tax");
+  await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 หลัก");
+  await page.getByLabel("Tax ID").fill("1234567890123"); await press("Save"); await says("บันทึกแล้ว"); await page.waitForTimeout(500);
+  await as("admin", "receipts"); await page.getByText("Refund note").first().waitFor(); await shot("receipts");
+  await as("nok", "wallet"); await page.getByRole("button", { name: /Commission receipt/ }).first().click(); await shot("fee-receipt"); await press("Close");
+  await as("buyer", "orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await page.getByRole("button", { name: /^Receipt/ }).click(); await shot("receipt"); await press("Close");
 
   await as("nok", "settings"); await press("Plan vacation"); await says("ตั้งพักร้อนแล้ว"); await skip("+1 day"); await skip("+1 hour"); await shot("vacation");
   await as("buyer"); await page.getByText("On vacation").first().waitFor(); await shot("shop-vacation");
   await as("ploy"); await shot("apply"); await page.getByLabel(/ยืนยันตัวตนแล้ว/).check(); await page.getByLabel("Last 4 digits").fill("1234"); await press("Send for review"); await says("ส่งให้ทีมตรวจแล้ว");
   await as("admin"); await press("Approve"); await says("อนุมัติแล้ว");
-  await as("ploy", "works"); await press("Add a work"); await page.getByLabel("Title").fill("Clay Moon"); await page.getByLabel("Size").fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await shot("add-work"); await press("Save"); await says("บันทึกแล้ว");
+  await as("ploy", "works"); await press("Add a work"); await page.getByLabel("Title").fill("Clay Moon"); await page.getByLabel("Size").fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await shot("add-work"); await press("Save"); await says("บันทึกแล้ว"); await page.waitForTimeout(500);
   await as("admin", "shops"); await shot("shops");
   await page.reload(); await page.getByText("Clay Moon").waitFor({ timeout: 30000 }); // kept after a refresh
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Docs } from "./docs";
 import type { Row } from "./market";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, CLOSED, day, dayTime, KIND, REASONS, STATUS } from "./words";
@@ -350,6 +351,7 @@ function OrderPage({ id }: { id: string }) {
               </div>
             ))}
           </Card>
+          <Docs name="orderDocs" args={[id, me]} title="Receipts" sub="ส่งให้ทางอีเมลด้วย" />
           {!!certs?.length && (
             <Card title="Certificates" sub="ใบรับรองใช้ได้เมื่อออเดอร์เสร็จสมบูรณ์">
               {certs.map((c) => (

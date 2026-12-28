@@ -21,7 +21,7 @@ const ROLES = [
 const TABS: Record<string, [string, string][]> = {
   buyer: [["", "Shop"], ["cart", "Cart"], ["orders", "Orders"]],
   seller: [["", "Overview"], ["orders", "Orders"], ["works", "Works"], ["wallet", "Wallet"], ["settings", "Settings"]],
-  admin: [["", "To do"], ["orders", "Orders"], ["shops", "Shops"], ["books", "Books"]],
+  admin: [["", "To do"], ["orders", "Orders"], ["shops", "Shops"], ["books", "Books"], ["tax", "Reports & tax"], ["receipts", "Receipts"]],
 };
 /** The shop is /market, an artist's side /market/studio, ours /market/admin. */
 const BASE: Record<string, string> = { buyer: MARKET_LINKS.shop, seller: MARKET_LINKS.studio, admin: MARKET_LINKS.admin };
