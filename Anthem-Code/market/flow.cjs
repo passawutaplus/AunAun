@@ -6,7 +6,7 @@ const phone = process.argv.includes("--phone");
 const problems = [];
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
-  const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, hasTouch: phone, isMobile: phone });
+  const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, deviceScaleFactor: out ? 2 : 1, hasTouch: phone, isMobile: phone });
   page.setDefaultTimeout(8000);
   
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
