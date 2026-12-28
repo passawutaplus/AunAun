@@ -25,7 +25,7 @@ async function round(m, ask, now = Date.now()) {
   await m.call("service", "tick");
 }
 
-/** @param {any} b @returns {Promise<unknown>} */
+/** @param {any} b @returns {Promise<any>} */
 async function run(b) {
   const m = (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
   const ask = stripeWith(process.env.STRIPE_SANDBOX_API_KEY, process.env.STRIPE_FAKE_URL);
@@ -85,6 +85,8 @@ const isPreview = (req) =>
 export default async function handler(req, res) {
   if (!isPreview(req)) return res.status(404).json({ error: "not_found" });
   res.setHeader("Cache-Control", "no-store");
+  // Opened in a browser: is the shop up? Says nothing but that.
+  if (req.method === "GET") return run({ op: "start" }).then((v) => res.status(200).json({ ok: true, ...v }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
   if (req.method !== "POST" || !String(req.headers["content-type"]).startsWith("application/json")) return res.status(405).json({ error: "bad_request" });
   try {
     res.status(200).json({ v: (await run(req.body ?? {})) ?? null });

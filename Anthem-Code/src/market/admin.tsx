@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Docs } from "./docs";
+import { Tax, TestSlip } from "./tax";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
 import type { Row } from "./market";
 import { Ask, Btn, Card, Field, KV, Sheet, Status, useApp, useRows } from "./ui";
@@ -10,6 +12,8 @@ export function AdminApp() {
   if (path[0] === "orders") return path[1] ? <AdminOrder id={path[1]} /> : <AdminOrders />;
   if (path[0] === "shops") return <Shops />;
   if (path[0] === "books") return <Books />;
+  if (path[0] === "tax") return <Tax />;
+  if (path[0] === "receipts") return <Docs name="allDocs" title="All receipts" sub="ทุกใบที่ระบบออกให้ลูกค้าและศิลปิน" />;
   return <Todo />;
 }
 
@@ -28,14 +32,14 @@ function Todo() {
         {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes]] as [string, Row[]][]).map(([l, r]) => <div key={l}><b>{r.length}</b><small>{l}</small></div>)}
       </section>
       {none && <Card><p className="th">ไม่มีงานค้าง ลองสลับเป็น Buyer แล้วซื้องานดู</p></Card>}
-      {!!payouts.length && <Card title="Send to artists" sub="โอนจากแอปธนาคาร แล้วใส่เลขอ้างอิง">{payouts.map((p) => (
+      {!!payouts.length && <Card title="Send to artists" sub="โอนแล้วส่งสลิปในกลุ่มไลน์ ระบบปิดให้เอง หรือกดปิดเองตรงนี้">{payouts.map((p) => (
         <div className="line" key={p.id}><div><b>{p.shop} · {baht(p.amount_satang)}</b><small>{p.bank_label}</small><small className={new Date(p.due_at) < now ? "warn" : ""}>ภายใน {dayTime(p.due_at)}</small>
           <span className="acts"><Ask label="Return" title="Return to wallet?" sub="เงินกลับเข้ากระเป๋าศิลปิน" field="Reason" run={(t) => m.call(me, "payout_close", p.id, false, t)} done="คืนเข้ากระเป๋าแล้ว" />
-            <Ask kind="main" label="Transferred" title={`Sent ${baht(p.amount_satang)}?`} sub={p.bank_label} field="Bank reference" run={(t) => m.call(me, "payout_close", p.id, true, t)} done="บันทึกการโอนแล้ว" /></span></div></div>
+            <Ask kind="main" label="Transferred" title={`Sent ${baht(p.amount_satang)}?`} sub={p.bank_label} field="Bank reference" run={(t) => m.call(me, "payout_close", p.id, true, t)} done="บันทึกการโอนแล้ว" /><TestSlip amount={p.amount_satang} to={p.bank_label} /></span></div></div>
       ))}</Card>}
       {!!refunds.length && <Card title="Refund buyers">{refunds.map((r) => (
         <div className="line" key={r.id}><div><b>{r.buyer} · {baht(r.amount_satang)}</b><small>{r.no}</small>
-          <span className="acts"><Ask kind="main" label="Refunded" title={`Refunded ${baht(r.amount_satang)}?`} field="Reference" run={(t) => m.call(me, "refund_sent", r.id, t)} done="บันทึกการคืนเงินแล้ว" /></span></div></div>
+          <span className="acts"><Ask kind="main" label="Refunded" title={`Refunded ${baht(r.amount_satang)}?`} field="Reference" run={(t) => m.call(me, "refund_sent", r.id, t)} done="บันทึกการคืนเงินแล้ว" /><TestSlip amount={r.amount_satang} to={r.buyer} /></span></div></div>
       ))}</Card>}
       {!!disputes.length && <Card title="Problems to decide">{disputes.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}</Card>}
       {!!reviews.length && <Card title="Shops to review">{reviews.map((s) => <ShopReview key={s.id} s={s} />)}</Card>}

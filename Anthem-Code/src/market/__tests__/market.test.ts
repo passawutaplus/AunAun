@@ -6,7 +6,7 @@ import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
 import { seed } from "../../../api/_market/seed.js";
 
-const sql = readFileSync(resolve(__dirname, "../../../market/sql/001_market.sql"), "utf8");
+const sql = ["001_market", "002_autopilot"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {

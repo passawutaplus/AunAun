@@ -1,10 +1,16 @@
 // LINE webhook of the admin bot (@samecor Messaging API channel).
-// Verifies LINE's signature, then does two things:
+// Verifies LINE's signature, then does three things:
 //   • joins a group  -> says hello and prints the group id (to put into LINE_SAMECOR_ADMIN_GROUP_ID)
 //   • "/id" or "/ping" typed in a group -> answers with the group id / that it is alive
+//   • in OUR admin group: marketplace buttons, bank slips and the words งานค้าง / รายงาน / ภาษี (_shared/market-webhook.ts)
 // Everything else is ignored. Replies use the (free) reply API, so they do not use the push quota.
 //
-// Secrets: LINE_SAMECOR_ADMIN_CHANNEL_SECRET (signature check), LINE_SAMECOR_ADMIN_ACCESS_TOKEN (reply).
+// Secrets: LINE_SAMECOR_ADMIN_CHANNEL_SECRET (signature check), LINE_SAMECOR_ADMIN_ACCESS_TOKEN (reply),
+// LINE_SAMECOR_ADMIN_GROUP_ID (the only group whose marketplace buttons and slips count).
+import { isMarketEvent } from "../_shared/market-line.ts";
+import { marketplaceEvent } from "../_shared/market-webhook.ts";
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -33,7 +39,8 @@ type LineEvent = {
   type: string;
   replyToken?: string;
   source?: { type?: string; groupId?: string; roomId?: string };
-  message?: { type?: string; text?: string };
+  message?: { id?: string; type?: string; text?: string };
+  postback?: { data?: string };
 };
 
 Deno.serve(async (req) => {
@@ -58,6 +65,13 @@ Deno.serve(async (req) => {
   for (const ev of events) {
     const groupId = ev.source?.groupId ?? ev.source?.roomId;
     if (!ev.replyToken || !groupId) continue;
+    if (isMarketEvent(ev) && groupId === Deno.env.get("LINE_SAMECOR_ADMIN_GROUP_ID")) {
+      // Reading a slip takes seconds; LINE wants its 200 at once.
+      const work = marketplaceEvent(token, ev);
+      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
+      else await work;
+      continue;
+    }
     if (ev.type === "join") {
       await reply(
         token,

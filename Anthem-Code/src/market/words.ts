@@ -29,6 +29,7 @@ export const ERRORS: Record<string, string> = {
   size_needed: "ใส่ขนาดงานจริงก่อน",
   file_needed: "ใส่ชื่อไฟล์ก่อน",
   price_range: "ราคาต้องอยู่ระหว่าง ฿20 ถึง ฿1,000,000",
+  tax_id_13: "เลขผู้เสียภาษีต้องมี 13 หลัก หรือเว้นว่างไว้ก่อน",
   edition_too_small: "จำนวนน้อยกว่าที่ขายไปแล้ว",
 };
 
@@ -70,6 +71,14 @@ export const ACCOUNTS: [string, string, string][] = [
   ["psp_fee", "Stripe fees", "ค่าธรรมเนียมที่เราจ่าย"],
   ["owner_reserve", "Owner's reserve", "เงินที่คุณเติมไว้"],
 ];
+
+export const DOCS: Record<string, [string, string]> = {
+  receipt: ["Receipt", "ใบเสร็จรับเงิน"],
+  fee: ["Commission receipt", "ใบเสร็จค่าคอม"],
+  payout: ["Transfer note", "ใบแจ้งโอนเงิน"],
+  refund: ["Refund note", "ใบคืนเงิน"],
+  statement: ["Monthly statement", "สรุปเงินรายเดือน"],
+};
 
 export const baht = (satang: number) =>
   "฿" + ((satang || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });

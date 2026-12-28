@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
+import { Docs } from "./docs";
 import type { Row } from "./market";
 import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { AI, baht, day, dayTime, KIND, STATUS } from "./words";
@@ -224,6 +225,7 @@ function Wallet() {
       {!!rows.length && <Card title="Withdrawals">{rows.map((p) => (
         <div className="line" key={p.id}><div><b>{baht(p.amount_satang)}</b><small>{p.bank_label}</small><small>{p.status === "requested" ? `โอนภายใน ${dayTime(p.due_at)}` : p.reference}</small></div><span className="tag">{p.status === "requested" ? "In progress" : p.status === "paid" ? "Paid" : "Returned"}</span></div>
       ))}</Card>}
+      <Docs name="myDocs" args={[me]} title="Receipts and statements" sub="ส่งให้ทางอีเมลด้วย ทุกวันที่ 1 มีสรุปเงินทั้งเดือน" empty="ยังไม่มีใบ จะออกให้เมื่อออเดอร์เสร็จและเมื่อเราโอนเงิน" />
       {open && (
         <Sheet title="Withdraw" sub={`เข้าบัญชี ${bank.bank_name} ••${bank.account_last4} ${bank.account_name}`} onClose={() => setOpen(false)}>
           <Field label="Amount (THB)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>

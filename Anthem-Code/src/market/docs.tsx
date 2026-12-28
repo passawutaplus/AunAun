@@ -1,0 +1,46 @@
+import { useState } from "react";
+import type { Query, Row } from "./market";
+import { Btn, Card, KV, Sheet, useRows } from "./ui";
+import { baht, DOCS } from "./words";
+
+const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
+export const signed = (n: number) => (n < 0 ? `−${baht(-n)}` : baht(n));
+
+/** Receipts and statements. Shows nothing while there are none, unless there is something to say about that. */
+export function Docs({ name, args = [], title, sub, empty }: { name: Query; args?: unknown[]; title: string; sub?: string; empty?: string }) {
+  const rows = useRows(name, args);
+  const [open, setOpen] = useState<Row | null>(null);
+  if (!rows || (!rows.length && !empty && name !== "allDocs")) return null;
+  return (
+    <Card title={title} sub={sub}>
+      {rows.map((d) => (
+        <button type="button" className="line order" key={d.id} onClick={() => setOpen(d)}>
+          <div><b>{DOCS[d.kind][0]}</b><small>{d.no} · {d.kind === "statement" ? new Date(d.data.to_day).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : date(d.issued_at)}{name === "allDocs" && ` · ${d.data.to}`}</small></div>
+          <span>{baht(d.total_satang)}</span>
+        </button>
+      ))}
+      {!rows.length && <p className="th">{empty ?? "ยังไม่มีใบ"}</p>}
+      {open && <Paper d={open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
+function Paper({ d, onClose }: { d: Row; onClose: () => void }) {
+  const x = d.data;
+  const facts: [string, string][] = [
+    ["No.", d.no], ["Date", date(d.issued_at)], ["For", x.to],
+    ...([["Sold by", x.seller], ["Order", x.order], ["Period", x.from_day && `${date(x.from_day)} – ${date(x.to_day)}`], ["To account", x.bank], ["Bank reference", x.reference], ["Refers to", x.cancels]]
+      .filter(([, v]) => v) as [string, string][]),
+  ];
+  return (
+    <Sheet title={DOCS[d.kind][0]} sub={DOCS[d.kind][1]} onClose={onClose}>
+      <div className="paper">
+        <address><b>{x.from.name}</b>{x.from.tax_id && `\nTax ID ${x.from.tax_id}`}{x.from.address && `\n${x.from.address}`}</address>
+        <KV rows={facts} />
+        <KV rows={[...x.lines.map(([k, n]: [string, number]) => [k, signed(n)] as [string, string]), [d.kind === "statement" ? "Balance" : "Total", <b>{baht(d.total_satang)}</b>]]} />
+        <p className="th">เอกสารทดสอบ ไม่ใช่ใบกำกับภาษี</p>
+      </div>
+      <div className="acts"><Btn onClick={() => window.print()}>Print or save as PDF</Btn></div>
+    </Sheet>
+  );
+}

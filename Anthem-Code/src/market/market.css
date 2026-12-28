@@ -39,8 +39,9 @@
   .card { background: var(--card); border-radius: 38px; padding: 30px; box-shadow: var(--shadow); }
   .card > * + *, .sheet-in > * + * { margin-top: 14px; }
   .card > header, .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
   .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+  .stack > *, .two > * { min-width: 0; }
   .two.wide { grid-template-columns: 1.6fr 1fr; }
   .narrow { max-width: 460px; margin: 0 auto; }
   .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 6px; }
@@ -131,6 +132,17 @@
   .sheet { width: min(480px, calc(100vw - 24px)); max-height: min(86dvh, 860px); margin: auto; padding: 0; border: 0; border-radius: 32px; background: var(--card); color: var(--ink); font-size: 15px; box-shadow: var(--shadow); overscroll-behavior: contain; }
   .sheet::backdrop { background: rgba(242, 242, 240, .35); backdrop-filter: blur(10px); }
   .sheet-in { padding: 26px; }
+  .meter { height: 10px; border-radius: 999px; background: var(--seg); overflow: hidden; }
+  .meter i { display: block; height: 100%; min-width: 4px; background: var(--ink); }
+  .meter.near i { background: var(--red); }
+  .scroll { overflow-x: auto; }
+  .months { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+  .months th { font-weight: 400; color: var(--ink-3); }
+  .months th, .months td { padding: 10px 0 10px 18px; border-top: 1px solid var(--divider); text-align: right; }
+  .months th:first-child, .months td:first-child { padding-left: 0; text-align: left; }
+  .months tfoot td { font-weight: 500; }
+  .paper { display: grid; gap: 16px; }
+  .paper address { font-style: normal; font-size: 13px; color: var(--ink-2); white-space: pre-line; }
   .toast { position: fixed; z-index: 9; left: 0; right: 0; bottom: 32px; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; }
   .toast span { padding: 11px 20px; border-radius: 24px; background: var(--ink); color: #fff; font-size: 14px; }
 
@@ -172,3 +184,11 @@
 
 @keyframes mk-in { from { opacity: 0; translate: 0 14px; } }
 @keyframes mk-pop { from { opacity: 0; scale: .96; translate: 0 14px; } }
+
+/* A receipt on paper: only the open sheet, without its buttons. */
+@media print {
+  body:has(.mk .paper) * { visibility: hidden; }
+  body:has(.mk .paper) .mk .sheet:has(.paper), body:has(.mk .paper) .mk .sheet:has(.paper) * { visibility: visible; }
+  .mk .sheet:has(.paper) { position: absolute; inset: 0; width: 100%; max-width: none; max-height: none; margin: 0; box-shadow: none; }
+  .mk .sheet:has(.paper) button { display: none; }
+}

@@ -41,4 +41,5 @@ export async function seed(m) {
     });
   }
   await m.q("service", "delete from notices where true");
+  await m.q("service", "delete from outbox where sent_at is null");
 }

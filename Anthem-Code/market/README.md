@@ -2,10 +2,18 @@
 
 The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/studio`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql` (schema `mkt_preview`, own roles).
-- The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and nothing of the main site.
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql` (schema `mkt_preview`, own roles).
+- The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
+
+## Autopilot (one person runs the shop)
+
+- Triggers in `002_autopilot.sql` write jobs to `outbox`. The edge function `market-bot` (`Solo-Code/supabase/functions`) sends them: LINE cards to the admin group, receipts by mail. The database wakes it at once (`platform.bot_url`); pg_cron calls it every ten minutes for what the calendar brings.
+- LINE: a withdrawal, refund, new shop or problem gets a card. From 09:00 one list a day until everything is done. Monday: the week. The 1st: the month. Tax: 80 % and 100 % of ฿1.8 million, ภ.ง.ด.94, ภ.ง.ด.90. Words to type: งานค้าง, รายงาน, ภาษี.
+- A bank slip sent to the group is read by Google Gemini, then closed by `slip_in()` only if amount, reference and receiver fit exactly one open job; otherwise the bot asks. A reading is not proof from the bank: the slip comes from our own group. Each reference counts once.
+- `documents`: receipt (RC), commission receipt (FE), transfer note (PO), refund note (RF), monthly statement (ST). Mailed and shown in the buyer's order, the artist's wallet and `/market/admin/receipts`. In the preview every mail goes to `platform.mail_to`.
+- `line-admin-webhook` hands over only buttons starting `mkt|`, pictures and those words, only from our own group. To switch the bot off: unschedule the cron job `market-bot` and empty `platform.bot_url`.
 
 ## Settings of samecor-market-preview
 
@@ -13,7 +21,7 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 
 ## Before samecor.com
 
-Take the acting person from the signed-in session instead of the role switcher · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · then the flag.
+Take the acting person from the signed-in session instead of the role switcher · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · the artist's whole account number stored encrypted (today only the last 4 digits, so the owner needs it to transfer) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
 
 ## Rules in the SQL (table `settings`)
 
