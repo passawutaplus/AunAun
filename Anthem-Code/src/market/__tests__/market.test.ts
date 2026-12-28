@@ -203,9 +203,10 @@ describe("from payment to the artist's bank", () => {
 
   it("receives by itself after 7 days, then waits 3 more", async () => {
     const o = await shipped("Seven Suns");
-    await m.skip(24 * 30);
-    expect((await order(o.id)).status).toBe("shipped"); // never delivered: no money moves
-    await m.call(admin, "order_delivered", o.id);
+    await m.skip(24 * 9);
+    expect((await order(o.id)).status).toBe("shipped");
+    await m.skip(24 * 2); // nobody told us it arrived: 10 days after shipping it counts as delivered
+    expect(await order(o.id)).toMatchObject({ status: "delivered", money: "held" });
     await m.skip(24 * 7);
     expect(await order(o.id)).toMatchObject({ status: "received", received_by: "auto", money: "held" });
     await m.skip(24 * 3);

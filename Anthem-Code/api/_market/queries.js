@@ -21,15 +21,18 @@ export const QUERIES = {
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
-  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought from messages m left join listings l on l.id = m.listing_id where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, w.edition_total - w.sold < 1 gone from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
   photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
   person: "select id, name from people where id = $1",
 
+  // Conversations somebody reported, for our team.
+  chatReports: "select c.id, c.buyer_id, c.shop_id, c.note, c.at, c.by_id = c.shop_id by_shop, p.name buyer, s.name shop from chat_reports c join people p on p.id = c.buyer_id join shops s on s.id = c.shop_id where c.closed_at is null order by c.at",
+
   // Asked by the main site: is this post for sale, does this person have a shop?
   forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at`,
   shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active' and l.for_buyer is null) works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
-  disputeOf: "select * from disputes where order_id = $1",
+  disputeOf: "select *, business_days_after(opened_at, 2) answer_by, business_days_after(opened_at, 5) decide_by from disputes where order_id = $1",
   myDocs: "select * from documents where user_id = $1 and (kind in ('receipt', 'refund')) = ($2 = 'buyer') order by issued_at desc, no desc",
   orderDocs: "select * from documents where order_id = $1 and user_id = $2 order by issued_at",
   certificateFind: "select * from certificate_find($1)",
@@ -55,7 +58,7 @@ export const QUERIES = {
   certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 and c.status <> 'void' order by i.title, edition_no",
   reviewsOfShop: "select r.*, l.title, l.image from reviews r join listings l on l.id = r.listing_id where l.shop_id = $1 order by r.created_at desc limit 50",
   myCertificates: "select c.code, c.edition_no, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
-  reviewedIn: "select r.order_item_id from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1",
+  reviewedIn: "select r.order_item_id, r.stars, r.body from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1",
 
   // Artist
   wallet: "select * from wallet()",
@@ -85,6 +88,7 @@ export const QUERIES = {
   allOrders: `${ADMIN} order by o.no desc limit 200`,
   adminOrder: `${PHOTO(ADMIN)} where o.id = $1`,
   allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
+  removedWorks: "select id, title, image, kind, price_satang from listings where shop_id = $1 and status = 'removed' and for_buyer is null order by title",
   allWorks: "select l.id, l.title, l.image, l.status, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null order by s.name, l.title",
   balances: "select account, sum(amount_satang)::int n from ledger group by 1",
   booksCheck: "select * from books_check()",

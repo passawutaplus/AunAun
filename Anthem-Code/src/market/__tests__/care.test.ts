@@ -97,7 +97,8 @@ describe("rules against cheating and mistakes", () => {
     await save("Seven Suns", { edition_total: 40 });
     await buy("Seven Suns");
     for (const n of [null, 0, 41, 10]) await expect(save("Seven Suns", { edition_total: n || null }), String(n)).rejects.toThrow("edition_locked");
-    await save("Seven Suns", { edition_total: 40, title: "Seven Suns II" });
+    await save("Seven Suns", { edition_total: 40, story: "The second wall" });
+    await expect(save("Seven Suns", { edition_total: 40, title: "Seven Suns II" })).rejects.toThrow("work_sold_locked");
   });
 
   it("wants the bank account in the name on the ID, one name per shop and one profile per shop", async () => {
@@ -196,5 +197,92 @@ describe("sending back and refunds", () => {
     expect((await m.q(admin, QUERIES.sales))[0].v.today.sales).toBe(137000);
     await expect(m.q(nok, QUERIES.sales)).rejects.toThrow("admin_only");
     for (const f of ["nudge", "dispute_end", "tell", "tell_once", "shop_opened"]) await expect(m.q(buyer, `select has_function_privilege('mkt_user', oid, 'execute') x from pg_proc where proname = '${f}'`)).resolves.toEqual([{ x: false }]);
+  });
+});
+
+describe("orders that go sideways", () => {
+  const start = (who: string, total: number | null = null, phone = "0812345678", address = "99 Sukhumvit Bangkok 10110") => m.call(who, "checkout_start", crypto.randomUUID(), "Mina T", phone, address, total);
+
+  it("pays for what can be bought and leaves the rest in the cart", async () => {
+    const [suns, hills] = [await work("Seven Suns"), await work("Quiet Hills")];
+    for (const l of [suns, hills]) await m.call(buyer, "cart_set", l.id, 1);
+    await m.q("service", "update listings set edition_total = 1, sold = 1 where id = $1", [suns.id]);
+    await expect(start(buyer, 1)).rejects.toThrow("cart_changed");
+    const c = await start(buyer, hills.price_satang + hills.shipping_satang);
+    await m.pay(c);
+    expect(await m.q("service", "select i.title from order_items i join orders o on o.id = i.order_id where o.checkout_id = $1", [c])).toEqual([{ title: "Quiet Hills" }]);
+    expect((await m.q(buyer, QUERIES.cart)).map((l) => l.title)).toEqual(["Seven Suns"]);
+  });
+
+  it("wants a Thai address, and lets it be corrected until it ships", async () => {
+    await m.call(buyer, "cart_set", (await work("Quiet Hills")).id, 1);
+    await expect(start(buyer, null, "812345678")).rejects.toThrow("phone_wrong");
+    await expect(start(buyer, null, "0812345678", "10 Downing Street London 99999")).rejects.toThrow("address_thai");
+    await m.pay(await start(buyer));
+    const [o] = await m.q("service", "select * from orders where paid_at is not null");
+    await expect(m.call(ploy, "order_address", o.id, "Mina T", "0812345678", "1 New Road Chiang Mai 50200")).rejects.toThrow("not_found");
+    await m.call(buyer, "order_address", o.id, "Mina T", "0812345678", "1 New Road Chiang Mai 50200");
+    expect(await m.q(nok, QUERIES.shipTo, [o.id])).toMatchObject([{ address: "1 New Road Chiang Mai 50200" }]);
+    await ship(o);
+    await expect(m.call(buyer, "order_address", o.id, "Mina T", "0812345678", "2 New Road Chiang Mai 50200")).rejects.toThrow("too_late_for_address");
+  });
+
+  it("sells an original once, whether from the shop or through an offer", async () => {
+    const vessel = (await m.q("service", "select * from listings where kind = 'original' and status = 'active' order by title limit 1"))[0];
+    await m.call(buyer, "message_send", buyer, vessel.shop_id, "ใส่กรอบได้ไหม");
+    const offer = await m.call(vessel.shop_id, "offer_send", buyer, `${vessel.title}, framed`, 500000, 10000, vessel.id);
+    await m.call(buyer, "cart_set", offer, 1);
+    await m.pay(await start(buyer));
+    expect(await work(vessel.title)).toMatchObject({ sold: 1 });
+    await m.call(ploy, "cart_set", vessel.id, 1).catch(() => undefined);
+    await expect(start(ploy)).rejects.toThrow(/sold_out|cart_empty/);
+  });
+
+  it("lets both sides add to a report, and only them", async () => {
+    const o = await buy("Seven Suns");
+    await ship(o); await m.call(admin, "order_delivered", o.id);
+    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมยับ", [PIC]);
+    await m.call(buyer, "dispute_add", o.id, "อีกมุมก็ยับ", [PIC]);
+    await m.call(nok, "dispute_add", o.id, "ขอดูกล่องหน่อย", []);
+    await expect(m.call(ploy, "dispute_add", o.id, "hello", [])).rejects.toThrow("wrong_status");
+    expect((await m.q(admin, QUERIES.disputeOf, [o.id]))[0].more.map((x: { by: string }) => x.by)).toEqual(["buyer", "shop"]);
+  });
+
+  it("opens a conversation to our team only while it is reported", async () => {
+    await m.call(buyer, "message_send", buyer, nok, "ราคาเท่าไหร่");
+    await m.call(nok, "message_send", buyer, nok, "โอนตรงมาเลย");
+    expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
+    await expect(m.call(ploy, "chat_report", buyer, nok, "nosy")).rejects.toThrow("not_allowed");
+    await m.call(buyer, "chat_report", buyer, nok, "ให้โอนนอกระบบ");
+    expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toHaveLength(2);
+    const [r] = await m.q(admin, QUERIES.chatReports);
+    expect(r).toMatchObject({ buyer: "Mina", note: "ให้โอนนอกระบบ" });
+    expect(await m.q(nok, QUERIES.chatReports)).toEqual([]);
+    await m.call(admin, "chat_report_close", r.id);
+    expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
+  });
+
+  it("lets our team stop a stuck order, with a reason, and never uses a bank reference twice", async () => {
+    const [a, b] = [await buy("Quiet Hills"), await buy("Seven Suns")];
+    await expect(m.call(nok, "order_stop", a.id, "no")).rejects.toThrow();
+    await expect(m.call(admin, "order_stop", a.id, " ")).rejects.toThrow("reason_needed");
+    for (const o of [a, b]) await m.call(admin, "order_stop", o.id, "ศิลปินติดต่อไม่ได้");
+    await m.call(buyer, "refund_to", a.id, "SCB", "Mina T", "0123456789");
+    const [x, y] = await m.q("service", "select id from refunds order by created_at");
+    await m.call(admin, "refund_sent", x.id, "REF123456");
+    await expect(m.call(admin, "refund_sent", y.id, "REF123456")).rejects.toThrow("reference_used");
+  });
+
+  it("pauses a shop with a reason it can read, and gives a removed work back hidden", async () => {
+    await expect(m.call(admin, "shop_suspend", nok, true, "")).rejects.toThrow("reason_needed");
+    await m.call(admin, "shop_suspend", nok, true, "ขายงานคนอื่น");
+    expect((await m.q(nok, QUERIES.shop, [nok]))[0]).toMatchObject({ status: "suspended", review_note: "ขายงานคนอื่น" });
+    expect((await m.q(nok, QUERIES.notices))[0]).toMatchObject({ kind: expect.stringMatching(/^security/) });
+    await m.call(admin, "shop_suspend", nok, false);
+    const l = await work("Quiet Hills");
+    await m.call(admin, "listing_remove", l.id, "รูปไม่ใช่ของร้าน");
+    expect((await m.q(admin, QUERIES.removedWorks, [nok])).map((x) => x.title)).toEqual(["Quiet Hills"]);
+    await m.call(admin, "listing_restore", l.id);
+    expect(await work("Quiet Hills")).toMatchObject({ status: "hidden" });
   });
 });
