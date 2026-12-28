@@ -7,7 +7,8 @@ import { withMarket } from "../_shared/market-db.ts";
 import { documentMail, type MarketDoc } from "../_shared/market-mail.ts";
 import { sendResendEmail } from "../_shared/resend-send.ts";
 
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 type Job = { id: string; kind: string; data: Record<string, unknown> };
 
 Deno.serve(async (req) => {
@@ -15,22 +16,31 @@ Deno.serve(async (req) => {
   try {
     const sent = await withMarket(async (ask) => {
       // While a payment is open the website asks Stripe first, so nothing paid in time runs out here.
-      const [{ open }] = await ask("select exists (select 1 from checkouts where intent_open) as open");
+      const [{ open }] = await ask(
+        "select exists (select 1 from checkouts where intent_open) as open",
+      );
       if (!open) await ask("select tick()");
       await ask("select remind()");
-      const done = (ids: string[], error = "") => (ids.length ? ask("select outbox_done($1::text::bigint[], $2::text)", [`{${ids}}`, error]) : null);
+      const done = (ids: string[], error = "") =>
+        ids.length
+          ? ask("select outbox_done($1::text::bigint[], $2::text)", [`{${ids}}`, error])
+          : null;
       const count = { line: 0, mail: 0 };
 
       const token = Deno.env.get("LINE_SAMECOR_ADMIN_ACCESS_TOKEN");
       const group = Deno.env.get("LINE_SAMECOR_ADMIN_GROUP_ID");
       if (token && group) {
-        const jobs = (await ask("select id::text, kind, data from outbox_take('line', 5) order by id")) as Job[];
+        const jobs = (await ask(
+          "select id::text, kind, data from outbox_take('line', 5) order by id",
+        )) as Job[];
         const cards: Msg[] = [];
         const ids: string[] = [];
         for (const j of jobs) {
           const c = await lineFor(ask, j.kind, j.data);
-          if (c) (cards.push(c), ids.push(j.id));
-          else await done([j.id]);
+          if (c) {
+            cards.push(c);
+            ids.push(j.id);
+          } else await done([j.id]);
         }
         if (cards.length) {
           const res = await fetch("https://api.line.me/v2/bot/message/push", {
@@ -46,14 +56,23 @@ Deno.serve(async (req) => {
       }
 
       const [{ mail_to, site }] = await ask("select mail_to, site from platform");
-      for (const j of (await ask("select id::text, kind, data from outbox_take('mail', 5) order by id")) as Job[]) {
-        const [d] = await ask("select * from documents where id = $1::text::uuid", [String(j.data.id)]);
+      for (const j of (await ask(
+        "select id::text, kind, data from outbox_take('mail', 5) order by id",
+      )) as Job[]) {
+        const [d] = await ask("select * from documents where id = $1::text::uuid", [
+          String(j.data.id),
+        ]);
         if (!d) {
           await done([j.id]);
           continue;
         }
         const m = documentMail(d as unknown as MarketDoc, site);
-        const r = await sendResendEmail({ to: mail_to, from: "SAMECOR <noreply@samecor.com>", ...m, idempotencyKey: `market-doc-${d.id}` });
+        const r = await sendResendEmail({
+          to: mail_to,
+          from: "SAMECOR <noreply@samecor.com>",
+          ...m,
+          idempotencyKey: `market-doc-${d.id}`,
+        });
         if (r.ok) count.mail++;
         else console.error("[market-bot] mail", r.message);
         await done([j.id], r.ok ? "" : r.message);
