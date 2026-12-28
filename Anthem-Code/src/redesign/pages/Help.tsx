@@ -1,11 +1,15 @@
-import { useId, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { MARKET_ON } from "@/market/flag";
 import { SC_LINKS } from "../routes";
 import { HELP_TOPICS, articlePath, topicPath } from "../lib/helpGuides";
 import { HelpMore } from "../text/HelpParts";
 import { usePageSeo } from "../lib/usePageSeo";
 import { helpTopicTitle, tg, type PagesKey } from "../text/pages";
 import "../styles/help.css";
+
+/** Marketplace preview. Not in samecor.com's build. */
+const HelpMarket = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.HelpMarket }))) : null;
 
 const TOPICS = ["All", "Account", "Posting", "Explore", "Collections", "Pricing"] as const;
 type Topic = (typeof TOPICS)[number];
@@ -73,6 +77,7 @@ export default function Help() {
   return (
     <main className="sc-main hp-main">
       <div className="hp-card">
+        {HelpMarket ? <Suspense><HelpMarket /></Suspense> : null}
         <h1>{tg("hpTitle")}</h1>
         <div className="hp-search">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8A87" strokeWidth="1.5" strokeLinecap="round">

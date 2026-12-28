@@ -48,10 +48,11 @@ export function useCart() {
   }));
   return { rows, list, goods: list.reduce((n, g) => n + g.goods, 0), ship: list.reduce((n, g) => n + g.ship, 0) };
 }
-export function useCartCount(): number {
+/** How many works are in the cart, and how many of them left the shop since. */
+export function useCartCount(): { n: number; gone: number } {
   const { me } = useApp();
   const rows = useRows(me ? "cartCount" : null);
-  return me ? (rows?.[0]?.n ?? 0) : Object.keys(guestCart.read()).length;
+  return me ? ((rows?.[0] as { n: number; gone: number } | undefined) ?? { n: 0, gone: 0 }) : { n: Object.keys(guestCart.read()).length, gone: 0 };
 }
 /** Change the cart, wherever it lives. */
 export function useSetCart() {

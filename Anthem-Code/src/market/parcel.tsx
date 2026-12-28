@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
-import { Btn, Card, Field, KV, Sheet, useApp } from "./ui";
-import { baht, dayTime, grams, KIND } from "./words";
+import { CarrierFields } from "./order";
+import { PhotoInput, Pics, SAMPLE } from "./photos";
+import { BackBtn, Btn, Card, Copy, KV, Sheet, useApp } from "./ui";
+import { baht, dayTime, grams, KIND, tx } from "./words";
 
 /** Name → the carrier's own tracking page. "" = no tracking page. */
 export const CARRIERS: Record<string, string> = {
@@ -14,37 +16,47 @@ export const CARRIERS: Record<string, string> = {
   "KEX Express": "https://th.kex-express.com/",
   Messenger: "",
 };
-export const SAMPLE_PACK = "/images/market/sample-pack.webp";
+const checkNumber = (f: { carrier: string; tracking: string }) => { if (f.tracking && f.tracking.length < 8 && CARRIERS[f.carrier]) throw new Error("tracking_short"); };
 
 /** Which parcel, where it is, what it looked like when it left. For the buyer, the artist and us. */
-export function Parcel({ o }: { o: Row }) {
-  const { act } = useApp();
-  const [zoom, setZoom] = useState(false);
+export function Parcel({ o, mine }: { o: Row; mine?: boolean }) {
+  const [fix, setFix] = useState(false);
   if (!o.tracking) return null;
   const site = CARRIERS[o.carrier];
-  const copy = () => navigator.clipboard.writeText(o.tracking);
   return (
-    <Card title="Parcel" sub="คัดลอกเลขไปวางในหน้าขนส่ง เพื่อดูว่าของถึงไหนแล้ว">
-      <KV rows={[["Carrier", o.carrier], ["Tracking number", <b className="num">{o.tracking}</b>], ["Sent", dayTime(o.shipped_at)], ...(o.insured ? [["Insurance", "มีประกันขนส่ง"] as [string, string]] : [])]} />
-      {o.pack_proof && <button type="button" className="proof" aria-label="Packing photo" onClick={() => setZoom(true)}><img src={o.pack_proof} alt="" /><span><b>Packing photo</b><small>รูปที่ศิลปินถ่ายก่อนส่ง</small></span></button>}
+    <Card title="Parcel" side={o.insured && <span className="tag">{tx("มีประกัน", "Insured")}</span>}>
+      <KV rows={[["Carrier", o.carrier], ["Tracking number", <Copy text={o.tracking} />], ["Sent", dayTime(o.shipped_at)]]} />
+      {o.pack_proof && <><span className="lab">Packing photo</span><Pics list={[o.pack_proof]} label="Packing photo" /></>}
       <div className="acts">
-        <Btn kind="line" onClick={() => act(copy, "คัดลอกเลขแล้ว")}>Copy number</Btn>
-        {site && <a className="btn main" href={site} target="_blank" rel="noreferrer" onClick={() => void copy().catch(() => undefined)}>Track on {o.carrier.replace(/ (Express|EMS)$/, "")}</a>}
+        {site && <a className="btn ghost" href={site} target="_blank" rel="noreferrer" onClick={() => void navigator.clipboard.writeText(o.tracking).catch(() => undefined)}>{`Track on ${o.carrier.replace(/ (Express|EMS)$/, "")}`}</a>}
+        {mine && o.status === "shipped" && <Btn kind="line" onClick={() => setFix(true)}>Fix number</Btn>}
       </div>
-      {zoom && <Sheet title="Packing photo" onClose={() => setZoom(false)}><img className="full" src={o.pack_proof} alt="Packed work" /></Sheet>}
+      {site && <p className="th">{tx("กดแล้วคัดลอกเลขให้ ไปวางในหน้าขนส่ง", "We copy the number, paste it on their page")}</p>}
+      {fix && <FixSheet o={o} onClose={() => setFix(false)} />}
     </Card>
   );
 }
 
+function FixSheet({ o, onClose }: { o: Row; onClose: () => void }) {
+  const { m, me, act } = useApp();
+  const [f, setF] = useState({ carrier: o.carrier, tracking: o.tracking });
+  return (
+    <Sheet title="Fix tracking number" sub={tx("ลูกค้าจะได้เลขใหม่ทันที", "The buyer gets the new number at once")} dirty={f.tracking !== o.tracking} onClose={onClose}>
+      <CarrierFields f={f} setF={setF} />
+      <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(async () => { checkNumber(f); return m.call(me, "order_track_fix", o.id, f.carrier, f.tracking); }, tx("แก้แล้ว", "Fixed"))) onClose(); }}>Save</Btn></div>
+    </Sheet>
+  );
+}
+
 /** One order's works, each with its own shipping. */
-export const Lines = ({ items, extra }: { items: Row[]; extra?: (i: Row) => React.ReactNode }) => (
+export const Lines = ({ items, extra }: { items: Row[]; extra?: (i: Row) => ReactNode }) => (
   <>
     {items.map((i) => (
       <div className="line" key={i.id}>
         <img src={i.image} alt="" />
         <div>
           <Link to={`${MARKET_LINKS.shop}/work/${i.listing_id}`}><b>{i.title}</b></Link><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
-          {i.kind !== "digital" && <small>ค่าส่ง {baht(i.ship)}{i.weight_g && ` · ${grams(i.weight_g * i.qty)}`}{i.parcel && ` · ${i.parcel}`}</small>}
+          {i.kind !== "digital" && <small>{tx("ค่าส่ง", "Shipping")} {baht(i.ship)}{i.weight_g && ` · ${grams(i.weight_g * i.qty)}`}{i.parcel && ` · ${i.parcel}`}</small>}
           {extra?.(i)}
         </div>
         <span>{baht(i.unit * i.qty)}</span>
@@ -53,34 +65,22 @@ export const Lines = ({ items, extra }: { items: Row[]; extra?: (i: Row) => Reac
   </>
 );
 
-/** A photo small enough to keep in the preview's database. The real shop will put it in private storage. */
-async function shrink(file: File): Promise<string> {
-  const pic = await createImageBitmap(file);
-  const k = Math.min(1, 720 / Math.max(pic.width, pic.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(pic.width * k);
-  c.height = Math.round(pic.height * k);
-  c.getContext("2d")!.drawImage(pic, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.7);
-}
-
 export function ShipSheet({ o, onClose }: { o: Row; onClose: () => void }) {
   const { m, me, act } = useApp();
   const need = o.goods_satang > 100000;
-  const [f, setF] = useState({ carrier: Object.keys(CARRIERS)[0], tracking: "", proof: "", insured: false });
+  const [f, setF] = useState({ carrier: Object.keys(CARRIERS)[0], tracking: "", proof: [] as string[], insured: false });
+  const [tried, setTried] = useState(false);
   const weight = o.items.reduce((n: number, i: Row) => n + (i.weight_g ?? 0) * i.qty, 0);
   return (
-    <Sheet title="Ship this order" sub={need ? "งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกันขนส่ง" : "ส่งของแล้วค่อยกรอก ลูกค้าจะได้เลขทันที"} onClose={onClose}>
-      <p className="box">ลูกค้าจ่ายค่าส่งมา {baht(o.shipping_satang)}{weight > 0 && ` · น้ำหนักรวมประมาณ ${grams(weight)}`}</p>
-      <Field label="Carrier"><select value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })}>{Object.keys(CARRIERS).map((c) => <option key={c}>{c}</option>)}</select></Field>
-      <Field label="Tracking number"><input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value.trim().toUpperCase() })} placeholder="TH0123456789" autoComplete="off" /></Field>
-      <Field label={need ? "Packing photo" : "Packing photo (optional)"} hint="ถ่ายตอนแพ็กเสร็จ ลูกค้าจะเห็นรูปนี้ อย่าให้ติดที่อยู่">
-        <input type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) void act(async () => setF({ ...f, proof: await shrink(file) })); }} />
-      </Field>
-      {f.proof ? <img className="full" src={f.proof} alt="Packing photo" /> : <button type="button" className="link" onClick={() => setF({ ...f, proof: SAMPLE_PACK })}>Use a sample photo</button>}
-      <label className="check"><input type="checkbox" checked={f.insured} onChange={(e) => setF({ ...f, insured: e.target.checked })} />ซื้อประกันขนส่งแล้ว</label>
-      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
-        <Btn onClick={async () => { if (await act(async () => { if (f.tracking && f.tracking.length < 8 && CARRIERS[f.carrier]) throw new Error("tracking_short"); return m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof, f.insured); }, "แจ้งส่งแล้ว")) onClose(); }}>Mark as shipped</Btn></div>
+    <Sheet title="Ship this order" info="ship" dirty={!!f.tracking || !!f.proof.length} onClose={onClose}>
+      <KV rows={[["Shipping paid", baht(o.shipping_satang)], ...(weight ? [["Weight", grams(weight)] as [string, string]] : [])]} />
+      <CarrierFields f={f} setF={setF} bad={tried && f.tracking.length < 4 && tx("ใส่เลขพัสดุ", "Add the number")} />
+      <PhotoInput label={need ? "Packing photo (needed)" : "Packing photo"} max={1} value={f.proof} onChange={(proof) => setF({ ...f, proof })} sample={SAMPLE.pack} />
+      <p className="th">{tx("ลูกค้าเห็นรูปนี้ อย่าให้ติดที่อยู่", "The buyer sees it, keep the address out")}</p>
+      <label className="check"><input type="checkbox" checked={f.insured} onChange={(e) => setF({ ...f, insured: e.target.checked })} />{need ? "Insured (needed)" : "Insured"}</label>
+      {tried && need && (!f.proof.length || !f.insured) && <p className="warn">{tx("งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกัน", "Works over ฿1,000 need the photo and insurance")}</p>}
+      <div className="acts"><BackBtn />
+        <Btn onClick={async () => { setTried(true); if (await act(async () => { checkNumber(f); return m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof[0] ?? "", f.insured); }, tx("แจ้งส่งแล้ว ลูกค้าได้เลขแล้ว", "Shipped. The buyer has the number"))) onClose(); }}>Mark as shipped</Btn></div>
     </Sheet>
   );
 }

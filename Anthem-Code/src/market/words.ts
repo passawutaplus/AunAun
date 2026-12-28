@@ -83,6 +83,9 @@ export const REASONS: Record<string, [string, string]> = {
   changed_mind: ["เปลี่ยนใจ", "I changed my mind"],
   file_problem: ["ไฟล์มีปัญหา", "The file doesn't work"],
 };
+/** Sentences the system itself writes into an order: the database keeps the Thai ones. */
+const SAID: Record<string, string> = { ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
+export const said = (text: string) => pick(CLOSED[text]) || tx(text, SAID[text] ?? text.replace(/^ศิลปินยกเลิก: /, "Cancelled by the artist: "));
 export const CLOSED: Record<string, [string, string]> = {
   expired: ["หมดเวลาจ่ายเงิน", "Time to pay ran out"],
   cancelled: ["ยกเลิกก่อนจ่าย", "Cancelled before paying"],
@@ -109,6 +112,8 @@ export const DOCS: Record<string, [string, string]> = {
   statement: ["Monthly statement", "สรุปเงินรายเดือน"],
 };
 
+/** What a status means, for the line under a title. */
+export const statusLine = (s: string) => tx(STATUS[s][1], STATUS[s][2]);
 /** One of a [Thai, English] pair. */
 export const pick = (p: readonly string[] | undefined) => (p ? tx(p[0], p[1]) : "");
 

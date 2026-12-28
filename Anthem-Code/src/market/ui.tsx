@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Topic } from "./guide";
+import { Link } from "react-router-dom";
+import { SC_LINKS } from "@/redesign/routes";
 import { broken, type Query, type Remote, type Row } from "./market";
 import { ERRORS, pick, STATUS, tx } from "./words";
 
@@ -21,6 +23,7 @@ export type App = {
   login: (next: string) => void;
   /** Open the picture and the full words about something. */
   explain: (topic: Topic) => void;
+  lang: string;
 };
 export const AppContext = createContext<App>(null!);
 export const useApp = () => useContext(AppContext);
@@ -76,6 +79,7 @@ const PATHS: Record<string, string> = {
   truck: "M3 6h11v10H3zM14 9h4l3 4v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  phone: "M8 3h8v18H8zM11 18h2",
   bank: "M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16",
   undo: "M9 7L5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
@@ -174,10 +178,10 @@ export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="li
 export function Sheet({ title, sub, onClose, children, look, dirty, info }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide"; dirty?: boolean; info?: Topic }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
-  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
   const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
   return (
-    <dialog ref={ref} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && onClose()}
+    <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && onClose()}
       onCancel={(e) => { if (dirty) { e.preventDefault(); setSure(true); } }} onClick={(e) => e.target === ref.current && close()}>
       <div className="sheet-in">
         <header>
@@ -200,6 +204,17 @@ export function Sheet({ title, sub, onClose, children, look, dirty, info }: { ti
     </dialog>
   );
 }
+
+export const Back = ({ to, label }: { to: string; label: string }) => {
+  const { go } = useApp();
+  return <button type="button" className="back" onClick={() => go(to)}><Icon name="back" />{label}</button>;
+};
+
+/** The ways back to the rest of SAMECOR. `profile` = the shop's own handle. */
+export const Elsewhere = ({ profile }: { profile?: string }) => {
+  const links: [icon: string, label: string, to: string][] = [["image", "My Studio", SC_LINKS.myStudio], ["user", profile ? `@${profile}` : "My profile", profile ? `/@${profile}` : SC_LINKS.myProfile], ["plus", "Post a work", SC_LINKS.upload], ["home", "Explore", SC_LINKS.home]];
+  return <Card title="On SAMECOR"><nav className="else" aria-label="On SAMECOR">{links.map(([icon, label, to]) => <Link key={to} to={to}><Icon name={icon} />{label}</Link>)}</nav></Card>;
+};
 
 export const LoginFirst = ({ title, text }: { title: string; text: string }) => {
   const { login } = useApp();

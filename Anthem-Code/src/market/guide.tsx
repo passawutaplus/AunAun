@@ -1,0 +1,266 @@
+import type { ReactNode } from "react";
+import { MARKET_LINKS } from "./flag";
+import { Btn, Icon, Sheet, useApp } from "./ui";
+import { pick } from "./words";
+
+/* Everything a page would otherwise explain in small print. A page shows a small i; the i opens one of these: a picture, then the full words. */
+
+type Two = readonly [th: string, en: string];
+/** Steps in a row with money or a parcel travelling along them. `stop` = where it waits. */
+const Flow = ({ steps, stop }: { steps: [icon: string, label: Two][]; stop?: number }) => (
+  <ol className="g-flow" data-n={steps.length}>
+    {steps.map(([icon, label], i) => <li key={i} className={i === stop ? "stop" : ""}><span><Icon name={icon} /></span><small>{pick(label)}</small></li>)}
+  </ol>
+);
+/** One amount, cut in pieces. The first piece is the big one. */
+const Split = ({ parts }: { parts: [share: number, value: string, label: Two][] }) => (
+  <div className="g-split" style={{ gridTemplateColumns: parts.map((p) => `minmax(76px, ${p[0]}fr)`).join(" ") }}>
+    {parts.map(([, value, label], i) => <div key={i}><i /><b>{value}</b><small>{pick(label)}</small></div>)}
+  </div>
+);
+/** Days along a line. */
+const Days = ({ spans }: { spans: [days: number, name: Two, label: Two][] }) => (
+  <div className="g-days" style={{ gridTemplateColumns: spans.map((s) => `minmax(84px, ${s[0]}fr)`).join(" ") }}>
+    {spans.map(([, name, label], i) => <div key={i}><i /><b>{pick(name)}</b><small>{pick(label)}</small></div>)}
+  </div>
+);
+const OneBox = () => (
+  <div className="g-box">
+    <div className="g-pieces"><span><img src="/images/market/suns.webp" alt="" /><b>฿80</b></span><span><img src="/images/market/hills.webp" alt="" /><b>+฿15</b></span><span><img src="/images/market/grid.webp" alt="" /><b>+฿20</b></span></div>
+    <div className="g-carton"><Icon name="box" /><b>฿115</b></div>
+  </div>
+);
+const Paper = () => (
+  <div className="g-cert"><img src="/images/market/suns.webp" alt="" /><div><small>Certificate of authenticity</small><b>Seven Suns</b><span className="num">No. 7 / 30</span><small className="num">SCA-7F3KQ2ND41</small></div><Icon name="badge" /></div>
+);
+const Phone = () => (
+  <div className="g-phones">
+    <div><Icon name="qr" /><small>{pick(["บันทึก QR", "Save QR"])}</small></div><i />
+    <div><Icon name="image" /><small>{pick(["เลือกรูปในแอปธนาคาร", "Open it in your bank app"])}</small></div><i />
+    <div><Icon name="check" /><small>{pick(["ตรวจยอดและชื่อ", "Check amount and name"])}</small></div>
+  </div>
+);
+const Bubble = () => (
+  <div className="g-chat"><p>{pick(["ใส่กรอบไม้ได้ไหม", "Can you frame it in oak?"])}</p><p className="mine">{pick(["ได้ครับ ส่งราคาให้นะ", "Sure, here is the price"])}</p><p className="mine offer"><b>Seven Suns, oak frame</b><span>฿2,190</span><em>Buy</em></p></div>
+);
+const Pockets = () => (
+  <div className="g-pockets">{([["clock", ["ออเดอร์ยังไม่จบ", "In progress"]], ["lock", ["รอ Stripe เคลียร์", "Clearing"]], ["wallet", ["ถอนได้", "Can withdraw"]], ["bank", ["บัญชีคุณ", "Your bank"]]] as [string, Two][]).map(([icon, l], i) => <div key={i}><Icon name={icon} /><small>{pick(l)}</small></div>)}</div>
+);
+const Bell = () => (
+  <div className="g-bell">{([["bell", ["กระดิ่งในเว็บ", "The bell"], ["ทุกเรื่อง", "Everything"]], ["phone", ["Push บนเครื่อง", "Push"], ["เรื่องที่ต้องรู้ทันที", "What can't wait"]], ["mail", ["อีเมล", "E-mail"], ["ใบเสร็จ เงิน และเรื่องที่ต้องทำ", "Receipts, money, things to do"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>
+);
+
+type Guide = { title: string; art: () => ReactNode; lines: Two[]; more?: [label: string, to: string] };
+const G = {
+  protection: {
+    title: "Buyer protection",
+    art: () => <Flow stop={1} steps={[["user", ["คุณจ่าย", "You pay"]], ["lock", ["เราพักเงินไว้", "We hold it"]], ["truck", ["ศิลปินส่งของ", "It ships"]], ["check", ["คุณกดรับ", "You confirm"]], ["wallet", ["ศิลปินได้เงิน", "Artist is paid"]]]} />,
+    lines: [
+      ["เงินยังไม่ถึงศิลปินจนกว่าคุณจะได้ของและกดรับ", "The artist is paid only after you have the work and confirm it."],
+      ["ของแตก ไม่ตรงกับที่ลงไว้ ไม่ถึง หรือไฟล์เปิดไม่ได้ กด Report a problem เงินจะหยุดทันที เราสรุปภายใน 5 วันทำการ", "Broken, not as described, never arrived, or a file that won't open: press Report a problem. The money stops at once and we decide within 5 business days."],
+      ["ศิลปินทุกคนยืนยันตัวตนด้วยบัตรและบัญชีธนาคารกับเราแล้ว", "Every artist has shown us their ID and a bank account in the same name."],
+      ["จ่ายผ่านตะกร้าเท่านั้น โอนตรงในแชทเราช่วยไม่ได้", "Pay through the cart only. We can't help with money sent directly."],
+    ], more: ["All the rules", `${MARKET_LINKS.shop}/rules`],
+  },
+  qr: {
+    title: "Paying with PromptPay", art: Phone,
+    lines: [
+      ["บันทึก QR ลงเครื่อง เปิดแอปธนาคารไหนก็ได้ เลือกสแกน แล้วเลือกรูปนั้น หรือสแกนจากจอคอม", "Save the QR, open any Thai bank app, choose scan, then pick the picture. Or scan it from your computer."],
+      ["ชื่อผู้รับคือ STRIPE PAYMENTS (THAILAND) LTD ซึ่งรับเงินแทน SAMECOR ยอดต้องตรงกับหน้านี้", "The payee is STRIPE PAYMENTS (THAILAND) LTD, who collects for SAMECOR. The amount must match this page."],
+      ["QR ใช้ได้ 30 นาที ระหว่างนั้นเราจองงานไว้ให้ หมดเวลาแล้วขอใหม่ได้ อย่าสแกนรูปเก่า", "It works for 30 minutes and we keep your works for you. After that ask for a new one, don't scan an old picture."],
+      ["จ่ายแล้วไม่ต้องส่งสลิป หน้านี้ไปต่อเอง ตอนนี้จ่ายได้ด้วยแอปธนาคารไทยเท่านั้น", "No slip needed: the page moves on by itself. For now you need a Thai bank app to pay."],
+    ],
+  },
+  shipping: {
+    title: "Shipping", art: OneBox,
+    lines: [
+      ["ศิลปินตั้งค่าส่งของแต่ละชิ้นตามน้ำหนักและขนาดหลังแพ็ก", "The artist sets shipping for each work, by its packed weight and size."],
+      ["ซื้อหลายชิ้นจากร้านเดียวกัน ส่งรวมกล่อง ชิ้นที่ค่าส่งแพงสุดคิดเต็ม ชิ้นอื่นคิดราคาชิ้นเพิ่ม", "Works from one shop travel in one box: the dearest piece pays full shipping, every other piece only its extra."],
+      ["ส่งภายใน 5 วันทำการ ในประเทศไทยเท่านั้น ถ้าเลยกำหนดคุณยกเลิกและได้เงินคืนเต็มจำนวน", "It ships within 5 business days, inside Thailand only. If it is late you can cancel for a full refund."],
+      ["งานเกิน ฿1,000 ศิลปินต้องถ่ายรูปตอนแพ็กและซื้อประกันขนส่ง", "Works over ฿1,000 leave with a packing photo and insurance."],
+    ],
+  },
+  receiving: {
+    title: "When it arrives",
+    art: () => <Days spans={[[7, ["7 วัน", "7 days"], ["ตรวจแล้วกดรับ", "Check, then confirm"]], [3, ["3 วัน", "3 days"], ["ยังแจ้งปัญหาได้", "Still time to report"]], [2, ["จบ", "Done"], ["ศิลปินได้เงิน", "The artist is paid"]]]} />,
+    lines: [
+      ["แกะและตรวจก่อนกด Confirm received ถ่ายวิดีโอตอนแกะไว้ช่วยได้มากถ้ามีปัญหา", "Open it and look before you press Confirm received. A video of the unboxing helps if something is wrong."],
+      ["ถ้าของถึงแล้วไม่กด ระบบรับให้เองใน 7 วัน เตือนก่อน 2 วัน", "If you do nothing, we confirm for you 7 days after delivery, with a reminder 2 days before."],
+      ["กดรับเองแล้วถือว่าครบดี ถ้าระบบเป็นคนกด คุณยังแจ้งปัญหาได้อีก 3 วัน", "Confirming it yourself closes the order for good. If we did it for you, you still have 3 days to report a problem."],
+    ],
+  },
+  refunds: {
+    title: "Refunds",
+    art: () => <Flow steps={[["undo", ["อนุมัติคืนเงิน", "Refund agreed"]], ["bank", ["คุณใส่บัญชี", "You give an account"]], ["clock", ["ไม่เกิน 3 วันทำการ", "3 business days"]], ["check", ["เงินเข้า", "Money is back"]]]} />,
+    lines: [
+      ["PromptPay คืนเข้าบัญชีเดิมอัตโนมัติไม่ได้ เราจึงขอเลขบัญชีเพื่อโอนให้ ใช้ครั้งต่อไปได้เลยไม่ต้องกรอกใหม่", "PromptPay can't send money back by itself, so we ask for an account and transfer it. We remember it for next time."],
+      ["ได้คืนเต็มจำนวนรวมค่าส่ง เมื่อศิลปินไม่ส่ง ของเสียหาย ไม่ตรงปก หรือไม่ถึง", "You get everything back, shipping too, when it never shipped, arrived broken, is not as described or got lost."],
+      ["โอนแล้วเราส่งใบคืนเงินพร้อมเลขอ้างอิงให้ทางเมลและในออเดอร์", "Once sent, the refund note with its reference is in your mail and in the order."],
+    ],
+  },
+  returns: {
+    title: "Sending it back",
+    art: () => <Flow steps={[["chat", ["แจ้งปัญหา", "You report"]], ["home", ["ร้านให้ที่อยู่", "Shop gives address"]], ["truck", ["คุณส่งคืน", "You send it"]], ["box", ["ร้านรับของ", "Shop has it"]], ["undo", ["คืนเงิน", "Refund"]]]} />,
+    lines: [
+      ["ส่งคืนเมื่อร้านขอเท่านั้น ที่อยู่จะขึ้นในออเดอร์ ส่งแล้วใส่เลขพัสดุ", "Send it back only when the shop asks. The address shows in the order; add the tracking number once sent."],
+      ["พอร้านกดว่าได้ของคืน ระบบเปิดคืนเงินให้ทันที", "The moment the shop has it, your refund starts by itself."],
+      ["ของเสียหายหรือไม่ตรงปก ร้านออกค่าส่งคืน ตกลงวิธีในแชท เปลี่ยนใจ คุณออกเอง", "Damaged or not as described: the shop pays the way back, agree how in the chat. Changed your mind: you do."],
+      ["ถ้าตกลงกันไม่ได้ ทีมงานตัดสินให้ภายใน 5 วันทำการ", "If you can't agree, our team decides within 5 business days."],
+    ],
+  },
+  certificate: {
+    title: "Certificate and edition", art: Paper,
+    lines: [
+      ["งานต้นฉบับและพริ้นท์ทุกชิ้นมีใบรับรองความแท้ พร้อมเลขที่ใครก็ตรวจได้", "Every original and print has a certificate of authenticity with a code anyone can check."],
+      ["No. 7 / 30 แปลว่าใบที่ 7 จากที่พิมพ์ทั้งหมด 30 ใบ ขายใบแรกแล้วศิลปินเพิ่มจำนวนไม่ได้", "No. 7 / 30 is the 7th of 30 copies. Once the first is sold, the artist can't print more."],
+      ["ใบรับรองใช้ได้เมื่อออเดอร์เสร็จ และเป็นโมฆะถ้ามีการคืนเงิน", "It becomes valid when the order is complete, and void if the money is refunded."],
+    ],
+  },
+  ai: {
+    title: "AI labels",
+    art: () => <Split parts={[[1, "None", ["ทำเองทั้งหมด", "Made by hand"]], [1, "Assisted", ["ใช้ AI ช่วยบางส่วน", "AI helped"]], [1, "Generated", ["AI สร้างเป็นหลัก", "AI made most of it"]]]} />,
+    lines: [
+      ["ศิลปินต้องบอกตรง ๆ ว่าใช้ AI แค่ไหน แสดงในหน้างานทุกชิ้น", "Artists say plainly how much AI was used. It shows on every work."],
+      ["บอกไม่ตรง แจ้งปัญหาว่าไม่ตรงกับที่ลงไว้ได้ และเรานำงานออก", "If it isn't true, report it as not as described. We take the work down."],
+    ],
+  },
+  chat: {
+    title: "Talking safely", art: Bubble,
+    lines: [
+      ["ถามเรื่องขนาด สี กรอบ หรือขอรูปเพิ่มได้ ศิลปินส่งราคาพิเศษให้คุณกดซื้อในแชทได้เลย", "Ask about size, colour, framing or more photos. The artist can send a price made for you, to buy right in the chat."],
+      ["จ่ายผ่านตะกร้าเท่านั้น เราพักเงินให้ อย่าโอนตรงหรือส่งข้อมูลส่วนตัว", "Pay through the cart only, so we can hold the money. Never transfer directly or share private details."],
+      ["ทีมงานเปิดอ่านได้เฉพาะเมื่อมีการแจ้งปัญหาในออเดอร์", "Our team can read a conversation only when an order in it is reported."],
+    ],
+  },
+  notify: {
+    title: "How we tell you", art: Bell,
+    lines: [
+      ["ทุกเรื่องอยู่ในกระดิ่ง กดแล้วไปหน้านั้นเลย", "Everything is in the bell, and a tap takes you there."],
+      ["เลือกปิด push หรือเมลได้ทีละหัวข้อ เรื่องเงินและความปลอดภัยส่งเสมอ", "Switch push or mail off by topic. Money and security always reach you."],
+      ["พรีวิว: push ขึ้นเมื่อเปิดหน้านี้ค้างไว้ เว็บจริงใช้ระบบ push เดิมของ SAMECOR", "Preview: push shows while this site is open. The real site uses SAMECOR's own push."],
+    ],
+  },
+  sell: {
+    title: "Selling here",
+    art: () => <Flow steps={[["user", ["สมัคร", "Apply"]], ["badge", ["เราตรวจ", "We review"]], ["image", ["ลงงาน", "Add works"]], ["truck", ["ส่งของ", "Ship"]], ["wallet", ["ถอนเงิน", "Withdraw"]]]} />,
+    lines: [
+      ["สมัครด้วยชื่อร้าน บัตร และบัญชีชื่อเดียวกัน ทีมงานตรวจแล้วแจ้งผลทางเมลและกระดิ่ง", "Apply with a shop name, your ID and a bank account in your name. We tell you by mail and in the bell."],
+      ["หักค่าคอม 10% จากราคางาน ค่าส่งเป็นของคุณทั้งหมด", "We keep 10% of the work's price. Shipping is all yours."],
+      ["ถอนเงินขั้นต่ำ ฿500 เราโอนภายใน 3 วัน", "Withdraw from ฿500. We transfer within 3 days."],
+    ],
+  },
+  commission: {
+    title: "What you get",
+    art: () => <Split parts={[[9, "฿1,161", ["ของคุณ 90%", "Yours, 90%"]], [2, "฿129", ["SAMECOR 10%", "SAMECOR 10%"]], [2, "฿80", ["ค่าส่ง ของคุณ", "Shipping, yours"]]]} />,
+    lines: [
+      ["ตัวอย่าง: งาน ฿1,290 ค่าส่ง ฿80 คุณได้ ฿1,241", "Example: a ฿1,290 work with ฿80 shipping gives you ฿1,241."],
+      ["10% นี้รวมค่าธรรมเนียมรับเงิน ระบบพักเงิน และการช่วยเหลือแล้ว ไม่มีค่าอื่น", "The 10% covers payment fees, holding the money and support. There is nothing else."],
+      ["คืนเงินลูกค้า = ไม่คิดค่าคอม", "No commission on refunded orders."],
+    ],
+  },
+  wallet: {
+    title: "Your money, step by step", art: Pockets,
+    lines: [
+      ["In progress: ลูกค้าจ่ายแล้ว รอของถึงและพ้นช่วงแจ้งปัญหา 3 วัน", "In progress: paid by the buyer, until it is delivered and the 3 days to report are over."],
+      ["Clearing: Stripe ยังไม่ปล่อยเงินให้เรา ปกติไม่กี่วันทำการ", "Clearing: Stripe has not passed it on to us yet, usually a few business days."],
+      ["Can withdraw: กดถอนได้ ขั้นต่ำ ฿500 เราโอนภายใน 3 วัน พร้อมใบแจ้งโอน", "Can withdraw: from ฿500, sent within 3 days with a transfer note."],
+    ],
+  },
+  bank: {
+    title: "Why 72 hours",
+    art: () => <Days spans={[[3, ["72 ชม.", "72 hours"], ["ถอนไม่ได้ เราแจ้งคุณทุกทาง", "No withdrawals, we alert you"]], [2, ["ปกติ", "Normal"], ["ถอนได้", "Withdraw again"]]]} />,
+    lines: [
+      ["ถ้ามีคนเข้าบัญชีคุณแล้วเปลี่ยนเลขธนาคาร คุณมีเวลา 72 ชม. ที่จะรู้ตัวและแจ้งเรา", "If someone gets into your account and changes the bank, you have 72 hours to notice and tell us."],
+      ["บัญชีต้องเป็นชื่อเดียวกับบัตรที่ยืนยันไว้", "The account must be in the name on the ID you showed us."],
+    ],
+  },
+  kyc: {
+    title: "Why we ask for ID",
+    art: () => <Flow stop={1} steps={[["user", ["บัตรของคุณ", "Your ID"]], ["lock", ["เห็นเฉพาะทีมตรวจ", "Only our reviewer"]], ["badge", ["ร้านยืนยันแล้ว", "Verified shop"]]]} />,
+    lines: [
+      ["กันคนสวมรอยขายงานคนอื่น และทำให้ลูกค้ากล้าซื้อ", "It stops people selling someone else's work, and lets buyers trust you."],
+      ["ลูกค้าเห็นแค่ว่ายืนยันแล้ว ไม่เห็นชื่อจริง บัตร หรือเลขบัญชี", "Buyers only see that you are verified, never your legal name, ID or account."],
+      ["พรีวิว: ใช้รูปตัวอย่างและชื่อสมมติ อย่าใส่ของจริง", "Preview: use the sample pictures and a made-up name, not the real thing."],
+    ],
+  },
+  shipPrice: {
+    title: "Setting shipping", art: OneBox,
+    lines: [
+      ["Shipping = ค่าส่งเมื่อซื้อชิ้นนี้ชิ้นเดียว ชั่งและวัดหลังแพ็กแล้วเช็กราคากับขนส่ง", "Shipping = the price when only this is bought. Weigh and measure it packed, then ask your carrier."],
+      ["Each extra piece = บวกเพิ่มเมื่อส่งรวมกล่องกับชิ้นอื่น เว้นว่าง = คิดเต็มทุกชิ้น", "Each extra piece = added when it joins another in one box. Empty = full price every time."],
+      ["ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม", "All of it is yours, no commission."],
+    ],
+  },
+  post: {
+    title: "Your posts can sell",
+    art: () => <Flow steps={[["image", ["โพสต์ใน SAMECOR", "Your post"]], ["shop", ["ปุ่ม Buy this work", "Buy this work"]], ["cart", ["ตะกร้า", "Cart"]]]} />,
+    lines: [
+      ["วางลิงก์โพสต์ของคุณ ชื่อและรูปมาเอง และหน้าโพสต์จะมีปุ่มซื้อ", "Paste a link to your post: title and picture come along, and the post gets a buy button."],
+      ["ใช้ได้เฉพาะโพสต์ของโปรไฟล์ที่ผูกกับร้าน กันคนเอางานคนอื่นมาขาย", "Only posts of the profile tied to your shop work, so nobody sells yours."],
+    ],
+  },
+  vacation: {
+    title: "Vacation mode",
+    art: () => <Days spans={[[1, ["24 ชม.", "24 h"], ["แจ้งล่วงหน้า", "Notice first"]], [4, ["ไม่เกิน 30 วัน", "Up to 30 days"], ["งานโชว์ แต่ซื้อไม่ได้", "Works show, no buying"]], [1, ["เปิดเอง", "Opens"], ["แจ้งคนที่รอ", "We tell who waits"]]]} />,
+    lines: [
+      ["ออเดอร์ที่ขายไปแล้วต้องส่งตามกำหนดเดิม เราบอกลูกค้าให้", "Orders already sold still ship on time. We let those buyers know."],
+      ["ปีละไม่เกิน 60 วัน เปิดร้านก่อนกำหนดได้ทุกเมื่อ", "60 days a year at most. Open early whenever you like."],
+    ],
+  },
+  ship: {
+    title: "Shipping an order",
+    art: () => <Flow steps={[["box", ["แพ็ก", "Pack"]], ["camera", ["ถ่ายรูป", "Photo"]], ["truck", ["ส่ง", "Send"]], ["copy", ["ใส่เลขพัสดุ", "Add number"]]]} />,
+    lines: [
+      ["ส่งของก่อน แล้วค่อยเลือกขนส่งและกรอกเลข ลูกค้าได้เลขทันที", "Send it first, then pick the carrier and type the number. The buyer gets it at once."],
+      ["งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกัน ถ้าของเสียหายระหว่างทาง รูปนี้คือหลักฐานของคุณ", "Over ฿1,000 you need a packing photo and insurance. If it breaks on the way, that photo is your proof."],
+      ["กรอกเลขผิดแก้ได้จนกว่าของจะถึง", "A wrong number can be fixed until it is delivered."],
+    ],
+  },
+  books: {
+    title: "Reading the books",
+    art: () => <Split parts={[[7, "Artists", ["ของศิลปิน", "Theirs"]], [2, "10%", ["ของเรา", "Ours"]], [2, "Stripe", ["ค่าธรรมเนียม", "Fees"]]]} />,
+    lines: [
+      ["ทุกบาทมีเจ้าของ: ศิลปิน ลูกค้าที่รอคืนเงิน หรือเรา ระบบตรวจว่ายอดตรงกันทุกครั้งที่เปิดหน้านี้", "Every baht has an owner: an artist, a buyer waiting for a refund, or us. The books are checked each time you open this page."],
+      ["Commission, earned เท่านั้นที่เป็นรายได้ของเรา ที่เหลือคือเงินคนอื่นที่เราพักไว้", "Only Commission, earned is ours. The rest is other people's money we hold."],
+    ],
+  },
+  slip: {
+    title: "Closing jobs from LINE",
+    art: () => <Flow steps={[["bell", ["การ์ดเข้าไลน์", "Card in LINE"]], ["bank", ["คุณโอน", "You transfer"]], ["camera", ["ส่งสลิปในกลุ่ม", "Send the slip"]], ["check", ["ระบบปิดงาน", "Job closed"]]]} />,
+    lines: [
+      ["ระบบอ่านสลิป เทียบยอด ชื่อ และเลขบัญชี ตรงครบถึงปิดให้ แล้วแจ้งคนรับพร้อมออกใบ", "It reads the slip and compares amount, name and account. Only a full match closes the job, tells the person and issues the paper."],
+      ["ไม่โอนก็เตือนทุกวัน 09:00 จนกว่าจะเสร็จ กดปิดเองในหน้านี้ก็ได้", "It reminds you at 09:00 every day until done. You can also close it here."],
+      ["พรีวิว: บัญชีเป็นของสมมติ กด Test slip เอารูปไปส่งในกลุ่มแทนสลิปจริง", "Preview: the accounts are made up. Use Test slip and send that picture instead."],
+    ],
+  },
+  tax: {
+    title: "Tax, in short",
+    art: () => <Days spans={[[6, ["฿0 – 1.8 ล้าน", "฿0 – 1.8 M"], ["ยังไม่ต้องจด VAT", "No VAT yet"]], [2, ["เกิน ฿1.8 ล้าน", "Over ฿1.8 M"], ["จดภายใน 30 วัน", "Register in 30 days"]]]} />,
+    lines: [
+      ["นับเฉพาะค่าคอมที่เป็นของเรา ไม่ใช่ยอดขายทั้งหมด โดยถือว่าเราเป็นตัวกลาง", "Only our commission counts, not all sales, on the view that we are an agent."],
+      ["ไลน์เตือนที่ 80% และก่อนกำหนดยื่นทุกแบบ ให้นักบัญชียืนยันก่อนยื่นจริง", "LINE warns at 80% and before each filing date. Have an accountant confirm before you file."],
+    ],
+  },
+} satisfies Record<string, Guide>;
+export type Topic = keyof typeof G;
+
+/** The picture and the words, without a frame: the rules page shows several of these. */
+export const GuideBody = ({ about }: { about: Topic }) => {
+  const g: Guide = G[about];
+  return <><div className="g-art">{g.art()}</div><ul className="g-lines">{g.lines.map((l) => <li key={l[1]}>{pick(l)}</li>)}</ul></>;
+};
+export const guideTitle = (about: Topic) => G[about].title;
+
+export function GuideSheet({ about, onClose }: { about: Topic; onClose: () => void }) {
+  const { go } = useApp();
+  const g: Guide = G[about];
+  return (
+    <Sheet title={g.title} look="guide" onClose={onClose}>
+      <GuideBody about={about} />
+      <div className="acts">
+        {g.more && <Btn kind="line" onClick={() => { onClose(); go(g.more![1]); }}>{g.more[0]}</Btn>}
+        <Btn onClick={onClose}>Got it</Btn>
+      </div>
+    </Sheet>
+  );
+}
