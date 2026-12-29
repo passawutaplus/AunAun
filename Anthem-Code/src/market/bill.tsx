@@ -5,7 +5,7 @@ import { Icon, Info } from "./ui";
 import { baht, tx } from "./words";
 
 const signed = (n: number) => (n < 0 ? `−${baht(-n)}` : baht(n));
-export type BillGroup = { title: string; sum: number; lines?: [label: string, satang: number][]; note?: string; info?: Topic; free?: boolean };
+export type BillGroup = { title: string; sum: number; lines?: [label: string, satang: number][]; note?: string; info?: Topic; free?: boolean; open?: boolean };
 
 /** A bill in a few big lines; each opens to show what it is made of. `open` = everything shown, for papers. */
 export function Bill({ groups, total, label = "Total", open, children }: { groups: BillGroup[]; total: number; label?: string; open?: boolean; children?: ReactNode }) {
@@ -15,7 +15,7 @@ export function Bill({ groups, total, label = "Total", open, children }: { group
         const sum = <b>{g.free ? tx("ฟรี", "Free") : signed(g.sum)}</b>;
         if (!g.lines?.length && !g.note) return <div className="bill-row" key={g.title}><span>{g.title}</span>{sum}</div>;
         return (
-          <details key={g.title} open={open}>
+          <details key={g.title} open={open || g.open}>
             <summary><span>{g.title}<Icon name="down" /></span>{sum}</summary>
             <dl>{g.lines?.map(([k, n], i) => <div key={k + i}><dt>{k}</dt><dd className={n < 0 ? "minus" : ""}>{signed(n)}</dd></div>)}</dl>
             {g.note && <p className="th">{g.note}{g.info && <Info about={g.info} />}</p>}

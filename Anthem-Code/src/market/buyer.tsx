@@ -320,7 +320,10 @@ function CheckoutForm({ last }: { last?: Row }) {
   const [typed, setTyped] = useState("");
   const [code, setCode] = useState("");
   // The database does the sums; the page shows them and sends the total back to be checked.
-  const bill = useRows("billQuote", [goods, ship, card ? "card" : "promptpay", code])?.[0];
+  const quote = useRows("billQuote", [goods, ship, card ? "card" : "qr", code])?.[0];
+  // The last bill stays on the page while a new one is worked out.
+  const [bill, setBill] = useState<Row | undefined>();
+  useEffect(() => { if (quote) setBill(quote); }, [quote]);
   const noCard = list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop);
   const total = bill?.total ?? goods + ship;
   const [request] = useState(() => crypto.randomUUID());
@@ -352,7 +355,7 @@ function CheckoutForm({ last }: { last?: Row }) {
                 <Btn kind="line" type="submit" disabled={!typed.trim()}>Use</Btn>
               </form>)}
           <Bill total={total} groups={[
-            ...list.map((g) => ({ title: `${g.shop}${g.digital ? " · files" : ""}`, sum: g.goods, lines: g.items.map((l) => [`${l.title}${l.qty > 1 ? ` × ${l.qty}` : ""}`, l.price_satang * l.qty] as [string, number]) })),
+            ...list.map((g) => ({ title: `${g.shop}${g.digital ? " · files" : ""}`, sum: g.goods, open: true, lines: g.items.map((l) => [`${l.title}${l.qty > 1 ? ` × ${l.qty}` : ""}`, l.price_satang * l.qty] as [string, number]) })),
             ...shippingGroup(rows.map((l) => ({ ...l, ship: list.flatMap((g) => g.items).find((x) => x.id === l.id)?.ship })), ship, bill?.off, code),
             ...(bill ? feeGroup(bill.fee, bill.help, card) : []),
           ]} />
@@ -360,8 +363,8 @@ function CheckoutForm({ last }: { last?: Row }) {
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...addressArgs(f), total, card ? "card" : "promptpay", bill?.wrong ? "" : code); })) go(`pay/${id}`);
-            }} disabled={!bill}>Pay {baht(total)}</Btn>
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...addressArgs(f), total, card ? "card" : "qr", bill?.wrong ? "" : code); })) go(`pay/${id}`);
+            }} disabled={!quote || quote !== bill}>Pay {baht(total)}</Btn>
           </div>
           {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}
           {parcel && !wrongAddress(f).zip && <p className="note-i"><Icon name="truck" />{tx("ส่งไป", "Ships to")} {province(f.zip)}, Thailand</p>}
