@@ -1,5 +1,5 @@
 // Autopilot of the marketplace preview: sends what waits in mkt_preview.outbox (LINE to the admin group, receipts and notices by mail)
-// and asks the database what the day brings (reminders, reports, tax dates). Woken by the database itself and every
+// translates chat messages that wait in mkt_preview.translations, and asks the database what the day brings (reminders, reports, tax dates). Woken by the database itself and every
 // ten minutes by pg_cron. Safe to call at any time: it takes no input and each thing goes out once.
 // Buttons, words and slips from LINE come in through line-admin-webhook.
 import { lineFor, type Msg } from "../_shared/market-line.ts";
@@ -10,6 +10,7 @@ import {
   type MarketNotice,
   noticeMail,
 } from "../_shared/market-mail.ts";
+import { translateWaiting } from "../_shared/market-translate.ts";
 import { sendResendEmail } from "../_shared/resend-send.ts";
 
 const json = (b: unknown, s = 200) =>
@@ -20,6 +21,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: true });
   try {
     const sent = await withMarket(async (ask) => {
+      // First, because somebody is looking at the conversation right now.
+      const translated = await translateWaiting(ask);
       // While a payment is open the website asks Stripe first, so nothing paid in time runs out here.
       const [{ open }] = await ask(
         "select exists (select 1 from checkouts where intent_open) as open",
@@ -30,7 +33,7 @@ Deno.serve(async (req) => {
         ids.length
           ? ask("select outbox_done($1::text::bigint[], $2::text)", [`{${ids}}`, error])
           : null;
-      const count = { line: 0, mail: 0 };
+      const count = { line: 0, mail: 0, translated };
 
       const token = Deno.env.get("LINE_SAMECOR_ADMIN_ACCESS_TOKEN");
       const group = Deno.env.get("LINE_SAMECOR_ADMIN_GROUP_ID");

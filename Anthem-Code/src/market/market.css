@@ -191,6 +191,9 @@
   .asks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
   .chat { min-width: 0; }
   .chat header .link { flex: none; }
+  .lingo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); }
+  .lingo svg { flex: none; width: 16px; height: 16px; } .lingo span { flex: 1; } .lingo .link, .talk small .link { min-height: 0; font-size: inherit; }
+  .talk small .link { position: relative; color: inherit; } .talk small .link::after { content: ""; position: absolute; inset: -12px -8px; }
   .talk { display: grid; gap: 14px; max-height: min(56dvh, 620px); overflow-y: auto; overscroll-behavior: contain; }
   .talk li { display: grid; gap: 4px; justify-items: start; max-width: 82%; }
   .talk li.mine { justify-self: end; justify-items: end; }

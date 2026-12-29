@@ -2,7 +2,7 @@
 
 The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-shop`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql` and `sql/006_social.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql` and `sql/007_translate.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -28,6 +28,7 @@ Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time le
 ## Chat and the main site
 
 One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.
+Messages in another language are translated for the reader (`007_translate.sql`): the page asks with `translate_ask`, the row wakes `market-bot`, Google Gemini answers and the text is kept, once per message and language. 200 a day per person, 2,000 in all. The reader can see the original or turn it off. The privacy policy must name this before samecor.com gets it, and the Google key must be on a paid plan (free plans may use what is sent).
 A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). `api/_market/samecor.js` asks the main site (public key, read only) whether the profile exists and the post is that profile's; saving fails otherwise. That the profile is the applicant's own is still ours to check when we review the application.
 
 ## Likes, sharing, follows

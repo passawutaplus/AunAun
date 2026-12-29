@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/lib/i18n";
 import { OrderRow } from "./order";
 import { ChatPhoto, shrink } from "./photos";
 import { MARKET_LINKS } from "./flag";
@@ -12,6 +13,41 @@ export const chatWithBuyer = (buyer: string) => `${MARKET_LINKS.studio}/messages
 
 /** Words that come before money leaves the shop: an account, a transfer, another app, a phone number. */
 const RISKY = /โอน(?!ย)|เลขบัญชี|พร้อมเพย์|ไลน์|แอดไลน์|\bline\b|whatsapp|telegram|bank account|bank transfer|promptpay|paypal|(?:\d[\s-]?){9,}/i;
+
+/** Written in letters this reader's language does not use. A Thai message with an English word in it counts as Thai. */
+export function foreign(text: string, lang: "th" | "en" | "zh") {
+  const thai = /[\u0E01-\u0E5B]/.test(text), han = /[\u4E00-\u9FFF]/.test(text), latin = /[A-Za-z]{3,}/.test(text.replace(/https?:\S+/g, ""));
+  return lang === "th" ? !thai && (han || latin) : lang === "en" ? thai || han : !han && (thai || latin);
+}
+const OFF = "mkt-original";
+const isOff = () => { try { return localStorage.getItem(OFF) === "1"; } catch { return false; } };
+
+/** Their messages in the reader's language, by id. Asked for once; the answer comes a few seconds later. */
+function useTranslated(rows: Row[] | null, buyer: string, shop: string) {
+  const { m, me } = useApp();
+  const lang = useLang();
+  const [off, setOff] = useState(isOff);
+  const [got, setGot] = useState<{ lang: string; by: Record<string, string> }>({ lang, by: {} });
+  const by = got.lang === lang ? got.by : {};
+  const theirs = rows?.filter((r) => r.sender !== me && !r.offer && r.body && foreign(r.body, lang)).slice(0, 30) ?? [];
+  const missing = off ? "" : theirs.filter((r) => !by[r.id]).map((r) => r.id).join();
+  useEffect(() => {
+    if (!missing) return;
+    let live = true, left = 8;
+    const read = async () => {
+      const list = await m.q(me, "translations", [buyer, shop, lang]);
+      if (!live) return;
+      setGot({ lang, by: Object.fromEntries(list.map((t) => [t.id, t.body])) });
+      if (left--) timer = window.setTimeout(() => read().catch(console.error), 2000);
+    };
+    let timer = 0;
+    // Known ones first, so nothing already translated is asked for again. No answer: the original stays.
+    read().then(() => live && m.call(me, "translate_ask", missing.split(",").map(Number), lang)).catch(console.error);
+    return () => { live = false; clearTimeout(timer); };
+  }, [m, me, buyer, shop, lang, missing]);
+  const flip = () => { try { localStorage.setItem(OFF, off ? "0" : "1"); } catch { /* private window: for this visit only */ } setOff(!off); };
+  return { by: off ? {} : by, off, flip, any: theirs.length > 0 };
+}
 
 type Which = { side: "buyer" | "shop" };
 const none = (side: Which["side"]) => side === "buyer" ? tx("ยังไม่มีข้อความ กด Ask the artist ในหน้างานเพื่อถามศิลปิน", "No messages yet. Press Ask the artist on a work") : tx("ยังไม่มีข้อความ ลูกค้าที่ถามเรื่องงานจะอยู่ที่นี่", "No messages yet. Buyers who ask about your works show up here");
@@ -80,6 +116,8 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   const who = useRows(side === "buyer" ? "shop" : "person", [side === "buyer" ? shop : buyer]);
   const work = useRows(about ? "work" : null, [about])?.[0];
   const reported = useRows("myReport", [buyer, shop, me])?.length;
+  const words = useTranslated(rows, buyer, shop);
+  const [plain, setPlain] = useState<Record<string, boolean>>({});
   const talk = useRef<HTMLOListElement>(null);
   const last = rows?.[0]?.id;
 
@@ -112,6 +150,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
       <Card title={who[0].name} info={side === "buyer" ? "chat" : "shopChat"}
         side={side === "buyer" ? <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/shop/${shop}`)}>View shop</button> : <Btn kind="line" onClick={() => setOffer(true)}>Make an offer</Btn>}>
         {side === "buyer" && who[0].away && <p className="box">{tx("ร้านพักร้อน อาจตอบช้า เปิดอีกครั้ง", "On vacation, answers may be slow. Open again")} {day(who[0].vacation_until)}{who[0].vacation_note && <small>“{who[0].vacation_note}”</small>}</p>}
+        {words.any && <p className="lingo"><Icon name="globe" /><span>{words.off ? tx("แสดงข้อความต้นฉบับ", "Showing the original") : tx("แปลให้อัตโนมัติ อาจไม่ตรงทุกคำ", "Translated for you, may not be exact")}</span><button type="button" className="link" onClick={words.flip}>{words.off ? "Translate" : "Turn off"}</button></p>}
         <ol className="talk" ref={talk} aria-label="Conversation" onLoadCapture={down}>
           {[...rows].reverse().map((r) => (
             <li key={r.id} className={r.sender === me ? "mine" : ""}>
@@ -121,9 +160,9 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
               ) : <>
                 {r.title && <button type="button" className="about" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><span>{r.title}<small>{baht(r.price_satang)}</small></span></button>}
                 {r.has_photo && <ChatPhoto id={r.id} />}
-                {r.body && <p>{r.body}</p>}
+                {r.body && <p>{(!plain[r.id] && words.by[r.id]) || r.body}</p>}
               </>}
-              <small>{dayTime(r.at)}{r.sender === me && r.read && " · Read"}</small>
+              <small>{dayTime(r.at)}{r.sender === me && r.read && " · Read"}{words.by[r.id] && <> · <button type="button" className="link" aria-pressed={!!plain[r.id]} onClick={() => setPlain({ ...plain, [r.id]: !plain[r.id] })}>{plain[r.id] ? "Translation" : "Original"}</button></>}</small>
             </li>
           ))}
         </ol>

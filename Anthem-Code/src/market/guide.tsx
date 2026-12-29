@@ -159,6 +159,7 @@ const G = {
       ["ถามเรื่องขนาด สี กรอบ หรือขอรูปเพิ่มได้ ศิลปินส่งราคาพิเศษให้คุณกดซื้อในแชทได้เลย", "Ask about size, colour, framing or more photos. The artist can send a price made for you, to buy right in the chat."],
       ["จ่ายผ่านตะกร้าเท่านั้น เราพักเงินให้ อย่าโอนตรงหรือส่งข้อมูลส่วนตัว", "Pay through the cart only, so we can hold the money. Never transfer directly or share private details."],
       ["มีคนชวนโอนนอกระบบ กด Report ทีมงานเปิดอ่านแชทได้เฉพาะเมื่อมีการแจ้งเท่านั้น", "Asked to pay elsewhere? Press Report. Our team can read a conversation only once it is reported."],
+      ["อีกฝ่ายพิมพ์คนละภาษา เราแปลให้ด้วยบริการของ Google กด Original เพื่อดูต้นฉบับ หรือ Turn off ถ้าไม่อยากให้แปล", "When the other person writes in another language, we translate it with a Google service. Press Original to see their words, or Turn off to stop."],
     ],
   },
   shopChat: {
@@ -167,6 +168,7 @@ const G = {
       ["กด Make an offer เพื่อส่งราคาพิเศษ เห็นและซื้อได้คนเดียว ใช้ได้ครั้งเดียว ขายแล้วหักจากจำนวนของงานเดิม", "Press Make an offer for a special price. Only that buyer can use it, once, and it counts as a copy of the same work."],
       ["ตกลงเรื่องเงินในตะกร้าเท่านั้น ชวนโอนนอกระบบ ร้านถูกพัก", "Money goes through the cart only. Asking for a direct transfer gets a shop paused."],
       ["ทีมงานเปิดอ่านได้เฉพาะเมื่อออเดอร์หรือแชทนั้นถูกแจ้ง", "Our team can read a conversation only when it, or an order in it, is reported."],
+      ["อีกฝ่ายพิมพ์คนละภาษา เราแปลให้ด้วยบริการของ Google กด Original เพื่อดูต้นฉบับ หรือ Turn off ถ้าไม่อยากให้แปล", "When the other person writes in another language, we translate it with a Google service. Press Original to see their words, or Turn off to stop."],
     ],
   },
   notify: {
