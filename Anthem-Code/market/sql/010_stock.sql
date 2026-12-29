@@ -12,7 +12,7 @@ alter table listings add column edition_size int check (edition_size between 1 a
   add column number_look text not null default 'no' check (number_look in ('no', 'slash', 'zero', 'none')); -- No. 4 of 50, 4/50, 004/050, nothing
 update listings set edition_size = edition_total where offer_of is null and for_buyer is null;
 -- What a certificate says about itself. Both stay the same once a copy is sold.
-alter table certificates add column edition_size int, add column number_look text not null default 'no';
+alter table certificates add column was int[] not null default '{}', add column edition_size int, add column number_look text not null default 'no';
 update certificates c set edition_size = l.edition_size from listings l where l.id = c.listing_id;
 alter table listings add constraint listings_away check (away between 0 and sold), add constraint listings_size check (edition_total <= edition_size);
 
@@ -67,7 +67,8 @@ begin
   if p_no = c.edition_no then return; end if;
   if p_no is null or p_no not between 1 and coalesce(l.edition_size, 10000) then raise exception 'number_range'; end if;
   if not number_free(l.id, p_no) then raise exception 'number_taken'; end if;
-  update certificates set edition_no = p_no where id = c.id;
+  update certificates set edition_no = p_no, was = was || c.edition_no where id = c.id;
+  perform tell(o.buyer_id, 'number.changed', '', l.title || ' ' || c.edition_no || ' → ' || p_no, o.id) from orders o join order_items i on i.order_id = o.id where i.id = c.order_item_id;
 end $$;
 
 create function my_work(p_listing uuid) returns listings language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -182,6 +183,7 @@ end $$;
 
 /* The shop hears when few are left, and when none are. */
 insert into notice_kinds (kind, topic, push, mail, path, title, body, title_en, body_en) values
+  ('number.changed', 'orders', true, false, '', 'เลขบนงานของคุณเปลี่ยน', '{no} {text} ใบรับรองตรงกับใบที่ศิลปินแพ็กแล้ว', 'Your copy has another number', '{no}. {text}. The certificate now matches the copy the artist packed'),
   ('work.low', 'tips', true, false, '/market/my-shop/works?view=stock', 'เหลือไม่กี่ชิ้น', '{text} มีเพิ่มแล้วกดเติมสต๊อก', 'Almost gone', '{text} left. Have more? Add them to your stock');
 create or replace function sold_out() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare free int := new.edition_total - new.sold; was int := old.edition_total - old.sold;
@@ -192,6 +194,10 @@ begin
 end $$;
 drop trigger sold_out on listings;
 create trigger sold_out after update of sold on listings for each row when (new.kind = 'print' and new.for_buyer is null and new.sold > old.sold and old.sold < old.edition_total) execute function sold_out();
+
+-- A count can also take the last one out of somebody's cart.
+drop trigger cart_sold on listings;
+create trigger cart_sold after update of sold, edition_total on listings for each row when (new.sold >= new.edition_total and old.sold < coalesce(old.edition_total, 2147483647)) execute function cart_sold();
 
 drop function certificate_find(text);
 create function certificate_find(p_code text) returns table (code text, title text, image text, artist text, edition_no int, edition_size int, number_look text, status text, issued_at timestamptz, medium text, size text)
@@ -209,8 +215,31 @@ language sql stable security definer set search_path = mkt_preview, pg_temp as $
   union all select i.id, 'returned', i.qty, '{}', o.no, null, f.created_at, null, o.id
     from order_items i join fam on fam.id = i.listing_id join orders o on o.id = i.order_id join refunds f on f.order_id = o.id
    where o.money = 'refunded' and o.closed_reason <> 'sold_out_after_late_payment' and not exists (select 1 from certificates c where c.order_item_id = i.id and c.gone)
+  -- Missing from a parcel: refunded, and nobody has it until the artist says they do.
+  union all select i.id, case when g.gone then 'missing' else 'returned' end, g.n, g.nos, o.no, null, d.resolved_at, null, o.id
+    from order_items i join fam on fam.id = i.listing_id join orders o on o.id = i.order_id join disputes d on d.order_id = o.id and d.outcome = 'part' and d.reason = 'missing'
+      join lateral (select bool_or(c.gone) gone, count(*)::int n, array_agg(c.edition_no order by c.edition_no) nos from certificates c where c.order_item_id = i.id and c.status = 'void') g on g.n > 0
    order by at desc
 $$;
+/* For the artist: which numbers are taken, and which come next. */
+create function stock_numbers(p_listing uuid) returns table (taken int[], next int[]) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  select array(select distinct n from (select edition_no n from certificates where listing_id = l.id and (status <> 'void' or gone) union all select unnest(numbers) from stock_moves where listing_id = l.id and undone_at is null) x where n is not null order by n),
+      case when l.number_order = 'random' and l.edition_size is not null then '{}' else (select array_agg(x order by i) from (select x, row_number() over (order by x < l.number_from, x) i from generate_series(1, coalesce(l.edition_size, 10000)) x
+        where number_free(l.id, x) order by x < l.number_from, x limit 20) y) end
+    from listings l where l.id = p_listing and l.shop_id = uid()
+$$;
+/* It never went into the parcel: the missing copies are still with the artist and can be sold. */
+create function stock_found(p_item uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare i order_items; n int;
+begin
+  select x.* into i from order_items x join orders o on o.id = x.order_id join disputes d on d.order_id = o.id
+    where x.id = p_item and o.shop_id = need_shop() and d.outcome = 'part' and d.reason = 'missing';
+  if i.id is null then raise exception 'not_found'; end if;
+  perform 1 from listings where id = i.listing_id for update;
+  with back as (update certificates set gone = false where order_item_id = i.id and status = 'void' and gone returning 1) select count(*) into n from back;
+  if n = 0 then raise exception 'not_found'; end if;
+  update listings set sold = sold - n where id = i.listing_id;
+end $$;
 
 do $$ declare d text := pg_get_functiondef('mkt_preview.reset_all()'::regprocedure);
 begin
@@ -225,11 +254,11 @@ grant select (edition_size, number_look) on listings to mkt_anon;
 grant select (edition_size, number_look, away, sku, number_order, number_from) on listings to mkt_user;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace
-      and p.proname in ('number_free', 'numbers_next', 'certificate_number', 'my_work', 'stock_out', 'stock_undo', 'stock_set', 'stock_rules', 'sku_next', 'stock_log', 'certificate_find') loop
+      and p.proname in ('number_free', 'numbers_next', 'certificate_number', 'my_work', 'stock_out', 'stock_undo', 'stock_set', 'stock_rules', 'stock_found', 'stock_numbers', 'sku_next', 'stock_log', 'certificate_find') loop
     execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
 end $$;
 grant execute on function certificate_find(text) to mkt_anon, mkt_user;
-grant execute on function certificate_number(text, int), stock_out(uuid, text, int, int[], text), stock_undo(uuid), stock_set(uuid, int), stock_rules(uuid, text, text, int, text), stock_log(uuid) to mkt_user;
+grant execute on function certificate_number(text, int), stock_out(uuid, text, int, int[], text), stock_undo(uuid), stock_found(uuid), stock_numbers(uuid), stock_set(uuid, int), stock_rules(uuid, text, text, int, text), stock_log(uuid) to mkt_user;
 reset search_path;

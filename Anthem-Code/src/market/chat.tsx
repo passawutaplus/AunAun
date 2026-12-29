@@ -109,7 +109,8 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   const { m, me, act, go, version } = useApp();
   const asked = new URLSearchParams(location.search).get("work");
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [text, setText] = useState("");
+  // From a question the work's page left open.
+  const [text, setText] = useState(() => { const what = new URLSearchParams(location.search).get("ask"); return what ? tx(`อยากทราบเรื่อง "${what.slice(0, 80)}" ของงานนี้`, `Could you tell me about "${what.slice(0, 80)}" for this work?`) : ""; });
   const [photo, setPhoto] = useState("");
   const [offer, setOffer] = useState(false);
   const [about, setAbout] = useState(asked);

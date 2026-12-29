@@ -7,7 +7,7 @@ import { copyNo, day, dayTime, KIND, num, tx } from "./words";
 /** Copies that can still be sold now. Null = no limit. */
 export const free = (l: Row): number | null => (l.edition_total == null ? null : l.edition_total - l.sold - l.reserved);
 const REASON: Record<string, [string, string]> = { elsewhere: ["Sold elsewhere", "ขายที่อื่น"], kept: ["Kept or gifted", "เก็บไว้หรือให้คนอื่น"], broken: ["Damaged", "เสียหาย"] };
-const MOVE: Record<string, string> = { ...Object.fromEntries(Object.entries(REASON).map(([k, v]) => [k, v[0]])), here: "Sold here", returned: "Back in stock", count: "Stock counted" };
+const MOVE: Record<string, string> = { ...Object.fromEntries(Object.entries(REASON).map(([k, v]) => [k, v[0]])), here: "Sold here", returned: "Back in stock", missing: "Missing from a parcel", count: "Stock counted" };
 const LOOKS: [string, string][] = [["no", "No."], ["slash", "4/50"], ["zero", "004/050"], ["none", "None"]];
 const whole = (v: string, from: number) => Number.isInteger(num(v)) && num(v) >= from && num(v) <= 10000;
 
@@ -20,7 +20,7 @@ export function Stock({ rows }: { rows: Row[] }) {
   const kinds: [string, string, (l: Row) => boolean][] = [["", "All", () => true], ["low", "Almost gone", (l) => { const n = free(l); return l.kind === "print" && n !== null && n > 0 && n <= 2; }], ["out", "None left", (l) => free(l) === 0]];
   const words = find.trim().toLowerCase();
   const seen = things.filter((l) => kinds.find((k) => k[0] === show)![2](l) && `${l.title} ${l.sku}`.toLowerCase().includes(words));
-  const csv = () => save("samecor-stock.csv", [["Code", "Work", "Type", "Edition", "Sold here", "Gone elsewhere", "Being paid", "Left", "Price"], ...things.map((l) => [l.sku, l.title, KIND[l.kind], l.edition_size ?? "Open", l.sold - l.away, l.away, l.reserved, free(l) ?? "No limit", (l.price_satang / 100).toFixed(2)])]);
+  const csv = () => save("samecor-stock.csv", [["Code", "Work", "Type", "Edition", "Sold here", "Gone elsewhere", "Being paid", "Left", "Price"], ...seen.map((l) => [l.sku, l.title, KIND[l.kind], l.edition_size ?? "Open", l.sold - l.away, l.away, l.reserved, free(l) ?? "No limit", (l.price_satang / 100).toFixed(2)])]);
   const l = rows.find((x) => x.id === open);
   return (
     <>
@@ -46,6 +46,10 @@ export function Stock({ rows }: { rows: Row[] }) {
   );
 }
 
+/** Numbers that are taken, and the ones that come next. */
+const useNumbers = (l: Row) => { const r = useRows(l.kind === "print" ? "stockNumbers" : null, [l.listing_id ?? l.id])?.[0]; return { taken: (r?.taken ?? []) as number[], next: (r?.next ?? []) as number[] }; };
+const usedNo = (ns: number[]) => tx(`เลข ${[...new Set(ns)].join(", ")} ใช้ไปแล้ว`, `No. ${[...new Set(ns)].join(", ")} ${ns.length > 1 ? "are" : "is"} taken`);
+
 type Tab = "out" | "count" | "numbers" | "log";
 /** One work: take copies out, count again, how copies are numbered, and everything that happened. */
 export function StockSheet({ l, onClose }: { l: Row; onClose: () => void }) {
@@ -66,16 +70,19 @@ function TakeOut({ l, onDone }: { l: Row; onDone: () => void }) {
   const [f, setF] = useState({ kind: "elsewhere", qty: 1, place: "", numbers: "" });
   const left = free(l);
   const numbers = f.numbers.split(/[\s,]+/).filter(Boolean).map(Number);
-  const bad = !!numbers.length && (numbers.some((n) => !Number.isInteger(n) || n < 1) || numbers.length !== f.qty) && tx(`ใส่ ${f.qty} เลข คั่นด้วยจุลภาค`, `${f.qty} ${f.qty > 1 ? "numbers" : "number"}, with commas between`);
+  const known = useNumbers(l);
+  const twice = numbers.filter((n, i) => known.taken.includes(n) || numbers.indexOf(n) !== i);
+  const over = numbers.filter((n) => l.edition_size && n > l.edition_size);
+  const bad = !!numbers.length && (twice.length ? usedNo(twice) : over.length ? tx(`งานนี้มีเลข 1 ถึง ${l.edition_size}`, `This edition goes from 1 to ${l.edition_size}`) : (numbers.some((n) => !Number.isInteger(n) || n < 1) || numbers.length !== f.qty) && tx(`ใส่ ${f.qty} เลข คั่นด้วยจุลภาค`, `${f.qty} ${f.qty > 1 ? "numbers" : "number"}, with commas between`));
   if (left === 0) return <p className="box">{l.reserved ? tx("มีคนกำลังจ่ายชิ้นสุดท้ายอยู่ รอสูงสุด 30 นาที", "Someone is paying for the last one. Wait up to 30 minutes") : tx("ไม่มีของเหลือให้ตัดแล้ว", "There is nothing left to take out")}</p>;
   return (
     <>
       <div className="chips">{Object.entries(REASON).map(([k, [name]]) => <button type="button" key={k} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{name}</button>)}</div>
-      {l.kind === "print" && <div className="line thin"><div><b>How many</b></div><span className="qty"><button type="button" aria-label="Less" disabled={f.qty < 2} onClick={() => setF({ ...f, qty: f.qty - 1 })}>−</button><span>{f.qty}</span><button type="button" aria-label="More" disabled={left !== null && f.qty >= left} onClick={() => setF({ ...f, qty: f.qty + 1 })}>+</button></span></div>}
+      {l.kind === "print" && <div className="line thin"><div><b>How many</b></div><span className="qty"><button type="button" aria-label="Less" disabled={f.qty < 2} onClick={() => setF({ ...f, qty: f.qty - 1 })}>−</button><input inputMode="numeric" aria-label="How many" value={f.qty || ""} onChange={(e) => setF({ ...f, qty: Math.min(left ?? 10000, Number(e.target.value.replace(/\D/g, "")) || 0) })} /><button type="button" aria-label="More" disabled={left !== null && f.qty >= left} onClick={() => setF({ ...f, qty: f.qty + 1 })}>+</button>{left !== null && left > 1 && <button type="button" className="link" onClick={() => setF({ ...f, qty: left })}>All {left}</button>}</span></div>}
       <Field label={f.kind === "elsewhere" ? "Where" : "Note"}><input list="mk-places" maxLength={60} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} placeholder={f.kind === "elsewhere" ? tx("เช่น งานแฟร์ แกลเลอรี Instagram", "For example: art fair, gallery, Instagram") : tx("ไม่ใส่ก็ได้", "Optional")} /></Field>
       <datalist id="mk-places">{["Art fair", "Gallery", "Instagram", "Shopee", "Own website"].map((x) => <option key={x} value={x} />)}</datalist>
-      {l.kind === "print" && l.number_look !== "none" && <Field label="Their numbers" bad={bad} hint={tx("เว้นว่าง = ระบบใช้เลขถัดไป", "Empty = the next numbers")}><input inputMode="numeric" value={f.numbers} onChange={(e) => setF({ ...f, numbers: e.target.value })} placeholder="7, 12" /></Field>}
-      <div className="acts"><BackBtn /><Btn disabled={!!bad} onClick={async () => { if (await act(() => m.call(me, "stock_out", l.id, f.kind, f.qty, numbers, f.place), tx("ตัดสต๊อกแล้ว ไม่คิดค่าคอม", "Taken out. No commission on it"))) onDone(); }}>Take out {f.qty}{left !== null && ` · ${left - f.qty} left`}</Btn></div>
+      {l.kind === "print" && l.number_look !== "none" && <Field label="Their numbers" bad={bad} hint={known.next.length >= f.qty && f.qty ? tx(`เว้นว่าง = เลข ${known.next.slice(0, f.qty).join(", ")}`, `Empty = No. ${known.next.slice(0, f.qty).join(", ")}`) : tx("เว้นว่าง = ระบบเลือกให้", "Empty = we choose")}><input inputMode="numeric" value={f.numbers} onChange={(e) => setF({ ...f, numbers: e.target.value })} placeholder="7, 12" /></Field>}
+      <div className="acts"><BackBtn /><Btn disabled={!!bad || !f.qty} onClick={async () => { if (await act(() => m.call(me, "stock_out", l.id, f.kind, f.qty, numbers, f.place), tx("ตัดสต๊อกแล้ว ไม่คิดค่าคอม", "Taken out. No commission on it"))) onDone(); }}>Take out {f.qty}{left !== null && ` · ${left - f.qty} left`}</Btn></div>
     </>
   );
 }
@@ -89,7 +96,7 @@ function Count({ l, onDone }: { l: Row; onDone: () => void }) {
   const bad = !none && !(whole(text, 0) && num(text) <= most) && tx(`0 ถึง ${most}`, `0 to ${most}`);
   return (
     <>
-      <Field label="Ready to sell here" bad={bad} hint={l.edition_size == null ? tx("ว่าง = ไม่จำกัด พิมพ์เพิ่มเมื่อมีคนสั่ง", "Empty = no limit, you print on demand") : tx(`พิมพ์ได้อีกไม่เกิน ${most} ตามที่ประกาศไว้`, `At most ${most} more in this edition`)}><input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Field label="Ready to sell here" bad={bad} hint={l.edition_size == null ? tx("ว่าง = ไม่จำกัด พิมพ์เพิ่มเมื่อมีคนสั่ง", "Empty = no limit, you print on demand") : tx(`ใส่ได้สูงสุด ${most} (ทั้งหมด ${l.edition_size} ออกไปแล้ว ${l.sold + l.reserved})`, `Up to ${most} (${l.edition_size} in all, ${l.sold + l.reserved} gone)`)}><input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <div className="acts"><BackBtn /><Btn disabled={!!bad || (none ? now === null : num(text) === now)} onClick={async () => { if (await act(() => m.call(me, "stock_set", l.id, none ? null : num(text)), tx("บันทึกสต๊อกแล้ว", "Stock saved"))) onDone(); }}>Save</Btn></div>
     </>
   );
@@ -131,10 +138,10 @@ function Log({ l }: { l: Row }) {
       <li key={r.kind + r.id} className={r.undone_at ? "undone" : ""}>
         <b>{MOVE[r.kind]}<span>{r.kind === "count" ? `${r.free_after ?? "∞"} left` : `${r.kind === "returned" ? "+" : "−"}${r.qty}`}</span></b>
         <small>{[dayTime(r.at), r.place, nos(r), r.undone_at && tx(`ยกเลิกแล้ว ${day(r.undone_at)}`, `Undone ${day(r.undone_at)}`)].filter(Boolean).join(" · ")}</small>
-        {r.order_id ? <button type="button" className="link" onClick={() => go(`orders/${r.order_id}`)}>View order</button>
+        {r.order_id ? <><button type="button" className="link" onClick={() => go(`orders/${r.order_id}`)}>View order</button>{r.kind === "missing" && <Ask link label="I still have it" title="Still with you?" sub={tx("ไม่ได้อยู่ในกล่อง ของและเลขกลับมาขายได้", "It never went into the parcel. The copy and its number can be sold again")} ok="Yes, put back" run={() => m.call(me, "stock_found", r.id)} done={tx("คืนสต๊อกแล้ว", "Back in stock")} />}</>
           : r.kind !== "count" && !r.undone_at && <Ask link label="Undo" title="Put them back?" sub={tx("ของและเลขกลับมาขายได้อีกครั้ง", "The copies and their numbers can be sold again")} ok="Yes, put back" run={() => m.call(me, "stock_undo", r.id)} done={tx("คืนสต๊อกแล้ว", "Back in stock")} />}
       </li>
-    ))}{!rows.length && <li className="th">{tx("ยังไม่มีอะไรเปลี่ยน", "Nothing has changed yet")}</li>}</ul>
+    ))}{rows.length > 1 && <li><button type="button" className="link" onClick={() => save(`samecor-${l.sku || "work"}-history.csv`, [["Date", "What", "How many", "Numbers", "Where"], ...rows.map((r) => [dayTime(r.at), MOVE[r.kind] + (r.undone_at ? " (undone)" : ""), r.qty, (r.numbers ?? []).join(" "), r.place])])}>Download CSV</button></li>}{!rows.length && <li className="th">{tx("ยังไม่มีอะไรเปลี่ยน", "Nothing has changed yet")}</li>}</ul>
   );
 }
 
@@ -143,13 +150,15 @@ export function SignAs({ c }: { c: Row }) {
   const { m, me, act } = useApp();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(String(c.edition_no));
+  const known = useNumbers(open ? { kind: "print", id: c.listing_id } : { kind: "" });
+  const used = num(text) !== c.edition_no && known.taken.includes(num(text));
   const name = copyNo(c);
   if (!name) return null;
   return (
     <small>{tx("เซ็นเลข", "Sign as")} {name} {c.status === "reserved" && c.edition_size !== 1 && <button type="button" className="link" onClick={() => setOpen(true)}>Change</button>}
-      {open && <Sheet title="Another number" sub={tx("ใส่เลขบนใบที่คุณแพ็กจริง ใบรับรองเปลี่ยนตาม", "The one on the copy you pack. The certificate follows")} onClose={() => setOpen(false)}>
-        <Field label="Number" bad={!whole(text, 1) && tx("เลขเต็ม 1 ขึ้นไป", "A whole number from 1")}><input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>
-        <div className="acts"><BackBtn /><Btn disabled={!whole(text, 1)} onClick={async () => { if (await act(() => m.call(me, "certificate_number", c.code, num(text)), tx("เปลี่ยนเลขแล้ว", "Number changed"))) setOpen(false); }}>Save</Btn></div>
+      {open && <Sheet title="Another number" sub={tx("ใส่เลขบนใบที่คุณแพ็กจริง ใบรับรองเปลี่ยนตาม และเราบอกลูกค้าให้", "The one on the copy you pack. The certificate follows, and we tell the buyer")} onClose={() => setOpen(false)}>
+        <Field label="Number" bad={!whole(text, 1) ? tx("เลขเต็ม 1 ขึ้นไป", "A whole number from 1") : used && usedNo([num(text)])}><input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>
+        <div className="acts"><BackBtn /><Btn disabled={!whole(text, 1) || used} onClick={async () => { if (await act(() => m.call(me, "certificate_number", c.code, num(text)), tx("เปลี่ยนเลขแล้ว", "Number changed"))) setOpen(false); }}>Save</Btn></div>
       </Sheet>}
     </small>
   );

@@ -69,7 +69,7 @@ function Todo() {
       {!!late.length && <Card title="Stuck orders"><OrderTable>{late.map((o) => <OrderRow key={o.id} o={o} who={`${o.shop} · ${lateBy(o, now)}`} late to={`orders/${o.id}`} />)}</OrderTable></Card>}
       {reports.map((c) => <Card key={c.id} title="Reported conversation" side={<span className="acts"><Btn kind="line" onClick={() => go(`shops/${c.shop_id}`)}>View shop</Btn><Ask label="Close" title="Close this report?" sub={tx("ผู้รายงานจะได้อ่านข้อความนี้", "Whoever reported it reads this")} field="What we did" run={(t) => m.call(me, "chat_report_close", c.id, t)} done={tx("ปิดเรื่องแล้ว", "Closed")} /></span>} sub={`${c.by_shop ? c.shop : c.buyer} → ${c.by_shop ? c.buyer : c.shop}: ${c.note}`}><Talk o={c} bare /></Card>)}
       <Card title="Sales" info="books"><div className="scroll"><table className="months"><thead><tr><th /><th>Today</th><th>7 days</th><th>30 days</th><th>All</th></tr></thead><tbody>
-        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunded", "refunds"], ["Net sales", "net"], ["Codes", "codes"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
+        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunded sales", "refunds"], ["Net sales", "net"], ["Codes", "codes"], ["Cash refunded", "cash"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
       </tbody></table></div></Card>
     </div>
   );
@@ -230,9 +230,10 @@ function Receipts() {
 
 /** Codes that take something off the shipping. We pay it, never the artist. */
 function Codes() {
-  const { m, me, act } = useApp();
+  const { m, me, act, now } = useApp();
   const rows = useRows("codes");
   const [open, setOpen] = useState(false);
+  const [again, setAgain] = useState(false);
   const [f, setF] = useState({ code: "", off: "30", min: "500", uses: "", days: "30" });
   const off = toSatang(f.off), min = toSatang(f.min);
   // Our 10% less PromptPay's fee, on the smallest order this code works for, with ฿100 shipping.
@@ -241,21 +242,23 @@ function Codes() {
   // The smallest minimum that still leaves us something, in round hundreds.
   const enough = Math.ceil((off + (10000 - off) * 0.017655) / (0.1 - 0.017655) / 10000) * 10000;
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const taken = !again && rows?.some((c) => c.code === f.code);
   return (
-    <Card title="Shipping codes" info="codes" side={<Btn kind="line" onClick={() => setOpen(true)}>New code</Btn>}>
+    <Card title="Shipping codes" info="codes" side={<Btn kind="line" onClick={() => { setAgain(false); setF((v) => ({ ...v, code: "" })); setOpen(true); }}>New code</Btn>}>
       {rows?.map((c) => (
         <div className="line thin" key={c.code}><div><b className="num">{c.code}</b><small>−{baht(c.off_satang)}{c.min_satang > 0 && ` · ${tx("งานตั้งแต่", "works from")} ${baht(c.min_satang)}`}{c.ends_at && ` · ${tx("ถึง", "until")} ${day(c.ends_at)}`}</small><small>{tx("ใช้แล้ว", "Used")} {c.used}{c.uses && ` / ${c.uses}`} · {tx("เราออก", "we paid")} {baht(c.cost)}</small></div>
+          <button type="button" className="link" onClick={() => { setAgain(true); setF({ code: c.code, off: String(c.off_satang / 100), min: String(c.min_satang / 100), uses: c.uses ? String(c.uses) : "", days: c.ends_at ? String(Math.max(1, Math.ceil((+new Date(c.ends_at) - +now) / 864e5))) : "" }); setOpen(true); }}>Edit</button>
           {c.active && !c.ended ? <Ask link label="Stop" title={`Stop ${c.code}?`} sub={tx("ใช้กับออเดอร์ใหม่ไม่ได้ ออเดอร์เดิมไม่เปลี่ยน", "New orders can't use it. Old ones stay as they are")} ok="Yes, stop" run={() => m.call(me, "code_stop", c.code)} done={tx("หยุดแล้ว", "Stopped")} /> : <span className="tag">Ended</span>}</div>
       ))}
       {rows && !rows.length && <p className="th">{tx("ยังไม่มีโค้ด", "No codes yet")}</p>}
       {open && (
-        <Sheet title="New code" info="codes" dirty={!!f.code} onClose={() => setOpen(false)}>
-          <Field label="Code"><input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} placeholder="SHIP30" maxLength={20} autoComplete="off" /></Field>
+        <Sheet title={again ? `Edit ${f.code}` : "New code"} info="codes" dirty={!!f.code} onClose={() => setOpen(false)}>
+          <Field label="Code" bad={taken && tx("มีโค้ดชื่อนี้แล้ว กด Edit ที่โค้ดเดิม หรือตั้งชื่อใหม่", "This name is in use. Edit that code, or choose another name")}><input disabled={again} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} placeholder="SHIP30" maxLength={20} autoComplete="off" /></Field>
           <div className="two-up"><Field label="Takes off (฿)"><input inputMode="decimal" value={f.off} onChange={on("off")} /></Field><Field label="Works from (฿)"><input inputMode="decimal" value={f.min} onChange={on("min")} /></Field></div>
           <div className="two-up"><Field label="How many times" hint={tx("ว่าง = ไม่จำกัด คนละครั้ง", "Empty = no limit. Once per member")}><input inputMode="numeric" value={f.uses} onChange={on("uses")} /></Field><Field label="Days"><input inputMode="numeric" value={f.days} onChange={on("days")} /></Field></div>
           {off > 0 && <p className={left < 0 ? "box warn" : "box"}>{left < 0 ? tx(`ออเดอร์เล็กสุดเราขาดทุนราว ${baht(-left)} ตั้งขั้นต่ำให้สูงขึ้น`, `On the smallest order we lose about ${baht(-left)}. Raise the minimum`) : tx(`ออเดอร์เล็กสุดเรายังเหลือราว ${baht(left)}`, `On the smallest order we still keep about ${baht(left)}`)}</p>}
           {left < 0 && <button type="button" className="link" onClick={() => setF({ ...f, min: String(enough / 100) })}>{tx(`ตั้งขั้นต่ำ ${baht(enough)}`, `Set the minimum to ${baht(enough)}`)}</button>}
-          <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "code_save", f.code, off, min, f.uses ? Number(f.uses) : null, f.days ? Number(f.days) : null), tx("ใช้โค้ดได้แล้ว", "The code works now"))) setOpen(false); }}>{left < 0 ? "Save anyway" : "Save"}</Btn></div>
+          <div className="acts"><BackBtn /><Btn disabled={!!taken} onClick={async () => { if (await act(() => m.call(me, "code_save", f.code, off, min, f.uses ? Number(f.uses) : null, f.days ? Number(f.days) : null, again), tx("ใช้โค้ดได้แล้ว", "The code works now"))) setOpen(false); }}>{left < 0 ? "Save anyway" : "Save"}</Btn></div>
         </Sheet>
       )}
     </Card>

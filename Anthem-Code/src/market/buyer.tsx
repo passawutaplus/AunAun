@@ -4,6 +4,8 @@ import { AddressFields, addressArgs, lastOr, province, wrongAddress } from "./ad
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
 import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
+import { Facts } from "./details";
+import { asked, CATEGORIES, categoryOf, told } from "./specs";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
@@ -13,7 +15,7 @@ import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
 import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
-import { AI, baht, copyNo, day, grams, KIND, tx } from "./words";
+import { AI, baht, copyNo, day, dayYear, grams, KIND, tx } from "./words";
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
 const goneWord = (l: Row) => (l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold");
@@ -60,8 +62,8 @@ export const Trust = ({ file }: { file?: boolean }) => {
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
-type Find = { kind: string; shop: string; price: string; sort: string; words: string; sold: boolean };
-const ALL: Find = { kind: "", shop: "", price: "", sort: "new", words: "", sold: false };
+type Find = { kind: string; cat: string; shop: string; price: string; sort: string; words: string; sold: boolean };
+const ALL: Find = { kind: "", cat: "", shop: "", price: "", sort: "new", words: "", sold: false };
 /** Label and range in baht. */
 const PRICES: Record<string, [string, number, number]> = { a: ["Under ฿1,000", 0, 1000], b: ["฿1,000 – 3,000", 1000, 3000], c: ["฿3,000 and up", 3000, Infinity] };
 
@@ -74,27 +76,30 @@ const inPrice = (l: Row, price: string) => {
 
 const THAI_KIND: Record<string, string> = { original: "ต้นฉบับ ภาพวาด original", print: "พริ้นท์ ภาพพิมพ์ โปสเตอร์ print", digital: "ดิจิทัล ไฟล์ ดาวน์โหลด digital" };
 /** Does this work fit what was picked? `but` = leave one choice out, to count what it would give. */
-const fits = (l: Row, f: Find, but?: "kind" | "shop" | "price") => {
-  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]}`.toLowerCase();
-  return (but === "kind" || !f.kind || l.kind === f.kind) && (but === "shop" || !f.shop || l.shop_id === f.shop) && (but === "price" || inPrice(l, f.price))
+const fits = (l: Row, f: Find, but?: "kind" | "cat" | "shop" | "price") => {
+  const c = categoryOf(l.category);
+  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]} ${c ? `${c.label} ${c.th} ${asked(c, l.specs).filter((x) => x.type !== "yes").map((x) => told(x, l.specs)).join(" ")}` : ""}`.toLowerCase();
+  return (but === "kind" || !f.kind || l.kind === f.kind) && (but === "kind" || but === "cat" || !f.cat || l.category === f.cat) && (but === "shop" || !f.shop || l.shop_id === f.shop) && (but === "price" || inPrice(l, f.price))
     && (!f.sold || left(l) > 0) && f.words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
 };
 
 /** The same choices twice: a column beside the works on computers, a sheet on phones. */
 function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[] }) {
   const shops = [...new Map(rows.map((l) => [l.shop_id, l.shop])).entries()];
-  const group = (title: string, key: "kind" | "shop" | "price", options: [string, string][], is: (l: Row, k: string) => boolean) => {
+  const cats = CATEGORIES.filter((c) => (!f.kind || c.kind === f.kind) && rows.some((l) => l.category === c.key));
+  const group = (title: string, key: "kind" | "cat" | "shop" | "price", options: [string, string][], is: (l: Row, k: string) => boolean) => {
     const pool = rows.filter((l) => fits(l, f, key));
     return <fieldset className="pick">
       <legend>{title}</legend>
       {[["", "All"], ...options].map(([k, l]) => (
-        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k })}>{l}<small>{k ? pool.filter((r) => is(r, k)).length : pool.length}</small></button>
+        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k, ...(key === "kind" ? { cat: "" } : {}) })}>{l}<small>{k ? pool.filter((r) => is(r, k)).length : pool.length}</small></button>
       ))}
     </fieldset>;
   };
   return (
     <>
       {group("Type", "kind", Object.entries(KIND), (r, k) => r.kind === k)}
+      {cats.length > 1 && group("Category", "cat", cats.map((c) => [c.key, c.label]), (r, k) => r.category === k)}
       {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l]), inPrice)}
       {group("Artist", "shop", shops, (r, k) => r.shop_id === k)}
       <label className="check"><input type="checkbox" checked={f.sold} onChange={(e) => set({ ...f, sold: e.target.checked })} />Hide sold works</label>
@@ -115,7 +120,7 @@ function Shop() {
   const shown = rows
     .filter((l) => fits(l, f))
     .sort((a, b) => (f.sort === "low" ? a.price_satang - b.price_satang : f.sort === "high" ? b.price_satang - a.price_satang : 0));
-  const more = [f.shop, f.price, f.sold].filter(Boolean).length;
+  const more = [f.cat, f.shop, f.price, f.sold].filter(Boolean).length;
   return (
     <div className="lay shop">
       <aside className="side filter-side" aria-label="Filters"><Filters f={f} set={set} rows={rows} /></aside>
@@ -124,7 +129,7 @@ function Shop() {
           <input type="search" aria-label="Search" placeholder="Search works or artists" value={f.words} onChange={(e) => set({ ...f, words: e.target.value })} />
           <div className="chips">
             <button type="button" className="phone" aria-pressed={!!more} onClick={() => setOpen(true)}><Icon name="filter" />Filters{!!more && ` · ${more}`}</button>
-            {[["", "All"], ...Object.entries(KIND)].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k })}>{l}</button>)}
+            {[["", "All"], ...Object.entries(KIND)].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k, cat: "" })}>{l}</button>)}
             <span className="found">{shown.length} works</span>
             <select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })}>
               <option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
@@ -159,6 +164,7 @@ function Work({ id }: { id: string }) {
   const { me, act, go, login } = useApp();
   const setCart = useSetCart();
   const [zoom, setZoom] = useState(false);
+  const [view, setView] = useState<string | null>(null);
   const rows = useRows("work", [id]);
   const l = rows?.[0];
   const reviews = useRows("reviewsOfWork", [id]);
@@ -180,8 +186,9 @@ function Work({ id }: { id: string }) {
     <>
       <Back to="" label="Shop" />
       <div className="two art">
-        <button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={l.image} alt={l.title} /></button>
-        {zoom && <Big src={l.image} label={l.title} onClose={() => setZoom(false)} />}
+        <div className="hero-side"><button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={view ?? l.image} alt={l.title} /></button>
+          {l.photos?.length > 0 && <div className="thumbs">{[l.image, ...l.photos].map((src: string, i: number) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={(view ?? l.image) === src} onClick={() => setView(src)}><img src={src} alt="" /></button>)}</div>}</div>
+        {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
             <div className="head"><h1>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
@@ -198,9 +205,10 @@ function Work({ id }: { id: string }) {
               {!own && <Btn kind="line" onClick={() => (me ? go(chat) : login(chat))}>Ask the artist</Btn>}
             </div>
           </Card>
+          <Facts l={l} onAsk={own ? undefined : (what) => { const to = `${chat}&ask=${encodeURIComponent(what)}`; if (me) go(to); else login(to); }} />
           <Card title="Details">
             <KV rows={[
-              ["Type", KIND[l.kind]], ["Medium", l.medium], ...(l.size ? [["Size", l.size] as [string, string]] : []),
+              ["Type", categoryOf(l.category) ? `${KIND[l.kind]} · ${categoryOf(l.category)!.label}` : KIND[l.kind]], ...(categoryOf(l.category) ? [] : [["Medium", l.medium], ...(l.size ? [["Size", l.size]] : [])] as [string, string][]),
               ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${l.edition_size} copies` : "Open edition"}${l.edition_total ? ` · ${Math.max(0, left(l))} ${l.edition_size ? "left" : "in stock"}` : ""}`, "certificate"],
               ["AI", AI[l.ai_use], "ai"],
               ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
@@ -259,7 +267,7 @@ function Cart() {
   const { gone } = useCartCount();
   if (!rows) return null;
   const taken = !!gone && <div className="banner"><span>{gone} {tx("งานในตะกร้าไม่ได้ขายแล้ว", gone > 1 ? "works in your cart left the shop" : "work in your cart left the shop")}</span><Btn kind="line" onClick={() => act(() => m.call(me, "cart_tidy"))}>Remove</Btn></div>;
-  const why = (l: Row) => ({ gone: goneWord(l), away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} ใบ`, `Only ${left(l)} left`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
+  const why = (l: Row) => ({ gone: goneWord(l), away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} คุณเลือก ${l.qty}`, `Only ${left(l)} left, you chose ${l.qty}`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
   const later = !!aside.length && (
     <Card title="Set aside" sub={tx("ไม่คิดเงิน จ่ายชิ้นอื่นได้เลย", "Not counted. You can pay for the rest")}>
       {aside.map((l) => (
@@ -372,7 +380,7 @@ function CheckoutForm({ last }: { last?: Row }) {
           {ship > 0 && (code && !bill?.wrong
             ? <p className="code-on"><span><Icon name="check" />{code}</span><button type="button" className="link" onClick={() => { setCode(""); setTyped(""); }}>Remove</button></p>
             : <form className="code" onSubmit={(e) => { e.preventDefault(); setCode(typed.trim().toUpperCase()); }}>
-                <Field label="Shipping code" bad={!!code && bill?.wrong && errorText(new Error(bill.wrong))}><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="characters" /></Field>
+                <Field label="Shipping code" bad={!!code && bill?.wrong && (bill.need ? tx(`ใช้ได้เมื่องานครบ ${baht(bill.need)} เพิ่มอีก ${baht(bill.need - goods)}`, `Works from ${baht(bill.need)}. Add ${baht(bill.need - goods)} more`) : errorText(new Error(bill.wrong)))}><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="characters" /></Field>
                 <Btn kind="line" type="submit" disabled={!typed.trim()}>Use</Btn>
               </form>)}
           <Bill total={total} groups={[
@@ -429,7 +437,7 @@ function Certificate({ code }: { code: string }) {
           <span className="lab">Certificate of authenticity<Info about="certificate" /></span>
           <h1>{c.title}</h1>
           <p>{c.artist}</p>
-          <KV rows={[["Edition", copyNo(c) || "Open edition"], ["Medium", c.medium], ...(c.size && c.size !== "-" ? [["Size", c.size] as [string, string]] : []), ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? day(c.issued_at) : "–"],
+          <KV rows={[["Edition", copyNo(c) || "Open edition"], ["Medium", c.medium], ...(c.size && c.size !== "-" ? [["Size", c.size] as [string, string]] : []), ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? dayYear(c.issued_at) : "–"],
             ["Status", <span className={c.status === "valid" ? "tag ok" : "tag"}>{c.status === "valid" ? "Valid" : c.status === "void" ? "Void" : "Pending"}</span>]]} />
           {c.status !== "valid" && <p className="th">{c.status === "void" ? tx("ใบนี้ถูกยกเลิกแล้ว", "This one was cancelled") : tx("ใช้ได้เมื่อออเดอร์เสร็จ", "Valid once the order is complete")}</p>}
         </div>

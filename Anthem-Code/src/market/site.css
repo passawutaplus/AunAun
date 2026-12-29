@@ -4,3 +4,26 @@
 .sc-app .mk-buy b { font-weight: 400; }
 .sc-app .mk-buy small { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .sc-app .mk-buy i { font-style: normal; }
+/* The Shop tab of a profile: rows of works, whole pictures, then reviews. */
+.sc-app .mk-shop { display: grid; gap: 24px; }
+.sc-app .mk-shop-own { justify-self: end; min-height: 32px; display: inline-flex; align-items: center; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.sc-app .mk-shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; }
+.sc-app .mk-shop-grid a { display: grid; gap: 2px; align-content: start; min-width: 0; color: inherit; text-decoration: none; }
+.sc-app .mk-shop-grid span { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 10px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--sc-ink) 5%, transparent); }
+.sc-app .mk-shop-grid img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.sc-app .mk-shop-grid b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.sc-app .mk-shop-grid small { font-size: 14px; color: var(--sc-ink-3-text, #6b6b68); }
+.sc-app .mk-shop-all { justify-self: center; display: grid; place-items: center; min-height: 48px; padding: 0 28px; border: 1px solid color-mix(in srgb, var(--sc-ink) 20%, transparent); border-radius: 999px; color: inherit; text-decoration: none; }
+.sc-app .mk-shop section { padding-top: 24px; border-top: 1px solid color-mix(in srgb, var(--sc-ink) 12%, transparent); }
+.sc-app .mk-shop h2 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; font-size: 20px; font-weight: 400; }
+.sc-app .mk-shop h2 small, .sc-app .mk-shop li small { font-size: 14px; color: var(--sc-ink-3-text, #6b6b68); }
+.sc-app .mk-shop ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; padding: 0; list-style: none; }
+.sc-app .mk-shop li p { margin: 6px 0 4px; }
+.sc-app .mk-stars { letter-spacing: 1px; color: var(--sc-ink); }
+.sc-app .mk-stars i { font-style: normal; opacity: .2; }
+/* Phones: two across, still four rows. */
+@media (max-width: 700px) {
+  .sc-app .mk-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+  .sc-app .mk-shop-grid a:nth-child(n + 9) { display: none; }
+  .sc-app .mk-shop ul { grid-template-columns: 1fr; }
+}

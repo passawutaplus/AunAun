@@ -8,7 +8,7 @@ import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { cardPage, refundCards, syncOne } from "../../../api/_market/stripe.js";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 const PIC = "/images/market/sample-damage.webp";
 let m: Market;
@@ -104,7 +104,9 @@ describe("shipping codes", () => {
   it("never take off more than the shipping, and say why they don't work", async () => {
     await m.call(admin, "code_save", "BIG", 50000, 0, null, null);
     expect(await quote(129000, 8000, "qr", "BIG")).toMatchObject({ off: 8000, total: 129000 });
-    expect((await quote(29000, 5000, "qr", "SHIP30")).wrong).toBe("code_minimum");
+    await expect(m.call(admin, "code_save", "BIG", 100, 0, null, null)).rejects.toThrow("code_exists");
+    await m.call(admin, "code_save", "BIG", 50000, 0, null, null, true);
+    expect(await quote(29000, 5000, "qr", "SHIP30")).toMatchObject({ wrong: "code_minimum", need: 50000 });
     expect((await quote(129000, 0, "qr", "SHIP30")).wrong).toBe("code_no_shipping");
     expect((await quote(129000, 8000, "qr", "NOPE")).wrong).toBe("code_unknown");
     await expect(start(["Seven Suns"], "qr", "NOPE")).rejects.toThrow("code_unknown");
@@ -172,7 +174,7 @@ it("pays by card on Stripe's page, and refunds through Stripe", async () => {
 });
 
 it("splits the fee of one bill by what each order really costs, and says how it was paid", async () => {
-  await m.call(admin, "code_save", "SHIP30", 3000, 0, null, 30);
+  await m.call(admin, "code_save", "SHIP30", 3000, 0, null, 30, true);
   const c = await start(["Seven Suns", "Bangkok Grid No. 4"], "qr", "SHIP30");
   await m.pay(c);
   for (const o of await orders(c)) expect(Math.abs(o.fee_satang - Math.round((o.goods_satang + o.shipping_satang - o.off_satang) * 0.017655))).toBeLessThanOrEqual(1);
@@ -180,7 +182,7 @@ it("splits the fee of one bill by what each order really costs, and says how it 
 });
 
 it("gives a code back when the order it was used on is refunded in full, and counts sales without it", async () => {
-  await m.call(admin, "code_save", "SHIP30", 3000, 0, 1, 30);
+  await m.call(admin, "code_save", "SHIP30", 3000, 0, 1, 30, true);
   const c = await start(["Seven Suns"], "qr", "SHIP30");
   await m.pay(c);
   expect((await quote(129000, 8000, "qr", "SHIP30")).wrong).toBe("code_used");

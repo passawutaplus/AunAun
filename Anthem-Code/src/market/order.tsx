@@ -7,10 +7,10 @@ import { Download } from "./files";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { CARRIERS, Lines, Parcel } from "./parcel";
-import { Levels, Part, Pieces, useQuote } from "./part";
+import { Levels, missingSum, Part, Pieces, useQuote } from "./part";
 import { PhotoInput, Pics, SAMPLE } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Copy, Field, Help, Icon, Info, KV, Sheet, Status, useApp, useRows } from "./ui";
-import { baht, copyNo, day, dayTime, pick, REASONS, said, statusLine, tx } from "./words";
+import { baht, copyNo, day, dayTime, FILES, pick, REASONS, said, statusLine, tx } from "./words";
 
 /** `late` = the line under the title is a warning. */
 export const OrderRow = ({ o, who, to, late }: { o: Row; who: string; to: string; late?: boolean }) => {
@@ -54,6 +54,16 @@ export function Problem({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "
         <div><span className="lab">{as === "shop" ? "You" : o.shop ?? "Artist"}</span>{d.shop_reply ? <p>{d.shop_reply}</p> : <p className="th">{d.part_tracking ? tx("ส่งชิ้นที่ขาดมาแล้ว", "Sent the missing piece") : d.offer_level ? tx(`เสนอคืน ${d.offer_level}%`, `Offered ${d.offer_level}%`) : d.outcome === "part" ? "–" : d.return_state || d.asked_back ? tx("ขอให้ส่งของคืน", "Asked for it back") : open ? tx("ยังไม่ตอบ", "No answer yet") : tx("ไม่ได้ตอบ", "Did not answer")}</p>}<Pics list={d.shop_photos} label="Photo from the artist" /></div>
       </div>
       <Part d={d} o={o} as={as} />
+      {open && d.file_at && (as === "buyer" ? (
+        <div className="box part">
+          <p><b>{tx("ศิลปินส่งไฟล์ใหม่แล้ว", "The artist sent a new file")}</b><small>{dayTime(d.file_at)}</small></p>
+          <Download items={o.items} />
+          <div className="acts">
+            <Ask kind="main" label="The file works now" title="Close your report?" sub={tx("เงินเป็นของศิลปิน และแจ้งซ้ำไม่ได้", "The artist is paid, and you can't report it again")} ok="Yes, it works" run={() => m.call(me, "dispute_drop", o.id)} done={tx("ปิดเรื่องแล้ว ขอบคุณ", "Closed. Thank you")} />
+            <Ask label="Still broken" title="Still broken?" sub={tx("ศิลปินและทีมงานจะเห็น เงินยังพักไว้", "The artist and our team see this. The money stays on hold")} field="What happens now" least={5} ok="Send" run={(t) => m.call(me, "file_broken", o.id, t)} done={tx("บอกศิลปินแล้ว", "The artist knows")} />
+          </div>
+        </div>
+      ) : <p className="box">{tx(`ส่งไฟล์ใหม่แล้ว ${dayTime(d.file_at)} รอลูกค้าลอง`, `New file sent ${dayTime(d.file_at)}. Waiting for the buyer to try it`)}</p>)}
       {!!d.more?.length && <ul className="notes">{d.more.map((x: Row) => <li key={x.at}><b>{x.by === as ? "You" : x.by === "shop" ? o.shop ?? "Artist" : o.buyer ?? "Buyer"}</b><span>{x.text}</span><Pics list={x.photos} label="Added photo" /><small>{dayTime(x.at)}</small></li>)}</ul>}
       {!!d.return_state && (
         <div className="box back-way">
@@ -70,7 +80,7 @@ export function Problem({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "
       {open && as === "shop" && (!d.part_state || d.part_state === "asked" || d.part_state === "back") && <ShopAnswers o={o} d={d} />}
       {open && !d.return_state && !d.part_state && <p className="th">{!d.shop_reply && `${tx("ศิลปินตอบภายใน", "The artist answers by")} ${day(d.answer_by)} · `}{tx("ทีมงานสรุปภายใน", "Our team decides by")} {day(d.decide_by)}</p>}
       {open && as !== "admin" && <AddMore o={o} />}
-      {open && as === "buyer" && d.return_state !== "sent" && d.part_state !== "offered" && d.part_state !== "resent" && <Ask link label={o.digital ? "The file works now" : "It's solved, close this"} title="Close your report?" sub={tx("เงินเป็นของศิลปิน และแจ้งซ้ำไม่ได้", "The artist is paid, and you can't report it again")} ok="Yes, close it" run={() => m.call(me, "dispute_drop", o.id)} done={tx("ปิดเรื่องแล้ว ขอบคุณ", "Closed. Thank you")} />}
+      {open && as === "buyer" && !d.file_at && d.return_state !== "sent" && d.part_state !== "offered" && d.part_state !== "resent" && <Ask link label={o.digital ? "The file works now" : "It's solved, close this"} title="Close your report?" sub={tx("เงินเป็นของศิลปิน และแจ้งซ้ำไม่ได้", "The artist is paid, and you can't report it again")} ok="Yes, close it" run={() => m.call(me, "dispute_drop", o.id)} done={tx("ปิดเรื่องแล้ว ขอบคุณ", "Closed. Thank you")} />}
       {open && as === "shop" && d.return_state && (
         <div className="acts">
           {!o.digital && <HaveItBack good={d.reason !== "damaged"} onPick={(sale) => m.call(me, "return_confirm", o.id, sale)} />}
@@ -146,7 +156,7 @@ function HaveItBack({ onPick, good }: { good: boolean; onPick: (sale: boolean) =
 
 /** What an artist can do about a report: answer, ask for the work back, or just refund. */
 function ShopAnswers({ o, d }: { o: Row; d: Row }) {
-  const { m, me, act, go } = useApp();
+  const { m, me, act } = useApp();
   const bank = useRows("bank", [me])?.[0];
   const [open, setOpen] = useState<"" | "reply" | "return">("");
   const [text, setText] = useState("");
@@ -156,9 +166,11 @@ function ShopAnswers({ o, d }: { o: Row; d: Row }) {
   return (
     <>
       <div className="acts">
-        {!d.part_state && <Btn kind={d.shop_reply ? "line" : "main"} onClick={() => show("reply")}>{d.shop_reply ? "Edit answer" : "Answer"}</Btn>}
+        {!d.part_state && <Btn kind={d.shop_reply || o.digital ? "line" : "main"} onClick={() => show("reply")}>{d.shop_reply ? "Edit answer" : "Answer"}</Btn>}
         {!o.digital && ["", "asked"].includes(d.return_state) && <Btn kind={d.part_state === "back" && !d.return_state ? "main" : "line"} onClick={() => show("return")}>{d.return_state ? "Edit address" : "Ask for it back"}</Btn>}
-        {o.digital && d.reason === "file_problem" && <Btn kind="line" onClick={() => go(`works?edit=${o.items[0].listing_id}`)}>Send a new file</Btn>}
+        {o.digital && ["file_problem", "not_as_described"].includes(d.reason) && o.items.map((i: Row) => (
+          <label className="btn main file-btn" key={i.id}>{d.file_at ? "Send another file" : "Send a new file"}{o.items.length > 1 && ` · ${i.title}`}<input type="file" aria-label={`New file for ${i.title}`} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => { if (!FILES.test(file.name)) throw new Error("file_type"); await m.call(me, "file_send", o.id, i.listing_id, file.name.slice(-200)); }, tx("ส่งไฟล์แล้ว รอลูกค้าลอง", "Sent. The buyer will try it")); }} /></label>
+        ))}
         {!d.part_state && <Ask label="Refund now" title="Refund without a return?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเก็บของไว้ ย้อนกลับไม่ได้", "The buyer gets everything back and keeps the work. This can't be undone")} run={() => m.call(me, "shop_refund", o.id)} done={tx("เริ่มคืนเงินแล้ว", "Refund started")} ok="Yes, refund" />}
       </div>
       {open === "reply" && (
@@ -242,7 +254,7 @@ export function OrderPage({ id }: { id: string }) {
           <Parcel o={o} />
           <Card title="Works">
             <Lines items={o.items} extra={(i) => <>
-              {o.status === "completed" && reviewed && <Review item={i} mine={reviewed.find((r) => r.order_item_id === i.id)} />}
+              {o.status === "completed" && reviewed && !(certs?.some((c) => c.order_item_id === i.id) && certs.every((c) => c.order_item_id !== i.id || c.status === "void")) && <Review item={i} mine={reviewed.find((r) => r.order_item_id === i.id)} />}
               {["completed", "cancelled"].includes(o.status) && i.kind === "print" && <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/work/${i.listing_id}`)}>Buy again</button>}
             </>} />
           </Card>
@@ -250,7 +262,7 @@ export function OrderPage({ id }: { id: string }) {
             <Card title="Certificates" info="certificate">
               {certs.map((c) => (
                 <button type="button" className="line order" key={c.id} onClick={() => go(`${MARKET_LINKS.shop}/certificate/${c.code}`)}>
-                  <div><b>{[c.title, copyNo(c)].filter(Boolean).join(" · ")}</b><small className="num">{c.code}</small></div><span className="tag">{c.status === "valid" ? "Valid" : "Pending"}</span>
+                  <div><b>{[c.title, copyNo(c)].filter(Boolean).join(" · ")}</b><small className="num">{c.code}</small>{c.status === "void" && <small>{o.money === "refunded" ? tx("ออเดอร์นี้คืนเงินแล้ว", "This order was refunded") : tx("ชิ้นที่ขาด คืนเงินแล้ว", "Missing piece, refunded")}</small>}</div><span className="tag">{c.status === "valid" ? "Valid" : c.status === "void" ? "Ended" : "Pending"}</span>
                 </button>
               ))}
             </Card>
@@ -301,8 +313,10 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
   const [tried, setTried] = useState(false);
   const missing = reason === "missing";
   const part = missing || (reason === "damaged" && wish === "keep");
-  const pieces = Object.entries(picked).filter(([, n]) => n > 0).map(([id, qty]) => ({ id, qty }));
-  const back = useQuote(o.id, pieces, missing ? null : level, part && (missing || level !== null));
+  const certs = useRows(o.digital ? null : "certificatesOf", [o.id]);
+  const [nos, setNos] = useState<Record<string, number[]>>({});
+  const pieces = Object.entries(picked).filter(([, n]) => n > 0).map(([id, qty]) => ({ id, qty, ...(missing && nos[id]?.length ? { nos: nos[id] } : {}) }));
+  const { back, ship } = useQuote(o.id, pieces, missing ? null : level, part && (missing || level !== null));
   const need = part && !missing ? 3 : !o.digital && ["damaged", "missing", "not_as_described"].includes(reason) ? 1 : 0;
   const goods = pieces.reduce((n, p) => n + o.items.find((i: Row) => i.id === p.id).unit * p.qty, 0);
   const wait = !reason || (reason === "damaged" && !wish) || (part && !missing && level === null);
@@ -312,14 +326,15 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
   };
   return (
     <Sheet title="Report a problem" sub={tx("เงินหยุดทันที จนกว่าจะสรุปผล", "The money stops until this is settled")} info={part ? "part" : "returns"} dirty={!!text || !!photos.length} onClose={onClose}>
-      <div className="roles two-up">{options.map((r) => <button type="button" key={r} aria-pressed={r === reason} onClick={() => setReason(r)}><b>{pick(REASONS[r])}</b></button>)}</div>
+      <div className="roles two-up">{options.map((r) => <button type="button" key={r} aria-pressed={r === reason} onClick={() => { setReason(r); setNos({}); if (count > 1) setPicked({}); }}><b>{pick(REASONS[r])}</b></button>)}</div>
       {reason === "damaged" && (
         <div><span className="lab">What would you like</span><div className="roles two-up">
           <button type="button" aria-pressed={wish === "keep"} onClick={() => setWish("keep")}><b>Keep it, get part back</b><small>{tx("คืน 10–50% ของราคางาน", "10 to 50% of the work's price")}</small></button>
           <button type="button" aria-pressed={wish === "return"} onClick={() => setWish("return")}><b>Send it back</b><small>{tx(`คืนเต็ม ${baht(o.paid_satang)}`, `All ${baht(o.paid_satang)} back`)}</small></button>
         </div></div>
       )}
-      {part && count > 1 && <Pieces o={o} value={picked} onChange={setPicked} label={missing ? "How many are missing" : "Which are damaged"} />}
+      {part && count > 1 && <Pieces o={o} value={picked} onChange={setPicked} label={missing ? certs?.some((c) => copyNo(c)) ? "Which are missing" : "How many are missing" : "Which are damaged"} {...(missing ? { certs, nos, onNos: setNos } : {})} />}
+      {missing && back > 0 && <p className="box"><b>{baht(back)}</b><br /><small>{missingSum(back, ship)}</small></p>}
       {part && !missing && <div><span className="lab">How bad is it</span><Levels value={level} onPick={setLevel} amount={(n) => Math.round((goods * n) / 100)} /></div>}
       {reason === "not_as_described" && !o.digital && <p className="box">{tx(`ส่งคืน แล้วได้เงินเต็ม ${baht(o.paid_satang)} เก็บใบเสร็จค่าส่งไว้ขอคืนจากศิลปินในแชท`, `Send it back for all ${baht(o.paid_satang)}. Keep the postage receipt and ask the artist for it in the chat`)}</p>}
       {reason === "changed_mind" && <p className="box">{tx(`ถ้าศิลปินรับคืน คุณได้คืน ${baht(o.paid_satang)} และออกค่าส่งกลับเอง ถ้าไม่ตกลงกัน ทีมงานตัดสิน`, `If the artist takes it back, you get ${baht(o.paid_satang)} and pay to send it. If the two of you disagree, our team decides`)}</p>}

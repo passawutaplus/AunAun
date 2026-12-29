@@ -65,6 +65,7 @@ export const ERRORS: Record<string, [string, string]> = {
   pieces_needed: ["เลือกชิ้นที่มีปัญหา", "Pick which pieces"],
   stock_short: ["ของเหลือไม่พอ", "There aren't that many left"],
   stock_paying: ["มีคนกำลังจ่ายชิ้นนี้อยู่ ลองอีกครั้งใน 30 นาที", "Someone is paying for it right now. Try again within 30 minutes"],
+  spec_wrong: ["รายละเอียดบางช่องใช้ไม่ได้ ลองดูอีกครั้ง", "One of the details doesn't work. Check them again"],
   stock_over: ["เกินจำนวนที่พิมพ์ทั้งหมด", "That is more than the whole edition"],
   stock_hide: ["ต้องมีอย่างน้อย 1 ชิ้น ถ้ายังไม่ขายให้กด Hide", "At least 1. Not selling yet? Press Hide instead"],
   stock_digital: ["ไฟล์ไม่มีสต๊อก", "Files have no stock"],
@@ -77,6 +78,8 @@ export const ERRORS: Record<string, [string, string]> = {
   sku_taken: ["งานอื่นใช้รหัสนี้แล้ว", "Another work has this code"],
   all_missing: ["ถ้าไม่ได้ของเลยสักชิ้น เลือก “ของยังไม่ถึง”", "If nothing came at all, choose It never arrived"],
   card_off: ["มีร้านในตะกร้าที่ไม่รับบัตร จ่ายด้วย PromptPay ได้", "A shop in this cart doesn't take cards. PromptPay works"],
+  which_number: ["เลือกเลขของชิ้นที่ขาด", "Choose the numbers that are missing"],
+  code_exists: ["มีโค้ดชื่อนี้แล้ว", "There is a code with this name already"],
   code_unknown: ["ไม่มีโค้ดนี้ หรือหมดอายุแล้ว", "We don't know this code, or it has ended"],
   code_minimum: ["ยอดงานยังไม่ถึงขั้นต่ำของโค้ดนี้", "Your works don't reach this code's minimum yet"],
   code_no_shipping: ["ออเดอร์นี้ไม่มีค่าส่ง", "There is no shipping to take off"],
@@ -170,5 +173,9 @@ export const baht = (satang: number) =>
 export const grams = (g: number) => (g < 1000 ? `${g}\u00a0g` : `${+(g / 1000).toFixed(2)}\u00a0kg`);
 export const day = (d: string | Date | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }) : "";
+/** Certificates and codes last: with the year. */
+export const dayYear = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 export const dayTime = (d: string | Date) =>
   new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+/** Files that can be art. A program can't. */
+export const FILES = /\.(pdf|png|jpe?g|webp|tiff?|psd|ai|svg|eps|zip|procreate|abr)$/i;

@@ -303,6 +303,15 @@ const G = {
       ["ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม งานเกิน ฿1,000 ต้องซื้อประกัน บวกไว้ในค่าส่งได้", "All of it is yours, no commission. Works over ฿1,000 need insurance, so include it here."],
     ],
   },
+  category: {
+    title: "The right category",
+    art: () => <Flow steps={[["image", ["เลือกหมวด", "Category"]], ["check", ["ตอบตามหมวด", "Its details"]], ["cart", ["ลูกค้าหาเจอ", "Buyers find it"]]]} />,
+    lines: [
+      ["แต่ละหมวดถามไม่เหมือนกัน เช่น ภาพพิมพ์ถามกระดาษและความหนา เซรามิกถามว่าใส่อาหารได้ไหม", "Each category asks its own questions: paper and weight for a print, safe for food for a ceramic."],
+      ["มี * คือต้องกรอก ที่เหลือเติมทีหลังได้ ยิ่งครบ ลูกค้ายิ่งไม่ต้องถาม", "* is needed. The rest can come later. The more you say, the less buyers need to ask."],
+      ["ขายใบแรกแล้ว สิ่งที่บอกไว้แก้ไม่ได้ แต่เติมช่องที่ว่างได้ กรอกให้ตรงของจริง เพราะไม่ตรงคือคืนเต็ม", "After the first sale what you said stays, and you can still fill in blanks. Say what is true: a work that differs is returned in full."],
+    ],
+  },
   post: {
     title: "Your posts can sell",
     art: () => <Flow steps={[["image", ["โพสต์ใน SAMECOR", "Your post"]], ["shop", ["ปุ่ม Buy this work", "Buy this work"]], ["cart", ["ตะกร้า", "Cart"]]]} />,

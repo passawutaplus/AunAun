@@ -4,7 +4,7 @@ import { CARRIERS } from "./parcel";
 import { PhotoInput, SAMPLE } from "./photos";
 import { Ask, BackBtn, Btn, Field, Sheet, useApp, useRows } from "./ui";
 import { CarrierFields } from "./order";
-import { baht, day, tx } from "./words";
+import { baht, copyNo, day, tx } from "./words";
 
 export const LEVELS = [10, 30, 50] as const;
 const WORDS: Record<number, [string, string, string]> = {
@@ -37,7 +37,7 @@ export const Levels = ({ value, onPick, amount, without }: { value: number | nul
 
 /** What `level` per cent of the pieces in a claim comes to. */
 const worth = (o: Row, d: Row) => (level: number) => Math.round((d.pieces as { id: string; qty: number }[]).reduce((n, p) => n + (o.items.find((i: Row) => i.id === p.id)?.unit ?? 0) * p.qty, 0) * level / 100);
-const named = (o: Row, d: Row) => (d.pieces as { id: string; qty: number }[]).map((p) => { const i = o.items.find((x: Row) => x.id === p.id); return `${i?.title}${i?.qty > 1 ? ` × ${p.qty}` : ""}`; }).join(", ");
+const named = (o: Row, d: Row) => (d.pieces as { id: string; qty: number; nos?: number[] }[]).map((p) => { const i = o.items.find((x: Row) => x.id === p.id); return `${i?.title}${i?.qty > 1 ? ` × ${p.qty}` : ""}${p.nos?.length ? ` (No. ${p.nos.join(", ")})` : ""}`; }).join(", ");
 
 /** The amount on the table, whose turn it is, and what they can press. */
 export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "admin" }) {
@@ -53,7 +53,7 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
   const [title, amount] = d.outcome ? ["Refund", paid ? o.back_satang : full ? o.paid_satang : 0] : at === "offered" ? ["The artist offers", d.part_satang] : at === "back" ? ["Full refund, once it is back", o.paid_satang] : ["Asked for", d.asked_satang || d.part_satang];
   const asked = d.asked_satang || d.part_satang;
   const say = {
-    asked: as === "shop" ? tx(`ตอบภายใน ${by} ${d.part_auto ? "ไม่ตอบ ระบบคืนให้เอง" : "ไม่ตอบ ทีมงานตัดสินให้"}`, `Answer by ${by}. After that ${d.part_auto ? "it is refunded by itself" : "our team decides"}`) : tx(`ศิลปินตอบภายใน ${by}`, `The artist answers by ${by}`),
+    asked: as === "shop" ? tx(`ตอบภายใน ${by} ${d.part_auto ? "ไม่ตอบ ระบบคืนให้เอง" : "ไม่ตอบ ทีมงานตัดสินให้"}`, `Answer by ${by}. After that ${d.part_auto ? "it is refunded by itself" : "our team decides"}`) : tx(`ศิลปินตอบภายใน ${by} ไม่ตอบ ${d.part_auto ? "คุณได้เงินคืนเอง" : "ทีมงานตัดสินให้"}`, `The artist answers by ${by}. After that ${d.part_auto ? "you get it by itself" : "our team decides"}`),
     offered: as === "buyer" ? tx(`ตอบภายใน ${by} ไม่ตอบ คุณได้ยอดนี้`, `Answer by ${by}. After that you get this amount`) : tx(`รอลูกค้าตอบภายใน ${by}`, `The buyer answers by ${by}`),
     resent: as === "buyer" ? tx(`ชิ้นที่ขาดกำลังมา ถ้ายังไม่ได้ กดบอกก่อน ${by} เลยแล้วเราถือว่าได้รับ`, `The missing piece is on its way. Not there by ${by}? Tell us, or we take it that you have it`) : tx(`ชิ้นที่ขาดกำลังไป ลูกค้าเงียบถึง ${by} ถือว่าได้รับ`, `The missing piece is on its way. No word from the buyer by ${by} means it arrived`),
     back: d.return_state ? "" : as === "shop" ? tx("ลูกค้าเลือกส่งคืน ใส่ที่อยู่ของคุณ", "The buyer sends it back. Add your address") : tx("รอศิลปินให้ที่อยู่ส่งคืน", "Waiting for the artist's address"),
@@ -62,7 +62,7 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
   return (
     <div className="box part">
       <div><span className="lab">{title}</span><b className="big">{baht(amount)}</b>{amount !== asked && asked > 0 && <small>{tx("ขอไว้", "Asked for")} {baht(asked)}</small>}{at === "back" && !d.outcome && !!d.offer_level && <small>{tx(`ศิลปินเสนอ ${baht(d.part_satang)} ลูกค้าไม่รับ`, `The artist offered ${baht(d.part_satang)}, not taken`)}</small>}</div>
-      <p>{named(o, d)}<small>{d.reason === "missing" ? tx("ชิ้นที่ขาด พร้อมค่าส่งของชิ้นนั้น", "Missing, with its share of the shipping") : `${level}% · ${levelName(level)}${level !== d.part_level ? tx(` (ลูกค้าเลือก ${d.part_level}%)`, ` (the buyer chose ${d.part_level}%)`) : ""}`}</small></p>
+      <p>{named(o, d)}<small>{d.reason === "missing" ? missingSum(d.asked_satang || d.part_satang, d.part_ship_satang) : `${level}% · ${levelName(level)}${level !== d.part_level ? tx(` (ลูกค้าเลือก ${d.part_level}%)`, ` (the buyer chose ${d.part_level}%)`) : ""}`}</small></p>
       {d.offer_why && <p>“{d.offer_why}”</p>}
       {d.part_tracking && <p>{d.part_carrier} <span className="num">{d.part_tracking}</span></p>}
       {!d.outcome && say && <p className={at === (as === "shop" ? "asked" : "offered") ? "turn" : "th"}>{say}</p>}
@@ -134,17 +134,22 @@ function Answer({ d, o }: { d: Row; o: Row }) {
   );
 }
 
-/** Which pieces a claim is about. One piece needs no question. */
-export function Pieces({ o, value, onChange, label }: { o: Row; value: Record<string, number>; onChange: (v: Record<string, number>) => void; label: string }) {
+/** Works and shipping of what is missing, apart. */
+export const missingSum = (all: number, ship: number) => `${tx("งาน", "Works")} ${baht(all - ship)} · ${tx("ค่าส่ง", "Shipping")} ${baht(ship)}`;
+
+/** Which pieces a claim is about. One piece needs no question. Copies with a number are picked by it: `nos` = missing numbers of each line. */
+export function Pieces({ o, value, onChange, label, certs, nos, onNos }: { o: Row; value: Record<string, number>; onChange: (v: Record<string, number>) => void; label: string; certs?: Row[]; nos?: Record<string, number[]>; onNos?: (v: Record<string, number[]>) => void }) {
+  const copies = (i: Row) => (onNos && i.qty > 1 ? (certs ?? []).filter((c) => c.order_item_id === i.id && c.status !== "void" && copyNo(c)) : []);
+  const flip = (i: Row, n: number) => { const was = nos?.[i.id] ?? [], now = was.includes(n) ? was.filter((x) => x !== n) : [...was, n].sort((a, b) => a - b); onNos!({ ...nos, [i.id]: now }); onChange({ ...value, [i.id]: now.length }); };
   return (
     <div><span className="lab">{label}</span>
       {o.items.map((i: Row) => (
         <div className="line thin" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{baht(i.unit)}{i.qty > 1 && ` · ${tx("สั่ง", "ordered")} ${i.qty}`}</small></div>
-          <span className="qty"><button type="button" aria-label={`Less ${i.title}`} disabled={!value[i.id]} onClick={() => onChange({ ...value, [i.id]: value[i.id] - 1 })}>−</button><span>{value[i.id] ?? 0}</span><button type="button" aria-label={`More ${i.title}`} disabled={(value[i.id] ?? 0) >= i.qty} onClick={() => onChange({ ...value, [i.id]: (value[i.id] ?? 0) + 1 })}>+</button></span></div>
+          {copies(i).length ? <div className="chips small">{copies(i).map((c) => <button type="button" key={c.id} aria-pressed={!!nos?.[i.id]?.includes(c.edition_no)} onClick={() => flip(i, c.edition_no)}>{copyNo(c)}</button>)}</div> : <span className="qty"><button type="button" aria-label={`Less ${i.title}`} disabled={!value[i.id]} onClick={() => onChange({ ...value, [i.id]: value[i.id] - 1 })}>−</button><span>{value[i.id] ?? 0}</span><button type="button" aria-label={`More ${i.title}`} disabled={(value[i.id] ?? 0) >= i.qty} onClick={() => onChange({ ...value, [i.id]: (value[i.id] ?? 0) + 1 })}>+</button></span>}</div>
       ))}
     </div>
   );
 }
 
 /** What the database says a claim is worth. */
-export const useQuote = (id: string, pieces: { id: string; qty: number }[], level: number | null, on: boolean): number => useRows(on && pieces.length ? "partQuote" : null, [id, JSON.stringify(pieces), level])?.[0]?.back ?? 0;
+export const useQuote = (id: string, pieces: { id: string; qty: number }[], level: number | null, on: boolean) => (useRows(on && pieces.length ? "partQuote" : null, [id, JSON.stringify(pieces), level])?.[0] ?? { back: 0, ship: 0 }) as { back: number; ship: number };

@@ -1,6 +1,6 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
-const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.edition_size, l.sold, l.reserved, l.post,
+const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.edition_size, l.sold, l.reserved, l.post,
   l.status, l.for_buyer, s.name shop, s.profile, s.card, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note,
   like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked`;
 /** Lists leave the packing photo out: it is a whole picture. */
@@ -42,8 +42,8 @@ export const QUERIES = {
 
   // Buyer
   shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null order by l.created_at desc, l.title`,
-  work: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = $1`,
-  worksOfShop: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
+  work: `select ${LISTING}, l.photos from listings l join shops s on s.id = l.shop_id where l.id = $1`,
+  worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
   reviewsOfWork: "select * from reviews where listing_id = $1 order by created_at desc",
   shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle,
     follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
@@ -58,6 +58,7 @@ export const QUERIES = {
   // Works taken off sale can't be read any more, so they are only counted.
   cartCount: "select count(l.id)::int n, count(*) filter (where l.id is null)::int gone from cart_items i left join listings l on l.id = i.listing_id and l.status = 'active'",
   partQuote: "select * from part_quote($1::uuid, $2::jsonb, $3::int)",
+  stockNumbers: "select * from stock_numbers($1::uuid)",
   billQuote: "select * from bill_quote($1::int, $2::int, $3, $4)",
   codes: "select k.*, (select count(distinct o.checkout_id)::int from orders o where o.code = k.code and o.money in ('held', 'released')) used, (select coalesce(sum(o.off_satang), 0)::int from orders o where o.code = k.code and o.money in ('held', 'released')) cost, ends_at < clock() ended from codes k order by k.active desc, k.created_at desc",
   checkout: "select *, (select json_build_object('goods', sum(goods_satang), 'ship', sum(shipping_satang + back_ship_satang), 'off', sum(off_satang), 'fee', sum(fee_satang), 'help', sum(help_satang)) from orders where checkout_id = c.id) bill, (select count(*)::int from orders where checkout_id = c.id) orders, (select count(*)::int from orders where checkout_id = c.id and closed_reason = 'sold_out_after_late_payment') returned from checkouts c where id = $1",
@@ -69,7 +70,7 @@ export const QUERIES = {
   // Refunds that name this receipt.
   refundsOfReceipt: "select no, total_satang from documents where kind = 'refund' and data->>'cancels' = $1 order by issued_at",
   refundOf: "select * from refunds where order_id = $1",
-  certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 and c.status <> 'void' order by i.title, edition_no",
+  certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 order by c.status = 'void', i.title, edition_no",
   reviewsOfShop: "select r.*, l.title, l.image from reviews r join listings l on l.id = r.listing_id where l.shop_id = $1 order by r.created_at desc limit 50",
   myCertificates: "select c.code, c.edition_no, c.edition_size, c.number_look, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
   reviewedIn: "select r.order_item_id, r.stars, r.body from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1",
@@ -82,7 +83,8 @@ export const QUERIES = {
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
   shipTo: "select * from ship_to($1)",
-  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, edition_size, sold, reserved, away, sku, number_order, number_from, number_look, status, post, like_count(id) likes, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
+  workPhotos: "select photos from listings where id = $1",
+  myWorks: "select id, kind, title, story, medium, size, category, specs, pinned_at, cardinality(photos) photo_count, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, edition_size, sold, reserved, away, sku, number_order, number_from, number_look, status, post, like_count(id) likes, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
   stockLog: "select * from stock_log($1::uuid)",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",

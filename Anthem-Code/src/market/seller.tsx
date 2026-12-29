@@ -3,15 +3,17 @@ import { Link, useLocation } from "react-router-dom";
 import { getWork } from "@/server/queries/work";
 import { Apply, InReview } from "./apply";
 import { chatWithBuyer, Latest, Messages } from "./chat";
+import { SpecForm } from "./details";
 import { Docs } from "./docs";
 import type { Row } from "./market";
 import { NotifySettings } from "./notify";
 import { Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
 import { Lines, Parcel, ShipSheet } from "./parcel";
-import { shrink } from "./photos";
+import { PhotoInput, SAMPLE, shrink } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
+import { asked, catName, CATEGORIES, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { SignAs, Stock } from "./stock";
-import { AI, baht, day, dayTime, grams, KIND, num, statusLine, toSatang, tx } from "./words";
+import { AI, baht, day, dayTime, FILES, grams, KIND, num, statusLine, toSatang, tx } from "./words";
 
 export function SellerApp() {
   const { me, path, m, act } = useApp();
@@ -128,7 +130,7 @@ function SellerOrder({ id }: { id: string }) {
           {d && <Problem d={d} o={o} as="shop" />}
           <Parcel o={o} mine />
           <Card title="Works" info={certs?.length ? "certificate" : undefined}>
-            <Lines items={o.items} extra={(i) => { return certs?.filter((c) => c.order_item_id === i.id).map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />); }} />
+            <Lines items={o.items} extra={(i) => { return certs?.filter((c) => c.order_item_id === i.id && c.status !== "void").map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />); }} />
           </Card>
         </div>
         <div className="stack">
@@ -146,8 +148,6 @@ function SellerOrder({ id }: { id: string }) {
 
 const postId = (link: string) => link.toLowerCase().match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)?.[0] ?? "";
 const postLink = (id: string) => `samecor.com/showcase/${id}`;
-/** Files that can be art. A program can't. */
-const FILES = /\.(pdf|png|jpe?g|webp|tiff?|psd|ai|svg|eps|zip|procreate|abr)$/i;
 const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
 
 /** None left now. A print may come back, so it is only sold out when the whole edition is gone. */
@@ -172,30 +172,42 @@ function Works({ shop }: { shop: Row }) {
       {rows.map((l) => (
         <div className="line own" key={l.id}>
           <img src={l.image} alt="" />
-          <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}</div>
+          <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{l.pinned_at && <span className="tag">Pinned</span>}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}<Complete l={l} onEdit={() => setEdit(l)} /></div>
           <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_size ? ` / ${l.edition_size}` : ""}{l.edition_total != null && l.edition_total !== l.edition_size && ` · ${tx("พร้อมขาย", "ready")} ${l.edition_total - l.sold - l.reserved}`}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
-          <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
+          <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Shop ของโปรไฟล์", "Pinned. It comes first in your profile's Shop tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
           <span>{baht(l.price_satang)}</span>
         </div>
       ))}
       {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
       </>}
-      {edit && <WorkSheet key={edit === "new" ? "new" : edit.id} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); if (search) go("works"); }} />}
+      {edit && <WorkSheet key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); if (search) go("works"); }} />}
     </Card>
   );
 }
 
-function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string | null; profile: string; onClose: () => void }) {
+/** How much of what buyers ask is answered. Quiet once it is complete. */
+function Complete({ l, onEdit }: { l: Row; onEdit: () => void }) {
+  const c = categoryOf(l.category);
+  const all = c ? asked(c, l.specs) : [];
+  const n = all.filter((x) => filled(x, l.specs)).length;
+  return c && n >= all.length * 0.8 ? null : <button type="button" className="link" onClick={onEdit}>{c ? `${tx("รายละเอียด", "Details")} ${n}/${all.length} · ${tx("เติม", "Add more")}` : tx("เลือกหมวด", "Choose a category")}</button>;
+}
+
+function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; others: Row[]; post: string | null; profile: string; onClose: () => void }) {
   const { m, me, act } = useApp();
   const start = {
+    category: (l?.category ?? "") as string, specs: (l?.specs ?? {}) as Specs, photos: null as string[] | null,
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
     ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_size ? String(l.edition_size) : "", stock: l && l.edition_total !== l.edition_size && l.edition_total != null ? String(l.edition_total) : "", file: "", post: l?.post ? postLink(l.post) : "",
   };
   const [f, setF] = useState(start);
   const [tried, setTried] = useState(false);
   const [postBad, setPostBad] = useState("");
+  const extra = useRows(l && l.photo_count ? "workPhotos" : null, [l?.id])?.[0]?.photos as string[] | undefined;
+  const photos = f.photos ?? extra ?? [];
+  const cat = categoryOf(f.category);
   /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
   const fromPost = async (link: string) => {
     setPostBad("");
@@ -208,7 +220,7 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
     if (w) setF((v) => ({ ...v, post: postLink(id), title: v.title || (w.title ?? "").slice(0, 120), story: v.story || (w.description ?? "").slice(0, 600), image: w.cover_url || v.image }));
   };
   useEffect(() => { if (!l && post) { setF((v) => ({ ...v, post: postLink(post) })); void fromPost(post); } }, []);
-  const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const on = (k: Exclude<keyof typeof f, "specs" | "photos">) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const price = toSatang(f.price);
   const digital = f.kind === "digital";
   const locked = !!l && l.sold + l.reserved > 0;
@@ -217,7 +229,7 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
   const held = !!l && !l.sold && locked;
   const need = (v: string) => !v.trim() && tx("ต้องกรอก", "Needed");
   const bad = {
-    title: need(f.title), medium: need(f.medium), size: !digital && need(f.size), file: digital && !l && !f.file && tx("เลือกไฟล์", "Choose the file"), image: !f.image && tx("เลือกรูป", "Choose a picture"),
+    title: need(f.title), category: (!cat || cat.kind !== f.kind) && tx("เลือกหมวดก่อน", "Choose a category"), specs: !!cat && asked(cat, f.specs).some((x) => wrong(x, f.specs, cat.deep) && !(fixed && !filled(x, f.specs))) && tx("ดูช่องสีแดงในรายละเอียด", "See the marked details"), file: digital && !l && !f.file && tx("เลือกไฟล์", "Choose the file"), image: !f.image && tx("เลือกรูป", "Choose a picture"),
     of: f.kind === "print" && !!f.of.trim() && !(Number.isInteger(num(f.of)) && num(f.of) >= 1 && num(f.of) <= 10000) && tx("เลขเต็ม 1 ขึ้นไป หรือเว้นว่าง", "A whole number from 1, or leave it empty"),
     stock: f.kind === "print" && !!f.stock.trim() && !(Number.isInteger(num(f.stock)) && num(f.stock) >= 1 && num(f.stock) <= (num(f.of) || 10000)) && tx(`1 ถึง ${num(f.of) || 10000}`, `1 to ${num(f.of) || 10000}`),
     weight: !digital && !!f.weight.trim() && !(Number.isInteger(num(f.weight)) && num(f.weight) >= 10 && num(f.weight) <= 100000) && tx("เป็นกรัม เลขเต็ม 8.5 กิโล = 8500", "Whole grams: 8.5 kg is 8500"),
@@ -225,14 +237,17 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
     ship: !digital && !(num(f.ship) >= 0) && tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0"),
     more: !!f.more.trim() && !(num(f.more) >= 0 && toSatang(f.more) <= toSatang(f.ship)) && tx("ต้องไม่แพงกว่าค่าส่งปกติ", "Not more than the shipping price"),
   };
+  const alike = others.filter((x) => x.category && x.category === f.category);
   const show = tried ? bad : ({} as Partial<typeof bad>);
   const save = async () => {
     setTried(true);
     if (await act(async () => {
       if (Object.values(bad).some(Boolean)) throw new Error("missing_fields");
       if (postBad) throw new Error("post_wrong");
+      const facts = clean(cat!, f.specs);
       const id = await m.call(me, "listing_save", l?.id ?? null, {
-        kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file || l?.file_name || "" : "", ai_use: f.ai,
+        kind: f.kind, title: f.title, story: f.story, medium: fixed ? f.medium : mediumText(cat!, facts), size: fixed ? f.size : digital ? "" : sizeText(facts), category: cat!.key, specs: facts,
+        ...(f.photos ? { photos: f.photos } : {}), image: f.image, file_name: digital ? f.file || l?.file_name || "" : "", ai_use: f.ai,
         price_satang: price, shipping_satang: digital ? 0 : toSatang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : toSatang(f.more),
         weight_g: digital || !f.weight.trim() ? null : Math.round(num(f.weight)), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && f.of.trim() ? num(f.of) : null,
         ...(f.kind === "print" && !locked ? { stock: f.stock.trim() ? num(f.stock) : null } : {}),
@@ -244,7 +259,9 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
     <Sheet title={l ? "Edit work" : "Add a work"} sub={fixed ? held ? tx("มีคนกำลังจ่าย ข้อมูลงานจึงล็อกไว้สักครู่", "Someone is paying for it, so its details are locked for a moment") : tx("ขายไปแล้ว ชื่อ รูป ขนาด และเทคนิคจึงล็อกไว้", "A copy is sold, so title, picture, size and medium are fixed") : undefined} look="wide" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
       <div className="form"><div>
         <span className="lab">Type</span>
-        <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{v}</button>)}</div>
+        <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat?.kind === k ? f.category : "" })}>{v}</button>)}</div>
+        <Field label="Category *" info="category" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => c.kind === f.kind).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
+        {!l && alike.length > 0 && <Field label="Copy details from" hint={tx("ลงงานคล้ายกันได้เร็วขึ้น", "Quicker for similar works")}><select aria-label="Copy details from" value="" onChange={(e) => { const w = alike.find((x) => x.id === e.target.value); if (w) setF((v) => ({ ...v, specs: w.specs, ship: v.ship || String(w.shipping_satang / 100), more: v.more || (w.shipping_extra_satang != null ? String(w.shipping_extra_satang / 100) : ""), weight: v.weight || (w.weight_g ? String(w.weight_g) : ""), parcel: v.parcel || w.parcel })); }}><option value="">{tx("เลือกงาน", "Choose a work")}</option>{alike.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></Field>}
         <Field label="Post on SAMECOR" info="post" bad={postBad} hint={profile ? undefined : tx("ผูกโปรไฟล์ใน Settings ก่อน", "Connect your profile in Settings first")}>
           <input value={f.post} disabled={!profile} onChange={on("post")} onBlur={(e) => void fromPost(e.target.value)} placeholder="samecor.com/showcase/…" autoComplete="off" />
         </Field>
@@ -253,21 +270,23 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
         <div className="pics">{[...(f.image && (fixed || !ART.includes(f.image)) ? [f.image] : []), ...(fixed ? [] : ART)].map((a) => <button type="button" key={a} disabled={fixed} aria-label={a.startsWith("/images/market/") ? a.slice(15, -5) : "Your picture"} aria-pressed={f.image === a} onClick={() => setF({ ...f, image: a })}><img src={a} alt="" /></button>)}
           {!fixed && <label className="add"><Icon name="camera" /><small>Upload</small><input type="file" accept="image/*" aria-label="Upload a picture" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => { const image = await shrink(file); setF((v) => ({ ...v, image })); }); }} /></label>}</div>
         {!fixed && <p className="th">{tx("อัปรูปของคุณ หรือเลือกรูปตัวอย่างของพรีวิว", "Upload yours, or pick one of the preview's sample pictures")}</p>}
+        <PhotoInput label="More pictures" value={photos} max={6} sample={SAMPLE.pack} onChange={(v) => setF({ ...f, photos: v })} />
+        <p className="th">{digital ? tx("ตัวอย่างข้างในไฟล์ ตอนใช้งานจริง", "What is inside, and in use") : tx("มุมใกล้ ด้านหลัง ลายเซ็น ตอนแขวนบนผนัง", "Close up, the back, the signature, on a wall")}</p>
       </div><div>
         <Field label="Title" bad={show.title}><input value={f.title} disabled={fixed} maxLength={120} onChange={on("title")} /></Field>
         <Field label="Story" hint={tx("เติมอังกฤษสักบรรทัด คนต่างชาติจะเข้าใจ", "Thai first, then a line of English")}><textarea rows={2} value={f.story} onChange={on("story")} /></Field>
-        <Field label="Medium" bad={show.medium}><input value={f.medium} disabled={fixed} onChange={on("medium")} placeholder={digital ? "Print-ready PDF, A2" : f.kind === "original" ? "Acrylic on canvas" : "Giclée on cotton paper"} /></Field>
         {digital ? <div className={show.file ? "field bad" : "field"}><span className="lab">File</span>
           <label className="file"><Icon name="save" /><span>{f.file || (l ? l.file_name : "") || tx("เลือกไฟล์ที่ลูกค้าจะได้", "Choose what the buyer gets")}</span><b>{f.file || l ? "Replace" : "Choose"}</b>
             <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.psd,.ai,.svg,.eps,.zip,.procreate,.abr" aria-label="File" onChange={(e) => { const file = e.target.files?.[0]; if (file) void act(async () => { if (!FILES.test(file.name)) throw new Error("file_type"); setF((v) => ({ ...v, file: file.name.slice(-200) })); }); }} /></label>
           {show.file ? <small role="alert">{show.file}</small> : <small>{tx("ภาพ PDF หรือ ZIP พรีวิวเก็บแค่ชื่อไฟล์", "Image, PDF or ZIP. The preview keeps only its name")}</small>}</div>
-          : <Field label="Size" bad={show.size}><input value={f.size} disabled={fixed} onChange={on("size")} placeholder="A3 · 29.7 × 42 cm" /></Field>}
+          : null}
+        {cat ? <SpecForm key={cat.key} c={cat} value={f.specs} tried={tried} kept={fixed ? l!.specs : undefined} onChange={(specs) => setF({ ...f, specs })} /> : <p className="box">{tx("เลือกหมวดก่อน ช่องรายละเอียดจะขึ้นตามหมวดนั้น", "Choose a category and its details appear here")}</p>}
+      </div><div>
         <div className="two-up">
           {f.kind === "print" && <Field label="Edition size" info="certificate" bad={show.of} hint={locked ? held ? tx("มีคนกำลังจ่าย รอสักครู่", "Someone is paying, wait a moment") : tx("ขายแล้ว เปลี่ยนไม่ได้", "Sold, so it is fixed") : tx("ว่าง = ไม่จำกัด", "Empty = open edition")}><input inputMode="numeric" value={f.of} disabled={locked} onChange={on("of")} /></Field>}
           {f.kind === "print" && !locked && <Field label="Ready now" info="stock" bad={show.stock} hint={f.of.trim() ? tx("ว่าง = ทั้งหมด", "Empty = all of them") : tx("ว่าง = พิมพ์ตามสั่ง", "Empty = print on demand")}><input inputMode="numeric" value={f.stock} onChange={on("stock")} /></Field>}
           <Field label="AI use" info="ai"><select value={f.ai} disabled={fixed} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         </div>
-      </div><div>
         <Field label="Price (THB)" info="commission" bad={show.price} hint={price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input inputMode="decimal" value={f.price} disabled={!!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
         {!digital && <div className="two-up">
           <Field label="Shipping (THB)" info="shipPrice" bad={show.ship} hint={price > 100000 ? tx("เกิน ฿1,000 รวมค่าประกันด้วย", "Over ฿1,000: include insurance") : undefined}><input inputMode="decimal" value={f.ship} onChange={on("ship")} /></Field>
@@ -276,10 +295,12 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
           <Field label="Packed size"><input value={f.parcel} maxLength={60} onChange={on("parcel")} placeholder="Tube 45 cm" /></Field>
         </div>}
       </div></div>
+      {tried && Object.values(bad).some(Boolean) && <p className="warn" role="alert">{tx("ยังขาด", "Still needed")}: {(Object.keys(bad) as (keyof typeof bad)[]).filter((k) => bad[k]).map((k) => NEEDS[k]).join(", ")}</p>}
       <div className="acts end hold"><BackBtn /><Btn onClick={save}>Save</Btn></div>
     </Sheet>
   );
 }
+const NEEDS = { title: "Title", category: "Category", specs: "Details", file: "File", image: "Picture", of: "Edition size", stock: "Ready now", weight: "Packed weight", price: "Price", ship: "Shipping", more: "Each extra piece" };
 
 function Wallet({ paused }: { paused?: boolean }) {
   const { m, me, act, go, now } = useApp();

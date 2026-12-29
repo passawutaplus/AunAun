@@ -105,9 +105,9 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("admin"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Decide"); await page.getByRole("button", { name: /work is gone/ }).click(); await page.getByLabel("Reason").fill("Lost by the carrier"); await shot("decide"); await press("Refund, work is gone"); await says("Decided");
 
   // Two copies sold at a fair, with their numbers; one taken back.
-  await as("nok", "works?view=stock"); await page.locator(".stock").first().waitFor(); await shot("stock");
+  await as("nok", "works"); await press("Stock"); await page.locator(".stock").first().waitFor(); await shot("stock");
   await page.locator(".stock", { hasText: "Seven Suns" }).click(); await press("More"); await page.getByLabel("Where").fill("Bangkok Art Fair"); await page.getByLabel("Their numbers").fill("28, 29"); await shot("stock-out");
-  await page.getByRole("button", { name: /^Take out 2/ }).click(); await says("Taken out"); await press("Undo"); await press("Yes, put back"); await says("Back in stock"); await shot("stock-history");
+  await page.getByRole("button", { name: /^Take out 2/ }).click(); await page.locator(".stock-log li").first().waitFor(); await press("Undo"); await press("Yes, put back"); await page.locator(".stock-log .undone").waitFor(); await shot("stock-history");
   await press("Numbers"); await shot("stock-numbers"); await page.keyboard.press("Escape");
 
   await as("nok"); await shot("artist-overview");
@@ -166,7 +166,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await shot("in-review"); if (await page.locator(".tabs").count()) problems.push("shop tools while in review");
   await as("admin"); await shot("admin-review"); await confirm("Approve", "Approve"); await says("Approved");
   await as("ploy"); await page.locator(".tabs").waitFor(); await shot("shop-open");
-  await as("ploy", "works"); await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.getByLabel("Title").fill("Clay Moon"); await press("Save"); await says("marked fields"); await press("vessel"); await page.getByLabel("Medium").fill("Stoneware"); await page.getByLabel("Size", { exact: true }).fill("A4"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await shot("add-work"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
+  await as("ploy", "works"); await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.getByLabel("Title").fill("Clay Moon"); await press("Save"); await says("marked fields"); await press("vessel"); await page.getByLabel("Category").selectOption("handmade_print"); await press("A4"); await page.getByLabel("Print technique", { exact: true }).selectOption("Linocut"); await page.getByLabel("Paper", { exact: true }).selectOption("Japanese paper"); await page.getByLabel("Paper weight", { exact: true }).fill("120"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await shot("add-work"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
   // Notices: off by topic, on for this device; the other language.
   await my("notifications"); await page.getByRole("switch", { name: "Messages push" }).click(); await page.locator("[aria-label='Messages push'][aria-checked=false]").waitFor(); await press("Turn on"); await press("Turn off"); await shot("notifications");
   await press("ภาษาไทย"); await page.getByText("ของออก ของถึง ครบกำหนด").waitFor(); await shot("thai"); await page.getByLabel("Language", { exact: true }).getByRole("button", { name: "English" }).click();
@@ -188,7 +188,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("nok", `orders/${hills}`); await shot("part-artist"); await press("Change amount"); await page.getByRole("button", { name: /^Outside the picture/ }).click(); await page.getByLabel("Why").fill("รอยอยู่ที่ขอบกระดาษ"); await shot("part-change"); await page.getByRole("button", { name: /^Offer ฿/ }).click(); await says("Offer sent");
   await my(`orders/${hills}`); await page.getByText("The artist offers").waitFor(); await shot("part-offer"); await page.getByRole("button", { name: /^Take ฿/ }).click(); await press("Yes, take it"); await says("Agreed"); await page.getByText("The card you paid with").waitFor(); await shot("part-done");
   await as("admin", `orders/${hills}`); await page.getByText("Left for us").waitFor(); await shot("part-admin");
-  await as("admin", "books"); await page.getByText("Balanced").waitFor(); await press("New code"); await page.getByLabel("Code", { exact: true }).fill("ART50"); await page.getByLabel("Takes off (฿)").fill("50"); await shot("new-code"); await press("Save"); await says("The code works now"); await page.getByText("ART50").waitFor(); await shot("codes");
+  await as("admin", "books"); await page.getByText("Balanced").waitFor(); await press("New code"); await page.getByLabel("Code", { exact: true }).fill("ART50"); await page.getByLabel("Takes off (฿)").fill("50"); await shot("new-code"); await page.getByText("Set the minimum to").click(); await press("Save"); await says("The code works now"); await page.getByText("ART50").waitFor(); await shot("codes");
 
   // Paying after the 30 minutes: still in stock here, so the order goes through.
   await my("orders"); await shop(); await page.locator(".work", { hasText: "Vessel Study" }).click(); await press("Add to cart");

@@ -24,12 +24,13 @@ create table codes (
   active boolean not null default true,
   created_at timestamptz not null
 );
-create function code_save(p_code text, p_off int, p_min int, p_uses int, p_days int) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+create function code_save(p_code text, p_off int, p_min int, p_uses int, p_days int, p_again boolean default false) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare c text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g'));
 begin
   perform need_admin();
   if c !~ '^[A-Z0-9]{3,20}$' then raise exception 'code_letters'; end if;
   if coalesce(p_off, 0) <= 0 or coalesce(p_min, -1) < 0 or p_uses <= 0 or p_days <= 0 then raise exception 'missing_fields'; end if;
+  if not p_again and exists (select 1 from codes where code = c) then raise exception 'code_exists'; end if;
   insert into codes values (c, p_off, p_min, p_uses, clock() + make_interval(days => p_days), true, clock())
     on conflict (code) do update set off_satang = excluded.off_satang, min_satang = excluded.min_satang, uses = excluded.uses, ends_at = excluded.ends_at, active = true;
   perform note('code_save', c);
@@ -41,7 +42,7 @@ $$ update shops set card = p_on where id = need_shop() $$;
 
 /* The bill for an amount. PromptPay: we pay the whole fee. Card: we pay as much as PromptPay would have cost us, the buyer the rest.
    The card fee is a share of what is charged, itself included, so the total is worked out backwards. */
-create function bill_quote(p_goods int, p_ship int, p_method text, p_code text default '') returns table (off int, fee int, help int, total int, wrong text)
+create function bill_quote(p_goods int, p_ship int, p_method text, p_code text default '') returns table (off int, fee int, help int, total int, wrong text, need int)
 language plpgsql stable security definer set search_path = mkt_preview, pg_temp as $$
 declare s settings; c codes; k text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g')); base int; v numeric;
 begin
@@ -52,7 +53,7 @@ begin
     select * into c from codes where code = k and active and (ends_at is null or ends_at > clock());
     if c.code is null then wrong := 'code_unknown';
     elsif p_ship = 0 then wrong := 'code_no_shipping';
-    elsif p_goods < c.min_satang then wrong := 'code_minimum';
+    elsif p_goods < c.min_satang then wrong := 'code_minimum'; need := c.min_satang;
     elsif exists (select 1 from orders where buyer_id = uid() and code = k and money in ('held', 'released')) then wrong := 'code_used';
     elsif c.uses <= (select count(distinct k2.id) from checkouts k2 join orders x on x.checkout_id = k2.id where k2.code = k and (k2.status = 'pending' or x.money in ('held', 'released')) and k2.buyer_id is distinct from uid()) then wrong := 'code_gone';
     else off := least(c.off_satang, p_ship); end if;
@@ -118,10 +119,12 @@ begin
 end $$;
 -- A code already paid for shipping can't be given back as money.
 create or replace function part_quote(p_order uuid, p_pieces jsonb, p_level int) returns table (back int, ship int) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
-  select case when p_level is null then (goods + least(s, room))::int else round(goods * p_level / 100.0)::int end, case when p_level is null then least(s, room)::int else 0 end from (
-    select sum(i.unit_satang * x.qty) goods, sum(x.qty * least(coalesce(l.shipping_extra_satang, l.shipping_satang), i.shipping_satang / i.qty)) s,
-        (select shipping_satang - off_satang from orders where id = p_order) room
-      from jsonb_to_recordset(p_pieces) x(id uuid, qty int) join order_items i on i.id = x.id and i.order_id = p_order join listings l on l.id = i.listing_id) y
+  select case when p_level is null then (goods + greatest(least(paid - rest, paid - off), 0))::int else round(goods * p_level / 100.0)::int end, case when p_level is null then greatest(least(paid - rest, paid - off), 0)::int else 0 end from (
+    select (select sum(i.unit_satang * x.qty) from jsonb_to_recordset(p_pieces) x(id uuid, qty int) join order_items i on i.id = x.id and i.order_id = p_order) goods,
+        (select shipping_satang from orders where id = p_order) paid, (select off_satang from orders where id = p_order) off,
+        -- The pieces that did come, sent on their own: the dearest at its full price, the others at their extra-piece price.
+        (select coalesce(sum(n * ship_more) + (array_agg(ship_one - ship_more order by ship_one desc, listing_id))[1], 0)
+           from (select i.*, i.qty - coalesce((select x.qty from jsonb_to_recordset(p_pieces) x(id uuid, qty int) where x.id = i.id), 0) n from order_items i where i.order_id = p_order) z where n > 0) rest) y
 $$;
 -- A refund note says what for, and of how much.
 do $$ declare d text := pg_get_functiondef('mkt_preview.on_refund()'::regprocedure); was text := '''lines'', jsonb_build_array(jsonb_build_array(''Refund for '' || o.no, new.amount_satang))'; begin
@@ -136,9 +139,9 @@ select patch('part_pay(uuid, text)', 'perform tell_admins(''refund.todo'', '''',
 create or replace function report(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = mkt_preview, pg_temp as $$
   with l as (select * from ledger where bkk(at) between p_from and p_to), o as (select * from orders where bkk(paid_at) between p_from and p_to),
     b as (select case when x.money = 'refunded' then x.total_satang else x.back_satang end n from refunds f join orders x on x.id = f.order_id where bkk(f.created_at) between p_from and p_to),
-    t as (select (select coalesce(sum(total_satang + back_satang), 0) from o) sales, (select coalesce(sum(n), 0) from b) back)
+    t as (select (select coalesce(sum(amount_satang), 0) from refunds where bkk(created_at) between p_from and p_to) cash, (select coalesce(sum(total_satang + back_satang), 0) from o) sales, (select coalesce(sum(n), 0) from b) back)
   select jsonb_build_object('from', p_from, 'to', p_to,
-    'orders', (select count(*) from o), 'sales', t.sales, 'refunds', t.back, 'net', t.sales - t.back,
+    'orders', (select count(*) from o), 'sales', t.sales, 'refunds', t.back, 'cash', t.cash, 'net', t.sales - t.back,
     'commission', (select coalesce(-sum(amount_satang), 0) from l where account = 'commission'),
     'stripe', (select coalesce(sum(amount_satang), 0) from l where account = 'psp_fee'),
     'codes', (select coalesce(sum(amount_satang), 0) from l where account = 'promo'),
@@ -225,5 +228,5 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
 end $$;
-grant execute on function code_save(text, int, int, int, int), code_stop(text), shop_card(boolean), bill_quote(int, int, text, text), checkout_pay(uuid, text, text, text, int, text, text), part_quote(uuid, jsonb, int) to mkt_user;
+grant execute on function code_save(text, int, int, int, int, boolean), code_stop(text), shop_card(boolean), bill_quote(int, int, text, text), checkout_pay(uuid, text, text, text, int, text, text), part_quote(uuid, jsonb, int) to mkt_user;
 reset search_path;

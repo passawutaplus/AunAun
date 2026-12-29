@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { MARKET_LINKS } from "./flag";
@@ -23,10 +24,39 @@ export function PostForSale({ post, own }: { post: string; own: boolean }) {
   ))}</>;
 }
 
-/** On a profile: the person's shop. */
-export function ProfileShop({ handle }: { handle: string }) {
+/** On a profile: does this person have an open shop with something in it? Then the profile gets a Shop tab. Shows nothing itself. */
+export function ProfileShop({ handle, onFound }: { handle: string; onFound: () => void }) {
+  const n = useMarket("shopOfProfile", handle)?.[0]?.works ?? 0;
+  useEffect(() => { if (n) onFound(); }, [n]);
+  return null;
+}
+const Stars = ({ n }: { n: number }) => <span className="mk-stars" role="img" aria-label={`${n} of 5`}>{"★★★★★".slice(0, Math.round(n))}<i>{"★★★★★".slice(Math.round(n))}</i></span>;
+/** The Shop tab: a look at the shop. Four rows of works, then what buyers said; the rest is in the shop itself. */
+export function ProfileShopTab({ handle, own }: { handle: string; own: boolean }) {
   const shop = useMarket("shopOfProfile", handle)?.[0];
-  return shop ? <Link className="mk-buy" to={`${MARKET_LINKS.shop}/shop/${shop.id}`}><span><b>Shop</b><small>{shop.name} · {shop.works} works</small></span><i aria-hidden="true">→</i></Link> : null;
+  const all = useMarket("worksOfShop", shop?.id ?? "");
+  const reviews = useMarket("reviewsOfShop", shop?.id ?? "") ?? [];
+  if (!shop || !all) return null;
+  // Pinned by the artist, in the order they pinned them, then the newest.
+  const at = (l: Row) => (l.pinned_at ? +new Date(l.pinned_at) : Infinity);
+  const rows = [...all].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+  const page = `${MARKET_LINKS.shop}/shop/${shop.id}`;
+  return (
+    <div className="mk-shop">
+      {own && <Link className="mk-shop-own" to={MARKET_LINKS.studio}>Manage shop</Link>}
+      <div className="mk-shop-grid">{rows.slice(0, 12).map((l) => (
+        <Link key={l.id} to={`${MARKET_LINKS.shop}/work/${l.id}`}><span><img src={l.image} alt="" loading="lazy" /></span><b>{l.title}</b><small>{gone(l) ? "Sold" : baht(l.price_satang)}</small></Link>
+      ))}</div>
+      <Link className="mk-shop-all" to={page}>{rows.length > 1 ? `See all ${rows.length} works` : "View shop"}</Link>
+      {!!reviews.length && (
+        <section>
+          <h2>Reviews <small><Stars n={reviews.reduce((n, r) => n + r.stars, 0) / reviews.length} /> {(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</small></h2>
+          <ul>{reviews.slice(0, 4).map((r) => <li key={r.order_item_id}><Stars n={r.stars} /><p>{r.body}</p><small>{r.buyer_name} · {r.title}</small></li>)}</ul>
+          {reviews.length > 4 && <Link className="mk-shop-own" to={page}>All reviews</Link>}
+        </section>
+      )}
+    </div>
+  );
 }
 
 /** In My Studio: the way to selling. */

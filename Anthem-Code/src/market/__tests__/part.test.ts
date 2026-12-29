@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, admin } = WHO;
 const PIC = "/images/market/sample-damage.webp";
 const THREE = [PIC, PIC, PIC];
@@ -35,8 +35,8 @@ async function got(title: string, qty = 1) {
   await m.call(admin, "order_delivered", o.id);
   return { ...o, item: (await one("select id from order_items where order_id = $1", o.id)).id };
 }
-const ask = (o: { id: string; item: string }, level: number | null, qty = 1, who = buyer) =>
-  m.call(who, "part_ask", o.id, level, JSON.stringify([{ id: o.item, qty }]), "มุมขวาบนยับ", level ? THREE : [PIC]);
+const ask = (o: { id: string; item: string }, level: number | null, qty = 1, who = buyer, nos?: number[]) =>
+  m.call(who, "part_ask", o.id, level, JSON.stringify([{ id: o.item, qty, nos }]), "มุมขวาบนยับ", level ? THREE : [PIC]);
 
 describe("damaged, and the buyer keeps it", () => {
   it("gives back the share of the work's price, our 10% of it too, and pays the artist the rest", async () => {
@@ -149,12 +149,67 @@ describe("damaged, and the buyer keeps it", () => {
   });
 });
 
+it("a new file is an answer, also under the same name, and the buyer says whether it works", async () => {
+  const l = await one("select * from listings where kind = 'digital' and status = 'active' limit 1");
+  await m.call(buyer, "cart_set", l.id, 1);
+  const c = await m.call(buyer, "checkout_start", crypto.randomUUID(), "", "", "");
+  await m.pay(c);
+  const o = await one("select * from orders where checkout_id = $1", c);
+  await m.call(buyer, "dispute_open", o.id, "file_problem", "เปิดไฟล์ไม่ได้เลย", []);
+  await expect(m.call(buyer, "file_send", o.id, l.id, "new.zip")).rejects.toThrow();
+  await m.call(l.shop_id, "file_send", o.id, l.id, l.file_name);
+  expect((await dispute(o.id)).file_at).toBeTruthy();
+  expect((await dispute(o.id)).shop_reply).not.toBe("");
+  await m.call(buyer, "file_broken", o.id, "ยังเปิดไม่ได้");
+  expect((await dispute(o.id)).file_at).toBeNull();
+  await m.call(l.shop_id, "file_send", o.id, l.id, "better.zip");
+  expect((await kinds(buyer)).filter((k) => k === "file.new")).toHaveLength(2);
+  await m.call(buyer, "dispute_drop", o.id);
+  expect((await order(o.id)).status).toBe("completed");
+});
+
 describe("pieces missing", () => {
+  it("ends the certificate of the copy that is missing, and only answers by itself up to 30% of the works", async () => {
+    const o = await got("Seven Suns", 4);
+    await expect(ask(o, null, 1)).rejects.toThrow("which_number");
+    await expect(ask(o, null, 1, buyer, [9])).rejects.toThrow("which_number");
+    await expect(ask(o, null, 2, buyer, [2])).rejects.toThrow("which_number");
+    await ask(o, null, 1, buyer, [2]);
+    expect((await dispute(o.id)).part_auto).toBe(false); // more than 1,000 baht
+    await m.call(nok, "part_answer", o.id, "accept");
+    expect(await m.q("service", "select edition_no from certificates where status = 'void'")).toEqual([{ edition_no: 2 }]);
+    const l = await one("select * from listings where title = 'Seven Suns'");
+    const log = await m.q(nok, QUERIES.stockLog, [l.id]);
+    expect(log.find((x) => x.kind === "missing")).toMatchObject({ qty: 1, numbers: [2] });
+    await expect(m.call(ton, "stock_found", o.item)).rejects.toThrow();
+    await m.call(nok, "stock_found", o.item);
+    await expect(m.call(nok, "stock_found", o.item)).rejects.toThrow("not_found");
+    expect((await one("select sold from listings where id = $1", l.id)).sold).toBe(l.sold - 1);
+  });
+
+  it("gives back the shipping that the pieces that did come would not have needed", async () => {
+    // Two works of one artist: the dearest pays its full price, the other its extra price. Without the dearest, the other pays its full price.
+    await m.q("service", "update listings set shipping_satang = 10000, shipping_extra_satang = 1000 where title = 'Seven Suns'");
+    await m.q("service", "update listings set shipping_satang = 6500, shipping_extra_satang = 5000 where title <> 'Seven Suns' and kind <> 'digital'");
+    const suns = await one("select * from listings where title = 'Seven Suns'");
+    const other = await one("select * from listings where shop_id = $1 and kind = 'print' and title <> 'Seven Suns' and status = 'active' limit 1", suns.shop_id);
+    for (const l of [suns, other]) await m.call(buyer, "cart_set", l.id, 1);
+    const c = await m.call(buyer, "checkout_start", crypto.randomUUID(), "Mina T", "+44 7911 123456", "99 Sukhumvit Bangkok 10110");
+    await m.pay(c);
+    const o = await one("select * from orders where checkout_id = $1", c);
+    expect(o.shipping_satang).toBe(15000);
+    await m.q("service", "update listings set shipping_satang = 1, shipping_extra_satang = 1 where kind <> 'digital'"); // what the artist charges later doesn't count
+    const id = async (l: string) => (await one("select id from order_items where order_id = $1 and listing_id = $2", o.id, l)).id;
+    const quote = async (l: string) => (await m.q(buyer, QUERIES.partQuote, [o.id, JSON.stringify([{ id: await id(l), qty: 1 }]), null]))[0];
+    expect(await quote(suns.id)).toEqual({ back: suns.price_satang + 8500, ship: 8500 });
+    expect(await quote(other.id)).toEqual({ back: other.price_satang + 5000, ship: 5000 });
+  });
+
   it("gives back their price and what they added to the shipping, and voids their certificates", async () => {
     const o = await got("Seven Suns", 3);
     const l = await one("select * from listings where title = 'Seven Suns'");
     const extra = l.shipping_extra_satang ?? l.shipping_satang;
-    await ask(o, null, 1);
+    await ask(o, null, 1, buyer, [3]);
     await m.call(nok, "part_answer", o.id, "accept");
     expect((await order(o.id)).back_satang).toBe(129000 + extra);
     expect((await order(o.id)).back_ship_satang).toBe(extra);
@@ -164,7 +219,7 @@ describe("pieces missing", () => {
   it("can't be all of them, and the artist may send the piece instead", async () => {
     const o = await got("Seven Suns", 2);
     await expect(ask(o, null, 2)).rejects.toThrow("all_missing");
-    await ask(o, null, 1);
+    await ask(o, null, 1, buyer, [1]);
     await expect(m.call(nok, "part_answer", o.id, "change", 10, "ไม่ขาดนะครับ")).rejects.toThrow("missing_fields");
     await m.call(nok, "part_answer", o.id, "resend", null, "Flash Express TH7777777777");
     expect(await dispute(o.id)).toMatchObject({ part_state: "resent", part_carrier: "Flash Express", part_tracking: "TH7777777777" });
@@ -230,7 +285,7 @@ describe("ways out of a report", () => {
   });
   it("never gives the number of a copy that did not come back to somebody else", async () => {
     const o = await got("Seven Suns", 2);
-    await ask(o, null, 1);
+    await ask(o, null, 1, buyer, [2]);
     await m.call(nok, "part_answer", o.id, "accept");
     await got("Seven Suns");
     expect((await m.q("service", "select edition_no from certificates where status <> 'void' order by edition_no")).map((c) => c.edition_no)).toEqual([1, 3]);

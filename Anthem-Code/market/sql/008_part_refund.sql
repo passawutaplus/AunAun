@@ -25,6 +25,17 @@ alter table disputes drop constraint disputes_reason_check, drop constraint disp
 alter table orders add column back_satang int not null default 0, add column back_ship_satang int not null default 0;
 -- A copy that never came back: its number is not given to the next buyer.
 alter table certificates add column gone boolean not null default false;
+-- What the first piece and each further one cost to send on the day it was bought, whatever the artist charges later.
+alter table order_items add column ship_one int, add column ship_more int;
+create function item_ship() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  select shipping_satang, coalesce(shipping_extra_satang, shipping_satang) into new.ship_one, new.ship_more from listings where id = new.listing_id;
+  return new;
+end $$;
+create trigger item_ship before insert on order_items for each row execute function item_ship();
+update order_items i set ship_one = l.shipping_satang, ship_more = coalesce(l.shipping_extra_satang, l.shipping_satang) from listings l where l.id = i.listing_id;
+-- When the artist sent a file that should work. Empty again when the buyer says it doesn't.
+alter table disputes add column file_at timestamptz;
 
 insert into notice_kinds values
   ('part.sent', 'orders', true, false, '', 'ขอเงินคืน {back} แล้ว', '{no} เงินถูกพักไว้ ศิลปินตอบภายใน {reply}', 'You asked for {back} back', '{no}. The money is on hold. The artist answers by {reply}'),
@@ -74,13 +85,13 @@ select patch('return_ask(uuid, text)', 'set return_state = ''asked'',', 'set ret
 select patch('return_send(uuid, text, text)', 'set return_state = ''sent'',', 'set return_state = ''sent'', answer_until = null,');
 revoke execute on function patch(regprocedure, text, text) from public, mkt_anon, mkt_user;
 
-/* What a claim is worth. Damaged: a share of the price of those pieces. Missing: their price and what they added to the shipping. */
+/* What a claim is worth. Damaged: a share of the price of those pieces. Missing: their price, and what the buyer paid for shipping less what the rest alone would have cost. */
 create function part_quote(p_order uuid, p_pieces jsonb, p_level int) returns table (back int, ship int) language sql stable security definer set search_path = mkt_preview, pg_temp as $$
   select case when p_level is null then sum(i.unit_satang * x.qty + s.ship)::int else round(sum(i.unit_satang * x.qty) * p_level / 100.0)::int end,
          case when p_level is null then sum(s.ship)::int else 0 end
     from jsonb_to_recordset(p_pieces) x(id uuid, qty int) join order_items i on i.id = x.id and i.order_id = p_order join listings l on l.id = i.listing_id,
     lateral (select x.qty * least(coalesce(l.shipping_extra_satang, l.shipping_satang), i.shipping_satang / i.qty) ship) s
-$$;
+$$; -- 009 has the one that counts, with codes
 
 /* The buyer asks for part of the money. p_level is null when pieces are missing. */
 create function part_ask(p_order uuid, p_level int, p_pieces jsonb, p_detail text, p_photos text[]) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -96,13 +107,18 @@ begin
     from jsonb_to_recordset(p_pieces) x(id uuid, qty int) left join order_items i on i.id = x.id and i.order_id = p_order;
   if n = 0 or n <> total then raise exception 'pieces_needed'; end if;
   if p_level is null and want >= (select sum(qty) from order_items where order_id = p_order) then raise exception 'all_missing'; end if;
+  -- Which copy did not come: its certificate ends, not somebody else's. All copies of a work missing needs no numbers.
+  if p_level is null and exists (select 1 from jsonb_to_recordset(p_pieces) x(id uuid, qty int, nos int[]) join order_items i on i.id = x.id and x.qty < i.qty
+      where exists (select 1 from certificates c where c.order_item_id = i.id and c.number_look <> 'none')
+        and x.qty is distinct from (select count(distinct c.edition_no)::int from certificates c where c.order_item_id = i.id and c.status <> 'void' and c.edition_no = any(x.nos))) then raise exception 'which_number'; end if;
   select * into q from part_quote(p_order, p_pieces, p_level);
   if q.back <= 0 then raise exception 'pieces_needed'; end if;
   again := exists (select 1 from disputes d join orders x on x.id = d.order_id where x.buyer_id = o.buyer_id and d.part_satang > 0 and d.opened_at > clock() - interval '90 days');
   insert into disputes (order_id, reason, detail, photos, opened_at, part_state, pieces, part_level, asked_satang, part_satang, part_ship_satang, part_auto, answer_until)
   values (p_order, case when p_level is null then 'missing' else 'damaged' end, trim(p_detail), p_photos, clock(), 'asked',
-    (select jsonb_agg(jsonb_build_object('id', x.id, 'qty', x.qty)) from jsonb_to_recordset(p_pieces) x(id uuid, qty int)), p_level, q.back, q.back, q.ship,
-    coalesce(p_level, 0) <= 30 and q.back <= 100000 and not again, clock() + interval '3 days');
+    (select jsonb_agg(jsonb_build_object('id', x.id, 'qty', x.qty, 'nos', coalesce(x.nos, '{}'))) from jsonb_to_recordset(p_pieces) x(id uuid, qty int, nos int[])), p_level, q.back, q.back, q.ship,
+    -- Silence pays only for something small: up to 30% of the works, up to 1,000 baht.
+    coalesce(p_level, 100.0 * (q.back - q.ship) / o.goods_satang) <= 30 and q.back <= 100000 and not again, clock() + interval '3 days');
   update orders set status = 'disputed' where id = p_order;
   perform tell(o.shop_id, 'part.asked', '', '', p_order);
   perform tell(o.buyer_id, 'part.sent', '', '', p_order);
@@ -126,8 +142,8 @@ begin
   update orders set goods_satang = goods_satang - (d.part_satang - d.part_ship_satang), shipping_satang = shipping_satang - d.part_ship_satang, total_satang = total_satang - d.part_satang,
     commission_satang = commission_satang - fee, net_satang = net_satang - (d.part_satang - fee), back_satang = d.part_satang, back_ship_satang = d.part_ship_satang where id = o.id;
   if d.reason = 'missing' then
-    for r in select * from jsonb_to_recordset(d.pieces) x(id uuid, qty int) loop
-      update certificates set status = 'void', gone = true where id in (select id from certificates where order_item_id = r.id and status <> 'void' order by edition_no desc limit r.qty);
+    for r in select * from jsonb_to_recordset(d.pieces) x(id uuid, qty int, nos int[]) loop
+      update certificates set status = 'void', gone = true where id in (select id from certificates where order_item_id = r.id and status <> 'void' order by edition_no = any(coalesce(r.nos, '{}')) desc, edition_no desc limit r.qty);
     end loop;
   end if;
   update disputes set outcome = 'part', part_state = 'done', note = trim(p_note), resolved_at = clock(), answer_until = null where id = d.id;
@@ -228,6 +244,33 @@ begin
   if not found then raise exception 'wrong_status'; end if;
   perform dispute_end(p_order, 'release', 'ลูกค้าปิดเรื่องเอง');
 end $$;
+/* A file that should work now: that is an answer, and the buyer says whether it does. */
+create function part_file(p_order uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  update disputes set file_at = clock(), shop_reply = case when shop_reply = '' then 'ส่งไฟล์ใหม่แล้ว' else shop_reply end where order_id = p_order and outcome = '' and reason in ('file_problem', 'not_as_described');
+  perform tell(buyer_id, 'file.new', '', '', id) from orders where id = p_order;
+end $$;
+create or replace function file_new() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+begin
+  perform part_file(o.id) from orders o where o.status = 'disputed' and exists (select 1 from order_items where order_id = o.id and listing_id = new.id);
+  return null;
+end $$;
+create function file_send(p_order uuid, p_listing uuid, p_name text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := shop_order(p_order); was text;
+begin
+  if o.status <> 'disputed' or not o.digital or not exists (select 1 from order_items where order_id = p_order and listing_id = p_listing) then raise exception 'wrong_status'; end if;
+  if length(trim(coalesce(p_name, ''))) < 3 then raise exception 'file_needed'; end if;
+  select file_name into was from listings where id = p_listing for update;
+  if was = trim(p_name) then perform part_file(p_order); -- same name, better file
+  else update listings set file_name = trim(p_name) where id = p_listing; end if;
+end $$;
+create function file_broken(p_order uuid, p_text text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := buyer_order(p_order);
+begin
+  update disputes set file_at = null where order_id = o.id and outcome = '' and file_at is not null;
+  if not found then raise exception 'wrong_status'; end if;
+  perform dispute_add(p_order, p_text, '{}');
+end $$;
 /* Our team: the work goes back first, the money after. */
 create function dispute_send_back(p_order uuid, p_note text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare o orders; a text;
@@ -269,10 +312,10 @@ begin
 end $$;
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace and (p.proname like 'part\_%' or p.proname in ('dispute_drop', 'dispute_send_back')) loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace and (p.proname like 'part\_%' or p.proname in ('dispute_drop', 'dispute_send_back', 'file_send', 'file_broken', 'file_new', 'item_ship')) loop
     execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
 end $$;
-grant execute on function part_ask(uuid, int, jsonb, text, text[]), part_answer(uuid, text, int, text, text[]), part_reply(uuid, text), part_settle(uuid, int, text), dispute_drop(uuid), dispute_send_back(uuid, text) to mkt_user;
+grant execute on function part_ask(uuid, int, jsonb, text, text[]), part_answer(uuid, text, int, text, text[]), part_reply(uuid, text), part_settle(uuid, int, text), dispute_drop(uuid), dispute_send_back(uuid, text), file_send(uuid, uuid, text), file_broken(uuid, text) to mkt_user;
 reset search_path;
