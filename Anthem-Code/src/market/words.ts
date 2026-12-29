@@ -9,6 +9,9 @@ export const ERRORS: Record<string, [string, string]> = {
   stripe_failed: ["Stripe ไม่ตอบ ลองอีกครั้งในอีกสักครู่", "Stripe isn't answering. Try again in a moment"],
   server_error: ["ระบบไม่ตอบ ลองอีกครั้ง", "No answer from us. Try again"],
   not_found: ["ไม่พบรายการนี้", "We can't find this"],
+  need_link: ["เปิดจากลิงก์ทดลองที่ได้รับ", "Open it with the trial link you were given"],
+  tester_name: ["ใช้ชื่อเล่น 2–30 ตัว ไม่มีคำว่า SAMECOR", "A nickname of 2 to 30 letters, without SAMECOR"],
+  testers_full: ["ผู้ทดลองเต็มแล้ว ลองใหม่ภายหลัง", "The trial is full. Try again later"],
   sold_out: ["มีคนจองหรือซื้อไปแล้ว", "Somebody reserved or bought it"],
   shop_on_vacation: ["ร้านนี้พักร้อนอยู่ เอาออกจากตะกร้าก่อนนะ", "This shop is on vacation. Remove its works first"],
   video_wrong: ["เปิดวิดีโอนี้ไม่ได้ ลอง MP4", "This clip won't open. Try an MP4"],
@@ -107,6 +110,13 @@ export const ERRORS: Record<string, [string, string]> = {
   not_allowed: ["ทำรายการนี้ไม่ได้", "You can't do that"],
   shop_not_approved: ["ร้านถูกพักอยู่ ทำรายการนี้ไม่ได้", "Your shop is paused, so this is off"],
   vacation_days: ["ใส่จำนวนวันเป็นเลขเต็ม 1–30", "Whole days, 1 to 30"],
+  choose_option: ["เลือกแบบที่ต้องการก่อน", "Choose an option first"],
+  options_print: ["ตัวเลือกใช้ได้กับงาน Print เท่านั้น ต้นฉบับมีชิ้นเดียว", "Only prints can have options. An original is one of a kind"],
+  options_late: ["ขายไปแล้ว เพิ่มตัวเลือกไม่ได้ ลงเป็นงานใหม่แทน", "A copy is sold, so it can't get options now. Add a new work"],
+  options_sold: ["บางแบบขายไปแล้วหรือมีคนกำลังจ่าย เอาตัวเลือกออกทั้งหมดไม่ได้", "Some of its options are sold or being paid for, so they stay"],
+  options_paying: ["มีคนกำลังจ่ายแบบที่จะเอาออก ลองอีกครั้งใน 30 นาที", "Someone is paying for an option you took out. Try again within 30 minutes"],
+  options_wrong: ["ตัวเลือกไม่ครบหรือซ้ำกัน ดูอีกครั้ง", "The options are incomplete or repeat. Check them again"],
+  options_many: ["รวมกันได้ไม่เกิน 50 แบบ", "50 combinations at most"],
   return_address: ["ใส่ที่อยู่ส่งคืนให้ครบ", "Add the full return address"],
 };
 

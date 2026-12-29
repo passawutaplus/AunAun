@@ -1,13 +1,15 @@
 /**
  * The marketplace's only server address. POST JSON, answers { v } or { error }.
  * PREVIEW ONLY: the visitor picks which made-up person to be, so it answers 404 unless this deployment is the
- * preview (see isPreview), which sits behind Vercel's login. Before samecor.com gets it, `actor` must come from the session.
+ * preview (see isPreview), and only to somebody who came by the owner's or the testers' link (see _market/pass.js).
+ * Before samecor.com gets it, `actor` must come from the session.
  */
 import { connect } from "./_market/db.js";
 import { Market } from "./_market/market.js";
 import { QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
-import { seed } from "./_market/seed.js";
+import { seed, seedTester } from "./_market/seed.js";
+import { cookieOf, gate, setCookie, TESTER_OPS } from "./_market/pass.js";
 import { postBelongs, profileOf } from "./_market/samecor.js";
 import { SELLS_FILES } from "../src/market/sells.js";
 import { cardPage, qrFor, refundCards, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
@@ -28,18 +30,36 @@ async function round(m, ask, now = Date.now()) {
   await refundCards(m, ask);
 }
 
-/** @param {any} b @param {string} site @returns {Promise<any>} */
-async function run(b, site) {
-  const m = (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
+const db = () => (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
+
+/** Pictures of real ID cards and real bank accounts have no place in a trial. @param {any} p */
+const madeUp = (p) => ({ ...p, card: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp", account_no: "0000000000" });
+
+/** What our team does by hand is done at once for a tester: opening a shop, sending a withdrawal. @param {Market} m @param {string} fn @param {string} who @param {any} v */
+async function teamFor(m, fn, who, v) {
+  if (fn === "shop_apply") await m.call(WHO.admin, "shop_decide", who, true, "");
+  // The pretend bank may be empty; then it waits for us like any other.
+  if (fn === "payout_request") await m.call(WHO.admin, "payout_close", v, true, `TEST-${String(v).slice(0, 8)}`).catch((e) => console.error("[market] payout", e.message));
+}
+
+/** @param {any} b @param {string} site @param {import("./_market/pass.js").Pass} pass @returns {Promise<any>} */
+async function run(b, site, pass) {
+  const m = db();
   const ask = stripeWith(process.env.STRIPE_SANDBOX_API_KEY, process.env.STRIPE_FAKE_URL);
   const actor = b.actor ?? null;
-  if (actor !== null && !PEOPLE.has(actor)) throw new Error("bad_request");
+  if (actor !== null && !(pass.owner ? PEOPLE.has(actor) : actor === pass.buyer || actor === pass.artist)) throw new Error("not_allowed");
+  if (!pass.owner && !TESTER_OPS.has(b.op)) throw new Error("not_allowed");
   const list = Array.isArray(b.args) ? b.args : [];
 
   if (b.op === "start") {
     if (!(await m.q("service", "select 1 from people limit 1")).length) await seed(m);
     await round(m, ask);
-    return { stripe: !!ask };
+    if (pass.owner) return { stripe: !!ask, you: null };
+    const two = await m.q("service", "select id, name from people where tester and id = any($1::uuid[])", [[pass.buyer, pass.artist]]);
+    // Everything was cleared since: come in again.
+    if (two.length < 2) throw new Error("need_link");
+    const name = (/** @type {string} */ id) => two.find((p) => p.id === id)?.name;
+    return { stripe: !!ask, you: { buyer: pass.buyer, artist: pass.artist, name: name(pass.buyer), shop: name(pass.artist) } };
   }
   if (b.op === "read") {
     if (!Object.hasOwn(QUERIES, b.name)) throw new Error("bad_request");
@@ -59,7 +79,11 @@ async function run(b, site) {
   }
   if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
   if (b.op === "call") {
+    if (!pass.owner && b.name === "shop_apply") list[0] = madeUp(list[0]);
+    if (!pass.owner && b.name === "bank_change") list[2] = "0000000000";
+    if (!pass.owner && b.name === "refund_to") list[3] = "0000000000";
     const v = await m.call(actor, String(b.name), ...list);
+    if (!pass.owner && actor) await teamFor(m, b.name, actor, v);
     // Whatever just started a refund to a card: send it now, not on the next round.
     if (/^(order_|part_|dispute_|return_|shop_refund)/.test(b.name)) await refundCards(m, ask);
     return v;
@@ -106,15 +130,51 @@ const isPreview = (req) =>
 /** Where this page is, to come back to from Stripe. @param {any} req */
 const siteOf = (req) => { const h = String(req.headers.host); return `${/^(127\.0\.0\.1|localhost)(:|$)/.test(h) ? "http" : "https"}://${h}`; };
 
+const NAME = "SAMECOR Shop (trial)";
+/** The trial app's own card for the home screen. An app added on an iPhone starts without the browser's cookies, so it opens with the pass. @param {string} token */
+const manifest = (token) => ({
+  id: "/market", name: NAME, short_name: "Shop trial", description: "ทดลองซื้อขายงานศิลปะ เงินจำลองทั้งหมด", start_url: token ? `/market?pass=${encodeURIComponent(token)}` : "/market", scope: "/", display: "standalone",
+  background_color: "#F2F2F0", theme_color: "#F2F2F0", lang: "th", categories: ["shopping", "art"],
+  icons: [["192x192", "any", "192"], ["512x512", "any", "512"], ["512x512", "maskable", "maskable-512"]].map(([sizes, purpose, f]) => ({ src: `/icons/market-${f}.png`, sizes, type: "image/png", purpose })),
+});
+
 /** @param {any} req @param {any} res */
 export default async function handler(req, res) {
   if (!isPreview(req)) return res.status(404).json({ error: "not_found" });
+  const door = gate(process.env);
+  // On Vercel the preview never opens without its keys. On a developer's own computer it needs none.
+  if (!door.on && process.env.VERCEL) return res.status(404).json({ error: "not_found" });
   res.setHeader("Cache-Control", "no-store");
-  // Opened in a browser: is the shop up? Says nothing but that.
-  if (req.method === "GET") return run({ op: "start" }, "").then((v) => res.status(200).json({ ok: true, ...v }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
+  /** @type {import("./_market/pass.js").Pass | null} */
+  let pass = door.on ? door.read(cookieOf(req)) : { owner: true };
+  if (req.method === "GET") {
+    const app = String(req.url).match(/[?&]app=([^&]*)/);
+    if (app) return res.status(200).json(manifest(door.on && door.read(decodeURIComponent(app[1])) ? decodeURIComponent(app[1]) : ""));
+    // Opened in a browser: is the shop up? Says nothing but that.
+    return db().q("service", "select 1").then(() => res.status(200).json({ ok: true }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
+  }
   if (req.method !== "POST" || !String(req.headers["content-type"]).startsWith("application/json")) return res.status(405).json({ error: "bad_request" });
   try {
-    res.status(200).json({ v: (await run(req.body ?? {}, siteOf(req))) ?? null });
+    const b = req.body ?? {}, site = siteOf(req);
+    /** @param {import("./_market/pass.js").Pass} p */
+    const welcome = (p) => { pass = p; res.setHeader("Set-Cookie", setCookie(door.write(p), site.startsWith("https"))); };
+    if (door.on && b.op === "enter") {
+      const back = door.read(b.pass);
+      const as = door.opens(b.key);
+      if (back) welcome(back);
+      else if (as === "owner") welcome({ owner: true });
+      else if (as === "tester" && b.name) {
+        const m = db();
+        if (!(await m.q("service", "select 1 from people limit 1")).length) await seed(m);
+        const two = await m.call("service", "tester_add", String(b.name));
+        await seedTester(m, two);
+        welcome({ owner: false, buyer: two.buyer, artist: two.artist });
+      } else throw new Error(as ? "need_name" : "need_link");
+      return res.status(200).json({ v: null });
+    }
+    if (!pass) throw new Error("need_link");
+    const v = (await run(b, site, pass)) ?? null;
+    res.status(200).json({ v: b.op === "start" ? { ...v, app: door.on ? door.write(pass) : "" } : v });
   } catch (e) {
     const err = /** @type {any} */ (e);
     // P0001 = a rule of ours said no; its message is a code the page has words for.

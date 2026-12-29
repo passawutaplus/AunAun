@@ -6,6 +6,7 @@ import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { Facts } from "./details";
 import { asked, CATEGORIES, categoryOf, told } from "./specs";
+import { spread } from "./options";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
@@ -48,7 +49,7 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
             <span className="pic"><img src={l.image} alt="" loading="lazy" />
               {left(l) <= 0 ? <em>{goneWord(l)}</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
             </span>
-            <b>{l.title}</b><small>{l.shop}</small>{l.rating?.n > 0 && <small className="rate"><Icon name="star" />{l.rating.stars.toFixed(1)} ({l.rating.n})</small>}<span className="price">{baht(l.price_satang)}</span>
+            <b>{l.title}</b><small>{l.shop}</small>{l.rating?.n > 0 && <small className="rate"><Icon name="star" />{l.rating.stars.toFixed(1)} ({l.rating.n})</small>}<span className="price">{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
           </button>
           <Like l={l} on="picture" />
         </div>
@@ -162,23 +163,52 @@ const Away = ({ l }: { l: Row }) => {
   );
 };
 
+/** Size, paper: a row of choices for each. What is gone in the company of the other choice is struck through. */
+function Options({ kinds, variants, pick, image, onPick }: { kinds: { name: string; values: string[] }[]; variants: Row[]; pick: (string | undefined)[]; image: string; onPick: (p: (string | undefined)[]) => void }) {
+  const pictured = variants.some((v) => v.image);
+  const left_ = (v: Row) => left(v) - v.reserved;
+  return (
+    <div className="options">
+      {kinds.map((o, i) => (
+        <div key={o.name} role="group" aria-label={o.name} data-missing={pick[i] ? undefined : ""}>
+          <span className="lab">{o.name}{pick[i] && <em>{pick[i]}</em>}</span>
+          <div className="chips">{o.values.map((v) => {
+            const fits = variants.filter((x) => x.pick[i] === v && kinds.every((_, j) => j === i || !pick[j] || x.pick[j] === pick[j]));
+            const none = !fits.some((x) => left(x) > 0);
+            return <button type="button" key={v} className={none ? "none" : undefined} aria-pressed={pick[i] === v} aria-label={none ? `${v}, sold out` : v} onClick={() => onPick(kinds.map((_, j) => (j === i ? (pick[i] === v && o.values.length > 1 ? undefined : v) : pick[j])))}>{i === 0 && pictured && <img src={variants.find((x) => x.pick[0] === v)?.image ?? image} alt="" />}{v}</button>;
+          })}</div>
+        </div>
+      ))}
+      {(() => { const v = variants.find((x) => kinds.every((_, j) => x.pick[j] === pick[j])); const n = v ? left_(v) : Infinity; return n > 0 && n <= 5 && <small className="few">{tx(`เหลือ ${n} ชิ้น`, `Only ${n} left`)}</small>; })()}
+    </div>
+  );
+}
+
 function Work({ id }: { id: string }) {
   const { me, act, go, login } = useApp();
   const setCart = useSetCart();
   const [zoom, setZoom] = useState(false);
   const [view, setView] = useState<string | null>(null);
   const rows = useRows("work", [id]);
-  const l = rows?.[0];
-  const reviews = useRows("reviewsOfWork", [id]);
+  const w = rows?.[0];
+  // The address may be an option's own (from a cart or an order): then that one is picked already.
+  const [picked, setPicked] = useState<(string | undefined)[] | null>(null);
+  const kinds = (w?.options ?? []) as { name: string; values: string[] }[], variants = (w?.variants ?? []) as Row[];
+  const pick = picked ?? variants.find((v) => v.id === id)?.pick ?? kinds.map((o) => (o.values.length === 1 ? o.values[0] : undefined));
+  const chosen = kinds.length ? variants.find((v) => kinds.every((_, i) => v.pick[i] === pick[i])) : undefined;
+  const missing = kinds.filter((_, i) => !pick[i]).map((o) => o.name.toLowerCase());
+  // From here on `l` is what would go in the cart: the option, once one is picked.
+  const l = w && (chosen ? ({ ...w, ...chosen, image: chosen.image ?? w.image } as Row) : w);
+  const reviews = useRows(w ? "reviewsOfWork" : null, [w?.id]);
   const shop = useRows(l ? "shop" : null, [l?.shop_id])?.[0];
   const said = useRows(l ? "reviewsOfShop" : null, [l?.shop_id]);
-  const others = useRows(l ? "worksOfShop" : null, [l?.shop_id])?.filter((x) => x.id !== id && left(x) > 0).slice(0, 4);
+  const others = useRows(l ? "worksOfShop" : null, [l?.shop_id])?.filter((x) => x.id !== w!.id && left(x) > 0).slice(0, 4);
   const waiting = useRows(me ? "openCheckout" : null, [me])?.[0];
   const leaves = useRows("leavesBy")?.[0]?.t;
-  const inCart = useCart().rows?.some((x) => x.id === id);
+  const inCart = useCart().rows?.some((x) => x.id === l?.id);
   if (!rows) return null;
-  if (!l) return <Empty text={tx("ไม่พบงานชิ้นนี้ อาจถูกนำออกแล้ว", "This work isn't here any more")} action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
-  const mine = !!waiting?.listings?.includes(id);
+  if (!w || !l) return <Empty text={tx("ไม่พบงานชิ้นนี้ อาจถูกนำออกแล้ว", "This work isn't here any more")} action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
+  const mine = !!waiting?.listings?.includes(l.id);
   const gone = left(l) <= 0;
   const busy = !gone && l.edition_total != null && left(l) - l.reserved <= 0;
   const digital = l.kind === "digital";
@@ -193,16 +223,17 @@ function Work({ id }: { id: string }) {
         {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
-            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span><Like l={w} /><Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
             {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
-            <p className="big">{baht(l.price_satang)}</p>
+            <p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
             {l.story && <p className="pre">{l.story}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
+            {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setView(v?.image ?? null); }} />}
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             <div className="acts stick">
-              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${id}`)}>Edit this work</Btn> : gone ? <Btn disabled>{goneWord(l)}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
+              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={() => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); }}>Choose<span className="not-phone">&nbsp;{missing.join(" and ")}</span><span className="only-phone">&nbsp;{missing.length > 1 ? "options" : missing[0]}</span></Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
                 : <Btn disabled={l.away || busy} onClick={() => act(() => setCart(l, 1), tx("ใส่ตะกร้าแล้ว", "Added to cart"))}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>}
               {!own && <Btn kind="line" onClick={() => (me ? go(chat) : login(chat))}>Ask the artist</Btn>}
             </div>
@@ -213,11 +244,11 @@ function Work({ id }: { id: string }) {
               ["Type", categoryOf(l.category) ? `${KIND[l.kind]} · ${categoryOf(l.category)!.label}` : KIND[l.kind]], ...(categoryOf(l.category) ? [] : [["Medium", l.medium], ...(l.size ? [["Size", l.size]] : [])] as [string, string][]),
               ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${tx("ทั้งหมด", "Edition of")} ${l.edition_size}` : "Open edition"}${l.edition_total ? ` · ${tx("พร้อมส่ง", "ready now")} ${Math.max(0, left(l))}` : ""}`, "certificate"], ...(l.kind === "print" && l.edition_size && l.number_look !== "none" && left(l) > 0 ? [["Your number", l.number_order === "random" ? tx("สุ่มจากที่เหลือ", "Picked at random from what is left") : tx("เลขถัดไปที่ยังว่าง", "The next one free")] as [string, string]] : []),
               ["AI", AI[l.ai_use], "ai"],
-              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
+              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${!chosen && variants.some((v) => v.shipping_satang > l.shipping_satang) ? `${tx("เริ่ม", "from")} ` : ""}${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
               ...(!digital && !gone && !l.away && leaves ? [["Arrives", <Arrives by={leaves} />] as [string, ReactNode]] : []),
               ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay", "pay"],
-              ...(l.weight_g || l.parcel ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
+              ...((l.weight_g || l.parcel) && !missing.length ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]} />
             {l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>}
           </Card>

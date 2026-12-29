@@ -179,17 +179,18 @@ const Close = createContext<() => void>(() => undefined);
 export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="line" onClick={useContext(Close)}>{label}</Btn>;
 
 /**
- * `look` changes it on computers only: "wide" = a two column form, "drop" = hangs under the bell.
+ * `look` changes it on computers only: "wide" = room for two columns, "drop" = hangs under the bell.
+ * "page" = fills the screen. `onBack` = Esc and the phone's back button go one step back inside it first.
  * `dirty` = something was typed: Esc, × and a tap outside ask before throwing it away.
  */
-export function Sheet({ title, sub, onClose, children, look, dirty, info }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo"; dirty?: boolean; info?: Topic }) {
+export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo" | "page"; onBack?: () => void; dirty?: boolean; info?: Topic }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
   useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
   const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
   return (
     <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && onClose()}
-      onCancel={(e) => { if (dirty) { e.preventDefault(); setSure(true); } }} onClick={(e) => e.target === ref.current && close()}>
+      onCancel={(e) => { if (onBack && e.target === ref.current) { e.preventDefault(); onBack(); } else if (dirty) { e.preventDefault(); setSure(true); } }} onClick={(e) => e.target === ref.current && close()}>
       <div className="sheet-in">
         <header>
           <div>

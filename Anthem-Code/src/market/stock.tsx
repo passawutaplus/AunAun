@@ -12,10 +12,13 @@ const LOOKS: [string, string][] = [["no", "No."], ["slash", "4/50"], ["zero", "0
 const whole = (v: string, from: number) => Number.isInteger(num(v)) && num(v) >= from && num(v) <= 10000;
 
 /** Every piece an artist can still sell, whatever went where. */
-export function Stock({ rows }: { rows: Row[] }) {
+export function Stock() {
+  const { me } = useApp();
+  const rows = useRows("myStock", [me]);
   const [find, setFind] = useState("");
   const [show, setShow] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  if (!rows) return null;
   const things = rows.filter((l) => l.kind !== "digital");
   const kinds: [string, string, (l: Row) => boolean][] = [["", "All", () => true], ["low", "Almost gone", (l) => { const n = free(l); return l.kind === "print" && n !== null && n > 0 && n <= 2; }], ["out", "None left", (l) => free(l) === 0]];
   const words = find.trim().toLowerCase();

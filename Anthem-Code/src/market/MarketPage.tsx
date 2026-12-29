@@ -7,6 +7,7 @@ import TabBarGlass from "@/redesign/shell/TabBarGlass";
 import { WHO } from "../../api/_market/people.js";
 import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
+import { Door, Install, linkKey } from "./door";
 import { guestCart, useCartCount } from "./cart";
 import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
@@ -21,13 +22,20 @@ import { AppContext, Btn, Empty, errorText, Icon, Sheet, useApp, useRows, type A
 import { dayTime, tx } from "./words";
 
 /** Made-up people to be in the preview. The real site uses the SAMECOR account that is signed in. */
-const PEOPLE = [
+type Person = { id: string; who: string | null; name: string; role: string; about: [string, string] };
+const PEOPLE: Person[] = [
   { id: "guest", who: null, name: "Guest", role: "Not logged in", about: ["ดูและใส่ตะกร้าได้ จ่ายไม่ได้", "Can look and fill a cart, can't pay"] },
   { id: "buyer", who: WHO.buyer, name: "Mina", role: "Member", about: ["สมาชิกทั่วไป ซื้อได้", "Buys, has no shop"] },
   { id: "ploy", who: WHO.ploy, name: "Ploy", role: "Member", about: ["สมาชิกที่อยากเปิดร้าน", "Wants to open a shop"] },
   { id: "nok", who: WHO.nok, name: "Nok Studio", role: "Artist", about: ["ศิลปิน มีร้านแล้ว", "Has a shop"] },
   { id: "ton", who: WHO.ton, name: "Ton Press", role: "Artist", about: ["ศิลปิน ร้านที่สอง", "The second shop"] },
   { id: "admin", who: WHO.admin, name: "SAMECOR", role: "Admin", about: ["หลังบ้านของเรา", "Our back office"] },
+];
+/** A tester is only ever their own buyer or their own artist. */
+const castOf = (m: Remote): Person[] => !m.you ? PEOPLE : [
+  { id: "buyer", who: m.you.buyer, name: m.you.name, role: "Buyer", about: ["ซื้องาน คุยกับร้าน รับของ", "Buy, chat, receive"] },
+  { id: "artist", who: m.you.artist, name: m.you.shop, role: "Artist", about: ["ร้านของคุณ ลงงาน ส่งของ ถอนเงิน", "Your shop: list, ship, withdraw"] },
+  PEOPLE[0],
 ];
 type Area = "shop" | "my" | "studio" | "admin";
 /** Address, name, icon (computers only). */
@@ -43,14 +51,14 @@ const areaOf = (pathname: string): Area =>
 
 /** Who the visitor is, kept for this tab; a link can say so with ?as=ton. */
 const PERSON = "mk-person";
-function personNow(search: string) {
+function personNow(cast: Person[], search: string) {
   const id = new URLSearchParams(search).get("as") ?? sessionStorage.getItem(PERSON);
-  const p = PEOPLE.find((x) => x.id === id) ?? PEOPLE[0];
+  const p = cast.find((x) => x.id === id) ?? cast[0];
   sessionStorage.setItem(PERSON, p.id);
   return p;
 }
 
-function PreviewBar({ person, become }: { person: (typeof PEOPLE)[number]; become: (id: string) => void }) {
+function PreviewBar({ person, become }: { person: Person; become: (id: string) => void }) {
   const { m, now, act } = useApp();
   const [open, setOpen] = useState(false);
   return (
@@ -58,16 +66,17 @@ function PreviewBar({ person, become }: { person: (typeof PEOPLE)[number]; becom
       <span><i />Preview · {m.stripe ? tx("Stripe ทดสอบ", "Stripe test") : tx("เงินจำลอง", "Pretend money")}</span>
       <button type="button" onClick={() => setOpen(true)}>{person.name}<Icon name="down" /></button>
       {open && (
-        <Sheet title="Preview tools" sub={tx("สลับบทบาทเพื่อลองทั้งโฟลว์ ไม่มีเงินจริง", "Switch roles to try every side. No real money")} onClose={() => setOpen(false)}>
+        <Sheet title="Preview tools" sub={m.you ? tx("สลับเป็นคนซื้อหรือคนขายของคุณเอง ไม่มีเงินจริง", "Switch between your buyer and your shop. No real money") : tx("สลับบทบาทเพื่อลองทั้งโฟลว์ ไม่มีเงินจริง", "Switch roles to try every side. No real money")} onClose={() => setOpen(false)}>
           <span className="lab">View as</span>
           <div className="roles">
-            {PEOPLE.map((x) => (
+            {castOf(m).map((x) => (
               <button type="button" key={x.id} aria-pressed={x.id === person.id} onClick={() => { become(x.id); setOpen(false); }}>
                 <b>{x.name} · {x.role}</b><small>{tx(x.about[0], x.about[1])}</small>
               </button>
             ))}
           </div>
-          <span className="lab">Time in the preview</span>
+          <Install />
+          {!m.you && <><span className="lab">Time in the preview</span>
           <p className="now">{dayTime(now)}</p>
           <div className="acts">
             {[["+1 hour", 1], ["+1 day", 24], ["+7 days", 168]].map(([l, h]) => (
@@ -79,7 +88,7 @@ function PreviewBar({ person, become }: { person: (typeof PEOPLE)[number]; becom
             if (!(await act(() => m.reset()))) return;
             guestCart.clear();
             location.assign(MARKET_LINKS.shop);
-          }}>Clear everything</Btn>
+          }}>Clear everything</Btn></>}
         </Sheet>
       )}
     </div>
@@ -87,11 +96,11 @@ function PreviewBar({ person, become }: { person: (typeof PEOPLE)[number]; becom
 }
 
 /** Stands in for the site's own login page. What a guest put in the cart comes along. */
-function Login({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {
+function Login({ cast, onPick, onClose }: { cast: Person[]; onPick: (id: string) => void; onClose: () => void }) {
   return (
     <Sheet title="Log in" sub={tx("พรีวิว: เลือกคนสมมติ เว็บจริงใช้บัญชี SAMECOR เดิม", "Preview: pick a made-up person. The real site uses your SAMECOR account")} onClose={onClose}>
       <div className="roles">
-        {PEOPLE.filter((p) => p.who && p.id !== "admin").map((p) => <button type="button" key={p.id} onClick={() => onPick(p.id)}><b>{p.name}</b><small>{tx(p.about[0], p.about[1])}</small></button>)}
+        {cast.filter((p) => p.who && p.id !== "admin").map((p) => <button type="button" key={p.id} onClick={() => onPick(p.id)}><b>{p.name}</b><small>{tx(p.about[0], p.about[1])}</small></button>)}
       </div>
     </Sheet>
   );
@@ -105,7 +114,7 @@ const NAV: { area: string; to: string; label: string; icon: string }[] = [
 ];
 
 /** The marketplace's own header, in the main site's look. The logo leads back to samecor.com. */
-function Header({ on, person, onBell }: { on: string; person: (typeof PEOPLE)[number]; onBell: () => void }) {
+function Header({ on, person, onBell }: { on: string; person: Person; onBell: () => void }) {
   const { login } = useApp();
   const { pathname } = useLocation();
   const cart = useCartCount().n;
@@ -157,7 +166,8 @@ function Shell({ m }: { m: Remote }) {
   const navigate = useNavigate();
   // My Store was called My Shop until 29 Dec 2026; mails and notices sent before that still point there.
   useEffect(() => { if (/^\/market\/my-shop(\/|$)/.test(pathname)) navigate(pathname.replace("my-shop", "my-store") + search, { replace: true }); }, [pathname]);
-  const person = personNow(search);
+  const cast = castOf(m);
+  const person = personNow(cast, search);
   const me = person.who;
   const area = areaOf(pathname);
   const base: string = MARKET_LINKS[area];
@@ -216,7 +226,7 @@ function Shell({ m }: { m: Remote }) {
     navigate(`${here ? pathname : id === "admin" ? MARKET_LINKS.admin : MARKET_LINKS.shop}?as=${id}`);
   };
   const signIn = async (id: string) => {
-    const who = PEOPLE.find((p) => p.id === id)!.who;
+    const who = cast.find((p) => p.id === id)!.who;
     // Own works and sold out ones stay behind.
     for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch((e: Error) => { if (e.message === "own_work") toast(tx("งานของคุณเองซื้อไม่ได้ เอาออกจากตะกร้าให้แล้ว", "We took your own work out of the cart")); });
     guestCart.clear();
@@ -244,7 +254,7 @@ function Shell({ m }: { m: Remote }) {
         {bell && <Notices onClose={() => setBell(false)} admin={person.id === "admin"} />}
         {topic && <GuideSheet about={topic} onClose={() => setTopic(null)} />}
         <Push as={person.id} />
-        {next && <Login onPick={(id) => void signIn(id)} onClose={() => setNext(null)} />}
+        {next && <Login cast={cast} onPick={(id) => void signIn(id)} onClose={() => setNext(null)} />}
         <div className="toast" role="status" ref={toastBox} {...({ popover: "manual" } as object)}>{say && <span key={say.n}>{say.text}</span>}</div>
       </main>
       <TabBar on={on} admin={person.id === "admin"} />
@@ -299,11 +309,22 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
 
 /** Marketplace (preview), a place of its own under /market: shop, My Shopping, My Store and our back office. */
 export default function MarketPage() {
-  const [m, setM] = useState<Remote | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [m] = useState(() => new Remote());
+  const [at, setAt] = useState<"" | "door" | "in" | "failed">("");
+  const [key, setKey] = useState<string>();
   usePageSeo({ title: "Marketplace", path: MARKET_LINKS.shop, noindex: true });
-  useEffect(() => { new Remote().start().then(setM, (e) => { console.error(e); setFailed(true); }); }, []);
-  return (
-    m ? <Shell m={m} /> : <main className="sc-main mk"><p className="empty">{failed ? tx("เปิดร้านทดสอบไม่สำเร็จ ลองรีเฟรชอีกครั้ง", "The preview didn't open. Refresh the page") : tx("กำลังเปิดร้านทดสอบ", "Opening the preview")}</p></main>
-  );
+  const start = useCallback(() => m.start().then(() => {
+    setAt("in");
+    // The home screen icon opens as the same person.
+    document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.setAttribute("href", `/api/market?app=${encodeURIComponent(m.app)}`);
+  }), [m]);
+  useEffect(() => {
+    const by = linkKey();
+    const out = (e: Error) => { if (e.message === "need_link" || e.message === "need_name") { setKey(by.key); setAt("door"); } else { console.error(e); setAt("failed"); } };
+    // Somebody who is in already stays who they are, unless the link is the owner's.
+    const first = by.fresh ? m.enter({ pass: by.pass, key: by.key }).catch((e: Error) => { if (!["need_name", "need_link"].includes(e.message)) throw e; }) : Promise.resolve();
+    void first.then(start).catch(out);
+  }, [m, start]);
+  return at === "in" ? <Shell m={m} /> : at === "door" ? <Door m={m} tryKey={key} onIn={() => void start().catch(() => setAt("failed"))} />
+    : <main className="sc-main mk"><p className="empty">{at ? tx("เปิดร้านทดสอบไม่สำเร็จ ลองรีเฟรชอีกครั้ง", "The preview didn't open. Refresh the page") : tx("กำลังเปิดร้านทดสอบ", "Opening the preview")}</p></main>;
 }

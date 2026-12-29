@@ -58,6 +58,26 @@ function redesignLightTheme(): Plugin {
   };
 }
 
+/** Marketplace preview (VITE_MARKET_PREVIEW): a trial app of its own, not the SAMECOR one, and nothing for search engines. */
+function marketTrialApp(): Plugin {
+  let on = false;
+  return {
+    name: "market-trial-app",
+    configResolved(config) {
+      on = config.env.VITE_MARKET_PREVIEW === "true";
+    },
+    transformIndexHtml(html) {
+      if (!on) return html;
+      return html
+        .replace('href="/manifest.webmanifest"', 'href="/api/market?app="')
+        .replace("/icons/apple-touch-icon.png", "/icons/market-180.png")
+        .replace(/<meta name="apple-itunes-app"[^>]*>/, "")
+        .replace(/(name="apple-mobile-web-app-title" content=)"[^"]*"/, '$1"Shop trial"')
+        .replace(/(name="robots" content=)"[^"]*"/, '$1"noindex, nofollow"');
+    },
+  };
+}
+
 /**
  * New design (VITE_REDESIGN): the frame (RedesignShell) and the home page (Main) are lazy routes, so the browser
  * would only learn about them after the entry has downloaded and run (one more round trip on a phone). List them,
@@ -216,7 +236,8 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), preconnectSupabase(), redesignLightTheme(), preloadRedesignRoutes()],
+  plugins: [react(), preconnectSupabase(), redesignLightTheme(),
+    marketTrialApp(), preloadRedesignRoutes()],
   resolve: {
     preserveSymlinks: true,
     alias: {

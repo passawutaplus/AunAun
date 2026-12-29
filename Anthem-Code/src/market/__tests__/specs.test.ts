@@ -9,7 +9,7 @@ import { seed } from "../../../api/_market/seed.js";
 import { asked, CATEGORIES, categoryOf, clean, mediumText, plain, sizeText, wrong } from "../specs";
 import { FILE_LINK, FILES, KINDS, num } from "../words";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews", "014_after_bots"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews", "014_after_bots", "015_options"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
@@ -31,8 +31,8 @@ describe("categories", () => {
     await db.exec(sql);
     const fresh = new Market(db);
     await seed(fresh);
-    const rows = await fresh.q("service", "select kind from listings");
-    expect(rows).toHaveLength(6);
+    const rows = await fresh.q("service", "select kind from listings where variant_of is null");
+    expect(rows).toHaveLength(7);
     expect(rows.some((l) => l.kind === "digital")).toBe(false);
     expect(KINDS.map(([k]) => k)).toEqual(["original", "print"]);
   }, 60000);

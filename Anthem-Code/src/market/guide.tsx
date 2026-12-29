@@ -333,6 +333,16 @@ const G = {
       ["ค่าส่งเป็นของคุณทั้งหมด ไม่หักค่าคอม งานเกิน ฿1,000 ต้องซื้อประกัน บวกไว้ในค่าส่งได้", "All of it is yours, no commission. Works over ฿1,000 need insurance, so include it here."],
     ],
   },
+  options: {
+    title: "One work, several options",
+    art: () => <Flow steps={[["list", ["ตั้งหัวข้อ", "Name it"]], ["plus", ["ใส่ตัวเลือก", "Its choices"]], ["box", ["ราคาและสต๊อกแยก", "Price and stock each"]]]} />,
+    lines: [
+      ["ใช้เมื่อเป็นภาพเดียวกันแต่มีหลายขนาด กระดาษ หรือสี ใส่ได้ 2 หัวข้อ รวมไม่เกิน 50 แบบ", "For the same picture in several sizes, papers or colours. Two headings, 50 combinations at most."],
+      ["แต่ละแบบมีราคา สต๊อก และเลขใบรับรองของตัวเอง เช่น A4 มี 30 ใบ A3 มี 15 ใบ", "Each has its own price, stock and certificate numbers: 30 of the A4, 15 of the A3."],
+      ["ชื่อขนาดแบบ A4 หรือ 30 × 40 เราใส่เซนติเมตรให้เอง", "Sizes written as A4 or 30 × 40 get their centimetres by themselves."],
+      ["ขายแล้วยังเพิ่มแบบใหม่หรือแก้ราคาได้ แบบที่เอาออก ออเดอร์เดิมยังอยู่ครบ", "After a sale you can still add options and change prices. Take one out and its orders stay."],
+    ],
+  },
   category: {
     title: "The right category",
     art: () => <Flow steps={[["image", ["เลือกหมวด", "Category"]], ["check", ["ตอบตามหมวด", "Its details"]], ["cart", ["ลูกค้าหาเจอ", "Buyers find it"]]]} />,
