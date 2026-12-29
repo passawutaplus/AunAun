@@ -15,7 +15,7 @@ beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
 }, 60000);
 
 const one = async (q: string, ...a: unknown[]) => (await m.q("service", q, a))[0];

@@ -57,7 +57,7 @@ const G = {
     art: () => <Flow stop={1} steps={[["user", ["คุณจ่าย", "You pay"]], ["lock", ["เราพักเงินไว้", "We hold it"]], ["truck", ["ศิลปินส่งของ", "It ships"]], ["check", ["คุณกดรับ", "You confirm"]], ["wallet", ["ศิลปินได้เงิน", "Artist is paid"]]]} />,
     lines: [
       ["เงินยังไม่ถึงศิลปินจนกว่าคุณจะได้ของและกดรับ", "The artist is paid only after you have the work and confirm it."],
-      ["ของแตก ไม่ตรงกับที่ลงไว้ ไม่ถึง หรือไฟล์เปิดไม่ได้ กด Report a problem เงินจะหยุดทันที เราสรุปภายใน 5 วันทำการ", "Broken, not as described, never arrived, or a file that won't open: press Report a problem. The money stops at once and we decide within 5 business days."],
+      ["ของแตก ไม่ตรงกับที่ลงไว้ หรือไม่ถึง กด Report a problem เงินจะหยุดทันที เราสรุปภายใน 5 วันทำการ", "Broken, not as described or never arrived: press Report a problem. The money stops at once and we decide within 5 business days."],
       ["ศิลปินทุกคนยืนยันตัวตนด้วยบัตรและบัญชีธนาคารกับเราแล้ว", "Every artist has shown us their ID and a bank account in the same name."],
       ["จ่ายผ่านตะกร้าเท่านั้น โอนตรงในแชทเราช่วยไม่ได้", "Pay through the cart only. We can't help with money sent directly."],
     ], more: ["All the rules", `${MARKET_LINKS.shop}/rules`],

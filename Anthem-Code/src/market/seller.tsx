@@ -16,7 +16,7 @@ import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText,
 import { ReviewList } from "./reviews";
 import { asked, catName, CATEGORIES, fitsKind, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { SignAs, Stock } from "./stock";
-import { AI, baht, day, dayTime, FILE_LINK, FILE_TYPES, FILES, grams, KIND, num, statusLine, toSatang, tx } from "./words";
+import { AI, baht, day, dayTime, FILE_LINK, FILE_TYPES, FILES, grams, KIND, KINDS, num, statusLine, toSatang, tx } from "./words";
 
 export function SellerApp() {
   const { me, path, m, act } = useApp();
@@ -275,7 +275,7 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
     <Sheet title={l ? "Edit work" : "Add a work"} sub={fixed ? held ? tx("มีคนกำลังจ่าย ข้อมูลงานจึงล็อกไว้สักครู่", "Someone is paying for it, so its details are locked for a moment") : tx("ขายไปแล้ว ชื่อ รูป ขนาด และเทคนิคจึงล็อกไว้", "A copy is sold, so title, picture, size and medium are fixed") : undefined} look="wide" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
       <div className="form" ref={form}><div>
         <span className="lab">Type</span>
-        <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat && fitsKind(cat, k) ? f.category : "" })}>{v}</button>)}</div>
+        <div className="chips">{KINDS.map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat && fitsKind(cat, k) ? f.category : "" })}>{v}</button>)}</div>
         <Field label="Category *" info="category" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => fitsKind(c, f.kind)).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
         {!l && alike.length > 0 && <Field label="Copy details from" hint={tx("ลงงานคล้ายกันได้เร็วขึ้น", "Quicker for similar works")}><select aria-label="Copy details from" value="" onChange={(e) => { const w = alike.find((x) => x.id === e.target.value); if (w) setF((v) => ({ ...v, specs: w.specs, ship: v.ship || String(w.shipping_satang / 100), more: v.more || (w.shipping_extra_satang != null ? String(w.shipping_extra_satang / 100) : ""), weight: v.weight || (w.weight_g ? String(w.weight_g) : ""), parcel: v.parcel || w.parcel })); }}><option value="">{tx("เลือกงาน", "Choose a work")}</option>{alike.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></Field>}
         <Field label="Post on SAMECOR" info="post" bad={postBad} hint={profile ? undefined : tx("ผูกโปรไฟล์ใน Settings ก่อน", "Connect your profile in Settings first")}>

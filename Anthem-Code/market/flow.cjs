@@ -52,8 +52,12 @@ const SAMPLE = "Use a sample photo (preview)";
   await shot("shop");
   // Only the marketplace's own tab bar shows.
   if ((await page.locator(".sc-tb:visible").count()) !== (touch ? 1 : 0)) problems.push("wrong tab bar");
+  // Files wait: nowhere to pick them, and the server says no as well.
+  if (await page.getByRole("button", { name: /^Digital/ }).count() || await page.locator(".work", { hasText: "Paper Grain Pack" }).count()) problems.push("files are on sale");
+  const no = await page.evaluate(async () => (await fetch("/api/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "call", actor: null, name: "listing_save", args: [null, { kind: "digital" }] }) })).json());
+  if (no.error !== "files_later") problems.push(`a file can be listed: ${JSON.stringify(no)}`);
   // A guest: fills a cart, may not pay, has no My Shopping.
-  for (const t of ["Seven Suns", "Quiet Hills", "Night Garden", "Paper Grain Pack"]) {
+  for (const t of ["Seven Suns", "Quiet Hills", "Night Garden"]) {
     await shop("guest");
     await page.locator(".work", { hasText: t }).click();
     if (t === "Seven Suns") { await shot("work"); await press("Money held safely"); await page.locator(".g-art").waitFor(); await shot("popup"); await press("Got it"); }

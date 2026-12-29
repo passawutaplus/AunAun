@@ -1,4 +1,5 @@
 import { getLang } from "@/lib/i18n";
+import { SELLS_FILES } from "./sells.js";
 
 /** Thai for Thai readers, English for everyone else (中文 reads English in here for now). */
 export const tx = (th: string, en: string) => (getLang() === "th" ? th : en);
@@ -49,6 +50,7 @@ export const ERRORS: Record<string, [string, string]> = {
   missing_fields: ["กรอกช่องที่ขึ้นสีแดงให้ครบ", "Fill in the marked fields"],
   size_needed: ["ใส่ขนาดงานจริงก่อน", "Add the size of the work"],
   file_type: ["ไฟล์ชนิดนี้ยังรับไม่ได้ รวมเป็น ZIP แล้วลองใหม่", "We don't take this kind of file. Put it in a ZIP and try again"],
+  files_later: ["ตอนนี้ขายเฉพาะงานที่ส่งเป็นชิ้น", "For now, only works that go in a parcel"],
   file_needed: ["ใส่ชื่อไฟล์ก่อน", "Add the file name"],
   price_missing: ["ใส่ค่าส่งของชิ้นนี้ก่อน ถ้าส่งฟรีใส่ 0", "Add a shipping price. Free shipping is 0"],
   tracking_short: ["เลขพัสดุสั้นเกินไป ตรวจอีกครั้ง", "That number looks too short"],
@@ -128,6 +130,8 @@ export function copyNo(c: Record<string, any>): string {
   return `No. ${n}${of ? ` of ${of}` : ""}`;
 }
 export const KIND: Record<string, string> = { original: "Original", print: "Print", digital: "Digital" };
+/** The kinds an artist can list and a buyer can pick. */
+export const KINDS = Object.entries(KIND).filter(([k]) => SELLS_FILES || k !== "digital");
 export const AI: Record<string, string> = { none: "Made without AI", assisted: "AI-assisted", generated: "AI-generated" };
 export const REASONS: Record<string, [string, string]> = {
   not_arrived: ["ของยังไม่ถึง", "It never arrived"],

@@ -15,7 +15,7 @@ beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
 }, 60000);
 // Whatever a test did, the books must still add up.
 afterEach(async () => {

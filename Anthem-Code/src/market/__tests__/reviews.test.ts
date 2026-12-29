@@ -11,7 +11,7 @@ const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_link
 const { buyer, nok, ton, ploy, admin } = WHO;
 const PIC = "/images/market/sample-pack.webp", CLIP = "data:video/mp4;base64,AAAA";
 let m: Market;
-beforeEach(async () => { const db = new PGlite(); await db.exec(sql); m = new Market(db); await seed(m); }, 60000);
+beforeEach(async () => { const db = new PGlite(); await db.exec(sql); m = new Market(db); await seed(m, true); }, 60000);
 afterEach(async () => { expect(await m.q("service", "select * from books_check()")).toEqual([]); });
 
 async function buy() {

@@ -15,7 +15,7 @@ beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
   await m.call(buyer, "message_send", buyer, nok, "Can you frame it in oak?", null, "");
 }, 60000);
 const id = async () => Number((await m.q("service", "select max(id) id from messages"))[0].id);

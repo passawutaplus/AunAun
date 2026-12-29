@@ -17,7 +17,7 @@ import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
 import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
-import { AI, baht, copyNo, day, dayYear, grams, KIND, tx } from "./words";
+import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words";
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
 const goneWord = (l: Row) => (l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold");
@@ -100,7 +100,7 @@ function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[
   };
   return (
     <>
-      {group("Type", "kind", Object.entries(KIND), (r, k) => r.kind === k)}
+      {group("Type", "kind", KINDS, (r, k) => r.kind === k)}
       {cats.length > 1 && group("Category", "cat", cats.map((c) => [c.key, c.label]), (r, k) => r.category === k)}
       {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l]), inPrice)}
       {group("Artist", "shop", shops, (r, k) => r.shop_id === k)}
@@ -131,7 +131,7 @@ function Shop() {
           <input type="search" aria-label="Search" placeholder="Search works or artists" value={f.words} onChange={(e) => set({ ...f, words: e.target.value })} />
           <div className="chips">
             <button type="button" className="phone" aria-pressed={!!more} onClick={() => setOpen(true)}><Icon name="filter" />Filters{!!more && ` · ${more}`}</button>
-            {[["", "All"], ...Object.entries(KIND)].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k, cat: "" })}>{l}</button>)}
+            {[["", "All"], ...KINDS].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k, cat: "" })}>{l}</button>)}
             <span className="found">{shown.length} works</span>
             <select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })}>
               <option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>

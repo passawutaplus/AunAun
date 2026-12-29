@@ -14,7 +14,7 @@ beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
 }, 60000);
 
 const work = async (title: string) => (await m.q("service", "select * from listings where title = $1", [title]))[0];
@@ -83,7 +83,7 @@ describe("follows", () => {
   it("starts empty again after a reset", async () => {
     await m.call(buyer, "follow_set", nok, "shop", true);
     await m.call("service", "reset_all");
-    await seed(m);
+    await seed(m, true);
     expect(await m.q("service", "select * from follows")).toEqual([]);
   });
 

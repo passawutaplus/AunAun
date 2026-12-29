@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { asked, CATEGORIES, categoryOf, clean, mediumText, plain, sizeText, wrong } from "../specs";
-import { FILE_LINK, FILES, num } from "../words";
+import { FILE_LINK, FILES, KINDS, num } from "../words";
 
 const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews", "014_after_bots"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, admin } = WHO;
@@ -16,7 +16,7 @@ beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
 }, 60000);
 
 const one = async (q: string, ...a: unknown[]) => (await m.q("service", q, a))[0];
@@ -26,6 +26,17 @@ const buy = async (id: string) => { await m.call(buyer, "cart_set", id, 1); awai
 const edit = async (id: string, more: object) => { const l = await work(id); return m.call(nok, "listing_save", id, { kind: l.kind, title: l.title, medium: l.medium, size: l.size, image: l.image, ai_use: l.ai_use, price_satang: l.price_satang, shipping_satang: l.shipping_satang, edition_total: l.edition_size, ...more }); };
 
 describe("categories", () => {
+  it("opens with works that go in a parcel, no files", async () => {
+    const db = new PGlite();
+    await db.exec(sql);
+    const fresh = new Market(db);
+    await seed(fresh);
+    const rows = await fresh.q("service", "select kind from listings");
+    expect(rows).toHaveLength(6);
+    expect(rows.some((l) => l.kind === "digital")).toBe(false);
+    expect(KINDS.map(([k]) => k)).toEqual(["original", "print"]);
+  }, 60000);
+
   it("ask each thing once, with keys the database takes, and need what a buyer must know", () => {
     for (const c of CATEGORIES) {
       expect(c.key).toMatch(/^[a-z_]{1,30}$/);

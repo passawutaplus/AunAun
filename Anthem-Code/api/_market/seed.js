@@ -1,4 +1,5 @@
 import { WHO } from "./people.js";
+import { SELLS_FILES } from "../../src/market/sells.js";
 
 /** @type {{ by: string, kind: string, title: string, category: string, specs: Record<string, any>, photos?: string[], medium: string, size?: string, baht: number, ship?: number, more?: number, g?: number, parcel?: string, of?: number, img: string, file?: string, ai?: string, story: string }[]} */
 const WORKS = [
@@ -13,7 +14,7 @@ const WORKS = [
 ];
 
 /** @param {import("./market.js").Market} m */
-export async function seed(m) {
+export async function seed(m, files = SELLS_FILES) {
   for (const [uid, name, handle, role, face] of [
     [WHO.buyer, "Mina", "mina", "member", "garden"],
     [WHO.nok, "Nok Studio", "nokstudio", "member", "tide"],
@@ -39,6 +40,7 @@ export async function seed(m) {
   // Newest first on the page, so the last one listed shows first: alternate the two artists.
   for (const i of [7, 3, 6, 2, 5, 1, 4, 0]) {
     const w = WORKS[i];
+    if (w.kind === "digital" && !files) continue;
     await m.call(w.by, "listing_save", null, {
       kind: w.kind, category: w.category, specs: w.specs, photos: w.photos ?? [], title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/images/market/${w.img}.webp`, file_name: w.file ?? "",
       ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null,

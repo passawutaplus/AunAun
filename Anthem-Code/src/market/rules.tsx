@@ -1,8 +1,9 @@
 import { GuideBody, guideTitle, type Topic } from "./guide";
+import { SELLS_FILES } from "./sells.js";
 import { Back, Btn, Card, useApp } from "./ui";
 import { tx } from "./words";
 
-const BUYING: Topic[] = ["protection", "pay", "qr", "shipping", "receiving", "files", "returns", "part", "refunds", "certificate", "chat"];
+const BUYING: Topic[] = ["protection", "pay", "qr", "shipping", "receiving", ...(SELLS_FILES ? (["files"] as const) : []), "returns", "part", "refunds", "certificate", "chat"];
 const SELLING: Topic[] = ["sell", "commission", "cards", "shipPrice", "ship", "reported", "part", "wallet", "bank", "vacation", "post", "shopChat"];
 
 /** Every rule with its picture: the same words the i buttons show. The main site's Terms do not cover the marketplace yet. */

@@ -6,6 +6,7 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
+- **Files are off** for now (`src/market/sells.js`): the shop opens with works that go in a parcel. Nothing was taken out; `true` brings files back in the shop, the form, the rules, the samples and the server.
 
 ## Stock
 

@@ -9,6 +9,7 @@ import { QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
 import { seed } from "./_market/seed.js";
 import { postBelongs, profileOf } from "./_market/samecor.js";
+import { SELLS_FILES } from "../src/market/sells.js";
 import { cardPage, qrFor, refundCards, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
 const PEOPLE = new Set(Object.values(WHO));
@@ -51,6 +52,10 @@ async function run(b, site) {
     const [shop] = await m.q(actor, QUERIES.shop, [actor]);
     await postBelongs(post, shop?.profile ?? "");
     if (b.op === "post_check") return null;
+  }
+  if (b.op === "call" && b.name === "listing_save" && !SELLS_FILES) {
+    if (typeof list[1] !== "object") throw new Error("bad_request");
+    if (list[1]?.kind === "digital") throw new Error("files_later");
   }
   if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
   if (b.op === "call") {

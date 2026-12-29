@@ -11,7 +11,7 @@ const dir = resolve(__dirname, "../../../market/sql");
 const sql = readdirSync(dir).sort().map((f) => readFileSync(resolve(dir, f), "utf8")).join("\n");
 const { buyer, nok, ton, admin, ploy } = WHO;
 let m: Market;
-beforeEach(async () => { const db = new PGlite(); await db.exec(sql); m = new Market(db); await seed(m); }, 60000);
+beforeEach(async () => { const db = new PGlite(); await db.exec(sql); m = new Market(db); await seed(m, true); }, 60000);
 
 const save = (who: string | null, name: string, side = "buyer", id: string | null = null, main = false) => m.call(who, "address_save", id, side, name, "081 234 5678", `1 ถนน${name} เชียงใหม่ 50200`, main);
 const book = (who: string | null, side = "buyer", of = who) => m.q(who, QUERIES.addresses, [of, side]);
