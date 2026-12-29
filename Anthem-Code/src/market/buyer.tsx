@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AddressFields, addressArgs, lastOr, province, wrongAddress } from "./address";
+import { addressArgs, province, ShipToFields, splitAddress, useShipTo, wrongAddress } from "./address";
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
 import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
@@ -11,6 +11,7 @@ import type { Topic } from "./guide";
 import type { Row } from "./market";
 import { Stars } from "./order";
 import { Pay, Unpaid } from "./pay";
+import { ReviewList, ReviewSum } from "./reviews";
 import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
@@ -221,8 +222,8 @@ function Work({ id }: { id: string }) {
           </Card>
           <Trust file={digital} />
           {!!reviews?.length && (
-            <Card title="Reviews" side={<span>{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} / 5</span>}>
-              <ul className="notes">{reviews.map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{day(r.created_at)}</small></li>)}</ul>
+            <Card title="Reviews" >
+              <ReviewSum rows={reviews} /><ReviewList rows={reviews} />
             </Card>
           )}
         </div>
@@ -246,7 +247,7 @@ function ShopPage({ id }: { id: string }) {
         <div><h1>{shop.name}</h1><p className="pre">{shop.bio}</p>
           <p className="facts">{!!shop.followers && <span>{shop.followers} {shop.followers > 1 ? "followers" : "follower"}</span>}<span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
         <div className="acts">
-          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage shop</Btn> : <><Follow shop={shop} what="shop" /><Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn></>}
+          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage store</Btn> : <><Follow shop={shop} what="shop" /><Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn></>}
           <Share path={`${MARKET_LINKS.shop}/shop/${id}`} title={shop.name} image={rows[0]?.image ?? ""} />
         </div>
       </section>
@@ -254,7 +255,7 @@ function ShopPage({ id }: { id: string }) {
         <Away l={shop} />
         <Artist shop={shop} />
         <section className="card">{rows.length ? <Grid rows={rows} /> : <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>}</section>
-        {!!reviews?.length && <Card title="Reviews"><ul className="notes cols-2">{reviews.map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{r.title} · {day(r.created_at)}</small></li>)}</ul></Card>}
+        {!!reviews?.length && <Card title="Reviews"><ReviewSum rows={reviews} /><ReviewList rows={reviews} work cols /></Card>}
       </div>
     </>
   );
@@ -320,8 +321,9 @@ function Cart() {
 function Checkout() {
   const { me } = useApp();
   const last = useRows(me ? "lastAddress" : null, [me]);
+  const saved = useRows(me ? "addresses" : null, [me, "buyer"]);
   if (!me) return <LoginFirst title="Log in to pay" text={tx("ของในตะกร้ายังอยู่ครบ", "Your cart is kept")} />;
-  return last && <CheckoutForm last={last[0]} />;
+  return last && saved && <CheckoutForm last={last[0]} saved={saved} />;
 }
 
 const PAY_CHOICE = "mk-pay";
@@ -331,7 +333,7 @@ export const payChoice = {
   clear: () => sessionStorage.removeItem(PAY_CHOICE),
 };
 
-function CheckoutForm({ last }: { last?: Row }) {
+function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
   const { m, me, act, go } = useApp();
   const { rows, list, goods, ship } = useCart();
   // Kept for this tab, so coming back from a payment page finds the same choices.
@@ -356,7 +358,9 @@ function CheckoutForm({ last }: { last?: Row }) {
   const [request] = useState(() => crypto.randomUUID());
   const [tried, setTried] = useState(false);
   const leaves = useRows("leavesBy")?.[0]?.t;
-  const [f, setF] = useState(() => lastOr(last));
+  // The main saved address, or without any the one used last.
+  const to = useShipTo(saved, !saved.length && last ? splitAddress({ name: last.ship_name, phone: last.ship_phone, address: last.ship_address }) : undefined);
+  const f = to.f;
   if (!rows) return null;
   if (!rows.length) return <Empty text={tx("ไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing to pay for right now")} action={<Btn onClick={() => go("cart")}>View cart</Btn>} />;
   const parcel = list.some((g) => !g.digital);
@@ -367,7 +371,7 @@ function CheckoutForm({ last }: { last?: Row }) {
       <div className="two wide">
         {parcel ? (
           <Card title="Ship to" info="shipping" side={<span className="tag">Thailand</span>}>
-            <AddressFields f={f} setF={setF} tried={tried} />
+            <ShipToFields s={to} tried={tried} />
           </Card>
         ) : <Card title="Digital only"><p>{tx("ดาวน์โหลดได้ทันทีหลังจ่าย", "Download as soon as you have paid")}</p></Card>}
         <Card title="Payment" info="pay">
@@ -392,7 +396,7 @@ function CheckoutForm({ last }: { last?: Row }) {
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...(parcel ? addressArgs(f) : ["", "", ""]), total, card ? "card" : "qr", bill?.wrong ? "" : code); })) go(`pay/${id}`);
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); if (parcel && to.keep) await m.call(me, "address_save", null, "buyer", ...addressArgs(f), false); id = await m.call(me, "checkout_pay", request, ...(parcel ? addressArgs(f) : ["", "", ""]), total, card ? "card" : "qr", bill?.wrong ? "" : code); })) go(`pay/${id}`);
             }} disabled={!quote || quote !== bill}>Pay {baht(total)}</Btn>
           </div>
           {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}

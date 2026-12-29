@@ -63,7 +63,7 @@ export function documentMail(
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table>`,
     );
   const lines = d.data.lines.map(([k, n]) => [k, amount(n)] as [string, string]);
-  const href = `${site}/market${tab === "wallet" ? "/my-shop/wallet" : "/my/orders"}`;
+  const href = `${site}/market${tab === "wallet" ? "/my-store/wallet" : "/my/orders"}`;
   const issuer = [
     d.data.from.name,
     d.data.from.tax_id && `Tax ID ${d.data.from.tax_id}`,

@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 const PIC = "/images/market/sample-pack.webp";
 let m: Market;
@@ -41,7 +41,7 @@ describe("what people are told", () => {
     await m.call(nok, "order_track_fix", o.id, "Flash Express", "TH9999999999");
     await m.call(admin, "order_delivered", o.id);
     await m.call(buyer, "order_receive", o.id);
-    await m.call(buyer, "review_save", (await m.q("service", "select id from order_items"))[0].id, 5, "สวย");
+    await m.call(buyer, "review_save", (await m.q("service", "select id from order_items"))[0].id, 5, 4, 5, "สวย");
     await m.skip(168);
     expect(await notices(buyer)).toEqual(["payment.ok", "order.preparing", "shipping.sent", "shipping.fixed", "shipping.delivered", "order.completed"]);
     expect(await notices(nok)).toEqual(["order.new", "shipping.arrived", "wallet.clearing", "review.new", "wallet.in"]);
@@ -115,7 +115,7 @@ describe("what people are told", () => {
     await m.call(buyer, "message_send", buyer, ton, "ถามหน่อย");
     await m.skip(24); await m.skip(24);
     expect((await mails()).filter((k) => k.startsWith("chat"))).toEqual(["chat.shop"]);
-    expect((await m.q(ton, QUERIES.notices))[0]).toMatchObject({ title: "Mina", body: "ถามหน่อย", path: `/market/my-shop/messages/${buyer}` });
+    expect((await m.q(ton, QUERIES.notices))[0]).toMatchObject({ title: "Mina", body: "ถามหน่อย", path: `/market/my-store/messages/${buyer}` });
   });
 
   it("lets people switch off tips, not money", async () => {
@@ -175,8 +175,8 @@ describe("rules against cheating and mistakes", () => {
     expect(await m.q(admin, QUERIES.kycOf, [ploy])).toMatchObject([{ legal_name: "นาย Ploy S", account_no: "0123451234" }]);
     for (const who of [buyer, nok]) expect(await m.q(who, "select * from kyc where shop_id = $1", [ploy])).toEqual([]);
     await expect(m.call(nok, "bank_change", "SCB", "Somebody", "0123456789")).rejects.toThrow("bank_name_differs");
-    await expect(m.call(nok, "shop_edit", "Ton Press", "", "")).rejects.toThrow("shop_name_taken");
-    await m.call(nok, "shop_edit", "Nok Atelier", "ทะเล", "1 ถนนทดสอบ กรุงเทพ");
+    await expect(m.call(nok, "shop_edit", "Ton Press", "")).rejects.toThrow("shop_name_taken");
+    await m.call(nok, "shop_edit", "Nok Atelier", "ทะเล");
     await m.call(nok, "shop_profile", "nok");
     await expect(m.call(ton, "shop_profile", "NOK")).rejects.toThrow("profile_taken");
   });

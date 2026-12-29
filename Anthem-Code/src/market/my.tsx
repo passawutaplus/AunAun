@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AddressBook } from "./address";
 import { Grid } from "./buyer";
 import { Latest, Messages } from "./chat";
 import { Docs } from "./docs";
@@ -11,7 +12,7 @@ import { Btn, Card, Elsewhere, Empty, LoginFirst, useApp, useRows } from "./ui";
 import type { Row } from "./market";
 import { baht, copyNo, tx } from "./words";
 
-/** My Shopping: everything a buyer comes back to. Apart from My Studio (posting works) and My Shop (selling). */
+/** My Shopping: everything a buyer comes back to. Apart from My Studio (posting works) and My Store (selling). */
 export function MyApp() {
   const { me, path } = useApp();
   if (!me) return <LoginFirst title="Log in first" text={tx("ดูออเดอร์ ข้อความ และใบเสร็จของคุณ", "To see your orders, messages and receipts")} />;
@@ -21,6 +22,7 @@ export function MyApp() {
     case "certificates": return <Certificates />;
     case "likes": return <Likes grid={(rows) => <Grid rows={rows} />} />;
     case "messages": return <Messages side="buyer" />;
+    case "addresses": return <AddressBook side="buyer" />;
     case "notifications": return <NotifySettings />;
     default: return <Overview />;
   }

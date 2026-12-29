@@ -1,5 +1,6 @@
+import { useState } from "react";
 import type { Row } from "./market";
-import { Field } from "./ui";
+import { Ask, BackBtn, Btn, Card, Field, Info, Sheet, useApp, useRows } from "./ui";
 import { tx } from "./words";
 
 /** First two digits of a postcode → province. Only shown back to whoever types it, so a wrong digit is noticed. */
@@ -19,7 +20,7 @@ export const oneLine = (f: Address) => `${f.street.trim()} ${f.zip}`;
 export const wrongAddress = (f: Address) => ({
   name: f.name.trim().length < 2 && tx("ใส่ชื่อผู้รับ", "Who gets it?"),
   phone: !/^(0\d{8,9}|\+\d{8,15})$/.test(f.phone.replace(/[^\d+]/g, "")) && tx("ขึ้นต้นด้วย 0 มี 9–10 หลัก", "Starts with 0, or a code like +66"),
-  street: f.street.trim().length < 8 && tx("บ้านเลขที่ ถนน แขวง เขต", "House, street, district"),
+  street: f.street.trim().length < 8 && tx("บ้านเลขที่ ถนน แขวง เขต จังหวัด", "House, street, district, province"),
   zip: !province(f.zip) && tx("รหัสไปรษณีย์ไทย 5 หลัก", "A Thai postcode, 5 digits"),
 });
 
@@ -29,14 +30,103 @@ export function AddressFields({ f, setF, tried }: { f: Address; setF: (f: Addres
   return (
     <>
       <div className="form-2">
-        <Field label="Name" bad={bad.name}><input value={f.name} onChange={on("name")} autoComplete="off" /></Field>
+        <Field label="Name" bad={bad.name}><input value={f.name} maxLength={80} onChange={on("name")} autoComplete="off" /></Field>
         <Field label="Phone" bad={bad.phone}><input value={f.phone} onChange={on("phone")} inputMode="tel" autoComplete="off" placeholder="081 234 5678" /></Field>
       </div>
-      <Field label="Address" bad={bad.street} hint={tx("พรีวิว: ใช้ที่อยู่สมมติ", "Preview: use a made-up address")}><textarea rows={2} value={f.street} onChange={on("street")} autoComplete="off" /></Field>
+      <Field label="Address" bad={bad.street} hint={tx("บ้านเลขที่ ถนน แขวง เขต จังหวัด · พรีวิวใช้ที่อยู่สมมติ", "House, street, district, province. In the preview, make one up")}><textarea rows={2} maxLength={380} value={f.street} onChange={on("street")} autoComplete="off" /></Field>
       <Field label="Postcode" bad={bad.zip} hint={province(f.zip) ? `${province(f.zip)}, Thailand` : tx("ส่งเฉพาะในไทย", "We ship inside Thailand only")}><input className="short" value={f.zip} inputMode="numeric" maxLength={5} autoComplete="off" placeholder="10110" onChange={(e) => setF({ ...f, zip: e.target.value.replace(/\D/g, "") })} /></Field>
     </>
   );
 }
 /** What checkout_start and order_address want, in their order. */
 export const addressArgs = (f: Address): [string, string, string] => [f.name, f.phone, oneLine(f)];
-export const lastOr = (r?: Row): Address => splitAddress(r ? { name: r.ship_name, phone: r.ship_phone, address: r.ship_address } : { name: "Mina T.", phone: "0812345678", address: "99/1 ถนนตัวอย่าง แขวงทดสอบ กรุงเทพฯ 10110" });
+
+export type Side = "buyer" | "shop";
+/** The database holds the same line: `address_full`. */
+export const MOST = 3;
+const BLANK: Address = { name: "", phone: "", street: "", zip: "" };
+const FULL = () => tx("เก็บครบ 3 ที่แล้ว ลบหนึ่งที่ก่อน แล้วค่อยเซฟที่ใหม่", "You have 3 saved. Delete one, then save the new one");
+const Lines = ({ a }: { a: Row }) => <><b>{a.name} · {a.phone}{a.main && <span className="tag">Main</span>}</b><small>{a.address}</small></>;
+
+/** One saved address, new (`row` null) or changed. */
+function EditSheet({ row, side, onClose }: { row: Row | null; side: Side; onClose: () => void }) {
+  const { m, me, act } = useApp();
+  const start = row ? splitAddress(row as unknown as { name: string; phone: string; address: string }) : BLANK;
+  const [f, setF] = useState(start);
+  const [main, setMain] = useState(!!row?.main);
+  const [tried, setTried] = useState(false);
+  return (
+    <Sheet title={row ? "Edit address" : "New address"} sub={row ? tx("ออเดอร์ที่สั่งไปแล้วไม่เปลี่ยนตาม", "Orders already placed keep their address") : undefined} dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
+      <AddressFields f={f} setF={setF} tried={tried} />
+      {!row?.main && <label className="check"><input type="checkbox" checked={main} onChange={(e) => setMain(e.target.checked)} />{tx("ตั้งเป็นที่อยู่หลัก", "Make it the main one")}</label>}
+      <div className="acts"><BackBtn /><Btn onClick={async () => {
+        setTried(true);
+        if (Object.values(wrongAddress(f)).some(Boolean)) return;
+        if (await act(() => m.call(me, "address_save", row?.id ?? null, side, ...addressArgs(f), main), tx("บันทึกที่อยู่แล้ว", "Address saved"))) onClose();
+      }}>Save</Btn></div>
+    </Sheet>
+  );
+}
+
+function BookList({ side }: { side: Side }) {
+  const { m, me, act } = useApp();
+  const rows = useRows("addresses", [me, side]);
+  const [edit, setEdit] = useState<Row | "new" | null>(null);
+  if (!rows) return null;
+  return (
+    <>
+      {rows.map((a) => (
+        <div className="saved" key={a.id}>
+          <div><Lines a={a} /></div>
+          <span className="qty">
+            <button type="button" className="link" onClick={() => setEdit(a)}>Edit</button>
+            {!a.main && <button type="button" className="link" onClick={() => act(() => m.call(me, "address_save", a.id, side, a.name, a.phone, a.address, true), tx("ตั้งเป็นที่อยู่หลักแล้ว", "This is the main one now"))}>Make main</button>}
+            <Ask link label="Delete" title="Delete this address?" sub={a.address} ok="Delete" run={() => m.call(me, "address_remove", a.id)} done={tx("ลบแล้ว", "Deleted")} />
+          </span>
+        </div>
+      ))}
+      {!rows.length && <p className="th">{side === "buyer" ? tx("เซฟไว้ ครั้งหน้าไม่ต้องพิมพ์ใหม่", "Save one and skip the typing next time") : tx("ใส่ที่อยู่ผู้ส่งก่อนพิมพ์ใบปะหน้า", "Add your sender address to print labels")}</p>}
+      {rows.length >= MOST && <p className="th">{FULL()}</p>}
+      <div className="acts"><Btn kind={rows.length ? "line" : "main"} disabled={rows.length >= MOST} onClick={() => setEdit("new")}>Add address</Btn></div>
+      {edit && <EditSheet row={edit === "new" ? null : edit} side={side} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+
+/** Up to three saved addresses: add, change, delete, choose the main one. */
+export function AddressBook({ side }: { side: Side }) {
+  const { me } = useApp();
+  const n = useRows("addresses", [me, side])?.length ?? 0;
+  return <Card title={side === "buyer" ? "Addresses" : "Sender address"} info={side === "buyer" ? "addresses" : "sender"} side={<span className="tag">{n} / {MOST}</span>}><BookList side={side} /></Card>;
+}
+
+/** Which address this parcel goes to: a saved one, or one typed now that may be saved too. `start` = the one in use. */
+export function useShipTo(rows: Row[], start?: Address) {
+  const same = start && rows.find((r) => r.name === start.name && r.phone === start.phone && r.address === oneLine(start));
+  const [pick, setPick] = useState<string>(start ? same?.id ?? "new" : rows[0]?.id ?? "new");
+  const [typed, setTyped] = useState(start && !same ? start : BLANK);
+  const [wants, setWants] = useState(!rows.length);
+  const row = rows.find((r) => r.id === pick);
+  return { rows, row, setPick, typed, setTyped, wants, setWants, f: row ? splitAddress(row as unknown as { name: string; phone: string; address: string }) : typed, keep: !row && wants && rows.length < MOST };
+}
+export function ShipToFields({ s, tried }: { s: ReturnType<typeof useShipTo>; tried: boolean }) {
+  const [book, setBook] = useState(false);
+  const full = s.rows.length >= MOST;
+  return (
+    <>
+      {!!s.rows.length && (
+        <div className="roles pick" role="group" aria-label="Ship to">
+          {s.rows.map((a) => <button type="button" key={a.id} aria-pressed={s.row?.id === a.id} onClick={() => s.setPick(a.id)}><Lines a={a} /></button>)}
+          <button type="button" aria-pressed={!s.row} onClick={() => s.setPick("new")}><b>Another address</b><small>{tx("พิมพ์ที่อยู่ใหม่สำหรับครั้งนี้", "Type a new one for this order")}</small></button>
+        </div>
+      )}
+      {!s.row && <>
+        <AddressFields f={s.typed} setF={s.setTyped} tried={tried} />
+        <label className="check"><input type="checkbox" disabled={full} checked={s.wants && !full} onChange={(e) => s.setWants(e.target.checked)} />{tx("เซฟไว้ใช้ครั้งหน้า", "Save it for next time")}</label>
+        {full && <p className="th">{tx("ใช้ที่อยู่นี้ได้เลย แต่เซฟไม่ได้ เพราะเก็บครบ 3 ที่แล้ว", "You can use it now, but not save it: you have 3 already")}</p>}
+      </>}
+      {!!s.rows.length && <p><button type="button" className="link" onClick={() => setBook(true)}>Manage saved addresses</button><Info about="addresses" /></p>}
+      {book && <Sheet title="Saved addresses" onClose={() => setBook(false)}><BookList side="buyer" /></Sheet>}
+    </>
+  );
+}

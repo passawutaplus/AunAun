@@ -45,7 +45,7 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 
-/** Marketplace preview: a Shop tab for whoever sells. Not in samecor.com's build. */
+/** Marketplace preview: a Store tab for whoever sells. Not in samecor.com's build. */
 const ProfileShop = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShop }))) : null;
 const ProfileShopTab = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShopTab }))) : null;
 
@@ -274,7 +274,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
           <nav aria-label={tp("pfSections")} className="pf-tabs">
             {tabs.map((t) => (
               <button key={t} type="button" aria-pressed={tab === t} onClick={() => pickTab(t)}>
-                {t === "shop" ? "Shop" : tp(TAB_LABEL[t])}
+                {t === "shop" ? "Store" : tp(TAB_LABEL[t])}
               </button>
             ))}
           </nav>

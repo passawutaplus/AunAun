@@ -3,14 +3,17 @@ import { Link, useLocation } from "react-router-dom";
 import { getWork } from "@/server/queries/work";
 import { Apply, InReview } from "./apply";
 import { chatWithBuyer, Latest, Messages } from "./chat";
+import { AddressBook } from "./address";
 import { SpecForm } from "./details";
 import { Docs } from "./docs";
+import { LabelSheet } from "./label";
 import type { Row } from "./market";
 import { NotifySettings } from "./notify";
 import { Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
 import { Lines, Parcel, ShipSheet } from "./parcel";
 import { PhotoInput, SAMPLE, shrink } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
+import { ReviewList } from "./reviews";
 import { asked, catName, CATEGORIES, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { SignAs, Stock } from "./stock";
 import { AI, baht, day, dayTime, FILES, grams, KIND, num, statusLine, toSatang, tx } from "./words";
@@ -68,7 +71,7 @@ function Overview({ shop }: { shop: Row }) {
       </Card>
       {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
       <Latest side="shop" />
-      {!!reviews?.length && <Card title="Reviews"><ul className="notes cols-2">{reviews.slice(0, 4).map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{r.title} · {day(r.created_at)}</small></li>)}</ul></Card>}
+      {!!reviews?.length && <Card title="Reviews"><ReviewList rows={reviews.slice(0, 4)} work cols /></Card>}
       <Elsewhere profile={shop.profile} />
     </div>
   );
@@ -82,6 +85,7 @@ function SellerOrders() {
   const { me, now } = useApp();
   const rows = useRows("sellerOrders", [me]);
   const [show, setShow] = useState("");
+  const [labels, setLabels] = useState(false);
   if (!rows) return null;
   if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} />;
   // What must ship first is on top, by date; the rest stays newest first.
@@ -89,8 +93,10 @@ function SellerOrders() {
   const sorted = [...rows].sort((a, b) => (urgent(a) === urgent(b) ? 0 : urgent(a) - urgent(b)));
   const kinds: [string, string, string[]][] = [["", "All", []], ["ship", "To ship", ["paid", "preparing"]], ["way", "On the way", ["shipped", "delivered", "received"]], ["bad", "Problems", ["disputed"]], ["done", "Done", ["completed", "cancelled", "refunded"]]];
   const inKind = (k: string) => sorted.filter((o) => !k || kinds.find((x) => x[0] === k)![2].includes(o.status));
+  const parcels = sorted.filter((o) => ["paid", "preparing"].includes(o.status) && !o.digital).map((o) => o.id as string);
   return (
-    <Card title="Orders">
+    <Card title="Orders" side={parcels.length > 1 && <Btn kind="line" onClick={() => setLabels(true)}>Print {Math.min(parcels.length, 20)} labels</Btn>}>
+      {labels && <LabelSheet ids={parcels.slice(0, 20)} onClose={() => setLabels(false)} />}
       <div className="chips">{kinds.map(([k, l]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l} · {inKind(k).length}</button>)}</div>
       {inKind(show).length ? <OrderTable sum="You get">{inKind(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
     </Card>
@@ -104,6 +110,7 @@ function SellerOrder({ id }: { id: string }) {
   const d = useRows("disputeOf", [id])?.[0];
   const certs = useRows("certificatesOf", [id]);
   const [ship, setShip] = useState(false);
+  const [label, setLabel] = useState(false);
   const [back, setBack] = useState(true);
   if (!o) return null;
   const open = ["paid", "preparing"].includes(o.status);
@@ -114,10 +121,10 @@ function SellerOrder({ id }: { id: string }) {
         <div className="stack">
           <Card title={o.no} info={open ? "ship" : undefined} side={<Status s={o.status} />}
             sub={open ? `${new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Was due") : tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}` : o.status === "completed" ? (o.money === "released" ? tx("เงินเข้ากระเป๋าแล้ว", "The money is in your wallet") : tx("รอ Stripe เคลียร์เงิน", "Waiting for Stripe to clear the money")) : statusLine(o.status)}>
-            <Track o={o} />
+            <Track o={o} as="shop" />
             {open && (
               <div className="acts">
-                {o.status === "paid" ? <Btn onClick={() => act(() => m.call(me, "order_accept", id), tx("รับออเดอร์แล้ว", "Accepted"))}>Accept order</Btn> : <Btn onClick={() => setShip(true)}>Ship it</Btn>}
+                {o.status === "paid" ? <Btn onClick={() => act(() => m.call(me, "order_accept", id), tx("รับออเดอร์แล้ว", "Accepted"))}>Accept order</Btn> : <><Btn onClick={() => setShip(true)}>Ship it</Btn>{!o.packed_at && <Btn kind="line" onClick={() => act(() => m.call(me, "order_packed", id), tx("ลูกค้าเห็นว่าแพ็กแล้ว", "The buyer sees it is packed"))}>Packed</Btn>}</>}
                 <Ask label="Can't fulfil" title="Cancel this order?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเห็นเหตุผลนี้", "The buyer gets a full refund and sees this reason")} field="Reason" run={(t) => m.call(me, "order_reject", id, t, back)} done={tx("ยกเลิกแล้ว", "Cancelled")}>
                   <div className="roles">
                     <button type="button" aria-pressed={back} onClick={() => setBack(true)}><b>Keep it on sale</b><small>{tx("งานยังดีอยู่ คนอื่นซื้อได้", "The work is fine, others can buy it")}</small></button>
@@ -136,11 +143,12 @@ function SellerOrder({ id }: { id: string }) {
         <div className="stack">
           <Card title={to ? "Ship to" : o.buyer}>
             {to && <p>{to.name}<br />{to.phone}<br />{to.address}</p>}
-            <div className="acts">{to && <Btn kind="line" onClick={() => act(() => navigator.clipboard.writeText(`${to.name}\n${to.phone}\n${to.address}`), tx("คัดลอกที่อยู่แล้ว", "Address copied"))}>Copy address</Btn>}<Btn kind="line" onClick={() => go(chatWithBuyer(o.buyer_id))}>Message {o.buyer}</Btn></div>
+            <div className="acts">{to && ["paid", "preparing", "shipped"].includes(o.status) && <Btn kind={o.status === "preparing" ? "main" : "line"} onClick={() => setLabel(true)}>Print label</Btn>}{to && <Btn kind="line" onClick={() => act(() => navigator.clipboard.writeText(`${to.name}\n${to.phone}\n${to.address}`), tx("คัดลอกที่อยู่แล้ว", "Address copied"))}>Copy address</Btn>}<Btn kind="line" onClick={() => go(chatWithBuyer(o.buyer_id))}>Message {o.buyer}</Btn></div>
           </Card>
           <Card title="Your money"><Money o={o} /></Card>
         </div>
       </div>
+      {label && <LabelSheet ids={[id]} onClose={() => setLabel(false)} />}
       {ship && <ShipSheet o={o} onClose={() => setShip(false)} />}
     </>
   );
@@ -175,7 +183,7 @@ function Works({ shop }: { shop: Row }) {
           <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{l.pinned_at && <span className="tag">Pinned</span>}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}<Complete l={l} onEdit={() => setEdit(l)} /></div>
           <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_size ? ` / ${l.edition_size}` : ""}{l.edition_total != null && l.edition_total !== l.edition_size && ` · ${tx("พร้อมขาย", "ready")} ${l.edition_total - l.sold - l.reserved}`}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
-          <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Shop ของโปรไฟล์", "Pinned. It comes first in your profile's Shop tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
+          <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "Pinned. It comes first in your profile's Store tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
           <span>{baht(l.price_satang)}</span>
         </div>
@@ -362,7 +370,8 @@ function Settings({ shop }: { shop: Row }) {
     <div className="stack">
       <div className="two">
         <div className="stack">
-          {bank && <ShopWords shop={shop} back={bank.return_address} />}
+          <ShopWords shop={shop} />
+          <AddressBook side="shop" />
           <ProfileLink shop={shop} />
         </div>
         <div className="stack">
@@ -401,15 +410,14 @@ function Settings({ shop }: { shop: Row }) {
   );
 }
 
-function ShopWords({ shop, back }: { shop: Row; back: string }) {
+function ShopWords({ shop }: { shop: Row }) {
   const { m, me, act } = useApp();
-  const [f, setF] = useState({ name: shop.name, bio: shop.bio, back });
+  const [f, setF] = useState({ name: shop.name, bio: shop.bio });
   return (
     <Card title="Your shop">
       <Field label="Shop name"><input value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       <Field label="About"><textarea rows={3} maxLength={300} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
-      <Field label="Return address" info="returns" hint={tx("ลูกค้าเห็นเมื่อคุณขอของคืนเท่านั้น", "Buyers see it only when you ask for a return")}><textarea rows={3} value={f.back} onChange={(e) => setF({ ...f, back: e.target.value })} placeholder={tx("ชื่อ ที่อยู่ เบอร์โทร", "Name, address, phone")} /></Field>
-      <div className="acts"><Btn onClick={() => act(() => m.call(me, "shop_edit", f.name, f.bio, f.back), tx("บันทึกแล้ว", "Saved"))}>Save</Btn></div>
+      <div className="acts"><Btn onClick={() => act(() => m.call(me, "shop_edit", f.name, f.bio), tx("บันทึกแล้ว", "Saved"))}>Save</Btn></div>
     </Card>
   );
 }

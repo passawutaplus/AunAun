@@ -112,7 +112,7 @@ function AdminOrder({ id }: { id: string }) {
       <div className="two wide">
         <div className="stack">
           <Card title={o.no} sub={statusLine(o.status)} side={<Status s={o.status} />}>
-            {o.paid_at ? <Track o={o} /> : <p className="box">{tx("ยังไม่ได้จ่ายเงิน", "Not paid yet")}</p>}
+            {o.paid_at ? <Track o={o} as="admin" /> : <p className="box">{tx("ยังไม่ได้จ่ายเงิน", "Not paid yet")}</p>}
             <KV rows={[["Buyer", o.buyer], ["Artist", o.shop]]} />
             {d && !d.outcome && <div className="acts"><Btn onClick={() => setOpen(true)}>Decide</Btn></div>}
             {["paid", "preparing", "shipped"].includes(o.status) && <div className="acts">

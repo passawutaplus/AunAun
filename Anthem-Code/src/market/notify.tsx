@@ -7,7 +7,7 @@ import { dayTime, tx } from "./words";
 /** A notice in the reader's language. */
 const wordsOf = (n: Row) => ({ title: tx(n.title, n.title_en || n.title), body: tx(n.body, n.title_en ? n.body_en : n.body) });
 const ICON: Record<string, string> = { orders: "box", chat: "chat", money: "wallet", account: "user", tips: "bell" };
-const settingsOf = (path: string) => (path.startsWith("/market/my-shop") ? "/market/my-shop/settings" : "/market/my/notifications");
+const settingsOf = (path: string) => (path.startsWith("/market/my-store") ? "/market/my-store/settings" : "/market/my/notifications");
 
 /** The bell. Every line goes to the page it is about. */
 export function Notices({ onClose, admin }: { onClose: () => void; admin: boolean }) {

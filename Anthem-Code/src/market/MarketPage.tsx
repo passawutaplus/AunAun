@@ -32,11 +32,11 @@ type Area = "shop" | "my" | "studio" | "admin";
 /** Address, name, icon (computers only). */
 const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
-  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["notifications", "Notifications", "bell"]],
+  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["addresses", "Addresses", "pin"], ["notifications", "Notifications", "bell"]],
   studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"], ["settings", "Settings", "gear"]],
   admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
 };
-const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Shop", admin: "Back office" };
+const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Store", admin: "Back office" };
 const areaOf = (pathname: string): Area =>
   (["studio", "admin", "my"] as const).find((a) => pathname === MARKET_LINKS[a] || pathname.startsWith(`${MARKET_LINKS[a]}/`)) ?? "shop";
 
@@ -100,7 +100,7 @@ const NAV: { area: string; to: string; label: string; icon: string }[] = [
   { area: "shop", to: MARKET_LINKS.shop, label: "Shop", icon: "shop" },
   { area: "cart", to: `${MARKET_LINKS.shop}/cart`, label: "Cart", icon: "cart" },
   { area: "my", to: MARKET_LINKS.my, label: "My Shopping", icon: "box" },
-  { area: "studio", to: MARKET_LINKS.studio, label: "My Shop", icon: "image" },
+  { area: "studio", to: MARKET_LINKS.studio, label: "My Store", icon: "image" },
 ];
 
 /** The marketplace's own header, in the main site's look. The logo leads back to samecor.com. */
@@ -154,6 +154,8 @@ function TabBar({ on, admin }: { on: string; admin: boolean }) {
 function Shell({ m }: { m: Remote }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  // My Store was called My Shop until 29 Dec 2026; mails and notices sent before that still point there.
+  useEffect(() => { if (/^\/market\/my-shop(\/|$)/.test(pathname)) navigate(pathname.replace("my-shop", "my-store") + search, { replace: true }); }, [pathname]);
   const person = personNow(search);
   const me = person.who;
   const area = areaOf(pathname);
@@ -293,7 +295,7 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
   );
 }
 
-/** Marketplace (preview), a place of its own under /market: shop, My Shopping, My Shop and our back office. */
+/** Marketplace (preview), a place of its own under /market: shop, My Shopping, My Store and our back office. */
 export default function MarketPage() {
   const [m, setM] = useState<Remote | null>(null);
   const [failed, setFailed] = useState(false);

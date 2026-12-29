@@ -113,6 +113,36 @@ const G = {
       ["SAMECOR คืนค่าคอม 10% ของส่วนที่คืนด้วย ศิลปินไม่ต้องออกแทน", "SAMECOR gives back its 10% on the refunded part too, so the artist doesn't pay it."],
     ],
   },
+  addresses: {
+    title: "Saved addresses",
+    art: () => <Flow steps={[["pin", ["เซฟได้ 3 ที่", "Save up to 3"]], ["check", ["เลือกตอนจ่าย", "Pick when you pay"]], ["truck", ["ส่งถึงที่นั่น", "It ships there"]]]} />,
+    lines: [
+      ["เซฟได้สูงสุด 3 ที่ ที่อยู่หลักถูกเลือกให้ก่อนตอนจ่ายเงิน", "Save up to 3. The main one is chosen first when you pay."],
+      ["พิมพ์ที่อยู่ใหม่ได้ทุกครั้ง แม้เซฟครบแล้ว ถ้าอยากเซฟเพิ่ม ลบที่เก่าหนึ่งที่ก่อน", "You can always type a new one, even with 3 saved. To save another, delete one first."],
+      ["แก้หรือลบที่อยู่ที่เซฟไว้ ออเดอร์ที่สั่งไปแล้วไม่เปลี่ยน อยากเปลี่ยนให้กด Change address ในออเดอร์ก่อนร้านส่ง", "Changing or deleting one never touches an order you placed. For that, press Change address in the order before it ships."],
+      ["มีแค่คุณที่เห็นรายการนี้ ร้านเห็นเฉพาะที่อยู่ของออเดอร์ที่จ่ายแล้ว", "Only you see this list. A shop sees just the address of an order you paid for."],
+    ],
+  },
+  sender: {
+    title: "Sender address",
+    art: () => <Flow steps={[["pin", ["ที่อยู่ร้าน", "Your address"]], ["print", ["บนใบปะหน้า", "On the label"]], ["undo", ["รับของคืน", "For returns"]]]} />,
+    lines: [
+      ["เซฟได้สูงสุด 3 ที่ ที่อยู่หลักขึ้นบนใบปะหน้า และเป็นที่รับของคืน", "Save up to 3. The main one goes on your labels and is where returns are sent."],
+      ["เลือกที่อื่นได้ตอนพิมพ์ใบปะหน้าหรือตอนขอของคืน", "You can pick another when you print a label or ask for a return."],
+      ["ไม่แสดงหน้าร้าน ลูกค้าเห็นบนกล่องและเมื่อคุณขอของคืนเท่านั้น", "It never shows in your shop. Buyers see it on the parcel, and when you ask for a return."],
+    ],
+  },
+  label: {
+    title: "Shipping label",
+    art: () => <Flow steps={[["print", ["พิมพ์", "Print"]], ["box", ["แปะบนกล่อง", "Stick it on"]], ["truck", ["ฝากขนส่ง", "Hand it over"]], ["qr", ["สแกน ใส่เลขพัสดุ", "Scan, add the number"]]]} />,
+    lines: [
+      ["ใบนี้บอกผู้รับและผู้ส่ง ขนส่งจะติดบาร์โค้ดของเขาเพิ่มเอง", "This says who it is to and from. The carrier adds its own barcode."],
+      ["พิมพ์สติกเกอร์ 100 × 150 มม. หรือกระดาษ A4 แล้วตัดตามเส้น ตั้งสเกลที่ 100%", "Print on a 100 × 150 mm sticker, or A4 and cut along the line. Keep the scale at 100%."],
+      ["QR พาไปที่ออเดอร์นี้ใน My Store สแกนแล้วกด Ship it ใส่เลขพัสดุได้เลย คนอื่นสแกนไม่เห็นอะไร", "The QR opens this order in My Store, so you can add the tracking number at once. Nobody else sees anything there."],
+      ["ชื่องานไม่ขึ้นบนใบ เพื่อไม่ให้คนนอกรู้ว่าข้างในคืออะไร เปิดเองได้", "The works are not named on it, so strangers don't know what is inside. You can turn that on."],
+      ["ลูกค้าเปลี่ยนที่อยู่ก่อนส่ง เราแจ้งคุณ พิมพ์ใบใหม่ก่อนส่ง", "If the buyer changes the address we tell you. Print a new label before you ship."],
+    ],
+  },
   shipping: {
     title: "Shipping", art: OneBox,
     lines: [

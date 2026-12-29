@@ -14,13 +14,13 @@ const WORKS = [
 
 /** @param {import("./market.js").Market} m */
 export async function seed(m) {
-  for (const [uid, name, handle, role] of [
-    [WHO.buyer, "Mina", "mina", "member"],
-    [WHO.nok, "Nok Studio", "nokstudio", "member"],
+  for (const [uid, name, handle, role, face] of [
+    [WHO.buyer, "Mina", "mina", "member", "garden"],
+    [WHO.nok, "Nok Studio", "nokstudio", "member", "tide"],
     [WHO.ton, "Ton Press", "tonpress", "member"],
     [WHO.ploy, "Ploy", "ploy", "member"],
     [WHO.admin, "SAMECOR", "samecor", "admin"],
-  ]) await m.q("service", "insert into people values ($1, $2, $3, $4)", [uid, name, handle, role]);
+  ]) await m.q("service", "insert into people (id, name, handle, role, avatar) values ($1, $2, $3, $4, $5)", [uid, name, handle, role, face ? `/images/market/${face}.webp` : ""]);
 
   for (const [uid, name, bio, bank, account] of [
     [WHO.nok, "Nok Studio", "จิตรกรสีอะคริลิก ทะเลและภูเขา\nAcrylic painter. Sea and mountains", "KBank", "0123454821"],
@@ -29,6 +29,12 @@ export async function seed(m) {
     await m.call(uid, "shop_apply", { name, bio, legal_name: name, card: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp", bank, account_name: name, account_no: account });
     await m.call(WHO.admin, "shop_decide", uid, true, "");
   }
+  // Made-up places: a saved address each, so labels and checkout have something to show.
+  for (const [who, side, name, phone, address] of [
+    [WHO.buyer, "buyer", "Mina T.", "0812345678", "99/1 ถนนตัวอย่าง แขวงทดสอบ เขตปทุมวัน กรุงเทพฯ 10330"],
+    [WHO.nok, "shop", "Nok Studio", "0891112222", "12 ซอยตัวอย่าง 4 ตำบลสุเทพ อำเภอเมือง เชียงใหม่ 50200"],
+    [WHO.ton, "shop", "Ton Press", "0863334444", "88 ถนนทดสอบ แขวงบางรัก เขตบางรัก กรุงเทพฯ 10500"],
+  ]) await m.call(who, "address_save", null, side, name, phone, address);
   await m.call(WHO.admin, "reserve_add", 1_000_000);
   // Newest first on the page, so the last one listed shows first: alternate the two artists.
   for (const i of [7, 3, 6, 2, 5, 1, 4, 0]) {

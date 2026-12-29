@@ -1,8 +1,8 @@
 # Marketplace (preview)
 
-The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-shop`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
+The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-store`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql` and `sql/011_specs.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql` and `sql/013_reviews.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -26,7 +26,7 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 
 ## Who goes where
 
-`/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-shop` My Shop: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
+`/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-store` My Store: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
 Tracking: the artist picks the carrier, types the number and adds a packing photo; the buyer copies the number into the carrier's own page. Nothing asks the carriers yet, so "Delivered" comes from us or the buyer's "It arrived".
 
 ## Phone, tablet and computer
@@ -86,3 +86,7 @@ node market/fake-stripe.mjs                                        # optional, w
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
 node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
 ```
+
+## Addresses and labels
+`sql/012_addresses.sql`: up to 3 saved addresses per person and side (`buyer` = where parcels go, `shop` = the sender). The database counts them, not the page. Only the owner can read them. An order copies the address, so changing a saved one never moves a parcel. A shop's main address is also its return address.
+`src/market/label.tsx` draws the label once, as a picture at 300 dpi (100 × 150 mm). The same picture is shown, printed (sticker or A4) and saved, so it looks the same on every device.

@@ -5,12 +5,15 @@ const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.
   like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.back_satang, o.back_ship_satang, o.fee_satang, o.help_satang, o.off_satang, o.code, o.paid_satang, (select c.method from checkouts c where c.id = o.checkout_id) method, o.ship_by,
-  o.carrier, o.tracking, o.insured, o.paid_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
+  o.carrier, o.tracking, o.insured, o.paid_at, o.accepted_at, o.packed_at, (select min(r.created_at) from reviews r join order_items i on i.id = r.order_item_id where i.order_id = o.id) reviewed_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
 const BUYER = `select ${ORDER}, s.name shop, (select f.status from refunds f where f.order_id = o.id) refund, (select f.amount_satang from refunds f where f.order_id = o.id and f.status = 'pending' and f.to_account = '' and not f.to_card) owed, ${ITEMS} from orders o join shops s on s.id = o.shop_id`;
 const SELLER = `select ${ORDER}, p.name buyer, (select d.return_state from disputes d where d.order_id = o.id) back, (select d.shop_reply <> '' from disputes d where d.order_id = o.id) replied, (select d.part_state from disputes d where d.order_id = o.id) part, ${ITEMS} from orders o join people p on p.id = o.buyer_id`;
 const ADMIN = `select ${ORDER}, s.name shop, p.name buyer, ${ITEMS} from orders o join shops s on s.id = o.shop_id join people p on p.id = o.buyer_id`;
 
 const PHOTO = (/** @type {string} */ sql) => sql.replace("o.carrier,", "o.carrier, o.pack_proof,");
+
+/** A review's photos and clip, small. The whole of one is read with reviewMedia. */
+const MEDIA = `(select json_agg(json_build_object('id', x.id, 'kind', x.kind, 'thumb', x.thumb) order by x.kind desc, x.at) from review_media x where x.order_item_id = r.order_item_id) media`;
 
 export const QUERIES = {
   clock: "select clock() t",
@@ -44,7 +47,8 @@ export const QUERIES = {
   shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null order by l.created_at desc, l.title`,
   work: `select ${LISTING}, l.photos from listings l join shops s on s.id = l.shop_id where l.id = $1`,
   worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
-  reviewsOfWork: "select * from reviews where listing_id = $1 order by created_at desc",
+  reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id = $1 order by r.created_at desc`,
+  reviewMedia: "select data from review_media where id = $1",
   shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle,
     follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
   // What this person likes and follows.
@@ -55,6 +59,8 @@ export const QUERIES = {
   cart: `select i.qty, l.kind = 'digital' and exists (select 1 from order_items x join orders y on y.id = x.order_id where x.listing_id = l.id and y.buyer_id = uid() and y.money in ('held', 'released')) mine, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,
   cartGuest: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = any($1::uuid[]) order by s.name, l.kind = 'digital', l.title`,
   lastAddress: "select ship_name, ship_phone, ship_address from checkouts where buyer_id = $1 and ship_address <> '' order by created_at desc limit 1",
+  // The address book: the main one first. $2 = buyer or shop.
+  addresses: "select id, name, phone, address, main from addresses where user_id = $1 and side = $2 order by main desc, at",
   // Works taken off sale can't be read any more, so they are only counted.
   cartCount: "select count(l.id)::int n, count(*) filter (where l.id is null)::int gone from cart_items i left join listings l on l.id = i.listing_id and l.status = 'active'",
   partQuote: "select * from part_quote($1::uuid, $2::jsonb, $3::int)",
@@ -71,9 +77,9 @@ export const QUERIES = {
   refundsOfReceipt: "select no, total_satang from documents where kind = 'refund' and data->>'cancels' = $1 order by issued_at",
   refundOf: "select * from refunds where order_id = $1",
   certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 order by c.status = 'void', i.title, edition_no",
-  reviewsOfShop: "select r.*, l.title, l.image from reviews r join listings l on l.id = r.listing_id where l.shop_id = $1 order by r.created_at desc limit 50",
+  reviewsOfShop: `select r.*, l.title, l.image, p.avatar, ${MEDIA} from reviews r join listings l on l.id = r.listing_id join people p on p.id = r.buyer_id where l.shop_id = $1 order by r.created_at desc limit 50`,
   myCertificates: "select c.code, c.edition_no, c.edition_size, c.number_look, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
-  reviewedIn: "select r.order_item_id, r.stars, r.body from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1",
+  reviewedIn: `select r.order_item_id, r.stars, r.stars_work, r.stars_ship, r.stars_shop, r.body, ${MEDIA} from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1`,
 
   // Artist
   wallet: "select * from wallet()",
@@ -82,6 +88,7 @@ export const QUERIES = {
   sellerTodo: `${SELLER} where o.shop_id = $1 and (o.status in ('paid', 'preparing') or (o.status = 'disputed' and exists (select 1 from disputes d where d.order_id = o.id and ((d.shop_reply = '' and d.part_state in ('', 'asked')) or d.return_state = 'sent' or (d.part_state = 'back' and d.return_state = ''))))) order by o.ship_by`,
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
+  labels: "select * from labels($1::uuid[])",
   shipTo: "select * from ship_to($1)",
   workPhotos: "select photos from listings where id = $1",
   myWorks: "select id, kind, title, story, medium, size, category, specs, pinned_at, cardinality(photos) photo_count, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, edition_size, sold, reserved, away, sku, number_order, number_from, number_look, status, post, like_count(id) likes, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",

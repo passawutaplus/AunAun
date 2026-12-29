@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AddressFields, addressArgs, splitAddress, wrongAddress } from "./address";
+import { addressArgs, ShipToFields, splitAddress, useShipTo, wrongAddress } from "./address";
 import { chatWithShop } from "./chat";
 import { OrderBill } from "./bill";
 import { Docs } from "./docs";
@@ -9,6 +9,7 @@ import type { Row } from "./market";
 import { CARRIERS, Lines, Parcel } from "./parcel";
 import { Levels, missingSum, Part, Pieces, useQuote } from "./part";
 import { PhotoInput, Pics, SAMPLE } from "./photos";
+import { Review, ReviewSheet } from "./reviews";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Copy, Field, Help, Icon, Info, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { baht, copyNo, day, dayTime, FILES, pick, REASONS, said, statusLine, tx } from "./words";
 
@@ -30,13 +31,35 @@ export const OrderTable = ({ children, sum = "Total" }: { children: ReactNode; s
   <div className="orders"><div className="cols" aria-hidden="true"><span>Work</span><span>Paid</span><span>Status</span><span>{sum}</span></div>{children}</div>
 );
 
-/** Where the order is, for both sides. */
-export function Track({ o }: { o: Row }) {
-  const steps: [string, string | null][] = o.digital
-    ? [["Paid", o.paid_at], ["Download ready", o.paid_at], ["Completed", o.completed_at]]
-    : [["Paid", o.paid_at], ["Shipped", o.shipped_at], ["Delivered", o.delivered_at], ["Received", o.received_at], ["Completed", o.completed_at]];
+/** Where the order is, step by step, and what happens next. The same for both sides. */
+export function Track({ o, as = "buyer" }: { o: Row; as?: "buyer" | "shop" | "admin" }) {
   if (["cancelled", "refunded"].includes(o.status)) return <p className="box">{said(o.closed_reason)}</p>;
-  return <ol className="track">{steps.map(([l, t]) => <li key={l} className={t ? "done" : ""}><b>{l}</b><small>{t ? dayTime(t) : ""}</small></li>)}</ol>;
+  const mine = as === "buyer", shop = as === "shop";
+  type Step = [icon: string, name: string, at: string | null, done: string, next: string];
+  const paid: Step = ["wallet", "Paid", o.paid_at, tx("จ่ายเงินแล้ว", "Payment is in"), ""];
+  const reviewed: Step = ["star", "Reviewed", o.reviewed_at, tx("รีวิวแล้ว", "The review is up"), mine ? tx("ให้ดาวงานนี้", "Rate this work") : tx("รอลูกค้ารีวิว", "Waiting for the buyer's review")];
+  const steps: Step[] = o.digital ? [paid,
+    ["save", "File ready", o.paid_at, tx("ดาวน์โหลดได้เลย", "Ready to download"), ""],
+    reviewed,
+  ] : [paid,
+    ["check", "Accepted", o.accepted_at, tx("ศิลปินรับออเดอร์แล้ว", "The artist said yes"), shop ? tx("กดรับออเดอร์", "Accept it") : tx("รอศิลปินรับออเดอร์", "Waiting for the artist")],
+    ["box", "Packed", o.packed_at, tx("แพ็กเสร็จแล้ว", "It is in its box"), shop ? tx("แพ็กของ", "Pack it") : tx("ศิลปินกำลังแพ็กของ", "The artist is packing")],
+    ["truck", "Shipped", o.shipped_at, o.carrier || tx("ส่งแล้ว", "On its way"), shop ? tx("ส่งแล้วใส่เลขพัสดุ", "Send it, add the number") : tx("รอเข้าขนส่ง", "Going to the carrier next")],
+    ["home", "Arrived", o.delivered_at, tx("ของถึงแล้ว", "It is there"), tx("กำลังเดินทาง", "On its way")],
+    ["badge", "Received", o.received_at, o.received_by === "auto" ? tx("ระบบรับให้", "Confirmed for the buyer") : tx("กดรับของแล้ว", "Confirmed"), mine ? tx("ตรวจของแล้วกดรับ", "Check it, then confirm") : tx("รอลูกค้ากดรับ", "Waiting for the buyer")],
+    reviewed,
+  ];
+  // The buyer can confirm before the carrier says it arrived; a reported order waits where it is.
+  const now = o.status === "disputed" ? -1 : steps.findIndex(([, , at]) => !at);
+  return (
+    <ol className={`path n${steps.length}`}>{steps.map(([icon, name, at, done, next], i) => (
+      <li key={name} className={at ? "done" : i === now ? "now" : ""} aria-current={i === now ? "step" : undefined}>
+        <i><Icon name={at && i !== steps.length - 1 && icon !== "badge" ? "check" : icon} /></i>
+        <div><b>{name}</b><small>{at ? done : i === now ? next : ""}</small></div>
+        <time>{at ? dayTime(at) : ""}</time>
+      </li>
+    ))}</ol>
+  );
 }
 
 export const Money = ({ o }: { o: Row }) => o.money === "refunded" ? <p>{tx("เงินคืนให้ลูกค้า ไม่มียอดเข้ากระเป๋า", "The money goes back to the buyer, nothing reaches your wallet")}</p> : <OrderBill o={o} as="shop" />;
@@ -159,6 +182,7 @@ function ShopAnswers({ o, d }: { o: Row; d: Row }) {
   const { m, me, act } = useApp();
   const bank = useRows("bank", [me])?.[0];
   const [open, setOpen] = useState<"" | "reply" | "return">("");
+  const senders = useRows(open === "return" ? "addresses" : null, [me, "shop"]);
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const show = (what: "reply" | "return") => { setText(what === "reply" ? d.shop_reply : d.return_address || bank?.return_address || ""); setPhotos(d.shop_photos); setOpen(what); };
@@ -182,6 +206,7 @@ function ShopAnswers({ o, d }: { o: Row; d: Row }) {
       )}
       {open === "return" && (
         <Sheet title="Ask for it back" info="returnsShop" onClose={close}>
+          {!!senders?.length && <div className="roles pick" role="group" aria-label="Saved addresses">{senders.map((a) => { const t = `${a.name}\n${a.phone}\n${a.address}`; return <button type="button" key={a.id} aria-pressed={text === t} onClick={() => setText(t)}><b>{a.name}</b><small>{a.address}</small></button>; })}</div>}
           <Field label="Return address"><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("ชื่อ ที่อยู่ เบอร์โทร", "Name, address, phone")} /></Field>
           <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "return_ask", o.id, text), tx("บอกลูกค้าแล้ว", "The buyer knows"))) close(); }}>Send</Btn></div>
         </Sheet>
@@ -226,6 +251,9 @@ export function OrderPage({ id }: { id: string }) {
   const reviewed = useRows("reviewedIn", [id]);
   const [report, setReport] = useState(false);
   const [move, setMove] = useState(false);
+  const saved = useRows(move ? "addresses" : null, [me, "buyer"]);
+  // After "received": rate each work, one after the other.
+  const [rate, setRate] = useState<{ ids: string[]; like?: any } | null>(null);
   if (!o) return null;
   const overdue = o.ship_by && new Date(o.ship_by) < now;
   const waiting = ["paid", "preparing"].includes(o.status);
@@ -241,11 +269,12 @@ export function OrderPage({ id }: { id: string }) {
             {o.status === "delivered" && <p className="note-i">{tx("ตรวจของก่อนกดรับ ระบบรับให้เอง", "Check it first. We confirm for you on")} {day(auto)}<Info about="receiving" /></p>}
             <div className="acts">
               {["shipped", "delivered"].includes(o.status) &&
-                <Ask kind={o.status === "delivered" ? "main" : "line"} label="Confirm received" title="Opened it, and all is good?" sub={tx("กดแล้วเราเริ่มปล่อยเงินให้ศิลปิน แจ้งปัญหาย้อนหลังไม่ได้ ยังไม่ได้แกะกล่อง อย่าเพิ่งกด", "This releases the money to the artist and closes the order: no reports afterwards. Not opened yet? Wait")} info="receiving" run={() => m.call(me, "order_receive", id)} done={tx("ขอบคุณ รับของเรียบร้อย", "Thank you, all done")} ok="Yes, received" />}
+                <Ask kind={o.status === "delivered" ? "main" : "line"} label="Confirm received" title="Opened it, and all is good?" sub={tx("กดแล้วเราเริ่มปล่อยเงินให้ศิลปิน แจ้งปัญหาย้อนหลังไม่ได้ ยังไม่ได้แกะกล่อง อย่าเพิ่งกด", "This releases the money to the artist and closes the order: no reports afterwards. Not opened yet? Wait")} info="receiving" run={() => m.call(me, "order_receive", id).then(() => setRate({ ids: o.items.map((i: Row) => i.id) }))} done={tx("ขอบคุณ รับของเรียบร้อย", "Thank you, all done")} ok="Yes, received" />}
               {canReport && <Btn kind="line" onClick={() => setReport(true)}>Report a problem</Btn>}
               {(o.status === "paid" || (o.status === "preparing" && overdue)) &&
                 <Ask label="Cancel order" title="Cancel this order?" sub={o.method === "card" ? tx(`คืน ${baht(o.paid_satang)} เต็มจำนวน เข้าบัตรใบเดิม`, `You get all ${baht(o.paid_satang)} back, to the same card`) : tx(`คืน ${baht(o.paid_satang)} เต็มจำนวน เข้าบัญชีธนาคารไทยของคุณ`, `You get all ${baht(o.paid_satang)} back, to a Thai bank account`)} info="refunds" run={() => m.call(me, "order_cancel", id)} done={tx("ยกเลิกแล้ว กำลังคืนเงิน", "Cancelled. Your refund has started")} />}
             </div>
+            {["received", "completed"].includes(o.status) && !o.reviewed_at && <div className="acts"><Btn onClick={() => setRate({ ids: o.items.map((i: Row) => i.id) })}>Write a review</Btn></div>}
             {o.status === "completed" && !d && <p className="th">{tx("เลยช่วงแจ้งปัญหาแล้ว มีอะไรผิดปกติทักทีมงานได้", "The time to report is over. If something is wrong, ask our team")}</p>}
             {o.money !== "refunded" && <Download items={o.items} />}
           </Card>
@@ -254,7 +283,7 @@ export function OrderPage({ id }: { id: string }) {
           <Parcel o={o} />
           <Card title="Works">
             <Lines items={o.items} extra={(i) => <>
-              {o.status === "completed" && reviewed && !(certs?.some((c) => c.order_item_id === i.id) && certs.every((c) => c.order_item_id !== i.id || c.status === "void")) && <Review item={i} mine={reviewed.find((r) => r.order_item_id === i.id)} />}
+              {["received", "completed"].includes(o.status) && reviewed && !(certs?.some((c) => c.order_item_id === i.id) && certs.every((c) => c.order_item_id !== i.id || c.status === "void")) && <Review item={i} mine={reviewed.find((r) => r.order_item_id === i.id)} />}
               {["completed", "cancelled"].includes(o.status) && i.kind === "print" && <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/work/${i.listing_id}`)}>Buy again</button>}
             </>} />
           </Card>
@@ -276,24 +305,26 @@ export function OrderPage({ id }: { id: string }) {
           <Help about={o.no} />
         </div>
       </div>
-      {move && to && <Move id={id} to={to} onClose={() => setMove(false)} />}
+      {move && to && saved && <Move id={id} to={to} saved={saved} onClose={() => setMove(false)} />}
       {report && <Report o={o} onClose={() => setReport(false)} />}
+      {rate && reviewed && <ReviewSheet key={rate.ids[0]} item={o.items.find((i: Row) => i.id === rate.ids[0])!} mine={reviewed.find((r) => r.order_item_id === rate.ids[0])} like={rate.like} onClose={() => setRate(null)} onPosted={(like) => setRate(rate.ids.length > 1 ? { ids: rate.ids.slice(1), like } : null)} />}
     </>
   );
 }
 
 /** The parcel hasn't left yet: another address. */
-function Move({ id, to, onClose }: { id: string; to: Row; onClose: () => void }) {
+function Move({ id, to, saved, onClose }: { id: string; to: Row; saved: Row[]; onClose: () => void }) {
   const { m, me, act } = useApp();
-  const [f, setF] = useState(() => splitAddress(to as { name: string; phone: string; address: string }));
+  const s = useShipTo(saved, splitAddress(to as { name: string; phone: string; address: string }));
+  const f = s.f;
   const [tried, setTried] = useState(false);
   return (
     <Sheet title="Change address" sub={tx("ร้านได้ที่อยู่ใหม่ทันที", "The shop gets it at once")} dirty onClose={onClose}>
-      <AddressFields f={f} setF={setF} tried={tried} />
+      <ShipToFields s={s} tried={tried} />
       <div className="acts"><BackBtn /><Btn onClick={async () => {
         setTried(true);
         if (Object.values(wrongAddress(f)).some(Boolean)) return;
-        if (await act(() => m.call(me, "order_address", id, ...addressArgs(f)), tx("เปลี่ยนที่อยู่แล้ว", "Address changed"))) onClose();
+        if (await act(async () => { if (s.keep) await m.call(me, "address_save", null, "buyer", ...addressArgs(f), false); await m.call(me, "order_address", id, ...addressArgs(f)); }, tx("เปลี่ยนที่อยู่แล้ว", "Address changed"))) onClose();
       }}>Save</Btn></div>
     </Sheet>
   );
@@ -353,22 +384,3 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
 
 export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= n ? "on" : ""}><Icon name="star" /></span>)}</span>;
 
-function Review({ item, mine }: { item: Row; mine?: Row }) {
-  const { m, me, act } = useApp();
-  const [open, setOpen] = useState(false);
-  const [stars, setStars] = useState<number>(mine?.stars ?? 0);
-  const [text, setText] = useState<string>(mine?.body ?? "");
-  return (
-    <>
-      {mine && <span className="mine-stars"><Stars n={mine.stars} /></span>}
-      <button type="button" className="link" onClick={() => setOpen(true)}>{mine ? "Edit your review" : "Write a review"}</button>
-      {open && (
-        <Sheet title={item.title} sub={tx("รีวิวแสดงในหน้างาน", "It shows on the work's page")} dirty={text !== (mine?.body ?? "")} onClose={() => setOpen(false)}>
-          <div className="stars big-stars" role="group" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} aria-label={`${n} of 5`} aria-pressed={n === stars} className={n <= stars ? "on" : ""} onClick={() => setStars(n)}><Icon name="star" /></button>)}</div>
-          <Field label="Your words"><textarea rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-          <div className="acts"><BackBtn /><Btn disabled={!stars} onClick={async () => { if (await act(() => m.call(me, "review_save", item.id, stars, text), tx("ลงรีวิวแล้ว", "Review posted"))) setOpen(false); }}>Post</Btn></div>
-        </Sheet>
-      )}
-    </>
-  );
-}

@@ -110,7 +110,7 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2" />
             </svg>
-            My Shop
+            My Store
           </Link>
           </>
         ) : null}

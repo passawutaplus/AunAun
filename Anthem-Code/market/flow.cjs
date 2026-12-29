@@ -35,11 +35,11 @@ const SAMPLE = "Use a sample photo (preview)";
     if (out) await page.screenshot({ path: `${out}/${phone ? "m" : wide ? "l" : tablet ? "t" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
   };
   const press = (name, opts = {}) => page.getByRole("button", { name, exact: true, ...opts }).click();
-  /** Be someone, somewhere: a buyer's things are in My Shopping, an artist's in My Shop. */
+  /** Be someone, somewhere: a buyer's things are in My Shopping, an artist's in My Store. */
   const at = async (who, path) => { await page.goto(`${url}/market${path && `/${path}`}?as=${who}`); await page.locator(".mk-page > *").first().waitFor(); };
   const shop = (who = "buyer", path = "") => at(who, path);
   const my = (path = "", who = "buyer") => at(who, `my${path && `/${path}`}`);
-  const as = (who, path = "") => at(who, `${who === "admin" ? "admin" : "my-shop"}${path && `/${path}`}`);
+  const as = (who, path = "") => at(who, `${who === "admin" ? "admin" : "my-store"}${path && `/${path}`}`);
   const skip = async (label) => { await page.locator(".pv > button").click(); await press(label); await page.locator(".toast span").waitFor(); await press("Close"); };
   const says = (t) => page.locator(".toast", { hasText: t }).waitFor();
   const confirm = async (label, ok, text) => { await press(label); const d = page.locator("dialog[open]"); if (text) await d.locator("input").fill(text); await d.getByRole("button", { name: ok, exact: true }).click(); await d.waitFor({ state: "detached" }); };

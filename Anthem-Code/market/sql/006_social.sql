@@ -16,7 +16,7 @@ create index on follows (shop_id, what);
 insert into notice_kinds values
   ('shop.new_work', 'tips', true, false, '/market', 'งานใหม่จากร้านที่ติดตาม', '{text}', 'New from a shop you follow', '{text}'),
   ('like.price', 'tips', true, false, '/market/my/likes', 'งานที่ถูกใจลดราคา', '{text}', 'A work you like costs less now', '{text}'),
-  ('follow.new', 'tips', false, false, '/market/my-shop', 'มีคนติดตามใหม่', '{text}', 'New follower', '{text}');
+  ('follow.new', 'tips', false, false, '/market/my-store', 'มีคนติดตามใหม่', '{text}', 'New follower', '{text}');
 
 create function like_set(p_listing uuid, p_on boolean) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare u uuid := need_user();

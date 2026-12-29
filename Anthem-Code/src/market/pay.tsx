@@ -79,15 +79,6 @@ export function Pay({ id }: { id: string }) {
       </div>
       <div className="pay-side">
         <header><h1>Pay {baht(c.total_satang)}</h1><p className="wait"><i />Waiting for your payment<small>{tx("จ่ายแล้วหน้านี้ไปต่อเอง ไม่ต้องส่งสลิป", "This page moves on by itself, no slip needed")}</small></p></header>
-        <ol className="how">{card ? <>
-          <li>{tx("กด Pay by card ไปหน้าจ่ายของ Stripe", "Press Pay by card to open Stripe's page")}</li>
-          <li>{tx("ใส่เลขบัตรที่นั่น เราไม่เห็นและไม่เก็บ", "Enter the card there. We never see it")}</li>
-          <li>{tx("ยืนยัน OTP แล้วกลับมาหน้านี้เอง", "Confirm the bank's code, then you come back here")}</li>
-        </> : <>
-          <li>{tx("บันทึก QR หรือสแกนจากจอนี้", "Save the QR, or scan it from this screen")}</li>
-          <li>{tx("เปิดแอปธนาคาร เลือกสแกน แล้วเลือกรูปนั้น", "Open a Thai bank app, choose scan, pick the picture")}</li>
-          <li>{tx("ตรวจยอดและชื่อผู้รับ แล้วยืนยัน", "Check the amount and payee, then confirm")}</li>
-        </>}</ol>
         <details open={!matchMedia("(max-width: 600px)").matches}><summary>What you are paying for<Icon name="down" /></summary>{what}</details>
         <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
         {m.stripe
@@ -193,7 +184,7 @@ function paint(qr: HTMLCanvasElement, c: Row, sample: boolean): HTMLCanvasElemen
 }
 
 /** Phones: the share sheet, where "Save image" puts it in Photos for the bank app. Computers: a download. */
-async function saveImage(pic: HTMLCanvasElement, name: string): Promise<"shared" | "file"> {
+export async function saveImage(pic: HTMLCanvasElement, name: string): Promise<"shared" | "file"> {
   const blob = await new Promise<Blob>((ok, no) => pic.toBlob((b) => (b ? ok(b) : no(new Error("server_error"))), "image/png"));
   const file = new File([blob], name, { type: "image/png" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {

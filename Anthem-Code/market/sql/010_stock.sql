@@ -184,7 +184,7 @@ end $$;
 /* The shop hears when few are left, and when none are. */
 insert into notice_kinds (kind, topic, push, mail, path, title, body, title_en, body_en) values
   ('number.changed', 'orders', true, false, '', 'เลขบนงานของคุณเปลี่ยน', '{no} {text} ใบรับรองตรงกับใบที่ศิลปินแพ็กแล้ว', 'Your copy has another number', '{no}. {text}. The certificate now matches the copy the artist packed'),
-  ('work.low', 'tips', true, false, '/market/my-shop/works?view=stock', 'เหลือไม่กี่ชิ้น', '{text} มีเพิ่มแล้วกดเติมสต๊อก', 'Almost gone', '{text} left. Have more? Add them to your stock');
+  ('work.low', 'tips', true, false, '/market/my-store/works?view=stock', 'เหลือไม่กี่ชิ้น', '{text} มีเพิ่มแล้วกดเติมสต๊อก', 'Almost gone', '{text} left. Have more? Add them to your stock');
 create or replace function sold_out() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare free int := new.edition_total - new.sold; was int := old.edition_total - old.sold;
 begin
