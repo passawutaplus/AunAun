@@ -29,7 +29,7 @@ export const QUERIES = {
   translations: "select t.message_id id, t.body from translations t join messages m on m.id = t.message_id where m.buyer_id = $1 and m.shop_id = $2 and t.lang = $3 and t.body <> ''",
   photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
-  person: "select id, name from people where id = $1",
+  person: "select id, name, avatar from people where id = $1",
 
   myReport: "select id from chat_reports where buyer_id = $1 and shop_id = $2 and closed_at is null and by_id = $3",
   // Conversations somebody reported, for our team.
@@ -49,11 +49,11 @@ export const QUERIES = {
   worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
   reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id = $1 order by r.created_at desc`,
   reviewMedia: "select data from review_media where id = $1",
-  shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle,
+  shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle, (select avatar from people p where p.id = shops.id) avatar,
     follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
   // What this person likes and follows.
   myLikes: `select ${LISTING} from likes k join listings l on l.id = k.listing_id join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
-  myFollows: `select s.id, s.name, s.profile, p.handle, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works
+  myFollows: `select s.id, s.name, s.profile, p.handle, p.avatar, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works
     from follows f join shops s on s.id = f.shop_id join people p on p.id = s.id where f.user_id = $1 and s.status = 'approved' group by s.id, p.handle order by at desc`,
   leavesBy: "select leaves_by() t",
   cart: `select i.qty, l.kind = 'digital' and exists (select 1 from order_items x join orders y on y.id = x.order_id where x.listing_id = l.id and y.buyer_id = uid() and y.money in ('held', 'released')) mine, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,

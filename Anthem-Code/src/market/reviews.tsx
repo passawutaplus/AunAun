@@ -112,12 +112,12 @@ const FILE = { icon: "save", name: "File and download", th: "ไฟล์แล�
 type Marks = { stars_work: number; stars_ship: number; stars_shop: number };
 
 /** The average of each question, above the reviews. */
-export function ReviewSum({ rows }: { rows: Row[] }) {
+export function ReviewSum({ rows, file }: { rows: Row[]; file?: boolean }) {
   const mean = (k: string) => rows.reduce((n, r) => n + r[k], 0) / rows.length;
   return (
     <div className="rated">
       <p><b>{mean("stars").toFixed(1)}</b><Stars n={mean("stars")} /><small>{rows.length} {rows.length > 1 ? "reviews" : "review"}</small></p>
-      <dl>{ASKED.map(({ k, name }) => <div key={k}><dt>{name}</dt><dd><i aria-hidden="true"><i style={{ width: `${mean(k) * 20}%` }} /></i>{mean(k).toFixed(1)}</dd></div>)}</dl>
+      <dl>{ASKED.map(({ k, name }) => <div key={k}><dt>{file && k === "stars_ship" ? FILE.name : name}</dt><dd><i aria-hidden="true"><i style={{ width: `${mean(k) * 20}%` }} /></i>{mean(k).toFixed(1)}</dd></div>)}</dl>
     </div>
   );
 }

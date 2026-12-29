@@ -94,7 +94,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await page.locator(".safe").getByRole("button", { name: "Report" }).click(); await page.locator("dialog[open] input").fill("Wants a bank transfer"); await press("Confirm"); await says("Our team will look");
   await as("admin"); await page.getByText("Reported conversation").waitFor(); await shot("chat-report"); await press("Close"); await page.getByLabel("What we did").fill("Told the shop to use the cart only"); await press("Confirm"); await says("Closed");
   // The parcel hasn't left: another address.
-  await my("orders"); await page.locator(".order", { hasText: "Night Garden" }).click(); await press("Change address"); await page.getByLabel("Postcode").fill("50200"); await page.getByText("Chiang Mai").waitFor(); await shot("change-address"); await press("Save"); await says("Address changed");
+  await my("orders"); await page.locator(".order", { hasText: "Night Garden" }).click(); await press("Change address"); await page.locator("dialog[open] .roles.pick").waitFor(); await shot("change-address-saved"); await page.getByRole("button", { name: /^Another address/ }).click(); { const d = page.locator("dialog[open]"); await d.getByLabel("Name").fill("มินา ตัวอย่าง"); await d.getByLabel("Phone").fill("0812345678"); await d.getByLabel("Address", { exact: true }).fill("5 ถนนทดสอบ อำเภอเมือง"); } await page.getByLabel("Postcode").fill("50200"); await page.getByText("Chiang Mai").waitFor(); await shot("change-address"); await press("Save"); await says("Address changed");
 
   // A price made for her: bought in the chat, never arrives, our team decides.
   await as("nok", "messages"); await page.locator(".order").first().click(); await press("Make an offer"); await page.getByLabel("What it is").fill("Seven Suns, oak frame"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Shipping (THB)").fill("120"); await shot("offer"); await press("Send offer"); await says("Offer sent");
@@ -118,15 +118,21 @@ const SAMPLE = "Use a sample photo (preview)";
   await press(SAMPLE); await shot("artist-ship"); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
   await shot("artist-order");
   await as("ton", "orders"); await page.locator(".order", { hasText: "Night Garden" }).click();
-  await press("Accept order"); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH999999");
+  await press("Accept order"); await press("Packed"); await says("packed"); await press("Print label"); await page.locator(".label-pics img").waitFor(); await shot("label"); await press("Close"); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH999999");
   await press(SAMPLE); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
 
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByText("TH0123456789").waitFor();
   await page.getByRole("link", { name: /^Track on/ }).waitFor(); await page.getByRole("button", { name: "Confirm received" }).waitFor(); await shot("order-on-the-way");
   await as("admin", "orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await press("Mark delivered"); await says("Marked delivered");
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await shot("order-delivered");
-  await confirm("Confirm received", "Yes, received"); await page.getByText("Completed").first().waitFor();
-  await page.getByRole("button", { name: "Write a review" }).first().click(); await page.getByRole("button", { name: "5 of 5" }).click(); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง"); await press("Post"); await says("Review posted");
+  // Received: the review opens by itself, with three questions, a photo, and the marks kept for the next work.
+  await press("Confirm received"); await press("Yes, received"); const box = page.locator("dialog[open]", { hasText: "How was it?" }); await box.waitFor();
+  const rate = async (name, n) => box.getByRole("group", { name }).getByRole("button", { name: `${n} of 5` }).click();
+  await rate("Quality", 5); if (await box.getByRole("button", { name: "Post" }).isEnabled()) problems.push("a review with one answer can be posted");
+  await rate("Packing and delivery", 4); await rate("Buying experience", 5); await page.getByLabel("Your words").fill("พิมพ์สวยมาก สีตรง");
+  await page.getByLabel("Add photos").setInputFiles([`${__dirname}/../public/images/market/suns.webp`, `${__dirname}/../public/images/market/sample-pack.webp`]); await box.locator(".thumbs > span").nth(1).waitFor(); await shot("review");
+  await press("Post"); await says("Review posted"); await page.waitForTimeout(400); if (await page.locator("dialog[open]").count()) { await page.keyboard.press("Escape"); }
+  await page.locator(".path li.done", { hasText: "Reviewed" }).waitFor(); await shot("order-reviewed");
   await page.locator(".order", { hasText: "SCA-" }).first().click(); await page.getByText("Certificate of authenticity").waitFor(); await page.getByText("Valid", { exact: true }).waitFor(); await shot("certificate");
 
   // Damaged: a photo, an answer, the way back, and the refund to her account.

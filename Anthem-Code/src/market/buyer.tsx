@@ -11,6 +11,7 @@ import type { Topic } from "./guide";
 import type { Row } from "./market";
 import { Stars } from "./order";
 import { Pay, Unpaid } from "./pay";
+import { Face } from "./face";
 import { ReviewList, ReviewSum } from "./reviews";
 import { Big } from "./photos";
 import { Rules } from "./rules";
@@ -193,7 +194,7 @@ function Work({ id }: { id: string }) {
         <div className="stack">
           <Card>
             <div className="head"><h1>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
-            <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><i aria-hidden="true">{l.shop[0]}</i>{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
+            <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
             {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />{(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{baht(l.price_satang)}</p>
             {l.story && <p className="pre">{l.story}</p>}
@@ -223,7 +224,7 @@ function Work({ id }: { id: string }) {
           <Trust file={digital} />
           {!!reviews?.length && (
             <Card title="Reviews" >
-              <ReviewSum rows={reviews} /><ReviewList rows={reviews} />
+              <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} />
             </Card>
           )}
         </div>
@@ -243,7 +244,7 @@ function ShopPage({ id }: { id: string }) {
     <>
       <Back to="" label="Shop" />
       <section className="card shop-top">
-        <span className="face" aria-hidden="true">{shop.name[0]}</span>
+        <Face src={shop.avatar} name={shop.name} />
         <div><h1>{shop.name}</h1><p className="pre">{shop.bio}</p>
           <p className="facts">{!!shop.followers && <span>{shop.followers} {shop.followers > 1 ? "followers" : "follower"}</span>}<span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
         <div className="acts">

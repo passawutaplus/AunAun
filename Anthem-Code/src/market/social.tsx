@@ -1,3 +1,4 @@
+import { Face } from "./face";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -63,7 +64,7 @@ export function Likes({ grid }: { grid: (rows: Row[]) => React.ReactNode }) {
       <Card title="Following" info="follows">
         {shops.map((s) => (
           <div className="line followed" key={s.id}>
-            <i className="face-s" aria-hidden="true">{s.name[0]}</i>
+            <Face look="face-s" src={s.avatar} name={s.name} />
             <div><Link to={`${MARKET_LINKS.shop}/shop/${s.id}`}><b>{s.name}</b></Link><small>{s.works} works{s.away && ` · ${tx("พักร้อน", "on vacation")}`}</small></div>
             <div className="acts"><Follow shop={s} what="shop" /><Follow shop={s} what="artist" /></div>
           </div>
@@ -77,7 +78,7 @@ export function Likes({ grid }: { grid: (rows: Row[]) => React.ReactNode }) {
 /** The person behind the shop, on SAMECOR. */
 export const Artist = ({ shop }: { shop: Row }) => (
   <section className="card artist">
-    <i className="face-s" aria-hidden="true">{shop.name[0]}</i>
+    <Face look="face-s" src={shop.avatar} name={shop.name} />
     <div><span className="lab">Artist<Info about="follows" /></span>{shop.profile ? <Link className="link" to={`/@${shop.profile}`}>@{shop.profile}</Link> : <b className="cut">@{shop.handle}</b>}{!!shop.fans && <small>{shop.fans} {shop.fans > 1 ? "followers" : "follower"}</small>}</div>
     <Follow shop={shop} what="artist" />
   </section>

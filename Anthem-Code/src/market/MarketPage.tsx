@@ -8,6 +8,7 @@ import { WHO } from "../../api/_market/people.js";
 import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
 import { guestCart, useCartCount } from "./cart";
+import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
 import { GuideSheet, type Topic } from "./guide";
 import { Remote } from "./market";
@@ -265,6 +266,7 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
   const chats = useRows(area !== "admin" ? "unreadChats" : null, [me, area === "my"])?.[0]?.n;
   const paused = selling && shop?.status === "suspended";
   const ready = !selling || shop?.status === "approved" || paused;
+  const self = useRows(area === "my" && me ? "person" : null, [me])?.[0];
   const strip = useRef<HTMLElement>(null);
   // On phones the strip is wider than the screen: bring the open section into view.
   useEffect(() => {
@@ -273,7 +275,7 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
   }, [here, ready]);
   return (
     <aside className={detail ? "side in-detail" : "side"}>
-      <span className="face" aria-hidden="true">{(shop?.name ?? name)[0]}</span>
+      <Face src={(shop ?? self)?.avatar} name={shop?.name ?? name} />
       <h1 className="area">{TITLE[area]}</h1>
       <p className="handle">{shop?.name ?? name}</p>
       {area !== "admin" && ready && !paused && (

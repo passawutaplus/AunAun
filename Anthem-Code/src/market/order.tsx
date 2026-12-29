@@ -53,7 +53,7 @@ export function Track({ o, as = "buyer" }: { o: Row; as?: "buyer" | "shop" | "ad
   const now = o.status === "disputed" ? -1 : steps.findIndex(([, , at]) => !at);
   return (
     <ol className={`path n${steps.length}`}>{steps.map(([icon, name, at, done, next], i) => (
-      <li key={name} className={at ? "done" : i === now ? "now" : ""} aria-current={i === now ? "step" : undefined}>
+      <li key={name} className={at ? "done" : i === now ? "next" : ""} aria-current={i === now ? "step" : undefined}>
         <i><Icon name={at && i !== steps.length - 1 && icon !== "badge" ? "check" : icon} /></i>
         <div><b>{name}</b><small>{at ? done : i === now ? next : ""}</small></div>
         <time>{at ? dayTime(at) : ""}</time>
