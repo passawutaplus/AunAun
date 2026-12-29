@@ -1,11 +1,21 @@
 # Marketplace (preview)
 
-The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/studio`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
+The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-store`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql` and `sql/003_shops_shipping.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql`, `sql/013_reviews.sql` and `sql/014_after_bots.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
+- **Files are off** for now (`src/market/sells.js`): the shop opens with works that go in a parcel. Nothing was taken out; `true` brings files back in the shop, the form, the rules, the samples and the server.
+
+## Stock
+
+- `edition_total - sold - reserved` is what can be sold now, everywhere. `edition_size` is the promise on the certificate, `away` the part of `sold` that went without us. An artist takes copies out (`stock_out`), puts a mistake back (`stock_undo`) or counts again (`stock_set`); `stock_log` shows every change beside our own orders.
+- A number (`certificates.edition_no`, `stock_moves.numbers`) belongs to one copy for good: it is free again only when that copy came back.
+
+## Categories and details
+
+`src/market/specs.ts` lists every category and what it asks, `sql/011_specs.sql` keeps the answers (`listings.category`, `specs`, `photos`). Answers are stored in English and read with Thai beside them. Once a copy is sold an answer stays; blanks can still be filled in.
 
 ## Autopilot (one person runs the shop)
 
@@ -17,8 +27,43 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 
 ## Who goes where
 
-`/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-shop` My Shop: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
+`/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-store` My Store: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
 Tracking: the artist picks the carrier, types the number and adds a packing photo; the buyer copies the number into the carrier's own page. Nothing asks the carriers yet, so "Delivered" comes from us or the buyer's "It arrived".
+
+## Phone, tablet and computer
+
+Three layouts from one set of pages: `market.css` (phones, and computers from 1000 px) and `market-tablet.css` (wider than 600 px and used by touch, at any size). Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form in three columns, notifications under the bell. Tablets keep the phone's bottom bar, centred, at both turns of the screen, like the main site. Upright: three works a row, filters in a sheet, name and main button above a strip of tabs. On its side: filters beside four works a row, everything on one heading line, Messages in three panes.
+Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time left; "Save QR" draws the same ticket as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay.
+
+## Chat and the main site
+
+One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.
+Messages in another language are translated for the reader (`007_translate.sql`): the page asks with `translate_ask`, the row wakes `market-bot`, Google Gemini answers and the text is kept, once per message and language. 200 a day per person, 2,000 in all. The reader can see the original or turn it off. The privacy policy must name this before samecor.com gets it, and the Google key must be on a paid plan (free plans may use what is sent).
+A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). `api/_market/samecor.js` asks the main site (public key, read only) whether the profile exists and the post is that profile's; saving fails otherwise. That the profile is the applicant's own is still ours to check when we review the application.
+
+## Likes, sharing, follows
+
+`social.tsx`, tables in `006_social.sql`. A like saves the work in My Shopping › Likes and tells the buyer when its price drops; who liked is private, only the count shows. Following a shop: told about new works (once a day per shop at most) and when it opens again. Following the artist is about the person: on samecor.com that must be the site's own follow; the preview keeps a stand-in table, so nobody real is followed. Sharing uses the site's own share panel.
+"Arrives" before paying = the shop's ship-by day (from the rules) + 1 to 3 days on the road. Those days are our estimate, not a carrier's.
+
+## Notices, language, explanations
+
+- Every notice has a kind in `notice_kinds` (`005_care.sql`): topic, push or mail or both, where it leads, and its words in Thai and English. People switch topics off in Notifications (buyers) and Settings (artists); money and account can't be switched off. A message goes out by mail only when it stays unread for a day.
+- Push in the preview: `usePush` shows new notices through the site's `public/sw.js` while the site is open. On samecor.com they belong in the site's own push, which also works when it is closed. Mail: `noticeMail` in `_shared/market-mail.ts`, sent by `market-bot`.
+- Headings and buttons are English. Small explanations follow the site's language through `tx(thai, english)` in `words.ts`; the button in the header switches.
+- Long explanations live behind the "i" buttons: `guide.tsx`, one drawing and a few lines per topic. When a rule in the SQL changes, change its topic too.
+
+## Returns, refunds, offers
+
+A buyer reports a problem with photos; the artist answers, refunds, or asks for the work back with a return address. The buyer enters the parcel number and the refund starts when the artist has the work. Our team decides when they don't agree, within five business days; after that both sides and we are told it is late. A refund waits for the buyer's bank account, then shows in `/market/admin` to transfer. That the shop pays the return postage when the work is faulty is a draft rule.
+In a chat the shop can send an offer (price, shipping, what it is); only that buyer can put it in the cart, and it takes the place of the usual price there. Shipping must be filled in (0 = free).
+Part of the money (`008_part_refund.sql`): a damaged work the buyer keeps (10, 30 or 50 % of its price, three photos), or pieces that didn't come (their price and what they added to the shipping). The artist has 3 days: agree, change the level once, ask for the work back, send the missing piece, or let our team decide. Silence pays claims up to 30 % and ฿1,000 by itself, a buyer's first in 90 days; the rest goes to our team. We give back our 10 % of what is refunded.
+
+## Paying: PromptPay, cards, codes
+
+`bill_quote()` works out every bill and `checkout_pay()` refuses a total that differs from it. PromptPay's fee is on the bill and taken off again: we pay it. A card's fee is added, less what PromptPay would have cost us. Artists get the same either way and can switch cards off. A shipping code takes a set amount off the shipping; we pay it, never the artist, once per buyer. The rates are in `settings` (`qr_bps`, `card_bps`, `card_fixed_satang`, `fee_vat_bps`) and came from public search results: check them against Stripe's own, foreign cards cost more, and ask Stripe whether adding a card fee is allowed before real money.
+
+Either side can report a conversation; our team can read it until it is closed with a sentence about what was done, which the reporter gets. Our team can stop an unshipped or lost order and refund it (`order_stop`).
 
 ## Settings of samecor-market-preview
 
@@ -26,11 +71,11 @@ Tracking: the artist picks the carrier, types the number and adds a packing phot
 
 ## Before samecor.com
 
-Take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · Thai/English/中文 words · the artist's whole account number stored encrypted (today only the last 4 digits, so the owner needs it to transfer) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
+Check that a shop's profile is the signed-in person's own · replace the stand-in artist follow with the site's own · title and picture in the preview of shared work and shop links · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · 中文 words · bank account numbers encrypted (now plain text that only our own role can read) · Stripe's answer about the card fee · card disputes (chargebacks) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
 
 ## Rules in the SQL (table `settings`)
 
-One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · received by itself 7 days after delivery, then 3 days to report · 10 % on works, none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
+One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · a parcel nobody spoke about counts as delivered after 10 days · received by itself 7 days after delivery, then 3 days to report · Thai addresses only, changeable until it ships · title, picture, size, medium and AI use locked while someone pays and once a copy is sold; the price once all are sold · 10 % on works, none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
 
 ## Try it on this computer
 
@@ -40,5 +85,9 @@ PGPORT=54329 market/race.sh                # simultaneous buyers, on a throwaway
 npx vite preview --host 127.0.0.1 --port 4179                      # a build made with the settings above
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
-node market/flow.cjs http://localhost:8788 [folder] [--phone] [--stripe]   # every role, by clicking, from the home page
+node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
 ```
+
+## Addresses and labels
+`sql/012_addresses.sql`: up to 3 saved addresses per person and side (`buyer` = where parcels go, `shop` = the sender). The database counts them, not the page. Only the owner can read them. An order copies the address, so changing a saved one never moves a parcel. A shop's main address is also its return address.
+`src/market/label.tsx` draws the label once, as a picture at 300 dpi (100 × 150 mm). The same picture is shown, printed (sticker or A4) and saved, so it looks the same on every device.

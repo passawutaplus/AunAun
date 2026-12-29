@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { Query, Remote, Row } from "./market";
-import { ERRORS, STATUS } from "./words";
+import type { Topic } from "./guide";
+import { Link } from "react-router-dom";
+import { SC_LINKS } from "@/redesign/routes";
+import { broken, type Query, type Remote, type Row } from "./market";
+import { ERRORS, pick, STATUS, tx } from "./words";
 
 export type App = {
   m: Remote;
@@ -14,8 +17,13 @@ export type App = {
   /** Run a change, refresh every list, say what happened. Answers false when it was refused. */
   act: (work: () => Promise<unknown>, done?: string) => Promise<boolean>;
   toast: (text: string) => void;
+  /** Something could not be read; the page says so instead of showing an empty list. */
+  lost: () => void;
   /** Ask to sign in, then go on to `next`. */
   login: (next: string) => void;
+  /** Open the picture and the full words about something. */
+  explain: (topic: Topic) => void;
+  lang: string;
 };
 export const AppContext = createContext<App>(null!);
 export const useApp = () => useContext(AppContext);
@@ -23,24 +31,30 @@ export const useApp = () => useContext(AppContext);
 export const errorText = (e: unknown) => {
   const code = e instanceof Error ? e.message : String(e);
   if (!ERRORS[code]) console.error(e);
-  return ERRORS[code] ?? "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
+  return pick(ERRORS[code]) || tx("ทำรายการไม่สำเร็จ ลองอีกครั้ง", "That didn't work. Try again");
 };
 
 /** Read again after every change. No name = nothing to read now. */
 export function useRows(name: Query | null, params: unknown[] = []): Row[] | null {
-  const { m, me, version } = useApp();
+  const { m, me, version, lost } = useApp();
   const key = `${me}|${name}|${JSON.stringify(params)}`;
   const [state, setState] = useState<{ key: string; rows: Row[] } | null>(null);
   useEffect(() => {
     if (!name) return;
     let live = true;
-    m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => live && (console.error(e), setState({ key, rows: [] })));
+    m.q(me, name, params).then((rows) => live && setState({ key, rows }), (e) => {
+      if (!live) return;
+      console.error(e);
+      if (broken(e)) lost();
+      else setState({ key, rows: [] });
+    });
     return () => void (live = false);
   }, [key, version]);
   return state?.key === key ? state.rows : null;
 }
 
 const PATHS: Record<string, string> = {
+  card: "M3 6h18v12H3zM3 10h18M7 15h3",
   shop: "M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2",
   cart: "M3 4h3l2 12h10l2-8H7M9 20h.01M17 20h.01",
   box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
@@ -54,8 +68,34 @@ const PATHS: Record<string, string> = {
   back: "M15 5l-7 7 7 7",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
-  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.6-4 3.800-6 8-6s7.400 2 8 6",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.6-4 3.8-6 8-6s7.4 2 8 6",
   down: "M6 9l6 6 6-6",
+  chat: "M4 5h16v11H10l-4 4v-4H4z",
+  badge: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",
+  chart: "M5 20V10M12 20V4M19 20v-7",
+  list: "M4 7l1.5 1.5L8 6M4 14l1.5 1.500L8 13M11 7.500h9M11 14.500h9",
+  filter: "M4 7h16M7 12h10M10 17h4",
+  check: "M5 12.500l4.5 4.500L19 7.5",
+  video: "M4 7h11v10H4zM15 11l5-3v8l-5-3z",
+  camera: "M4 8h4l1.5-3h5L16 8h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  pin: "M12 21c-4-5-7-8-7-11a7 7 0 0 1 14 0c0 3-3 6-7 11zM12 12.500a2.500 2.500 0 1 0 0-5a2.500 2.500 0 0 0 0 5z",
+  print: "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z",
+  truck: "M3 6h11v10H3zM14 9h4l3 4v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  phone: "M8 3h8v18H8zM11 18h2",
+  bank: "M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16",
+  undo: "M9 7L5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  star: "M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z",
+  globe: "M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17zM3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17",
+  heart: "M12 20C5 15.500 3.500 12 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 3-1.500 6.500-8.500 11z",
+  share: "M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.600L7 7M17 17l1.4 1.400M5.6 18.400L7 17M17 7l1.4-1.4",
+  save: "M12 4v11M7 10.500l5 5 5-5M5 20h14",
 };
 export const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -80,20 +120,31 @@ export function Btn({ children, onClick, kind = "main", disabled, type }: { chil
   );
 }
 
-export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
-  <label className="field">
-    <span className="lab">{label}</span>
-    {children}
-    {hint && <small>{hint}</small>}
-  </label>
+/** The small i: everything we could say about this, behind one tap. */
+export const Info = ({ about, label }: { about: Topic; label?: string }) => {
+  const { explain } = useApp();
+  return (
+    <button type="button" className={label ? "info named" : "info"} aria-label={label ? undefined : tx("อธิบายเพิ่ม", "More about this")} onClick={(e) => { e.preventDefault(); explain(about); }}>
+      <i aria-hidden="true">i</i>{label}
+    </button>
+  );
+};
+
+/** `bad` = what is wrong with it, shown in red. */
+export const Field = ({ label, hint, children, info, bad }: { label: string; hint?: string; children: ReactNode; info?: Topic; bad?: string | false }) => (
+  <div className={bad ? "field bad" : "field"}>
+    <label><span className="lab">{label}</span>{children}</label>
+    {info && <Info about={info} />}
+    {bad ? <small role="alert">{bad}</small> : hint && <small>{hint}</small>}
+  </div>
 );
 
-export const Card = ({ title, sub, children, side }: { title?: string; sub?: string; children?: ReactNode; side?: ReactNode }) => (
-  <section className="card">
+export const Card = ({ title, sub, children, side, look, info }: { title?: string; sub?: string; children?: ReactNode; side?: ReactNode; look?: string; info?: Topic }) => (
+  <section className={look ? `card ${look}` : "card"}>
     {(title || side) && (
       <header>
         <div>
-          {title && <h2>{title}</h2>}
+          {title && <h2>{title}{info && <Info about={info} />}</h2>}
           {sub && <p className="th">{sub}</p>}
         </div>
         {side}
@@ -112,37 +163,72 @@ export const Empty = ({ text, action }: { text: string; action?: ReactNode }) =>
 
 export const Status = ({ s }: { s: string }) => <span className={`tag s-${s}`}>{STATUS[s][0]}</span>;
 
-export const KV = ({ rows }: { rows: [string, ReactNode][] }) => (
+export const KV = ({ rows }: { rows: [string, ReactNode, Topic?][] }) => (
   <dl className="kv">
-    {rows.map(([k, v]) => (
+    {rows.map(([k, v, about]) => (
       <div key={k}>
-        <dt>{k}</dt>
+        <dt>{k}{about && <Info about={about} />}</dt>
         <dd>{v}</dd>
       </div>
     ))}
   </dl>
 );
 
-export function Sheet({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: ReactNode }) {
+const Close = createContext<() => void>(() => undefined);
+/** Closes the sheet it is in, asking first when something was typed. */
+export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="line" onClick={useContext(Close)}>{label}</Btn>;
+
+/**
+ * `look` changes it on computers only: "wide" = a two column form, "drop" = hangs under the bell.
+ * `dirty` = something was typed: Esc, × and a tap outside ask before throwing it away.
+ */
+export function Sheet({ title, sub, onClose, children, look, dirty, info }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo"; dirty?: boolean; info?: Topic }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
+  const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current.close()}>
+    <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && onClose()}
+      onCancel={(e) => { if (dirty) { e.preventDefault(); setSure(true); } }} onClick={(e) => e.target === ref.current && close()}>
       <div className="sheet-in">
         <header>
           <div>
-            <h2>{title}</h2>
+            <h2>{title}{info && <Info about={info} />}</h2>
             {sub && <p className="th">{sub}</p>}
           </div>
-          <button type="button" className="round" aria-label="Close" onClick={() => ref.current?.close()}>
+          <button type="button" className="round" aria-label="Close" onClick={close}>
             <Icon name="close" />
           </button>
         </header>
-        {children}
+        <Close.Provider value={close}>{children}</Close.Provider>
+        {sure && (
+          <div className="sure" role="alertdialog" aria-label="Leave without saving?">
+            <span>{tx("ยังไม่ได้บันทึก ทิ้งที่พิมพ์ไว้ไหม", "Not saved yet. Throw it away?")}</span>
+            <Btn kind="line" onClick={() => ref.current?.close()}>Discard</Btn><Btn onClick={() => setSure(false)}>Keep editing</Btn>
+          </div>
+        )}
       </div>
     </dialog>
   );
 }
+
+export const Back = ({ to, label }: { to: string; label: string }) => {
+  const { go } = useApp();
+  return <button type="button" className="back" onClick={() => go(to)}><Icon name="back" />{label}</button>;
+};
+
+/** The ways back to the rest of SAMECOR. `profile` = the shop's own handle. */
+export const Elsewhere = ({ profile }: { profile?: string }) => {
+  const links: [icon: string, label: string, to: string][] = [["image", "My Studio", SC_LINKS.myStudio], ["user", profile ? `@${profile}` : "My profile", profile ? `/@${profile}` : SC_LINKS.myProfile], ["plus", "Post a work", SC_LINKS.upload], ["home", "Explore", SC_LINKS.home]];
+  return <Card title="On SAMECOR"><nav className="else" aria-label="On SAMECOR">{links.map(([icon, label, to]) => <Link key={to} to={to}><Icon name={icon} />{label}</Link>)}</nav></Card>;
+};
+
+/** A person to ask, on every page where something can go wrong. */
+export const Help = ({ about }: { about?: string }) => (
+  <Card title="Need help?" sub={tx("ทีมงานตอบภายใน 1 วันทำการ", "Our team answers within a business day")}>
+    <div className="acts"><a className="btn ghost" href="https://lin.ee/SsLcqdK" target="_blank" rel="noreferrer">LINE @samecor</a><a className="btn ghost" href={`mailto:support@samecor.com${about ? `?subject=${encodeURIComponent(about)}` : ""}`}>E-mail</a></div>
+  </Card>
+);
 
 export const LoginFirst = ({ title, text }: { title: string; text: string }) => {
   const { login } = useApp();
@@ -151,32 +237,41 @@ export const LoginFirst = ({ title, text }: { title: string; text: string }) => 
   );
 };
 
-export function BankFields({ f, setF }: { f: Row; setF: (f: any) => void }) {
+export const BANKS = ["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb", "GSB", "UOB"];
+/** Where money goes: an artist's income, a buyer's refund. */
+export function BankFields({ f, setF, info }: { f: Row; setF: (f: any) => void; info?: Topic }) {
   return (
     <>
-      <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb"].map((b) => <option key={b}>{b}</option>)}</select></Field>
-      <Field label="Account name" hint="ต้องตรงกับชื่อที่ยืนยันตัวตน"><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
-      <Field label="Last 4 digits" hint="พรีวิวไม่เก็บเลขบัญชีเต็ม ใส่เลขสมมติได้"><input inputMode="numeric" maxLength={4} value={f.last4} onChange={(e) => setF({ ...f, last4: e.target.value.replace(/\D/g, "") })} /></Field>
+      <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{BANKS.map((b) => <option key={b}>{b}</option>)}</select></Field>
+      <Field label="Account name" info={info}><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Account number" hint={tx("พรีวิว: ใส่เลขสมมติ 10 หลัก", "Preview: make up 10 digits")}><input inputMode="numeric" maxLength={18} value={f.account} onChange={(e) => setF({ ...f, account: e.target.value.replace(/[^\d-]/g, "") })} placeholder="012-3-45678-9" autoComplete="off" /></Field>
     </>
   );
 }
 
-/** A button that asks first, with an optional line to write. */
-export function Ask({ label, title, sub, field, run, done, kind = "line", ok = "Confirm" }: {
-  label: string; title: string; sub?: string; field?: string; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string;
+/** Tap to copy: a tracking number, an account. */
+export function Copy({ text }: { text: string }) {
+  const { act } = useApp();
+  return <button type="button" className="copy" aria-label={`Copy ${text}`} onClick={() => act(() => navigator.clipboard.writeText(text), tx("คัดลอกแล้ว", "Copied"))}><b className="num">{text}</b><Icon name="copy" /></button>;
+}
+
+/** A button that asks first. With `field` there is a line to write, `least` letters long. */
+export function Ask({ label, title, sub, field, least = 3, run, done, kind = "line", ok = "Confirm", link, info, children }: {
+  label: string; title: string; sub?: string; field?: string; children?: ReactNode; least?: number; run: (text: string) => Promise<unknown>; done?: string; kind?: "main" | "line"; ok?: string; link?: boolean; info?: Topic;
 }) {
   const { act } = useApp();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   return (
     <>
-      <Btn kind={kind} onClick={() => setOpen(true)}>{label}</Btn>
+      {link ? <button type="button" className="link" onClick={() => setOpen(true)}>{label}</button> : <Btn kind={kind} onClick={() => setOpen(true)}>{label}</Btn>}
       {open && (
-        <Sheet title={title} sub={sub} onClose={() => setOpen(false)}>
+        <Sheet title={title} sub={sub} info={info} onClose={() => setOpen(false)}>
           {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>}
+          {children}
           <div className="acts">
-            <Btn kind="line" onClick={() => setOpen(false)}>Back</Btn>
-            <Btn onClick={async () => { if (await act(() => run(text), done)) setOpen(false); }}>{ok}</Btn>
+            <BackBtn />
+            <Btn disabled={!!field && text.trim().length < least} onClick={async () => { if (await act(() => run(text), done)) setOpen(false); }}>{ok}</Btn>
           </div>
         </Sheet>
       )}

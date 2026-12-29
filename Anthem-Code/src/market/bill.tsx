@@ -1,0 +1,63 @@
+import type { ReactNode } from "react";
+import type { Row } from "./market";
+import type { Topic } from "./guide";
+import { Icon, Info } from "./ui";
+import { baht, tx } from "./words";
+
+const signed = (n: number) => (n < 0 ? `−${baht(-n)}` : baht(n));
+export type BillGroup = { title: string; sum: number; lines?: [label: string, satang: number][]; note?: string; info?: Topic; free?: boolean; less?: boolean; open?: boolean };
+
+/** A bill in a few big lines; each opens to show what it is made of. `open` = everything shown, for papers. */
+export function Bill({ groups, total, label = "Total", open, children }: { groups: BillGroup[]; total: number; label?: string; open?: boolean; children?: ReactNode }) {
+  return (
+    <div className="bill">
+      {groups.map((g) => {
+        const sum = <b className={g.less ? "minus" : ""}>{g.free ? tx("ฟรี", "Free") : signed(g.sum)}</b>;
+        if (!g.lines?.length && !g.note) return <div className="bill-row" key={g.title}><span>{g.title}</span>{sum}</div>;
+        return (
+          <details key={g.title} open={open || g.open}>
+            <summary><span>{g.title}<Icon name="down" /></span>{sum}</summary>
+            <dl>{g.lines?.map(([k, n], i) => <div key={k + i}><dt>{k}</dt><dd className={n < 0 ? "minus" : ""}>{signed(n)}</dd></div>)}</dl>
+            {g.note && <p className="th">{g.note}{g.info && <Info about={g.info} />}</p>}
+          </details>
+        );
+      })}
+      <div className="total"><span>{label}</span><b>{baht(total)}</b></div>
+      {children}
+    </div>
+  );
+}
+
+const times = (i: Row) => `${i.title}${i.qty > 1 ? ` × ${i.qty}` : ""}`;
+export const worksGroup = (items: Row[]): BillGroup => ({ title: "Works", sum: items.reduce((n, i) => n + i.unit * i.qty, 0), lines: items.map((i) => [times(i), i.unit * i.qty]) });
+/** `off` = what a code pays of it. The code has a line of its own, so it shows without opening anything. */
+export function shippingGroup(items: Row[], ship: number, off = 0, code = ""): BillGroup[] {
+  return ship ? [{ title: "Shipping", sum: ship, lines: items.filter((i) => i.ship).map((i) => [times(i), i.ship] as [string, number]) }, ...(off ? [{ title: `Code ${code}`, sum: -off, less: true }] : [])] : [];
+}
+/** PromptPay costs the buyer nothing: we pay it. For a card we pay as much, they pay the rest. */
+export const feeGroup = (fee: number, help: number, card: boolean): BillGroup[] => fee ? [{
+  title: "Payment fee", sum: fee - help, free: fee === help, lines: [[card ? "Card payment fee" : "PromptPay payment fee", fee], [card ? "Paid by SAMECOR" : "PromptPay discount", -help]],
+}] : [];
+
+/** One order, as its buyer, its artist or our team sees it. An order's own amounts are what is left after a part refund, so that is added back first. */
+export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" }) {
+  const ship = o.shipping_satang + o.back_ship_satang;
+  const back: BillGroup[] = o.back_satang ? [{ title: "Refund to the buyer", sum: -o.back_satang, ...(o.back_ship_satang ? { lines: [["Works", o.back_ship_satang - o.back_satang], ["Shipping", -o.back_ship_satang]] as [string, number][] } : {}) }] : [];
+  if (as === "shop") {
+    const [s] = shippingGroup(o.items, ship);
+    return (
+      <Bill label="You get" total={o.net_satang} groups={[
+        worksGroup(o.items),
+        ...(s ? [{ ...s, note: o.off_satang ? tx(`ลูกค้าใช้โค้ดลดค่าส่ง ${baht(o.off_satang)} เราออกให้ คุณได้เต็ม`, `The buyer used a code for ${baht(o.off_satang)}. We pay it, you get all of it`) : undefined }] : []),
+        ...back,
+        { title: "SAMECOR 10%", sum: -o.commission_satang, note: tx("รวมค่ารับชำระเงินแล้ว ไม่มีค่าอื่น", "Payment costs included, nothing else to pay"), info: "commission" },
+      ]} />
+    );
+  }
+  const card = o.method === "card";
+  const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...shippingGroup(o.items, ship, o.off_satang, o.code), ...feeGroup(o.fee_satang, o.help_satang, card), ...back]} />;
+  if (as === "buyer" || o.money === "refunded" || o.money === "none") return bill;
+  return <>{bill}<Bill label="Left for us" total={o.commission_satang - o.help_satang - o.off_satang} groups={[
+    { title: "Our 10%", sum: o.commission_satang }, { title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }, ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
+  ]} /><Bill label="Artist gets" total={o.net_satang} groups={[]} /></>;
+}

@@ -8,20 +8,22 @@ import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { shipping } from "../cart";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews", "014_after_bots"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
   const db = new PGlite();
   await db.exec(sql);
   m = new Market(db);
-  await seed(m);
+  await seed(m, true);
 }, 60000);
 // Whatever a test did, the books must still add up.
 afterEach(async () => {
   expect(await m.q("service", "select * from books_check()")).toEqual([]);
 });
 
+const PIC = "/images/market/sample-pack.webp";
+const FORM = { name: "Ploy", bio: "", legal_name: "Ploy", card: PIC, face: PIC, bank: "KBank", account_name: "Ploy", account_no: "0123451234" };
 const uuid = () => crypto.randomUUID();
 const work = async (title: string) => (await m.q("service", "select * from listings where title = $1", [title]))[0];
 const add = async (title: string, qty = 1, who = buyer) => m.call(who, "cart_set", (await work(title)).id, qty);
@@ -42,6 +44,54 @@ async function shipped(title: string) {
   await m.call(o.shop_id, "order_ship", o.id, "Flash", "TH12345", "pack.jpg", true);
   return o;
 }
+
+describe("messages and links to the main site", () => {
+  const say = (from: string, b: string, s: string, text: string, listing: string | null = null) => m.call(from, "message_send", b, s, text, listing);
+  it("lets a buyer ask and the shop answer, with one unread notice per conversation", async () => {
+    await say(buyer, buyer, nok, "ใส่กรอบได้ไหม", (await work("Seven Suns")).id);
+    await say(buyer, buyer, nok, "ขอสีเข้ม");
+    const mine = await m.q(nok, "select kind, body from notices where from_id = $1", [buyer]);
+    expect(mine).toEqual([{ kind: "chat.shop", body: "ขอสีเข้ม" }]);
+    expect((await m.q(nok, QUERIES.threads, [nok, false])).map((t) => [t.name, t.unread])).toEqual([["Mina", 2]]);
+    await say(nok, buyer, nok, "ได้ครับ");
+    await m.call(nok, "messages_read", buyer, nok);
+    expect((await m.q(nok, QUERIES.unreadChats, [nok, false]))[0].n).toBe(0);
+    expect((await m.q(buyer, QUERIES.unreadChats, [buyer, true]))[0].n).toBe(1);
+    expect((await m.q(buyer, QUERIES.thread, [buyer, nok])).map((r) => [r.body, r.title])).toEqual([["ได้ครับ", null], ["ขอสีเข้ม", null], ["ใส่กรอบได้ไหม", "Seven Suns"]]);
+  });
+  it("keeps strangers, other people's names and empty messages out", async () => {
+    await expect(say(nok, buyer, nok, "ซื้อไหม")).rejects.toThrow("not_allowed");
+    await expect(say(ton, buyer, nok, "x")).rejects.toThrow("not_allowed");
+    await expect(say(buyer, buyer, ploy, "x")).rejects.toThrow("not_found");
+    await expect(say(nok, nok, nok, "x")).rejects.toThrow("not_allowed");
+    await expect(say(buyer, buyer, nok, "  ")).rejects.toThrow("message_empty");
+    await say(buyer, buyer, nok, "สวัสดี");
+    for (const who of [ton, admin]) expect(await m.q(who, QUERIES.thread, [buyer, nok])).toEqual([]);
+    await expect(m.q(null, QUERIES.thread, [buyer, nok])).rejects.toThrow("permission denied");
+    await expect(m.call(ton, "messages_read", buyer, nok)).rejects.toThrow("not_allowed");
+    await expect(m.q(buyer, "insert into messages (buyer_id, shop_id, sender, body, at) values ($1, $2, $1, 'x', now())", [buyer, nok])).rejects.toThrow("permission denied");
+    for (let i = 0; i < 19; i++) await say(buyer, buyer, nok, `${i}`);
+    await expect(say(buyer, buyer, nok, "อีกข้อความ")).rejects.toThrow("slow_down");
+  });
+  it("lets a shop write to its buyer, and our team read it once a problem is reported", async () => {
+    const o = await shipped("Quiet Hills");
+    await say(nok, buyer, nok, "ส่งแล้วนะครับ");
+    expect(await m.q(admin, QUERIES.thread, [buyer, nok])).toEqual([]);
+    await m.call(buyer, "dispute_open", o.id, "damaged", "มุมกระดาษยับมา", [PIC]);
+    expect((await m.q(admin, QUERIES.thread, [buyer, nok])).length).toBe(1);
+  });
+  it("ties a listing to a post and a shop to a profile, only by their owner", async () => {
+    const id = (await work("Seven Suns")).id, post = "0a1b2c3d-0000-4000-8000-00000000abcd";
+    await m.call(nok, "listing_post", id, post);
+    await m.call(nok, "shop_profile", "@Nok.Studio");
+    expect((await m.q(null, QUERIES.forPost, [post])).map((l) => [l.title, l.profile])).toEqual([["Seven Suns", "Nok.Studio"]]);
+    expect((await m.q(null, QUERIES.shopOfProfile, ["nok.studio"])).map((s) => [s.name, s.works])).toEqual([["Nok Studio", 4]]);
+    expect(await m.q(null, QUERIES.shopOfProfile, [""])).toEqual([]);
+    await expect(m.call(ton, "listing_post", id, post)).rejects.toThrow("not_found");
+    await expect(m.call(nok, "listing_post", id, "javascript:alert(1)")).rejects.toThrow("post_link");
+    await expect(m.call(nok, "shop_profile", "a/../b")).rejects.toThrow("profile_handle");
+  });
+});
 
 describe("cart and checkout", () => {
   it("splits one payment into one order per artist, files apart from parcels", async () => {
@@ -153,9 +203,10 @@ describe("from payment to the artist's bank", () => {
 
   it("receives by itself after 7 days, then waits 3 more", async () => {
     const o = await shipped("Seven Suns");
-    await m.skip(24 * 30);
-    expect((await order(o.id)).status).toBe("shipped"); // never delivered: no money moves
-    await m.call(admin, "order_delivered", o.id);
+    await m.skip(24 * 9);
+    expect((await order(o.id)).status).toBe("shipped");
+    await m.skip(24 * 2); // nobody told us it arrived: 10 days after shipping it counts as delivered
+    expect(await order(o.id)).toMatchObject({ status: "delivered", money: "held" });
     await m.skip(24 * 7);
     expect(await order(o.id)).toMatchObject({ status: "received", received_by: "auto", money: "held" });
     await m.skip(24 * 3);
@@ -182,7 +233,7 @@ describe("from payment to the artist's bank", () => {
     const o = await shipped("Seven Suns");
     await m.call(buyer, "order_receive", o.id);
     await m.skip(24 * 7);
-    await m.call(nok, "bank_change", "SCB", "Someone", "1111");
+    await m.call(nok, "bank_change", "SCB", "Nok Studio", "0123451111");
     await expect(m.call(nok, "payout_request", 50000, uuid())).rejects.toThrow("bank_just_changed");
     await m.skip(73);
     await expect(m.call(nok, "payout_request", 40000, uuid())).rejects.toThrow("payout_minimum");
@@ -205,7 +256,7 @@ describe("when things go wrong", () => {
   it("freezes the money during a dispute, refund or release", async () => {
     const a = await shipped("Seven Suns");
     await m.call("service", "order_delivered", a.id);
-    await m.call(buyer, "dispute_open", a.id, "damaged", "มุมกระดาษยับ");
+    await m.call(buyer, "dispute_open", a.id, "damaged", "มุมกระดาษยับ", [PIC]);
     await m.skip(24 * 60);
     expect((await order(a.id)).money).toBe("held");
     await m.call(nok, "dispute_reply", a.id, "แพ็กแน่นแล้ว");
@@ -231,7 +282,7 @@ describe("when things go wrong", () => {
   it("does not allow a report once the order is finished", async () => {
     const o = await shipped("Seven Suns");
     await m.call(buyer, "order_receive", o.id);
-    await expect(m.call(buyer, "dispute_open", o.id, "damaged", "ของแตกมา")).rejects.toThrow("too_late_to_report");
+    await expect(m.call(buyer, "dispute_open", o.id, "damaged", "ของแตกมา", [PIC])).rejects.toThrow("too_late_to_report");
   });
 });
 
@@ -304,7 +355,7 @@ describe("who can do what", () => {
   });
 
   it("lets any member apply, and opens the shop only when we approve", async () => {
-    const apply = (who: string | null) => m.call(who, "shop_apply", "Ploy Ceramics", "", "KBank", "Ploy", "1234");
+    const apply = (who: string | null) => m.call(who, "shop_apply", { ...FORM, name: "Ploy Ceramics" });
     const add = () => m.call(ploy, "listing_save", null, { kind: "print", title: "A", size: "A4", price_satang: 50000, edition_total: 3 });
     const shop = async () => (await m.q(ploy, "select status, review_note from shops where id = $1", [ploy]))[0];
     await expect(apply(null)).rejects.toThrow();

@@ -1,10 +1,10 @@
-/** Stands in for Stripe on this computer: PromptPay payments and their test page. Usage: node market/fake-stripe.mjs [port] */
+/** Stands in for Stripe on this computer: PromptPay and card payments, refunds, and their test page. Usage: node market/fake-stripe.mjs [port] */
 import http from "node:http";
 
 const port = Number(process.argv[2] ?? 8790);
 const intents = new Map();
 const byKey = new Map();
-const flat = { image_url_png: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", hosted_instructions_url: "" };
+const flat = { data: "FAKE STRIPE: not a payment", image_url_png: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", hosted_instructions_url: "" };
 const ready = (i) => {
   i.status = "requires_action";
   i.next_action = { promptpay_display_qr_code: { ...flat, hosted_instructions_url: `http://127.0.0.1:${port}/test/${i.id}` } };
@@ -17,6 +17,15 @@ http.createServer(async (req, res) => {
   const say = (code, data) => res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(data));
   const [, , kind, id, verb] = pathname.split("/");
 
+  if (pathname.startsWith("/card/")) {
+    const s = intents.get(kind);
+    if (req.method === "POST" && s.status === "open") {
+      Object.assign(s, { status: "complete", payment_status: "paid", payment_intent: { id: `pi_card_${s.id}`, status: "succeeded", amount_received: s.amount, currency: "thb",
+        latest_charge: { balance_transaction: { fee: Math.round((s.amount * 0.0365 + 1000) * 1.07), available_on: Math.floor(Date.now() / 1000) + 7 * 86400 } } } });
+      return res.writeHead(303, { Location: s.back }).end();
+    }
+    return res.writeHead(200, { "Content-Type": "text/html" }).end(`<p>${s.status}</p><form method="post"><button>Pay</button></form>`);
+  }
   if (pathname.startsWith("/test/")) {
     const i = intents.get(kind);
     if (req.method === "POST" && i.status === "requires_action") {
@@ -28,6 +37,22 @@ http.createServer(async (req, res) => {
     }
     return res.writeHead(200, { "Content-Type": "text/html" }).end(`<p>${i.status}</p><form method="post"><button name="do" value="Authorize">Authorize</button><button name="do" value="Fail">Fail</button></form>`);
   }
+  if (kind === "checkout") {
+    // /v1/checkout/sessions[/id[/expire]]: a card page. Pay with POST /card/<id>.
+    const [, , , , sid, what] = pathname.split("/");
+    if (!sid) {
+      const s = { id: `cs_fake${intents.size + 1}_${Date.now()}`, livemode: false, status: "open", payment_status: "unpaid", amount: Number(p.get("line_items[0][price_data][unit_amount]")), back: p.get("success_url"),
+        metadata: { kind: p.get("metadata[kind]"), checkout_id: p.get("metadata[checkout_id]") } };
+      s.url = `http://127.0.0.1:${port}/card/${s.id}`;
+      intents.set(s.id, s);
+      return say(200, s);
+    }
+    const s = intents.get(sid);
+    if (!s) return say(404, { error: { code: "resource_missing" } });
+    if (what === "expire") s.status = "expired";
+    return say(200, s);
+  }
+  if (kind === "refunds") return say(200, { id: `re_fake${Date.now()}`, livemode: false, amount: Number(p.get("amount")) });
   if (!/^Bearer (sk|rk)_test_/.test(req.headers.authorization ?? "") || kind !== "payment_intents") return say(401, { error: { type: "auth" } });
   if (!id) {
     const key = req.headers["idempotency-key"];

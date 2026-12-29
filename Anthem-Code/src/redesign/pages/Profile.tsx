@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from "react";
+import { MARKET_ON } from "@/market/flag";
 import ProfileSkeleton from "../profile/ProfileSkeleton";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useProfilesByIds } from "@/core/profiles/useProfilesByIds";
@@ -44,8 +45,12 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 
-type Tab = "works" | "collections" | "events" | "about";
-const TAB_LABEL: Record<Tab, ProfKey> = { works: "pfTabWorks", collections: "pfTabCollections", events: "pfTabEvents", about: "pfTabAbout" };
+/** Marketplace preview: a Store tab for whoever sells. Not in samecor.com's build. */
+const ProfileShop = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShop }))) : null;
+const ProfileShopTab = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShopTab }))) : null;
+
+type Tab = "works" | "shop" | "collections" | "events" | "about";
+const TAB_LABEL: Record<Exclude<Tab, "shop">, ProfKey> = { works: "pfTabWorks", collections: "pfTabCollections", events: "pfTabEvents", about: "pfTabAbout" };
 type EventFilter = "all" | "host" | "int";
 
 /** `/@handle` (through `/:vanityHandle`) and `/u/:userId`. */
@@ -87,9 +92,10 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
   const name = p?.display_name?.trim() || p?.username || "";
   const handle = p?.username ?? "";
 
+  const [hasShop, setHasShop] = useState(false);
   const tabs = useMemo<Tab[]>(
-    () => ["works", ...(collections.list.length ? (["collections"] as const) : []), ...(events.list.length ? (["events"] as const) : []), "about"],
-    [collections.list.length, events.list.length],
+    () => ["works", ...(hasShop ? (["shop"] as const) : []), ...(collections.list.length ? (["collections"] as const) : []), ...(events.list.length ? (["events"] as const) : []), "about"],
+    [collections.list.length, events.list.length, hasShop],
   );
   const asked = params.get("tab") as Tab | null;
   const tab: Tab = asked && tabs.includes(asked) ? asked : "works";
@@ -219,6 +225,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
               </button>
             </div>
           )}
+          {ProfileShop && handle ? <Suspense><ProfileShop handle={handle} onFound={() => setHasShop(true)} /></Suspense> : null}
           {contactIcons ? (
             <div className="pf-cc-row">
               {ig ? (
@@ -267,7 +274,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
           <nav aria-label={tp("pfSections")} className="pf-tabs">
             {tabs.map((t) => (
               <button key={t} type="button" aria-pressed={tab === t} onClick={() => pickTab(t)}>
-                {tp(TAB_LABEL[t])}
+                {t === "shop" ? "Store" : tp(TAB_LABEL[t])}
               </button>
             ))}
           </nav>
@@ -293,6 +300,8 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
               ) : null}
             </>
           ) : null}
+
+          {tab === "shop" && ProfileShopTab ? <Suspense><ProfileShopTab handle={handle} own={isSelf} /></Suspense> : null}
 
           {tab === "collections" ? (
             coll ? (

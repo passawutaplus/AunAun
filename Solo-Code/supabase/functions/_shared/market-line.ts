@@ -145,6 +145,11 @@ const OUTCOME: Record<string, [string, string]> = {
   refund_kept: ["คืนเงิน ของเสีย/หาย", "ตรวจสอบแล้ว คืนเงินเต็มจำนวน"],
   release: ["จ่ายศิลปิน", "ตรวจสอบแล้ว ออเดอร์เป็นไปตามที่ลงขาย เงินเป็นของศิลปิน"],
 };
+const RETURN: Record<string, string> = {
+  asked: "รอลูกค้าส่งคืน",
+  sent: "ลูกค้าส่งแล้ว รอศิลปินรับ",
+  back: "ศิลปินได้ของแล้ว",
+};
 const SEND_BACK = ["ชื่อบัญชีไม่ตรงกับชื่อร้าน", "ข้อมูลร้านยังไม่ครบ"];
 const SAYS_NO: Record<string, string> = {
   wrong_status: "รายการนี้จัดการไปแล้ว",
@@ -167,6 +172,7 @@ const payoutCard = (p: Json, site: string) =>
     note: "โอนแล้วส่งสลิปในกลุ่มนี้ได้เลย ระบบจะปิดรายการและแจ้งศิลปินให้",
     buttons: [
       { label: "คัดลอกยอดเงิน", copy: (p.amount / 100).toFixed(2), main: true },
+      ...(p.account ? [{ label: "คัดลอกเลขบัญชี", copy: p.account }] : []),
       { label: "เปิดหลังบ้าน", uri: `${site}/market/admin` },
     ],
   });
@@ -175,10 +181,16 @@ const refundCard = (r: Json, site: string) =>
     tag: "ต้องคืนเงินลูกค้า",
     title: baht(r.amount),
     sub: r.who,
-    rows: [["ออเดอร์", r.order]],
-    note: "คืนเงินแล้วส่งสลิปในกลุ่มนี้ ระบบจะปิดรายการให้",
+    rows: [
+      ["ออเดอร์", r.order],
+      ["โอนเข้า", r.bank || "รอลูกค้าใส่บัญชี"],
+    ],
+    note: r.account
+      ? "คืนเงินแล้วส่งสลิปในกลุ่มนี้ ระบบจะปิดรายการให้"
+      : "ระบบทวงเลขบัญชีจากลูกค้าให้แล้ว ใส่เมื่อไรจะส่งการ์ดมาใหม่",
     buttons: [
       { label: "คัดลอกยอดเงิน", copy: (r.amount / 100).toFixed(2), main: true },
+      ...(r.account ? [{ label: "คัดลอกเลขบัญชี", copy: r.account }] : []),
       { label: "เปิดหลังบ้าน", uri: `${site}/market/admin` },
     ],
   });
@@ -202,6 +214,8 @@ const disputeCard = (d: Json, site: string) =>
     rows: [
       ["ลูกค้า", String(d.detail).slice(0, 300)],
       ["ศิลปิน", String(d.reply || "ยังไม่ตอบ").slice(0, 300)],
+      ...(d.photos ? [["รูปจากลูกค้า", `${d.photos} รูป`] as [string, string]] : []),
+      ...(d.return ? [["ส่งของคืน", RETURN[d.return] ?? d.return] as [string, string]] : []),
     ],
     buttons: [
       ...Object.entries(OUTCOME).map(([k, [label]]) => ({ label, data: `dispute|${d.id}|${k}` })),
@@ -257,8 +271,9 @@ export function reportCard(title: string, now: Json, before: Json | null, site: 
     rows: [
       ["ออเดอร์", `${now.orders}${before ? versus(now.orders, before.orders) : ""}`],
       ["ค่าคอมของเรา", v("commission")],
-      ["ค่าธรรมเนียม Stripe", baht(now.stripe)],
-      ["เหลือก่อนภาษี", baht(now.commission - now.stripe)],
+      ["ค่ารับชำระเงิน", baht(now.stripe)],
+      ...(now.codes ? [["โค้ดค่าส่งที่เราออก", baht(now.codes)] as [string, string]] : []),
+      ["เหลือก่อนภาษี", baht(now.commission - now.stripe - (now.codes ?? 0))],
       ["โอนให้ศิลปิน", baht(now.payouts)],
       ["คืนเงินลูกค้า", baht(now.refunds)],
       ...(now.top ? [["ขายดีสุด", `${now.top.title} × ${now.top.n}`] as [string, string]] : []),
