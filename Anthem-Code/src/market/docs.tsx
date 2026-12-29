@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { Query, Row } from "./market";
 import { Bill } from "./bill";
 import { Btn, Card, KV, Sheet, useRows } from "./ui";
-import { baht, DOCS, tx } from "./words";
+import { baht, dayTime, DOCS, tx } from "./words";
 
 const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 export const signed = (n: number) => (n < 0 ? `−${baht(-n)}` : baht(n));
@@ -29,13 +29,14 @@ export function Docs({ name, args = [], title, empty, tools, match }: { name: Qu
 }
 
 /** Lines of a paper under their headings, in the order they came. */
-const grouped = (lines: [string, number, string][]) => [...new Set(lines.map((l) => l[2]))].map((title) => { const own = lines.filter((l) => l[2] === title); const sum = own.reduce((n, l) => n + l[1], 0); return { title, sum, free: !sum, lines: own.map(([k, n]) => [k, n] as [string, number]) }; });
+const grouped = (lines: [string, number, string][]) => [...new Set(lines.map((l) => l[2]))].map((title) => { const own = lines.filter((l) => l[2] === title); const sum = own.reduce((n, l) => n + l[1], 0); return { title, sum, free: !sum, lines: own.length > 1 || own[0][0] !== title ? own.map(([k, n]) => [k, n] as [string, number]) : undefined }; });
 
 function Paper({ d, onClose }: { d: Row; onClose: () => void }) {
   const x = d.data;
+  const back = useRows(d.kind === "receipt" ? "refundsOfReceipt" : null, [d.no]) ?? [];
   const facts: [string, string][] = [
     ["No.", d.no], ["Date", date(d.issued_at)], ["For", x.to],
-    ...([["Sold by", x.seller], ["Order", x.order], ["Period", x.from_day && `${date(x.from_day)} – ${date(x.to_day)}`], ["To account", x.bank], ["Bank reference", x.reference], ["Refers to", x.cancels]]
+    ...([["Sold by", x.seller], ["Order", x.order], ["Period", x.from_day && `${date(x.from_day)} – ${date(x.to_day)}`], ["Works", x.works], ["Why", x.why], ["Paid with", x.method], ["Paid on", x.paid_at && dayTime(x.paid_at)], ["To account", x.bank], [d.kind === "receipt" ? "Payment reference" : "Bank reference", x.reference], ["Refers to", x.cancels]]
       .filter(([, v]) => v) as [string, string][]),
   ];
   return (
@@ -45,6 +46,7 @@ function Paper({ d, onClose }: { d: Row; onClose: () => void }) {
         <KV rows={facts} />
         {x.lines[0]?.[2] ? <Bill open total={d.total_satang} groups={grouped(x.lines)} />
           : <KV rows={[...x.lines.map(([k, n]: [string, number]) => [k, signed(n)] as [string, string]), [d.kind === "statement" ? "Balance" : "Total", <b>{baht(d.total_satang)}</b>]]} />}
+        {!!back.length && <KV rows={[...back.map((r) => [`Refunded · ${r.no}`, signed(-r.total_satang)] as [string, string]), ["You paid in the end", <b>{baht(d.total_satang - back.reduce((n, r) => n + r.total_satang, 0))}</b>]]} />}
         <p className="th">{tx("เอกสารทดสอบ ไม่ใช่ใบกำกับภาษี ส่งสำเนาทางเมลแล้ว", "Test paper, not a tax invoice. A copy went to your mail")}</p>
       </div>
       <div className="acts"><Btn onClick={() => window.print()}>Print or save PDF</Btn></div>

@@ -9,7 +9,7 @@ import { Unpaid } from "./pay";
 import { Likes } from "./social";
 import { Btn, Card, Elsewhere, Empty, LoginFirst, useApp, useRows } from "./ui";
 import type { Row } from "./market";
-import { baht, tx } from "./words";
+import { baht, copyNo, tx } from "./words";
 
 /** My Shopping: everything a buyer comes back to. Apart from My Studio (posting works) and My Shop (selling). */
 export function MyApp() {
@@ -93,7 +93,7 @@ function Certificates() {
     <Card title="Certificates" info="certificate" side={<button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/certificate`)}>Check a code</button>}>
       {rows.map((c) => (
         <button type="button" className="line order" key={c.code} onClick={() => go(`${MARKET_LINKS.shop}/certificate/${c.code}`)}>
-          <img src={c.image} alt="" /><div><b>{c.title} · No. {c.edition_no}</b><small className="num">{c.code}</small></div><span className="tag">{c.status === "valid" ? "Valid" : "Pending"}</span>
+          <img src={c.image} alt="" /><div><b>{[c.title, copyNo(c)].filter(Boolean).join(" · ")}</b><small className="num">{c.code}</small></div><span className="tag">{c.status === "valid" ? "Valid" : "Pending"}</span>
         </button>
       ))}
       {!rows.length && <p className="th">{tx("ได้พร้อมงานต้นฉบับและพริ้นท์ทุกชิ้น", "Comes with every original and print")}</p>}

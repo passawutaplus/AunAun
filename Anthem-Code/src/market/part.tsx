@@ -46,17 +46,23 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
   if (!d.pieces?.length) return null;
   const reply = (what: string) => () => m.call(me, "part_reply", o.id, what);
   const by = d.answer_until && day(d.answer_until);
+  // What it ended with: our team's level, else the artist's, else what was asked.
+  const level = (d.outcome === "part" && d.paid_level) || d.offer_level || d.part_level;
+  const paid = d.outcome === "part";
+  const full = String(d.outcome).startsWith("refund");
+  const [title, amount] = d.outcome ? ["Refund", paid ? o.back_satang : full ? o.paid_satang : 0] : at === "offered" ? ["The artist offers", d.part_satang] : at === "back" ? ["Full refund, once it is back", o.paid_satang] : ["Asked for", d.asked_satang || d.part_satang];
+  const asked = d.asked_satang || d.part_satang;
   const say = {
     asked: as === "shop" ? tx(`ตอบภายใน ${by} ${d.part_auto ? "ไม่ตอบ ระบบคืนให้เอง" : "ไม่ตอบ ทีมงานตัดสินให้"}`, `Answer by ${by}. After that ${d.part_auto ? "it is refunded by itself" : "our team decides"}`) : tx(`ศิลปินตอบภายใน ${by}`, `The artist answers by ${by}`),
     offered: as === "buyer" ? tx(`ตอบภายใน ${by} ไม่ตอบ คุณได้ยอดนี้`, `Answer by ${by}. After that you get this amount`) : tx(`รอลูกค้าตอบภายใน ${by}`, `The buyer answers by ${by}`),
-    resent: tx("ชิ้นที่ขาดกำลังมา", "The missing piece is on its way"),
+    resent: as === "buyer" ? tx(`ชิ้นที่ขาดกำลังมา ถ้ายังไม่ได้ กดบอกก่อน ${by} เลยแล้วเราถือว่าได้รับ`, `The missing piece is on its way. Not there by ${by}? Tell us, or we take it that you have it`) : tx(`ชิ้นที่ขาดกำลังไป ลูกค้าเงียบถึง ${by} ถือว่าได้รับ`, `The missing piece is on its way. No word from the buyer by ${by} means it arrived`),
     back: d.return_state ? "" : as === "shop" ? tx("ลูกค้าเลือกส่งคืน ใส่ที่อยู่ของคุณ", "The buyer sends it back. Add your address") : tx("รอศิลปินให้ที่อยู่ส่งคืน", "Waiting for the artist's address"),
     team: tx(`ทีมงานตัดสินภายใน ${day(d.decide_by)}`, `Our team decides by ${day(d.decide_by)}`),
   }[at] ?? "";
   return (
     <div className="box part">
-      <div><span className="lab">{at === "offered" ? "The artist offers" : d.outcome === "part" ? "Refunded" : at === "back" || at === "resent" ? "Asked for" : "Money back"}</span><b className="big">{baht(d.outcome === "part" ? o.back_satang : d.part_satang)}</b></div>
-      <p>{named(o, d)}<small>{d.reason === "missing" ? tx("ชิ้นที่ขาด พร้อมค่าส่งของชิ้นนั้น", "Missing, with its share of the shipping") : `${d.offer_level ?? d.part_level}% · ${levelName(d.offer_level ?? d.part_level)}${d.offer_level ? tx(` (ลูกค้าเลือก ${d.part_level}%)`, ` (the buyer chose ${d.part_level}%)`) : ""}`}</small></p>
+      <div><span className="lab">{title}</span><b className="big">{baht(amount)}</b>{amount !== asked && asked > 0 && <small>{tx("ขอไว้", "Asked for")} {baht(asked)}</small>}{at === "back" && !d.outcome && !!d.offer_level && <small>{tx(`ศิลปินเสนอ ${baht(d.part_satang)} ลูกค้าไม่รับ`, `The artist offered ${baht(d.part_satang)}, not taken`)}</small>}</div>
+      <p>{named(o, d)}<small>{d.reason === "missing" ? tx("ชิ้นที่ขาด พร้อมค่าส่งของชิ้นนั้น", "Missing, with its share of the shipping") : `${level}% · ${levelName(level)}${level !== d.part_level ? tx(` (ลูกค้าเลือก ${d.part_level}%)`, ` (the buyer chose ${d.part_level}%)`) : ""}`}</small></p>
       {d.offer_why && <p>“{d.offer_why}”</p>}
       {d.part_tracking && <p>{d.part_carrier} <span className="num">{d.part_tracking}</span></p>}
       {!d.outcome && say && <p className={at === (as === "shop" ? "asked" : "offered") ? "turn" : "th"}>{say}</p>}
@@ -64,7 +70,7 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
       {!d.outcome && as === "buyer" && at === "offered" && (
         <div className="acts">
           <Ask kind="main" label={`Take ${baht(d.part_satang)}`} title={`Take ${baht(d.part_satang)} and keep the work?`} sub={tx("เรื่องนี้จบ และแจ้งซ้ำไม่ได้", "This closes the report for good")} ok="Yes, take it" run={reply("accept")} done={tx("ตกลงแล้ว กำลังคืนเงิน", "Agreed. Your refund has started")} />
-          <Ask label="Send it back" title="Send it back?" sub={tx(`ได้คืนเต็ม ${baht(o.paid_satang)} เมื่อศิลปินได้ของ ศิลปินออกค่าส่ง`, `You get all ${baht(o.paid_satang)} once the artist has it. They pay the postage`)} ok="Yes, send it back" run={reply("return")} done={tx("บอกศิลปินแล้ว", "The artist knows")} />
+          <Ask label="Send it back" title="Send it back?" sub={tx(`ได้คืนเต็ม ${baht(o.paid_satang)} เมื่อศิลปินได้ของ ส่งภายใน 10 วัน เก็บใบเสร็จค่าส่งไว้ขอคืนจากศิลปินในแชท`, `You get all ${baht(o.paid_satang)} once the artist has it. Send it within 10 days, and keep the postage receipt to ask the artist for`)} ok="Yes, send it back" run={reply("return")} done={tx("บอกศิลปินแล้ว", "The artist knows")} />
           <Ask label="Let SAMECOR decide" title="Let our team decide?" sub={tx("เราดูรูปทั้งสองฝ่าย แล้วเลือก 10, 30 หรือ 50% ผลนี้เป็นที่สุด", "We look at both sides' photos and pick 10, 30 or 50%. That is final")} ok="Yes, decide" run={reply("team")} done={tx("ส่งให้ทีมงานแล้ว", "With our team now")} />
         </div>
       )}
@@ -74,6 +80,7 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
           <Ask label="It didn't come" title="It didn't come?" sub={tx("ทีมงานรับเรื่องต่อ", "Our team takes over")} ok="Tell our team" run={reply("team")} done={tx("ส่งให้ทีมงานแล้ว", "With our team now")} />
         </div>
       )}
+      {!d.outcome && as === "buyer" && at === "back" && d.return_state !== "sent" && !!d.offer_level && <Ask label={`Take ${baht(d.part_satang)} instead`} title={`Take ${baht(d.part_satang)} and keep the work?`} sub={tx("ไม่ต้องส่งคืน เรื่องนี้จบ และแจ้งซ้ำไม่ได้", "Nothing to send back. This closes the report for good")} ok="Yes, take it" run={reply("accept")} done={tx("ตกลงแล้ว กำลังคืนเงิน", "Agreed. Your refund has started")} />}
       {!d.outcome && as === "buyer" && at === "back" && d.return_state !== "sent" && <Ask link label="I want to keep it: let SAMECOR decide" title="Let our team decide?" sub={tx("เราดูรูปทั้งสองฝ่าย แล้วสรุปให้", "We look at both sides' photos and decide")} ok="Yes, decide" run={reply("team")} done={tx("ส่งให้ทีมงานแล้ว", "With our team now")} />}
       {!d.outcome && as === "shop" && at === "asked" && <Answer d={d} o={o} />}
     </div>
@@ -93,8 +100,8 @@ function Answer({ d, o }: { d: Row; o: Row }) {
   const go = async (work: () => Promise<unknown>, done: string) => { if (await act(work, done)) setOpen(""); };
   const less = level !== null && level < d.part_level;
   // Our 10% of what is refunded comes back too.
-  const goods = d.part_satang - d.part_ship_satang;
-  const left = o.net_satang - (d.part_satang - Math.round((o.commission_satang * goods) / o.goods_satang));
+  const keep = (back: number) => o.net_satang - (back - Math.round((o.commission_satang * (back - d.part_ship_satang)) / o.goods_satang));
+  const left = keep(d.part_satang);
   return (
     <>
       <div className="acts">
@@ -106,7 +113,7 @@ function Answer({ d, o }: { d: Row; o: Row }) {
         <Sheet title="Change amount" sub={tx("ปรับได้ครั้งเดียว ลูกค้าเห็นเหตุผลของคุณ", "Once only. The buyer sees your reason")} info="part" dirty={!!text} onClose={() => setOpen("")}>
           <Levels value={level} onPick={setLevel} amount={amount} without={d.part_level} />
           <Field label="Why"><textarea rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("เช่น รอยอยู่ที่ขอบ ไม่โดนภาพ", "For example: the mark is on the edge, not the picture")} /></Field>
-          {level !== null && <p className="th">{less ? tx("ลูกค้าเลือกได้ว่าจะรับ ส่งคืน หรือให้ทีมงานตัดสิน", "The buyer may take it, send the work back, or let our team decide") : tx("มากกว่าที่ขอ คืนให้ลูกค้าทันที", "More than they asked for, so it is refunded at once")}</p>}
+          {level !== null && <p className="th">{less ? tx("ลูกค้าเลือกได้ว่าจะรับ ส่งคืน หรือให้ทีมงานตัดสิน", "The buyer may take it, send the work back, or let our team decide") : tx("มากกว่าที่ขอ คืนให้ลูกค้าทันที", "More than they asked for, so it is refunded at once")} · {tx("คุณได้รับ", "You get")} {baht(keep(amount(level)))}</p>}
           <div className="acts"><BackBtn /><Btn disabled={level === null || text.trim().length < 5} onClick={() => go(() => m.call(me, "part_answer", o.id, "change", level, text), less ? tx("ส่งข้อเสนอแล้ว", "Offer sent") : tx("กำลังคืนเงินลูกค้า", "The refund has started"))}>{level === null ? "Send offer" : less ? `Offer ${baht(amount(level))}` : `Refund ${baht(amount(level))}`}</Btn></div>
         </Sheet>
       )}

@@ -11,6 +11,9 @@ alter table disputes drop constraint disputes_reason_check, drop constraint disp
   add column part_level int check (part_level in (10, 30, 50)),   -- what the buyer chose
   add column offer_level int check (offer_level in (10, 30, 50)), -- what the artist made of it
   add column offer_why text not null default '',
+  add column paid_level int check (paid_level in (10, 30, 50)),   -- what our team decided
+  add column asked_satang int not null default 0,       -- what the buyer asked for at first
+  add column asked_back boolean not null default false, -- the artist wanted the work back before our team took over
   add column part_satang int not null default 0,        -- the amount on the table now
   add column part_ship_satang int not null default 0,   -- of that, shipping
   add column part_auto boolean not null default false,  -- no answer = refunded by itself
@@ -20,6 +23,8 @@ alter table disputes drop constraint disputes_reason_check, drop constraint disp
   add column team_at timestamptz;
 -- An order's amounts are what is left of it; these say what was given back.
 alter table orders add column back_satang int not null default 0, add column back_ship_satang int not null default 0;
+-- A copy that never came back: its number is not given to the next buyer.
+alter table certificates add column gone boolean not null default false;
 
 insert into notice_kinds values
   ('part.sent', 'orders', true, false, '', 'ขอเงินคืน {back} แล้ว', '{no} เงินถูกพักไว้ ศิลปินตอบภายใน {reply}', 'You asked for {back} back', '{no}. The money is on hold. The artist answers by {reply}'),
@@ -32,9 +37,12 @@ insert into notice_kinds values
   ('part.wait', 'orders', true, true, '', 'ลูกค้ารอคำตอบเรื่องเงินคืน', '{no} ขอคืน {back} ตอบภายใน {reply}', 'The buyer waits for your answer', '{no}. They ask for {back}. Answer by {reply}'),
   ('part.last', 'orders', true, true, '', 'พรุ่งนี้ครบกำหนดตอบ', '{no} ลูกค้าขอคืน {back} ตอบภายใน {reply}', 'Answer by tomorrow', '{no}. The buyer asks for {back}. Answer by {reply}'),
   ('part.address', 'orders', true, true, '', 'ลูกค้าขอส่งคืน ใส่ที่อยู่ของคุณ', '{no} ใส่ที่อยู่รับคืนภายใน {reply}', 'The buyer sends it back. Add your address', '{no}. Tell them where to send it by {reply}'),
+  ('part.return', 'orders', true, true, '', 'ลูกค้าเลือกส่งคืน', '{no} เราให้ที่อยู่ของคุณแล้ว ได้ของคืนและกดยืนยัน ลูกค้าจึงได้เงินคืน {total}', 'The buyer sends it back', '{no}. They have your address. Once you confirm it is back, they get {total}'),
+  ('return.asked:part', 'orders', true, true, '', 'ส่งของคืนได้เลย', '{no} ส่งแล้วใส่เลขพัสดุภายใน {reply} ถ้าไม่ส่ง ทีมงานตัดสินให้', 'You can send it back', '{no}. Send it and add the tracking number by {reply}, or our team decides'),
   ('part.team', 'orders', true, true, '', 'ทีมงานกำลังตัดสิน', '{no} เราดูรูปของทั้งสองฝ่าย แล้วสรุปภายใน {decide}', 'Our team is deciding', '{no}. We look at both sides'' photos and decide by {decide}'),
   ('dispute.result:buyer:part', 'money', true, false, '', 'ตกลงคืน {back}', '{no} งานเป็นของคุณ ใบรับรองใช้ได้แล้ว', 'You get {back} back', '{no}. The work stays with you and its certificate is valid'),
-  ('dispute.result:shop:part', 'money', true, true, '', 'คืนลูกค้า {back} แล้ว', '{no} คุณได้รับ {net}', '{back} goes back to the buyer', '{no}. You get {net}');
+  ('dispute.result:buyer:part_missing', 'money', true, false, '', 'ตกลงคืน {back}', '{no} ชิ้นที่ได้แล้วเป็นของคุณ ใบรับรองของชิ้นที่ขาดยกเลิกแล้ว', 'You get {back} back', '{no}. What came is yours. The certificate of the missing piece is void'),
+  ('dispute.result:shop:part', 'money', true, true, '', 'คืนลูกค้า {back}', '{no} คุณได้รับ {net}', '{back} goes back to the buyer', '{no}. You get {net}');
 
 /* Change a few words inside a function from an earlier file. Stops when they aren't there. */
 create function patch(p_fn regprocedure, p_was text, p_now text) returns void language plpgsql set search_path = mkt_preview, pg_temp as $$
@@ -50,7 +58,11 @@ select patch('tell(uuid, text, text, text, uuid)', '(''decide'', (select busines
   '(''reply'', (select answer_until from disputes where order_id = o.id)), (''decide'', (select business_days_after(coalesce(team_at, opened_at), 5)');
 select patch('tell(uuid, text, text, text, uuid)', 'when ''order.new'' then', 'when ''part.asked'' then (select case when not part_auto then ''team'' end from disputes where order_id = p_order)
     when ''order.new'' then');
+select patch('tell(uuid, text, text, text, uuid)', 'like ''refund%'' then ''refund'' else outcome end', 'like ''refund%'' then ''refund'' when side = ''buyer'' and outcome = ''part'' and reason = ''missing'' then ''part_missing'' else outcome end');
+select patch('tell(uuid, text, text, text, uuid)', 'when ''wallet.in'' then', 'when ''return.asked'' then (select case when part_state = ''back'' and answer_until is not null then ''part'' end from disputes where order_id = p_order)
+    when ''wallet.in'' then');
 select patch('reason_words(text, text)', 'when p like ''ศิลปินยกเลิก: %''', 'when p = ''ได้ชิ้นที่ขาดแล้ว'' then case p_lang when ''en'' then ''The missing piece arrived.'' else p end
+    when p = ''ลูกค้าปิดเรื่องเอง'' then case p_lang when ''en'' then ''The buyer closed the report.'' else p end
     when p like ''ศิลปินยกเลิก: %''');
 -- A question about part of the money has its own reminders.
 select patch('nudge()', 'd.shop_reply = '''' and d.return_state = ''''', 'd.shop_reply = '''' and d.part_state = '''' and d.return_state = ''''');
@@ -87,9 +99,9 @@ begin
   select * into q from part_quote(p_order, p_pieces, p_level);
   if q.back <= 0 then raise exception 'pieces_needed'; end if;
   again := exists (select 1 from disputes d join orders x on x.id = d.order_id where x.buyer_id = o.buyer_id and d.part_satang > 0 and d.opened_at > clock() - interval '90 days');
-  insert into disputes (order_id, reason, detail, photos, opened_at, part_state, pieces, part_level, part_satang, part_ship_satang, part_auto, answer_until)
+  insert into disputes (order_id, reason, detail, photos, opened_at, part_state, pieces, part_level, asked_satang, part_satang, part_ship_satang, part_auto, answer_until)
   values (p_order, case when p_level is null then 'missing' else 'damaged' end, trim(p_detail), p_photos, clock(), 'asked',
-    (select jsonb_agg(jsonb_build_object('id', x.id, 'qty', x.qty)) from jsonb_to_recordset(p_pieces) x(id uuid, qty int)), p_level, q.back, q.ship,
+    (select jsonb_agg(jsonb_build_object('id', x.id, 'qty', x.qty)) from jsonb_to_recordset(p_pieces) x(id uuid, qty int)), p_level, q.back, q.back, q.ship,
     coalesce(p_level, 0) <= 30 and q.back <= 100000 and not again, clock() + interval '3 days');
   update orders set status = 'disputed' where id = p_order;
   perform tell(o.shop_id, 'part.asked', '', '', p_order);
@@ -115,7 +127,7 @@ begin
     commission_satang = commission_satang - fee, net_satang = net_satang - (d.part_satang - fee), back_satang = d.part_satang, back_ship_satang = d.part_ship_satang where id = o.id;
   if d.reason = 'missing' then
     for r in select * from jsonb_to_recordset(d.pieces) x(id uuid, qty int) loop
-      update certificates set status = 'void' where id in (select id from certificates where order_item_id = r.id and status <> 'void' order by edition_no desc limit r.qty);
+      update certificates set status = 'void', gone = true where id in (select id from certificates where order_item_id = r.id and status <> 'void' order by edition_no desc limit r.qty);
     end loop;
   end if;
   update disputes set outcome = 'part', part_state = 'done', note = trim(p_note), resolved_at = clock(), answer_until = null where id = d.id;
@@ -130,7 +142,7 @@ end $$;
 create function part_to_team(p_order uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
 declare o orders; d uuid;
 begin
-  update disputes set part_state = 'team', return_state = '', answer_until = null, team_at = clock() where order_id = p_order and outcome = '' and part_state not in ('', 'team', 'done') returning id into d;
+  update disputes set part_state = 'team', asked_back = asked_back or (return_state <> '' and offer_level is null), return_state = '', answer_until = null, team_at = clock() where order_id = p_order and outcome = '' and part_state not in ('', 'team', 'done') returning id into d;
   if d is null then raise exception 'wrong_status'; end if;
   select * into o from orders where id = p_order;
   perform tell(o.buyer_id, 'part.team', '', '', p_order);
@@ -174,7 +186,10 @@ declare o orders := buyer_order(p_order); d disputes; a text;
 begin
   select * into d from disputes where order_id = p_order and outcome = '' for update;
   if not found then raise exception 'wrong_status'; end if;
-  if p_do = 'accept' and d.part_state = 'offered' then perform part_pay(p_order, 'ศิลปินคืนเงินบางส่วนให้');
+  -- They may still take the offer until the work is on its way back.
+  if p_do = 'accept' and (d.part_state = 'offered' or (d.part_state = 'back' and d.return_state <> 'sent' and d.offer_level is not null)) then
+    update disputes set return_state = '' where id = d.id;
+    perform part_pay(p_order, 'ศิลปินคืนเงินบางส่วนให้');
   elsif p_do = 'have' and d.part_state = 'resent' then
     update disputes set part_state = 'done', part_satang = 0, answer_until = null where id = d.id;
     perform dispute_end(p_order, 'release', 'ได้ชิ้นที่ขาดแล้ว');
@@ -182,7 +197,10 @@ begin
     select return_address into a from shop_private where shop_id = o.shop_id;
     update disputes set part_state = 'back', return_state = case when a = '' then '' else 'asked' end, return_address = a,
       answer_until = clock() + case when a = '' then interval '3 days' else interval '10 days' end where id = d.id;
-    if a = '' then perform tell(o.shop_id, 'part.address', '', '', p_order); else perform tell(o.buyer_id, 'return.asked', '', '', p_order); end if;
+    if a = '' then perform tell(o.shop_id, 'part.address', '', '', p_order); else
+      perform tell(o.buyer_id, 'return.asked', '', '', p_order);
+      perform tell(o.shop_id, 'part.return', '', '', p_order);
+    end if;
   elsif p_do = 'team' and (d.part_state in ('offered', 'resent') or (d.part_state = 'back' and d.return_state <> 'sent')) then perform part_to_team(p_order);
   else raise exception 'wrong_status'; end if;
 end $$;
@@ -197,8 +215,35 @@ begin
   if not found then raise exception 'wrong_status'; end if;
   if (d.reason = 'missing') <> (p_level is null) or p_level not in (10, 30, 50) then raise exception 'missing_fields'; end if;
   select * into q from part_quote(p_order, d.pieces, p_level);
-  update disputes set part_satang = q.back, part_ship_satang = q.ship, return_state = '' where id = d.id;
+  if q.back is null then raise exception 'pieces_needed'; end if;
+  update disputes set part_satang = q.back, part_ship_satang = q.ship, paid_level = p_level, return_state = '' where id = d.id;
   perform part_pay(p_order, p_note);
+end $$;
+
+/* The buyer closes their own report: the new file works, the parcel came, they changed their mind again. The artist is paid. */
+create function dispute_drop(p_order uuid) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders := buyer_order(p_order);
+begin
+  update disputes set part_state = case when part_state = '' then '' else 'done' end, part_satang = 0, answer_until = null where order_id = p_order and outcome = '' and return_state <> 'sent';
+  if not found then raise exception 'wrong_status'; end if;
+  perform dispute_end(p_order, 'release', 'ลูกค้าปิดเรื่องเอง');
+end $$;
+/* Our team: the work goes back first, the money after. */
+create function dispute_send_back(p_order uuid, p_note text) returns void language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
+declare o orders; a text;
+begin
+  perform need_admin();
+  if length(trim(coalesce(p_note, ''))) < 3 then raise exception 'reason_needed'; end if;
+  select * into o from orders where id = p_order and status = 'disputed' and not digital;
+  select return_address into a from shop_private where shop_id = o.shop_id;
+  update disputes set part_state = 'back', return_state = case when a = '' then '' else 'asked' end, return_address = a, note = left(trim(p_note), 500), asked_back = false,
+    answer_until = clock() + case when a = '' then interval '3 days' else interval '10 days' end where order_id = o.id and outcome = '' and return_state = '';
+  if not found then raise exception 'wrong_status'; end if;
+  if a = '' then perform tell(o.shop_id, 'part.address', '', '', p_order); else
+    perform tell(o.buyer_id, 'return.asked', '', '', p_order);
+    perform tell(o.shop_id, 'part.return', '', '', p_order);
+  end if;
+  perform note('dispute_send_back', o.no);
 end $$;
 
 /* Time does the rest: reminders, and what happens when somebody says nothing. */
@@ -224,10 +269,10 @@ begin
 end $$;
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace and p.proname like 'part\_%' loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'mkt_preview'::regnamespace and (p.proname like 'part\_%' or p.proname in ('dispute_drop', 'dispute_send_back')) loop
     execute format('revoke execute on function %s from public, mkt_anon, mkt_user', f);
     execute format('grant execute on function %s to mkt_service', f);
   end loop;
 end $$;
-grant execute on function part_ask(uuid, int, jsonb, text, text[]), part_answer(uuid, text, int, text, text[]), part_reply(uuid, text), part_settle(uuid, int, text) to mkt_user;
+grant execute on function part_ask(uuid, int, jsonb, text, text[]), part_answer(uuid, text, int, text, text[]), part_reply(uuid, text), part_settle(uuid, int, text), dispute_drop(uuid), dispute_send_back(uuid, text) to mkt_user;
 reset search_path;

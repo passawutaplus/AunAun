@@ -47,13 +47,14 @@ declare s settings; c codes; k text := upper(regexp_replace(coalesce(p_code, '')
 begin
   select * into s from settings;
   v := 1 + s.fee_vat_bps / 10000.0; off := 0; wrong := '';
+  -- An order that was cancelled or refunded gives its code back.
   if k <> '' then
     select * into c from codes where code = k and active and (ends_at is null or ends_at > clock());
     if c.code is null then wrong := 'code_unknown';
     elsif p_ship = 0 then wrong := 'code_no_shipping';
     elsif p_goods < c.min_satang then wrong := 'code_minimum';
-    elsif exists (select 1 from checkouts where buyer_id = uid() and code = k and status = 'paid') then wrong := 'code_used';
-    elsif c.uses <= (select count(*) from checkouts where code = k and status in ('paid', 'pending') and buyer_id is distinct from uid()) then wrong := 'code_gone';
+    elsif exists (select 1 from orders where buyer_id = uid() and code = k and money in ('held', 'released')) then wrong := 'code_used';
+    elsif c.uses <= (select count(distinct k2.id) from checkouts k2 join orders x on x.checkout_id = k2.id where k2.code = k and (k2.status = 'pending' or x.money in ('held', 'released')) and k2.buyer_id is distinct from uid()) then wrong := 'code_gone';
     else off := least(c.off_satang, p_ship); end if;
   end if;
   base := p_goods + p_ship - off;
@@ -84,7 +85,7 @@ begin
   for o in select * from orders where checkout_id = id_ order by shipping_satang, no loop
     i := i + 1;
     if i = n then x := left_off; y := left_fee; z := left_help;
-    else x := floor(q.off::numeric * o.shipping_satang / greatest(h, 1)); y := floor(q.fee::numeric * o.total_satang / (g + h)); z := least(y, floor(q.help::numeric * o.total_satang / (g + h))); end if;
+    else x := floor(q.off::numeric * o.shipping_satang / greatest(h, 1)); y := floor(q.fee::numeric * (o.total_satang - x) / greatest(g + h - q.off, 1)); z := least(y, floor(q.help::numeric * (o.total_satang - x) / greatest(g + h - q.off, 1))); end if;
     update orders set off_satang = x, fee_satang = y, help_satang = z, code = case when x > 0 then upper(regexp_replace(p_code, '\s', '', 'g')) else '' end where id = o.id;
     left_off := left_off - x; left_fee := left_fee - y; left_help := left_help - z;
   end loop;
@@ -111,7 +112,7 @@ begin
   if p_restock then
     update listings l set sold = l.sold - i.qty from order_items i where i.order_id = o.id and l.id = i.listing_id;
   end if;
-  update certificates set status = 'void' where order_item_id in (select id from order_items where order_id = o.id);
+  update certificates set status = 'void', gone = not p_restock where order_item_id in (select id from order_items where order_id = o.id);
   perform tell(o.buyer_id, 'refund.started', '', '', o.id);
   if exists (select 1 from refunds where order_id = o.id and not to_card) then perform tell_admins('refund.todo', '', '', o.id); end if;
 end $$;
@@ -122,9 +123,28 @@ create or replace function part_quote(p_order uuid, p_pieces jsonb, p_level int)
         (select shipping_satang - off_satang from orders where id = p_order) room
       from jsonb_to_recordset(p_pieces) x(id uuid, qty int) join order_items i on i.id = x.id and i.order_id = p_order join listings l on l.id = i.listing_id) y
 $$;
+-- A refund note says what for, and of how much.
+do $$ declare d text := pg_get_functiondef('mkt_preview.on_refund()'::regprocedure); was text := '''lines'', jsonb_build_array(jsonb_build_array(''Refund for '' || o.no, new.amount_satang))'; begin
+  if position(was in d) = 0 then raise exception 'on_refund is not the one from 005'; end if;
+  execute replace(d, was, '''seller'', (select name from shops where id = o.shop_id), ''why'', case when o.money = ''refunded'' then reason_words(o.closed_reason, ''en'')
+        else (select case when reason = ''missing'' then ''Missing pieces'' else coalesce(paid_level, offer_level, part_level) || ''% of the work, it came damaged'' end from disputes where order_id = o.id) end,
+      ''works'', (select string_agg(title || case when qty > 1 then '' × '' || qty else '''' end, '', '' order by title) from order_items where order_id = o.id),
+      ''lines'', jsonb_build_array(jsonb_build_array(case when o.money = ''refunded'' then ''Everything paid for '' else ''Part of '' end || o.no, new.amount_satang))');
+end $$;
 select patch('part_pay(uuid, text)', 'perform tell_admins(''refund.todo'', '''', '''', p_order);', 'if exists (select 1 from refunds where order_id = p_order and not to_card) then perform tell_admins(''refund.todo'', '''', '''', p_order); end if;');
-select patch('report(date, date)', '''refunds'',', '''codes'', (select coalesce(sum(amount_satang), 0) from l where account = ''promo''),
-    ''refunds'',');
+/* Sold: works and shipping of what was paid for in these days. Refunded: the part of any sale given back in these days, whether the transfer has gone out or not. */
+create or replace function report(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = mkt_preview, pg_temp as $$
+  with l as (select * from ledger where bkk(at) between p_from and p_to), o as (select * from orders where bkk(paid_at) between p_from and p_to),
+    b as (select case when x.money = 'refunded' then x.total_satang else x.back_satang end n from refunds f join orders x on x.id = f.order_id where bkk(f.created_at) between p_from and p_to),
+    t as (select (select coalesce(sum(total_satang + back_satang), 0) from o) sales, (select coalesce(sum(n), 0) from b) back)
+  select jsonb_build_object('from', p_from, 'to', p_to,
+    'orders', (select count(*) from o), 'sales', t.sales, 'refunds', t.back, 'net', t.sales - t.back,
+    'commission', (select coalesce(-sum(amount_satang), 0) from l where account = 'commission'),
+    'stripe', (select coalesce(sum(amount_satang), 0) from l where account = 'psp_fee'),
+    'codes', (select coalesce(sum(amount_satang), 0) from l where account = 'promo'),
+    'payouts', (select coalesce(sum(amount_satang), 0) from l where kind = 'payout_paid' and account = 'payout_pending'),
+    'top', (select jsonb_build_object('title', i.title, 'n', sum(i.qty)) from order_items i join o on o.id = i.order_id where o.money <> 'refunded' group by i.title order by sum(i.qty) desc, i.title limit 1)) from t
+$$;
 
 -- ---------------------------------------------------------------- refunds to a card: Stripe sends them, nobody has to
 create or replace function refund_account() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -151,6 +171,8 @@ begin
   update refunds set status = 'sent', reference = p_reference, sent_at = clock(), from_psp = early where id = p_id;
   perform tell(o.buyer_id, 'refund.sent', '', '', o.id);
 end $$;
+select patch('tick()', 'select id, buyer_id from checkouts where status = ''pending''', 'select id, buyer_id, method from checkouts where status = ''pending''');
+select patch('tick()', '''payment.expired'', '''', ''''', 'case when r.method = ''card'' then ''payment.expired_card'' else ''payment.expired'' end, '''', ''''');
 select patch('tick()', 'returning total_satang - psp_fee_satang as net', 'returning total_satang - psp_fee_satang
       - coalesce((select sum(f.amount_satang) from refunds f join orders x on x.id = f.order_id where x.checkout_id = checkouts.id and f.from_psp), 0)::int as net');
 select patch('refund_sent(uuid, text)', 'where id = p_id and status = ''pending''', 'where id = p_id and status = ''pending'' and not to_card');
@@ -162,7 +184,8 @@ select patch('tell(uuid, text, text, text, uuid)', 'o.total_satang', 'o.paid_sat
 select patch('tell(uuid, text, text, text, uuid)', 'trim(to_bank || '' ••'' || right(to_account, 4))', 'case when to_card then ''Visa / Mastercard'' else trim(to_bank || '' ••'' || right(to_account, 4)) end');
 select patch('tell(uuid, text, text, text, uuid)', 'select case when to_account = '''' then ''need'' end', 'select case when to_card then ''card'' when to_account = '''' then ''need'' end');
 drop function patch(regprocedure, text, text);
-insert into notice_kinds values ('refund.started:card', 'money', true, true, '', 'กำลังคืนเงิน {total} เข้าบัตร', '{no} {reason} เข้าบัตรใบเดิม ธนาคารใช้เวลาราว 5–10 วันทำการ', 'We are refunding {total} to your card', '{no} {reason} It goes back to the same card. Banks take about 5 to 10 business days');
+insert into notice_kinds values ('payment.expired_card', 'orders', true, false, '/market/cart', 'หมดเวลาจ่ายแล้ว', 'ยังไม่ได้ตัดเงินจากบัตร ถ้ายังอยากได้ กดจ่ายใหม่จากตะกร้า', 'Time to pay ran out', 'Your card was not charged. Still want it? Pay again from your cart'),
+  ('refund.started:card', 'money', true, true, '', 'กำลังคืนเงิน {total} เข้าบัตร', '{no} {reason} เข้าบัตรใบเดิม ธนาคารใช้เวลาราว 5–10 วันทำการ', 'We are refunding {total} to your card', '{no} {reason} It goes back to the same card. Banks take about 5 to 10 business days');
 
 /* Receipts say every line: [name, amount, group]. The page folds the groups, the mail lists them. */
 create or replace function on_order_money() returns trigger language plpgsql security definer set search_path = mkt_preview, pg_temp as $$
@@ -172,10 +195,11 @@ begin
     card := coalesce((select method = 'card' from checkouts where id = new.checkout_id), false);
     l := (select jsonb_agg(jsonb_build_array(title || case when qty > 1 then ' × ' || qty else '' end, unit_satang * qty, 'Works') order by title) from order_items where order_id = new.id);
     if new.shipping_satang > 0 then l := l || jsonb_build_array(jsonb_build_array('Shipping', new.shipping_satang, 'Shipping')); end if;
-    if new.off_satang > 0 then l := l || jsonb_build_array(jsonb_build_array('Code ' || new.code, -new.off_satang, 'Shipping')); end if;
+    if new.off_satang > 0 then l := l || jsonb_build_array(jsonb_build_array('Code ' || new.code, -new.off_satang, 'Code ' || new.code)); end if;
     if new.fee_satang > 0 then l := l || jsonb_build_array(jsonb_build_array(case when card then 'Card payment fee' else 'PromptPay payment fee' end, new.fee_satang, 'Payment fee')); end if;
     if new.help_satang > 0 then l := l || jsonb_build_array(jsonb_build_array(case when card then 'Paid by SAMECOR' else 'PromptPay discount' end, -new.help_satang, 'Payment fee')); end if;
-    perform doc_issue('receipt', new.buyer_id, new.id, null, new.paid_satang, jsonb_build_object('order', new.no, 'seller', (select name from shops where id = new.shop_id), 'lines', l));
+    perform doc_issue('receipt', new.buyer_id, new.id, null, new.paid_satang, jsonb_build_object('order', new.no, 'seller', (select name from shops where id = new.shop_id), 'method', case when card then 'Visa / Mastercard' else 'PromptPay' end,
+      'reference', upper(left(new.checkout_id::text, 8)), 'paid_at', new.paid_at, 'lines', l));
   elsif old.money = 'held' and new.money = 'released' then
     perform doc_issue('fee', new.shop_id, new.id, null, new.commission_satang, jsonb_build_object('order', new.no,
       'lines', jsonb_build_array(jsonb_build_array('Marketplace commission on ' || thb(new.goods_satang), new.commission_satang))));

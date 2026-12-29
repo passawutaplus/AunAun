@@ -9,7 +9,7 @@ import { OrderRow, OrderTable, Problem, Track } from "./order";
 import { Lines, Parcel } from "./parcel";
 import { Pics } from "./photos";
 import { Ask, Back, BackBtn, Btn, Card, Copy, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
-import { ACCOUNTS, baht, day, dayTime, KIND, statusLine, toSatang, tx } from "./words";
+import { ACCOUNTS, baht, day, dayTime, KIND, pick, REASONS, statusLine, toSatang, tx } from "./words";
 
 export function AdminApp() {
   const { path } = useApp();
@@ -64,16 +64,19 @@ function Todo() {
           {r.to_account && <><Ask kind="main" label="Refunded" title={`Refunded ${baht(r.amount_satang)}?`} sub={`${r.to_bank} ${r.to_account} ${r.to_name}`} field="Bank reference" least={4} run={(t) => m.call(me, "refund_sent", r.id, t)} done={tx("บันทึกการคืนเงินแล้ว", "Saved")} /><TestSlip amount={r.amount_satang} account={r.to_account} name={r.to_name} /></>}
         </Transfer>
       ))}</Card>}
-      {!!disputes.length && <Card title="Problems to decide"><OrderTable>{disputes.map((o) => <OrderRow key={o.id} o={o} who={`${o.buyer} → ${o.shop}`} to={`orders/${o.id}`} />)}</OrderTable></Card>}
+      {!!disputes.length && <Card title="Problems">{disputes.map((o) => <button type="button" className="line order" key={o.id} onClick={() => go(`orders/${o.id}`)}><img src={o.items[0].image} alt="" /><div><b>{pick(REASONS[o.reason])} · {o.items[0].title}</b><small>{o.no} · {o.buyer} → {o.shop}</small><small className={ours(o) && new Date(o.decide_by) < now ? "warn" : ""}>{ours(o) ? `${tx("เราตัดสินภายใน", "We decide by")} ${day(o.decide_by)}` : tx("รอลูกค้ากับศิลปินคุยกันก่อน", "The two of them are still talking")}</small></div><span className={ours(o) ? "tag s-disputed" : "tag"}>{ours(o) ? "Decide" : "Waiting"}</span><span>{baht(o.asked || o.paid_satang)}</span></button>)}</Card>}
       {!!reviews.length && <Card title="Shops to review" info="kyc">{reviews.map((s) => <Review key={s.id} s={s} />)}</Card>}
       {!!late.length && <Card title="Stuck orders"><OrderTable>{late.map((o) => <OrderRow key={o.id} o={o} who={`${o.shop} · ${lateBy(o, now)}`} late to={`orders/${o.id}`} />)}</OrderTable></Card>}
       {reports.map((c) => <Card key={c.id} title="Reported conversation" side={<span className="acts"><Btn kind="line" onClick={() => go(`shops/${c.shop_id}`)}>View shop</Btn><Ask label="Close" title="Close this report?" sub={tx("ผู้รายงานจะได้อ่านข้อความนี้", "Whoever reported it reads this")} field="What we did" run={(t) => m.call(me, "chat_report_close", c.id, t)} done={tx("ปิดเรื่องแล้ว", "Closed")} /></span>} sub={`${c.by_shop ? c.shop : c.buyer} → ${c.by_shop ? c.buyer : c.shop}: ${c.note}`}><Talk o={c} bare /></Card>)}
       <Card title="Sales" info="books"><div className="scroll"><table className="months"><thead><tr><th /><th>Today</th><th>7 days</th><th>30 days</th><th>All</th></tr></thead><tbody>
-        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunds", "refunds"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
+        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunded", "refunds"], ["Net sales", "net"], ["Codes", "codes"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
       </tbody></table></div></Card>
     </div>
   );
 }
+
+/** Nobody but us can move this report on. */
+const ours = (o: Row) => o.part === "team" || (!o.part && !o.back);
 
 /** Who they are, side by side: the name on the card, the face, the account. */
 function Review({ s }: { s: Row }) {
@@ -135,19 +138,20 @@ function Decide({ o, d, onClose }: { o: Row; d?: Row; onClose: () => void }) {
   const back = tx(`ลูกค้าได้ ${baht(o.paid_satang)}`, `Buyer gets ${baht(o.paid_satang)}`);
   // A claim for part of the money can end with one of the three levels, or with the missing pieces paid back.
   const goods = (d?.pieces ?? []).reduce((n: number, p: Row) => n + o.items.find((i: Row) => i.id === p.id).unit * p.qty, 0);
-  const parts: string[][] = !d?.part_state ? [] : d.reason === "missing" ? [["part", `Refund ${baht(d.part_satang)}`, tx("ชิ้นที่ขาด ลูกค้าเก็บที่เหลือ", "The missing pieces; the buyer keeps the rest")]]
+  const parts: string[][] = !d?.pieces?.length ? [] : d.reason === "missing" ? [["part", `Refund ${baht(d.part_satang)}`, tx("ชิ้นที่ขาด ลูกค้าเก็บที่เหลือ", "The missing pieces; the buyer keeps the rest")]]
     : LEVELS.map((n) => [`part${n}`, `Refund ${baht(Math.round((goods * n) / 100))}`, `${n}% · ${levelName(n)}`]);
+  const choices: string[][] = [...parts, ...(!digital && d && !d.return_state && d.part_state !== "back" ? [["send_back", "Send it back first", tx(`ลูกค้าส่งคืนภายใน 10 วัน ถึงศิลปินแล้วจึงได้ ${baht(o.paid_satang)}`, `The buyer returns it within 10 days, then gets ${baht(o.paid_satang)}`)]] : []), ["refund_returned", "Refund, work came back", `${back} · ${tx("งานกลับไปขาย", "back on sale")}`], ["refund_kept", "Refund, work is gone", `${back} · ${tx("ของเสียหายหรือสูญหาย", "damaged or lost")}`], ["release", "Pay the artist", tx(`ศิลปินได้ ${baht(o.net_satang)} ไม่คืนเงินลูกค้า`, `Artist gets ${baht(o.net_satang)}, no refund`)]].filter(([k]) => !digital || k !== "refund_returned");
   const [choice, setChoice] = useState("");
   const [text, setText] = useState("");
   return (
     <Sheet title="Decide" sub={tx("ทั้งสองฝ่ายเห็นเหตุผลนี้ แก้ทีหลังไม่ได้", "Both sides see your reason. It can't be changed")} dirty={!!text} onClose={onClose}>
       <div className="roles">
-        {[...parts, ["refund_returned", "Refund, work came back", `${back} · ${tx("งานกลับไปขาย", "back on sale")}`], ["refund_kept", "Refund, work is gone", `${back} · ${tx("ของเสียหายหรือสูญหาย", "damaged or lost")}`], ["release", "Pay the artist", tx(`ศิลปินได้ ${baht(o.net_satang)} ไม่คืนเงินลูกค้า`, `Artist gets ${baht(o.net_satang)}, no refund`)]].filter(([k]) => !digital || k !== "refund_returned").map(([k, l, th]) => (
+        {choices.map(([k, l, th]) => (
           <button type="button" key={k} aria-pressed={choice === k} onClick={() => setChoice(k)}><b>{l}</b><small>{th}</small></button>
         ))}
       </div>
       <Field label="Reason"><textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-      <div className="acts"><BackBtn /><Btn disabled={!choice || !text.trim()} onClick={async () => { if (await act(() => choice.startsWith("part") ? m.call(me, "part_settle", id, Number(choice.slice(4)) || null, text) : m.call(me, "dispute_resolve", id, choice, text), tx("สรุปผลแล้ว", "Decided"))) onClose(); }}>Confirm</Btn></div>
+      <div className="acts"><BackBtn /><Btn disabled={!choice || !text.trim()} onClick={async () => { if (await act(() => choice === "send_back" ? m.call(me, "dispute_send_back", id, text) : choice.startsWith("part") ? m.call(me, "part_settle", id, Number(choice.slice(4)) || null, text) : m.call(me, "dispute_resolve", id, choice, text), tx("สรุปผลแล้ว", "Decided"))) onClose(); }}>{choices.find(([k]) => k === choice)?.[1] ?? "Decide"}</Btn></div>
     </Sheet>
   );
 }
@@ -232,7 +236,10 @@ function Codes() {
   const [f, setF] = useState({ code: "", off: "30", min: "500", uses: "", days: "30" });
   const off = toSatang(f.off), min = toSatang(f.min);
   // Our 10% less PromptPay's fee, on the smallest order this code works for, with ฿100 shipping.
-  const left = Math.round(min * 0.1 - (min + 10000 - off) * 0.017655) - off;
+  const kept = (from: number) => Math.round(from * 0.1 - (from + 10000 - off) * 0.017655) - off;
+  const left = kept(min);
+  // The smallest minimum that still leaves us something, in round hundreds.
+  const enough = Math.ceil((off + (10000 - off) * 0.017655) / (0.1 - 0.017655) / 10000) * 10000;
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <Card title="Shipping codes" info="codes" side={<Btn kind="line" onClick={() => setOpen(true)}>New code</Btn>}>
@@ -247,13 +254,16 @@ function Codes() {
           <div className="two-up"><Field label="Takes off (฿)"><input inputMode="decimal" value={f.off} onChange={on("off")} /></Field><Field label="Works from (฿)"><input inputMode="decimal" value={f.min} onChange={on("min")} /></Field></div>
           <div className="two-up"><Field label="How many times" hint={tx("ว่าง = ไม่จำกัด คนละครั้ง", "Empty = no limit. Once per member")}><input inputMode="numeric" value={f.uses} onChange={on("uses")} /></Field><Field label="Days"><input inputMode="numeric" value={f.days} onChange={on("days")} /></Field></div>
           {off > 0 && <p className={left < 0 ? "box warn" : "box"}>{left < 0 ? tx(`ออเดอร์เล็กสุดเราขาดทุนราว ${baht(-left)} ตั้งขั้นต่ำให้สูงขึ้น`, `On the smallest order we lose about ${baht(-left)}. Raise the minimum`) : tx(`ออเดอร์เล็กสุดเรายังเหลือราว ${baht(left)}`, `On the smallest order we still keep about ${baht(left)}`)}</p>}
-          <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "code_save", f.code, off, min, f.uses ? Number(f.uses) : null, f.days ? Number(f.days) : null), tx("ใช้โค้ดได้แล้ว", "The code works now"))) setOpen(false); }}>Save</Btn></div>
+          {left < 0 && <button type="button" className="link" onClick={() => setF({ ...f, min: String(enough / 100) })}>{tx(`ตั้งขั้นต่ำ ${baht(enough)}`, `Set the minimum to ${baht(enough)}`)}</button>}
+          <div className="acts"><BackBtn /><Btn onClick={async () => { if (await act(() => m.call(me, "code_save", f.code, off, min, f.uses ? Number(f.uses) : null, f.days ? Number(f.days) : null), tx("ใช้โค้ดได้แล้ว", "The code works now"))) setOpen(false); }}>{left < 0 ? "Save anyway" : "Save"}</Btn></div>
         </Sheet>
       )}
     </Card>
   );
 }
 
+/** What each entry in the books is about. */
+const EVENT: Record<string, string> = { payment: "Buyer paid", bill: "Fees and codes on the bill", psp_fee: "Stripe's fee", settle: "Stripe paid our bank", refund: "Refund owed", refund_sent: "Refund sent", release: "Artist can withdraw", payout_request: "Artist asked for a payout", payout_paid: "Payout sent", payout_rejected: "Payout returned", reserve: "Reserve added" };
 function Books() {
   const { m, me, act } = useApp();
   const sums = useRows("balances");
@@ -275,7 +285,7 @@ function Books() {
         <div className="acts"><Btn kind="line" onClick={csv}><Icon name="save" />Download CSV</Btn><Ask label="Add reserve" title="Add to the reserve" sub={tx("บันทึกเงินที่คุณเติมเข้าบัญชี", "Money you put in our bank account")} field="Amount (THB)" least={1} run={(t) => m.call(me, "reserve_add", toSatang(t))} done={tx("เติมเงินสำรองแล้ว", "Added")} /></div>
       </Card>
       <div className="stack"><Codes /><Card title="Latest entries">
-        <ul className="notes">{last.map((t) => <li key={t.txn}><b>{t.kind.replace(/_/g, " ")}</b>{t.lines.map(([a, n]: [string, number], i: number) => <span key={i} className="entry"><span>{name(a)}</span><span>{n > 0 ? "+" : "−"}{baht(Math.abs(n))}</span></span>)}<small>{dayTime(t.at)}</small></li>)}</ul>
+        <ul className="notes">{last.map((t) => <li key={t.txn}><b>{EVENT[t.kind] ?? t.kind.replace(/_/g, " ")}</b>{(t.no || t.shop) && <small>{[t.no, t.shop].filter(Boolean).join(" · ")}</small>}{t.lines.map(([a, n]: [string, number], i: number) => <span key={i} className="entry"><span>{name(a)}</span><span>{n > 0 ? "+" : "−"}{baht(Math.abs(n))}</span></span>)}<small>{dayTime(t.at)}</small></li>)}</ul>
       </Card></div>
     </div>
   );

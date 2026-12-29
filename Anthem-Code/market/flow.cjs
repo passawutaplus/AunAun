@@ -102,7 +102,13 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("nok", "orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Accept order"); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH0000000001"); await press("Mark as shipped"); await says("Shipped");
   await press("Fix number"); await page.getByRole("textbox", { name: "Tracking number" }).fill("TH0000000002"); await press("Save"); await says("Fixed");
   await my("orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await page.getByText("TH0000000002").waitFor(); await press("Report a problem"); await press("It never arrived"); await page.getByLabel("What happened").fill("Nothing for two weeks"); await press("Send"); await says("Report sent");
-  await as("admin"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Decide"); await page.getByRole("button", { name: /work is gone/ }).click(); await page.getByLabel("Reason").fill("Lost by the carrier"); await shot("decide"); await press("Confirm"); await says("Decided");
+  await as("admin"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Decide"); await page.getByRole("button", { name: /work is gone/ }).click(); await page.getByLabel("Reason").fill("Lost by the carrier"); await shot("decide"); await press("Refund, work is gone"); await says("Decided");
+
+  // Two copies sold at a fair, with their numbers; one taken back.
+  await as("nok", "works?view=stock"); await page.locator(".stock").first().waitFor(); await shot("stock");
+  await page.locator(".stock", { hasText: "Seven Suns" }).click(); await press("More"); await page.getByLabel("Where").fill("Bangkok Art Fair"); await page.getByLabel("Their numbers").fill("28, 29"); await shot("stock-out");
+  await page.getByRole("button", { name: /^Take out 2/ }).click(); await says("Taken out"); await press("Undo"); await press("Yes, put back"); await says("Back in stock"); await shot("stock-history");
+  await press("Numbers"); await shot("stock-numbers"); await page.keyboard.press("Escape");
 
   await as("nok"); await shot("artist-overview");
   await as("nok", "orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click();

@@ -10,6 +10,7 @@ import { Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
 import { Lines, Parcel, ShipSheet } from "./parcel";
 import { shrink } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
+import { SignAs, Stock } from "./stock";
 import { AI, baht, day, dayTime, grams, KIND, num, statusLine, toSatang, tx } from "./words";
 
 export function SellerApp() {
@@ -60,7 +61,7 @@ function Overview({ shop }: { shop: Row }) {
       </section>
       {!shop.profile && <div className="banner"><span>{tx("ผูกโปรไฟล์ SAMECOR ให้โพสต์ของคุณมีปุ่มซื้อ", "Connect your SAMECOR profile and your posts get a buy button")}</span><Btn onClick={() => go("settings")}>Connect</Btn></div>}
       <Card title="To do" info="ship">
-        {rows.length ? <OrderTable>{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
+        {rows.length ? <OrderTable sum="You get">{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
           : <p className="th">{tx("ไม่มีอะไรค้าง", "All done")}</p>}
       </Card>
       {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
@@ -89,7 +90,7 @@ function SellerOrders() {
   return (
     <Card title="Orders">
       <div className="chips">{kinds.map(([k, l]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l} · {inKind(k).length}</button>)}</div>
-      {inKind(show).length ? <OrderTable>{inKind(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
+      {inKind(show).length ? <OrderTable sum="You get">{inKind(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
     </Card>
   );
 }
@@ -127,7 +128,7 @@ function SellerOrder({ id }: { id: string }) {
           {d && <Problem d={d} o={o} as="shop" />}
           <Parcel o={o} mine />
           <Card title="Works" info={certs?.length ? "certificate" : undefined}>
-            <Lines items={o.items} extra={(i) => { const nos = certs?.filter((c) => c.title === i.title); return !!nos?.length && <small>{tx("เซ็นเลข", "Sign as")} {nos.map((c) => `No. ${c.edition_no}`).join(", ")}</small>; }} />
+            <Lines items={o.items} extra={(i) => { return certs?.filter((c) => c.order_item_id === i.id).map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />); }} />
           </Card>
         </div>
         <div className="stack">
@@ -149,6 +150,7 @@ const postLink = (id: string) => `samecor.com/showcase/${id}`;
 const FILES = /\.(pdf|png|jpe?g|webp|tiff?|psd|ai|svg|eps|zip|procreate|abr)$/i;
 const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
 
+/** None left now. A print may come back, so it is only sold out when the whole edition is gone. */
 const soldOut = (l: Row) => l.edition_total != null && l.sold >= l.edition_total;
 
 function Works({ shop }: { shop: Row }) {
@@ -161,14 +163,17 @@ function Works({ shop }: { shop: Row }) {
   // "Sell this work" on a post opens the form with that post, "Edit this work" on a work opens that one, "Add a work" an empty one.
   const wanted = asked.get("edit");
   useEffect(() => { if (post || asked.has("new")) setEdit("new"); else if (wanted && rows) setEdit(rows.find((l) => l.id === wanted) ?? null); }, [search, !rows]);
+  const stock = asked.get("view") === "stock";
   if (!rows) return null;
   return (
-    <Card title="Works" info="post" side={<Btn onClick={() => setEdit("new")}>Add a work</Btn>}>
+    <Card title={stock ? "Stock" : "Works"} info={stock ? "stock" : "post"} side={!stock && <Btn onClick={() => setEdit("new")}>Add a work</Btn>}>
+      <div className="chips views"><button type="button" aria-pressed={!stock} onClick={() => go("works")}>Works · {rows.length}</button><button type="button" aria-pressed={stock} onClick={() => go("works?view=stock")}>Stock</button></div>
+      {stock ? <Stock rows={rows} /> : <>
       {rows.map((l) => (
         <div className="line own" key={l.id}>
           <img src={l.image} alt="" />
-          <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{soldOut(l) && <span className="tag">Sold out</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}</div>
-          <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_total ? ` / ${l.edition_total}` : ""}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small>
+          <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}</div>
+          <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_size ? ` / ${l.edition_size}` : ""}{l.edition_total != null && l.edition_total !== l.edition_size && ` · ${tx("พร้อมขาย", "ready")} ${l.edition_total - l.sold - l.reserved}`}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
           <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
@@ -176,6 +181,7 @@ function Works({ shop }: { shop: Row }) {
         </div>
       ))}
       {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
+      </>}
       {edit && <WorkSheet key={edit === "new" ? "new" : edit.id} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); if (search) go("works"); }} />}
     </Card>
   );
@@ -185,7 +191,7 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
   const { m, me, act } = useApp();
   const start = {
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_total ? String(l.edition_total) : "", file: "", post: l?.post ? postLink(l.post) : "",
+    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_size ? String(l.edition_size) : "", stock: l && l.edition_total !== l.edition_size && l.edition_total != null ? String(l.edition_total) : "", file: "", post: l?.post ? postLink(l.post) : "",
   };
   const [f, setF] = useState(start);
   const [tried, setTried] = useState(false);
@@ -213,6 +219,7 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
   const bad = {
     title: need(f.title), medium: need(f.medium), size: !digital && need(f.size), file: digital && !l && !f.file && tx("เลือกไฟล์", "Choose the file"), image: !f.image && tx("เลือกรูป", "Choose a picture"),
     of: f.kind === "print" && !!f.of.trim() && !(Number.isInteger(num(f.of)) && num(f.of) >= 1 && num(f.of) <= 10000) && tx("เลขเต็ม 1 ขึ้นไป หรือเว้นว่าง", "A whole number from 1, or leave it empty"),
+    stock: f.kind === "print" && !!f.stock.trim() && !(Number.isInteger(num(f.stock)) && num(f.stock) >= 1 && num(f.stock) <= (num(f.of) || 10000)) && tx(`1 ถึง ${num(f.of) || 10000}`, `1 to ${num(f.of) || 10000}`),
     weight: !digital && !!f.weight.trim() && !(Number.isInteger(num(f.weight)) && num(f.weight) >= 10 && num(f.weight) <= 100000) && tx("เป็นกรัม เลขเต็ม 8.5 กิโล = 8500", "Whole grams: 8.5 kg is 8500"),
     price: (price < 2000 || price > 100000000) && tx("฿20 ถึง ฿1,000,000", "฿20 to ฿1,000,000"),
     ship: !digital && !(num(f.ship) >= 0) && tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0"),
@@ -228,6 +235,7 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
         kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file || l?.file_name || "" : "", ai_use: f.ai,
         price_satang: price, shipping_satang: digital ? 0 : toSatang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : toSatang(f.more),
         weight_g: digital || !f.weight.trim() ? null : Math.round(num(f.weight)), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && f.of.trim() ? num(f.of) : null,
+        ...(f.kind === "print" && !locked ? { stock: f.stock.trim() ? num(f.stock) : null } : {}),
       });
       if (postId(f.post) !== (l?.post ?? "")) await m.call(me, "listing_post", id, postId(f.post));
     }, tx("บันทึกแล้ว", "Saved"))) onClose();
@@ -255,11 +263,12 @@ function WorkSheet({ l, post, profile, onClose }: { l: Row | null; post: string 
           {show.file ? <small role="alert">{show.file}</small> : <small>{tx("ภาพ PDF หรือ ZIP พรีวิวเก็บแค่ชื่อไฟล์", "Image, PDF or ZIP. The preview keeps only its name")}</small>}</div>
           : <Field label="Size" bad={show.size}><input value={f.size} disabled={fixed} onChange={on("size")} placeholder="A3 · 29.7 × 42 cm" /></Field>}
         <div className="two-up">
-          {f.kind === "print" && <Field label="Copies" info="certificate" bad={show.of} hint={locked ? held ? tx("มีคนกำลังจ่าย รอสักครู่", "Someone is paying, wait a moment") : tx("ขายแล้ว เปลี่ยนไม่ได้", "Sold, so it is fixed") : tx("ว่าง = ไม่จำกัด", "Empty = open edition")}><input inputMode="numeric" value={f.of} disabled={locked} onChange={on("of")} /></Field>}
+          {f.kind === "print" && <Field label="Edition size" info="certificate" bad={show.of} hint={locked ? held ? tx("มีคนกำลังจ่าย รอสักครู่", "Someone is paying, wait a moment") : tx("ขายแล้ว เปลี่ยนไม่ได้", "Sold, so it is fixed") : tx("ว่าง = ไม่จำกัด", "Empty = open edition")}><input inputMode="numeric" value={f.of} disabled={locked} onChange={on("of")} /></Field>}
+          {f.kind === "print" && !locked && <Field label="Ready now" info="stock" bad={show.stock} hint={f.of.trim() ? tx("ว่าง = ทั้งหมด", "Empty = all of them") : tx("ว่าง = พิมพ์ตามสั่ง", "Empty = print on demand")}><input inputMode="numeric" value={f.stock} onChange={on("stock")} /></Field>}
           <Field label="AI use" info="ai"><select value={f.ai} disabled={fixed} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         </div>
       </div><div>
-        <Field label="Price (THB)" info="commission" bad={show.price} hint={price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input inputMode="decimal" value={f.price} disabled={!!l && soldOut(l)} onChange={on("price")} /></Field>
+        <Field label="Price (THB)" info="commission" bad={show.price} hint={price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input inputMode="decimal" value={f.price} disabled={!!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
         {!digital && <div className="two-up">
           <Field label="Shipping (THB)" info="shipPrice" bad={show.ship} hint={price > 100000 ? tx("เกิน ฿1,000 รวมค่าประกันด้วย", "Over ฿1,000: include insurance") : undefined}><input inputMode="decimal" value={f.ship} onChange={on("ship")} /></Field>
           <Field label="Each extra piece" bad={show.more} hint={tx("ส่งรวมกล่อง บวกเท่านี้", "Added when it joins a box")}><input inputMode="decimal" value={f.more} onChange={on("more")} /></Field>
@@ -294,7 +303,7 @@ function Wallet({ paused }: { paused?: boolean }) {
       <Card title="Where your money is" info="wallet"><div className="pockets">{pockets.map(([icon, l, n]) => <div key={l} className={n ? "" : "none"}><Icon name={icon} /><b>{baht(n)}</b><small>{l}</small></div>)}</div></Card>
       <div className="two">
         <Card title="By order">{orders.length ? orders.map((o) => (
-          <button type="button" className="line thin" key={o.id} onClick={() => go(`orders/${o.id}`)}><div><b>{o.works}</b><small>{o.no} · {o.money === "released" ? tx("เข้ากระเป๋าแล้ว", "In your wallet") : o.status === "disputed" ? tx("พักไว้ ลูกค้าแจ้งปัญหา", "On hold, a problem was reported") : o.status !== "completed" ? o.expected ? `${tx("เข้ากระเป๋าอย่างช้า", "In your wallet by")} ${day(o.expected)}` : tx("เริ่มนับเมื่อคุณส่งของ", "The clock starts when you ship") : `${tx("เข้ากระเป๋า", "In your wallet")} ${o.clears_at ? day(o.clears_at) : ""}`}</small></div><span>{baht(o.net_satang)}</span></button>
+          <button type="button" className="line thin" key={o.id} onClick={() => go(`orders/${o.id}`)}><div><b>{o.works}</b><small>{o.no} · {o.money === "released" ? tx("เข้ากระเป๋าแล้ว", "In your wallet") : o.status === "disputed" ? tx("พักไว้ ลูกค้าแจ้งปัญหา", "On hold, a problem was reported") : o.status !== "completed" ? o.expected && !["paid", "preparing"].includes(o.status) && new Date(o.expected) > now ? `${tx("เข้ากระเป๋าอย่างช้า", "In your wallet by")} ${day(o.expected)}` : ["paid", "preparing"].includes(o.status) ? tx("เริ่มนับเมื่อคุณส่งของ", "The clock starts when you ship") : tx("หลังลูกค้าได้รับของ", "After the buyer has it") : `${tx("เข้ากระเป๋า", "In your wallet")} ${o.clears_at ? day(o.clears_at) : ""}`}</small></div><span>{baht(o.net_satang)}</span></button>
         )) : <p className="th">{tx("ยังไม่มียอดขาย", "No sales yet")}</p>}</Card>
         <Card title="Withdrawals">{rows.length ? rows.map((p) => (
           <div className="line thin" key={p.id}><div><b>{baht(p.amount_satang)}</b><small>{p.bank_label}</small><small className={p.status === "requested" && new Date(p.due_at) < now ? "warn" : ""}>{p.status !== "requested" ? p.reference : new Date(p.due_at) < now ? tx("เลยกำหนดแล้ว ขอโทษด้วย ทีมงานกำลังโอน", "Late, sorry. Our team is on it") : `${tx("โอนภายใน", "Sent by")} ${dayTime(p.due_at)}`}</small></div><span className="tag">{p.status === "requested" ? "Requested" : p.status === "paid" ? "Paid" : "Returned"}</span></div>

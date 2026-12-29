@@ -63,7 +63,19 @@ export const ERRORS: Record<string, [string, string]> = {
   photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น ไม่เกิน 3 รูป", "That picture doesn't work. Try another, 3 at most"],
   photos_three: ["แนบรูปให้ครบ 3 รูป: ทั้งชิ้น รอยใกล้ ๆ และกล่อง", "Add three photos: the whole work, the damage up close, and the box"],
   pieces_needed: ["เลือกชิ้นที่มีปัญหา", "Pick which pieces"],
-  all_missing: ["ถ้าไม่ได้ของเลยสักชิ้น เลือก It never arrived", "If nothing came at all, choose It never arrived"],
+  stock_short: ["ของเหลือไม่พอ", "There aren't that many left"],
+  stock_paying: ["มีคนกำลังจ่ายชิ้นนี้อยู่ ลองอีกครั้งใน 30 นาที", "Someone is paying for it right now. Try again within 30 minutes"],
+  stock_over: ["เกินจำนวนที่พิมพ์ทั้งหมด", "That is more than the whole edition"],
+  stock_hide: ["ต้องมีอย่างน้อย 1 ชิ้น ถ้ายังไม่ขายให้กด Hide", "At least 1. Not selling yet? Press Hide instead"],
+  stock_digital: ["ไฟล์ไม่มีสต๊อก", "Files have no stock"],
+  number_range: ["เลขนี้เกินจำนวนที่พิมพ์", "That number is outside the edition"],
+  number_taken: ["เลขนี้มีเจ้าของแล้ว", "That number already has an owner"],
+  number_count: ["ใส่เลขให้ครบเท่าจำนวนชิ้น หรือเว้นว่าง", "One number per copy, or leave it empty"],
+  number_locked: ["ขายไปแล้ว เปลี่ยนหน้าตาเลขไม่ได้", "A copy is sold, so numbers keep their look"],
+  number_needed: ["งานจำกัดจำนวนต้องมีเลข", "A limited edition needs numbers"],
+  number_shipped: ["ส่งไปแล้ว เปลี่ยนเลขไม่ได้", "It has shipped, so the number stays"],
+  sku_taken: ["งานอื่นใช้รหัสนี้แล้ว", "Another work has this code"],
+  all_missing: ["ถ้าไม่ได้ของเลยสักชิ้น เลือก “ของยังไม่ถึง”", "If nothing came at all, choose It never arrived"],
   card_off: ["มีร้านในตะกร้าที่ไม่รับบัตร จ่ายด้วย PromptPay ได้", "A shop in this cart doesn't take cards. PromptPay works"],
   code_unknown: ["ไม่มีโค้ดนี้ หรือหมดอายุแล้ว", "We don't know this code, or it has ended"],
   code_minimum: ["ยอดงานยังไม่ถึงขั้นต่ำของโค้ดนี้", "Your works don't reach this code's minimum yet"],
@@ -97,6 +109,13 @@ export const STATUS: Record<string, [string, string, string]> = {
   cancelled: ["Cancelled", "ยกเลิกแล้ว", "Cancelled"],
   refunded: ["Full refund", "คืนเงินลูกค้าเต็มจำนวน", "All the money goes back to the buyer"],
 };
+/** The number of a copy, the way its artist writes it. */
+export function copyNo(c: Record<string, any>): string {
+  const { edition_no: n, edition_size: of, number_look: look } = c;
+  if (look === "none") return "";
+  if (look === "slash" || look === "zero") { const w = look === "zero" ? 3 : 0; return `${String(n).padStart(w, "0")}${of ? `/${String(of).padStart(w, "0")}` : ""}`; }
+  return `No. ${n}${of ? ` of ${of}` : ""}`;
+}
 export const KIND: Record<string, string> = { original: "Original", print: "Print", digital: "Digital" };
 export const AI: Record<string, string> = { none: "Made without AI", assisted: "AI-assisted", generated: "AI-generated" };
 export const REASONS: Record<string, [string, string]> = {
@@ -108,7 +127,7 @@ export const REASONS: Record<string, [string, string]> = {
   file_problem: ["ไฟล์มีปัญหา", "The file doesn't work"],
 };
 /** Sentences the system itself writes into an order: the database keeps the Thai ones. */
-const SAID: Record<string, string> = { ได้ชิ้นที่ขาดแล้ว: "The missing piece arrived", ศิลปินคืนเงินบางส่วนให้: "The artist refunded part of it", "ครบกำหนดตอบ ระบบคืนเงินบางส่วนให้": "The time to answer was up, so part of it was refunded", ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
+const SAID: Record<string, string> = { ลูกค้าปิดเรื่องเอง: "The buyer closed the report", ได้ชิ้นที่ขาดแล้ว: "The missing piece arrived", ศิลปินคืนเงินบางส่วนให้: "The artist refunded part of it", "ครบกำหนดตอบ ระบบคืนเงินบางส่วนให้": "The time to answer was up, so part of it was refunded", ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
 export const said = (text: string) => pick(CLOSED[text]) || tx(text, SAID[text] ?? text.replace(/^ศิลปินยกเลิก: /, "Cancelled by the artist: ").replace(/^ทีมงานยกเลิก: /, "Stopped by our team: "));
 export const CLOSED: Record<string, [string, string]> = {
   expired: ["หมดเวลาจ่ายเงิน", "Time to pay ran out"],

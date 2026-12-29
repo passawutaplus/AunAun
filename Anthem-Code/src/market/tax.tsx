@@ -4,7 +4,7 @@ import type { Row } from "./market";
 import { Btn, Card, Field, KV, Sheet, useApp, useRows } from "./ui";
 import { baht, tx } from "./words";
 
-const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sales"], ["commission", "Our income"], ["stripe", "Payment fees"], ["codes", "Shipping codes"], ["refunds", "Refunds"], ["payouts", "To artists"]];
+const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sold"], ["refunds", "Refunded"], ["net", "Net sales"], ["commission", "Our income"], ["stripe", "Payment fees"], ["codes", "Shipping codes"], ["left", "Left for us"], ["payouts", "To artists"]];
 const show = (k: string, n: number) => (k === "orders" ? String(n) : baht(n));
 
 /** Rows as a file Excel opens, Thai included. A cell can hold a name somebody typed: quoted, and never read as a formula. */
@@ -27,7 +27,8 @@ export function Tax() {
   const v = useRows("taxYear", [year])?.[0]?.v;
   const who = useRows("platform")?.[0];
   if (!v || !who) return null;
-  const { total, months } = v as { total: Row; months: Row[] };
+  const withLeft = (x: Row) => ({ ...x, left: x.commission - x.stripe - x.codes }) as Row;
+  const total = withLeft(v.total), months = (v.months as Row[]).map(withLeft);
   const near = total.commission / v.vat_from;
   const person = who.form === "person";
   const csv = () => {
@@ -40,7 +41,7 @@ export function Tax() {
         <Card title={`Income ${year}`} info="tax"
           side={<span className="chips">{[thisYear - 1, thisYear].map((y) => <button type="button" key={y} aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}</span>}>
           <p className="big">{baht(total.commission)}</p>
-          <KV rows={[["Payment fees", signed(-total.stripe)], ["Shipping codes", signed(-total.codes)], ["Left before tax", signed(total.commission - total.stripe - total.codes)]]} />
+          <KV rows={[["Payment fees", signed(-total.stripe)], ["Shipping codes", signed(-total.codes)], ["Left before tax", signed(total.left)]]} />
           <span className="lab">VAT line ฿1.8 million</span>
           <div className={near > 0.8 ? "meter near" : "meter"}><i style={{ width: `${Math.min(100, near * 100)}%` }} /></div>
           <p className="th">{near >= 1 ? tx("เกินแล้ว ต้องจด VAT ภายใน 30 วัน", "Over it. Register for VAT within 30 days") : `${(near * 100).toFixed(near < 0.1 ? 1 : 0)}%`}</p>
@@ -59,6 +60,7 @@ export function Tax() {
             <tfoot><tr><td>Total</td>{COLS.map(([k]) => <td key={k}>{show(k, total[k])}</td>)}</tr></tfoot>
           </table>
         </div>
+        <p className="th">{tx("รายได้เรานับเมื่อออเดอร์เสร็จ ค่ารับเงินนับวันที่ลูกค้าจ่าย เดือนที่ออเดอร์ยังไม่จบจึงติดลบได้", "Our income counts when an order completes, payment fees on the day of payment, so a month can be negative while orders are open")}</p>
       </Card>
       <Issuer who={who} />
     </div>

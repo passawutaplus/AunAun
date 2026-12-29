@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, admin } = WHO;
 const PIC = "/images/market/sample-damage.webp";
 const THREE = [PIC, PIC, PIC];
@@ -184,4 +184,55 @@ it("says it in both languages, with nothing left to fill in", async () => {
     expect(`${n.title_en} ${n.body_en}`).not.toMatch(/[ก-ฺเ-๙]/);
     expect(`${n.body}${n.body_en}`).not.toMatch(/(ภายใน|by) *(ถ้า|$|or)/);
   }
+});
+
+describe("ways out of a report", () => {
+  it("keeps what our team decided beside what was asked", async () => {
+    const o = await got("Seven Suns");
+    await ask(o, 30);
+    await m.call(nok, "part_answer", o.id, "deny", null, "ตอนส่งไม่มีรอย", []);
+    await m.call(admin, "part_settle", o.id, 10, "รอยอยู่ที่ขอบ");
+    expect(await dispute(o.id)).toMatchObject({ part_level: 30, paid_level: 10, asked_satang: 38700, part_satang: 12900 });
+    expect((await one("select status from refunds")).status).toBe("pending");
+  });
+  it("lets the buyer close their own report, but not once the work is on its way back", async () => {
+    const o = await got("Seven Suns");
+    await m.call(buyer, "dispute_open", o.id, "changed_mind", "เปลี่ยนใจแล้ว", []);
+    await expect(m.call(nok, "dispute_drop", o.id)).rejects.toThrow();
+    await m.call(nok, "return_ask", o.id, "Nok Studio 1 Sukhumvit Bangkok 10110");
+    await m.call(buyer, "return_send", o.id, "Flash Express", "TH0123456789");
+    await expect(m.call(buyer, "dispute_drop", o.id)).rejects.toThrow("wrong_status");
+    const p = await got("Quiet Hills");
+    await ask(p, 10);
+    await m.call(buyer, "dispute_drop", p.id);
+    expect(await order(p.id)).toMatchObject({ status: "completed", back_satang: 0 });
+  });
+  it("tells the artist when the buyer sends it back, and the buyer may still take the offer", async () => {
+    const o = await got("Seven Suns");
+    await m.call(nok, "bank_change", "KBank", "Nok", "1234567890").catch(() => {});
+    await m.q("service", "update shop_private set return_address = 'Nok Studio 1 Sukhumvit Bangkok 10110' where shop_id = $1", [nok]);
+    await ask(o, 50);
+    await m.call(nok, "part_answer", o.id, "change", 10, "รอยเล็กมาก");
+    await m.call(buyer, "part_reply", o.id, "return");
+    expect(await kinds(nok)).toContain("part.return");
+    await m.call(buyer, "part_reply", o.id, "accept");
+    expect(await order(o.id)).toMatchObject({ status: "completed", back_satang: 12900 });
+  });
+  it("lets our team ask for the work first: the money goes back when it is there", async () => {
+    const o = await got("Seven Suns");
+    await m.q("service", "update shop_private set return_address = 'Nok Studio 1 Sukhumvit Bangkok 10110' where shop_id = $1", [nok]);
+    await m.call(buyer, "dispute_open", o.id, "not_as_described", "คนละขนาด", [PIC]);
+    await expect(m.call(nok, "dispute_send_back", o.id, "ส่งคืนก่อน")).rejects.toThrow();
+    await m.call(admin, "dispute_send_back", o.id, "ส่งคืนก่อน");
+    await m.call(buyer, "return_send", o.id, "Flash Express", "TH0123456789");
+    await m.call(nok, "return_confirm", o.id, true);
+    expect(await order(o.id)).toMatchObject({ status: "refunded" });
+  });
+  it("never gives the number of a copy that did not come back to somebody else", async () => {
+    const o = await got("Seven Suns", 2);
+    await ask(o, null, 1);
+    await m.call(nok, "part_answer", o.id, "accept");
+    await got("Seven Suns");
+    expect((await m.q("service", "select edition_no from certificates where status <> 'void' order by edition_no")).map((c) => c.edition_no)).toEqual([1, 3]);
+  });
 });

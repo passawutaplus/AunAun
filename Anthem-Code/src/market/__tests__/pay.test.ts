@@ -8,7 +8,7 @@ import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
 import { cardPage, refundCards, syncOne } from "../../../api/_market/stripe.js";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, ploy, admin } = WHO;
 const PIC = "/images/market/sample-damage.webp";
 let m: Market;
@@ -143,7 +143,7 @@ it("splits one bill over several artists to the last satang, and the receipts ad
 
 it("says the PromptPay fee and its discount on the receipt", async () => {
   await m.pay(await start(["Seven Suns"], "qr", "SHIP30"));
-  expect((await one("select data->'lines' l from documents where kind = 'receipt'")).l).toEqual([["Seven Suns", 129000, "Works"], ["Shipping", 8000, "Shipping"], ["Code SHIP30", -3000, "Shipping"], ["PromptPay payment fee", 2366, "Payment fee"], ["PromptPay discount", -2366, "Payment fee"]]);
+  expect((await one("select data->'lines' l from documents where kind = 'receipt'")).l).toEqual([["Seven Suns", 129000, "Works"], ["Shipping", 8000, "Shipping"], ["Code SHIP30", -3000, "Code SHIP30"], ["PromptPay payment fee", 2366, "Payment fee"], ["PromptPay discount", -2366, "Payment fee"]]);
 });
 
 it("pays by card on Stripe's page, and refunds through Stripe", async () => {
@@ -169,4 +169,22 @@ it("pays by card on Stripe's page, and refunds through Stripe", async () => {
   await refundCards(m, ask);
   expect(await one("select status, reference from refunds")).toEqual({ status: "sent", reference: "re_1" });
   expect(asked).toEqual(["/checkout/sessions", "/checkout/sessions/cs_1", "/checkout/sessions/cs_1", "/refunds"]);
+});
+
+it("splits the fee of one bill by what each order really costs, and says how it was paid", async () => {
+  await m.call(admin, "code_save", "SHIP30", 3000, 0, null, 30);
+  const c = await start(["Seven Suns", "Bangkok Grid No. 4"], "qr", "SHIP30");
+  await m.pay(c);
+  for (const o of await orders(c)) expect(Math.abs(o.fee_satang - Math.round((o.goods_satang + o.shipping_satang - o.off_satang) * 0.017655))).toBeLessThanOrEqual(1);
+  expect((await one("select data from documents where kind = 'receipt'")).data).toMatchObject({ method: "PromptPay", reference: c.slice(0, 8).toUpperCase() });
+});
+
+it("gives a code back when the order it was used on is refunded in full, and counts sales without it", async () => {
+  await m.call(admin, "code_save", "SHIP30", 3000, 0, 1, 30);
+  const c = await start(["Seven Suns"], "qr", "SHIP30");
+  await m.pay(c);
+  expect((await quote(129000, 8000, "qr", "SHIP30")).wrong).toBe("code_used");
+  await m.call(buyer, "order_cancel", (await orders(c))[0].id);
+  expect((await quote(129000, 8000, "qr", "SHIP30")).wrong).toBe("");
+  expect((await m.q(admin, QUERIES.sales))[0].v.all).toMatchObject({ sales: 137000, refunds: 137000, net: 0 });
 });

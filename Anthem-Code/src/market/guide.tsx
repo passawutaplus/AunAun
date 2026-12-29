@@ -160,14 +160,14 @@ const G = {
       ["เงินของออเดอร์นี้หยุดไว้ก่อน ตอบพร้อมรูปภายใน 2 วันทำการ ไม่ตอบเราตัดสินจากฝั่งลูกค้า", "This order's money waits. Answer with photos within 2 business days, or we decide on the buyer's side alone."],
       ["Ask for it back = ลูกค้าส่งคืนก่อน พอคุณกด I have it back ระบบคืนเงินเต็มจำนวน", "Ask for it back = the buyer sends it first. Once you press I have it back, they get a full refund."],
       ["Refund now = คืนเงินเลย ลูกค้าเก็บของไว้ ของกลับมาไม่ตรงกับที่ส่งไป อย่าเพิ่งกดรับคืน เพิ่มรูปแล้วให้ทีมงานตัดสิน", "Refund now = they keep the work. If what came back isn't what you sent, don't confirm it: add photos and let our team decide."],
-      ["ของเสียหายหรือไม่ตรงปก คุณออกค่าส่งคืน เปลี่ยนใจ ลูกค้าออกเอง", "Damaged or not as described: you pay the way back. Changed their mind: they do."],
+      ["ของเสียหายหรือไม่ตรงปก คุณออกค่าส่งคืน โอนให้ลูกค้าตามใบเสร็จในแชท เปลี่ยนใจ ลูกค้าออกเอง", "Damaged or not as described: you pay the way back, against the receipt they send in the chat. Changed their mind: they pay."],
     ],
   },
   certificate: {
     title: "Certificate and edition", art: Paper,
     lines: [
       ["งานต้นฉบับและพริ้นท์ทุกชิ้นมีใบรับรองความแท้ พร้อมเลขที่ใครก็ตรวจได้", "Every original and print has a certificate of authenticity with a code anyone can check."],
-      ["No. 7 / 30 แปลว่าใบที่ 7 จากที่พิมพ์ทั้งหมด 30 ใบ ขายใบแรกแล้วศิลปินเพิ่มจำนวนไม่ได้", "No. 7 / 30 is the 7th of 30 copies. Once the first is sold, the artist can't print more."],
+      ["7/30 แปลว่าใบเลขที่ 7 จากที่มีทั้งหมด 30 ใบ ขายใบแรกแล้วศิลปินเพิ่มจำนวนไม่ได้", "7/30 is number 7 of 30 copies in all. Once the first is sold, the artist can't make it more."],
       ["ใบรับรองใช้ได้เมื่อออเดอร์เสร็จ และเป็นโมฆะถ้ามีการคืนเงิน", "It becomes valid when the order is complete, and void if the money is refunded."],
     ],
   },
@@ -223,12 +223,23 @@ const G = {
       ["ปิดแล้ว ตะกร้าที่มีงานของคุณจ่ายได้ด้วย PromptPay เท่านั้น ออเดอร์เดิมไม่เปลี่ยน", "Off, and a cart with your work takes PromptPay only. Orders already paid don't change."],
     ],
   },
+  stock: {
+    title: "Stock and numbers",
+    art: () => <Split parts={[[5, "28", ["ขายได้ที่นี่", "Left to sell"]], [2, "8", ["ขายที่นี่แล้ว", "Sold here"]], [2, "14", ["ขายที่อื่น", "Elsewhere"]]]} />,
+    lines: [
+      ["Edition size คือจำนวนที่จะมีทั้งหมด เป็นคำสัญญากับคนซื้อ ขายใบแรกแล้วเปลี่ยนไม่ได้", "Edition size is how many will ever exist. It is a promise to buyers and stays once the first is sold."],
+      ["Left คือที่ขายได้ตอนนี้ พิมพ์มาแค่บางส่วนก็ใส่เท่าที่มี เติมทีหลังได้", "Left is what you can sell now. Printed only some of them? Enter those and add more later."],
+      ["ขายที่แฟร์ แกลเลอรี หรือร้านอื่น กด Take out ระบบตัดของและเลขให้ทันที ไม่คิดค่าคอม", "Sold at a fair, a gallery or another shop? Press Take out. The copies and their numbers leave at once, with no commission."],
+      ["เลขบนใบรับรองเลือกได้: เรียงจากน้อย สุ่ม หรือเริ่มที่เลขไหน เลขที่มีเจ้าของแล้วไม่ถูกใช้ซ้ำ", "Certificate numbers go in order, at random, or from a number you pick. A number with an owner is never used twice."],
+      ["หยิบใบเลขอื่นลงกล่อง กด Change ในออเดอร์ก่อนส่ง ตัดผิดกด Undo ใน History", "Packed another number? Press Change in the order before you ship. Took out too many? Undo it under History."],
+    ],
+  },
   codes: {
     title: "Shipping codes",
     art: () => <Split parts={[[7, "฿70", ["ลูกค้าจ่าย", "Buyer pays"]], [3, "฿30", ["เราออก", "We pay"]]]} />,
     lines: [
       ["ค่าส่ง ฿100 โค้ด ฿30: ลูกค้าจ่าย ฿70 ศิลปินได้ ฿100 เต็ม เราออก ฿30 จาก 10% ของเรา", "฿100 shipping with a ฿30 code: the buyer pays ฿70, the artist still gets ฿100, and ฿30 comes out of our 10%."],
-      ["ลดได้ไม่เกินค่าส่งจริง คนละ 1 ครั้งต่อโค้ด ถ้าจ่ายไม่สำเร็จ โค้ดใช้ใหม่ได้", "It never takes off more than the shipping. Once per member; if the payment doesn't go through, it can be used again."],
+      ["ลดได้ไม่เกินค่าส่งจริง คนละ 1 ครั้งต่อโค้ด ถ้าจ่ายไม่สำเร็จ หรือได้เงินคืนเต็ม โค้ดใช้ใหม่ได้", "It never takes off more than the shipping. Once per member; if the payment doesn't go through or is refunded in full, it can be used again."],
       ["ตั้งยอดขั้นต่ำให้พอ: ฿20 เริ่มที่ ฿300 และ ฿30 เริ่มที่ ฿500 เรายังไม่ขาดทุน", "Set a high enough minimum: ฿20 from ฿300 and ฿30 from ฿500 still leave us something."],
     ],
   },

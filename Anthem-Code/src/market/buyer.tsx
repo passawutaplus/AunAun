@@ -13,8 +13,10 @@ import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
 import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
-import { AI, baht, day, grams, KIND, tx } from "./words";
+import { AI, baht, copyNo, day, grams, KIND, tx } from "./words";
 
+/** Nothing left: gone for good, or the artist may print or bring more. */
+const goneWord = (l: Row) => (l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold");
 const left = (l: Row) => (l.edition_total == null ? Infinity : l.edition_total - l.sold);
 
 /** The shop window and the way to paying. What comes after is in my.tsx. */
@@ -40,7 +42,7 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
         <div key={l.id} className="cell">
           <button type="button" className="work" onClick={() => go(`${MARKET_LINKS.shop}/work/${l.id}`)}>
             <span className="pic"><img src={l.image} alt="" loading="lazy" />
-              {left(l) <= 0 ? <em>Sold</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
+              {left(l) <= 0 ? <em>{goneWord(l)}</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
             </span>
             <b>{l.title}</b><small>{l.shop}</small><span className="price">{baht(l.price_satang)}</span>
           </button>
@@ -191,7 +193,7 @@ function Work({ id }: { id: string }) {
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             <div className="acts stick">
-              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${id}`)}>Edit this work</Btn> : gone ? <Btn disabled>Sold</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
+              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${id}`)}>Edit this work</Btn> : gone ? <Btn disabled>{goneWord(l)}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
                 : <Btn disabled={l.away || busy} onClick={() => act(() => setCart(l, 1), tx("ใส่ตะกร้าแล้ว", "Added to cart"))}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>}
               {!own && <Btn kind="line" onClick={() => (me ? go(chat) : login(chat))}>Ask the artist</Btn>}
             </div>
@@ -199,7 +201,7 @@ function Work({ id }: { id: string }) {
           <Card title="Details">
             <KV rows={[
               ["Type", KIND[l.kind]], ["Medium", l.medium], ...(l.size ? [["Size", l.size] as [string, string]] : []),
-              ["Edition", l.kind === "original" ? "1 of 1" : l.edition_total ? `${l.edition_total} copies · ${Math.max(0, left(l))} left` : "Open", "certificate"],
+              ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${l.edition_size} copies` : "Open edition"}${l.edition_total ? ` · ${Math.max(0, left(l))} ${l.edition_size ? "left" : "in stock"}` : ""}`, "certificate"],
               ["AI", AI[l.ai_use], "ai"],
               ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
@@ -257,7 +259,7 @@ function Cart() {
   const { gone } = useCartCount();
   if (!rows) return null;
   const taken = !!gone && <div className="banner"><span>{gone} {tx("งานในตะกร้าไม่ได้ขายแล้ว", gone > 1 ? "works in your cart left the shop" : "work in your cart left the shop")}</span><Btn kind="line" onClick={() => act(() => m.call(me, "cart_tidy"))}>Remove</Btn></div>;
-  const why = (l: Row) => ({ gone: "Sold", away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} ใบ`, `Only ${left(l)} left`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
+  const why = (l: Row) => ({ gone: goneWord(l), away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} ใบ`, `Only ${left(l)} left`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
   const later = !!aside.length && (
     <Card title="Set aside" sub={tx("ไม่คิดเงิน จ่ายชิ้นอื่นได้เลย", "Not counted. You can pay for the rest")}>
       {aside.map((l) => (
@@ -288,6 +290,7 @@ function Cart() {
                     </>}
                     <button type="button" className="link" onClick={() => act(() => setCart(l, 0), tx("เอาออกแล้ว", "Removed"))}>Remove</button>
                   </span>
+                  {l.mine && <small className="warn">{tx("คุณมีไฟล์นี้แล้ว โหลดซ้ำได้ฟรีในออเดอร์เดิม", "You own this file already. Download it again from your order")}</small>}
                 </div>
                 <span>{baht(l.price_satang * l.qty)}</span>
               </div>
@@ -313,18 +316,34 @@ function Checkout() {
   return last && <CheckoutForm last={last[0]} />;
 }
 
+const PAY_CHOICE = "mk-pay";
+export const payChoice = {
+  read(): { card: boolean; code: string } { try { return { card: false, code: "", ...JSON.parse(sessionStorage.getItem(PAY_CHOICE) ?? "{}") }; } catch { return { card: false, code: "" }; } },
+  set: (v: { card: boolean; code: string }) => sessionStorage.setItem(PAY_CHOICE, JSON.stringify(v)),
+  clear: () => sessionStorage.removeItem(PAY_CHOICE),
+};
+
 function CheckoutForm({ last }: { last?: Row }) {
   const { m, me, act, go } = useApp();
   const { rows, list, goods, ship } = useCart();
-  const [card, setCard] = useState(false);
-  const [typed, setTyped] = useState("");
-  const [code, setCode] = useState("");
+  // Kept for this tab, so coming back from a payment page finds the same choices.
+  const kept = payChoice.read();
+  const [wantsCard, setCard] = useState(kept.card);
+  const [typed, setTyped] = useState(kept.code);
+  const [code, setCode] = useState(kept.code);
+  const noCard = list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop);
+  const card = wantsCard && !noCard.length;
+  useEffect(() => payChoice.set({ card: wantsCard, code }), [wantsCard, code]);
   // The database does the sums; the page shows them and sends the total back to be checked.
   const quote = useRows("billQuote", [goods, ship, card ? "card" : "qr", code])?.[0];
+  const cardQuote = useRows(noCard.length ? null : "billQuote", [goods, ship, "card", code])?.[0];
+  // What each work cost when this page opened: if the artist changes it meanwhile, we say so.
+  const [first, setFirst] = useState<Record<string, number>>({});
+  useEffect(() => { if (rows) setFirst((f) => ({ ...Object.fromEntries(rows.map((l) => [l.id, l.price_satang])), ...f })); }, [rows?.length]);
+  const moved = rows?.filter((l) => first[l.id] !== undefined && first[l.id] !== l.price_satang) ?? [];
   // The last bill stays on the page while a new one is worked out.
   const [bill, setBill] = useState<Row | undefined>();
   useEffect(() => { if (quote) setBill(quote); }, [quote]);
-  const noCard = list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop);
   const total = bill?.total ?? goods + ship;
   const [request] = useState(() => crypto.randomUUID());
   const [tried, setTried] = useState(false);
@@ -346,8 +365,10 @@ function CheckoutForm({ last }: { last?: Row }) {
         <Card title="Payment" info="pay">
           <div className="roles two-up">
             <button type="button" aria-pressed={!card} onClick={() => setCard(false)}><b>PromptPay</b><small>{tx("ไม่มีค่าธรรมเนียม", "No fee")}</small></button>
-            <button type="button" aria-pressed={card} disabled={!!noCard.length} onClick={() => setCard(true)}><b>Card</b><small>{noCard.length ? tx(`${noCard[0]} ไม่รับบัตร`, `${noCard[0]} takes no cards`) : tx("มีค่าธรรมเนียม", "With a fee")}</small></button>
+            <button type="button" aria-pressed={card} disabled={!!noCard.length} onClick={() => setCard(true)}><b>Card</b><small>{noCard.length ? tx(`${noCard[0]} ไม่รับบัตร`, `${noCard[0]} takes no cards`) : cardQuote ? `+${baht(cardQuote.fee - cardQuote.help)}` : tx("มีค่าธรรมเนียม", "With a fee")}</small></button>
           </div>
+          {wantsCard && !!noCard.length && <p className="box">{tx(`${noCard[0]} ไม่รับบัตร เปลี่ยนเป็น PromptPay ให้แล้ว`, `${noCard[0]} takes no cards, so this is PromptPay now`)}</p>}
+          {moved.map((l) => <p className="box warn" role="status" key={l.id}>{tx(`${l.title} เปลี่ยนราคาจาก ${baht(first[l.id])} เป็น ${baht(l.price_satang)}`, `${l.title} went from ${baht(first[l.id])} to ${baht(l.price_satang)}`)}</p>)}
           {ship > 0 && (code && !bill?.wrong
             ? <p className="code-on"><span><Icon name="check" />{code}</span><button type="button" className="link" onClick={() => { setCode(""); setTyped(""); }}>Remove</button></p>
             : <form className="code" onSubmit={(e) => { e.preventDefault(); setCode(typed.trim().toUpperCase()); }}>
@@ -363,7 +384,7 @@ function CheckoutForm({ last }: { last?: Row }) {
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...addressArgs(f), total, card ? "card" : "qr", bill?.wrong ? "" : code); })) go(`pay/${id}`);
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...(parcel ? addressArgs(f) : ["", "", ""]), total, card ? "card" : "qr", bill?.wrong ? "" : code); })) go(`pay/${id}`);
             }} disabled={!quote || quote !== bill}>Pay {baht(total)}</Btn>
           </div>
           {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}
@@ -408,7 +429,7 @@ function Certificate({ code }: { code: string }) {
           <span className="lab">Certificate of authenticity<Info about="certificate" /></span>
           <h1>{c.title}</h1>
           <p>{c.artist}</p>
-          <KV rows={[["Edition", `No. ${c.edition_no}${c.edition_total ? ` of ${c.edition_total}` : ""}`], ["Medium", c.medium], ...(c.size && c.size !== "-" ? [["Size", c.size] as [string, string]] : []), ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? day(c.issued_at) : "–"],
+          <KV rows={[["Edition", copyNo(c) || "Open edition"], ["Medium", c.medium], ...(c.size && c.size !== "-" ? [["Size", c.size] as [string, string]] : []), ["Code", <b className="num">{c.code}</b>], ["Issued", c.issued_at ? day(c.issued_at) : "–"],
             ["Status", <span className={c.status === "valid" ? "tag ok" : "tag"}>{c.status === "valid" ? "Valid" : c.status === "void" ? "Void" : "Pending"}</span>]]} />
           {c.status !== "valid" && <p className="th">{c.status === "void" ? tx("ใบนี้ถูกยกเลิกแล้ว", "This one was cancelled") : tx("ใช้ได้เมื่อออเดอร์เสร็จ", "Valid once the order is complete")}</p>}
         </div>

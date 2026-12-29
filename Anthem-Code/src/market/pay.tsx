@@ -22,7 +22,7 @@ export function Pay({ id }: { id: string }) {
   const [code, setCode] = useState<PayCode | null>(null);
   const status = c?.status;
   // The answer to "did it go through" is at the top.
-  useEffect(() => { if (status === "paid") window.scrollTo(0, 0); }, [status]);
+  useEffect(() => { if (status === "paid") { window.scrollTo(0, 0); sessionStorage.removeItem("mk-pay"); } }, [status]);
   const getCode = () => act(async () => setCode(await m.pay(me, id)));
   useEffect(() => { if (m.stripe && status === "pending") void getCode(); }, [status]);
   useEffect(() => {
@@ -94,7 +94,7 @@ export function Pay({ id }: { id: string }) {
           ? code?.testUrl && <div className="only"><small>{tx("Stripe ทดสอบ", "Stripe test")}</small><a className="btn ghost" href={code.testUrl} target="_blank" rel="noreferrer">Pay on Stripe</a></div>
           : <div className="only"><small>{tx("พรีวิว: ข้ามการจ่าย", "Preview: skip paying")}</small><Btn kind="line" onClick={() => act(() => m.pay(me, id), tx("จ่ายสำเร็จ (จำลอง)", "Paid (simulated)"))}>Simulate payment</Btn></div>}
         <div className="foot">
-          <Ask link label="Cancel payment" title="Cancel this payment?" sub={tx("ถ้าสแกนจ่ายไปแล้ว อย่ากดยกเลิก รอหน้านี้อัปเดตสักครู่", "Already paid? Don't cancel, wait a moment for this page")} ok="Yes, cancel" run={async () => { await m.call(me, "checkout_cancel", id); go("cart"); }} />
+          <Ask link label="Cancel payment" title="Cancel this payment?" sub={card ? tx("ยังไม่ได้ตัดเงินจากบัตร ถ้าเพิ่งกดจ่าย รอหน้านี้อัปเดตสักครู่", "Your card has not been charged. Just paid? Wait a moment for this page") : tx("ถ้าสแกนจ่ายไปแล้ว อย่ากดยกเลิก รอหน้านี้อัปเดตสักครู่", "Already paid? Don't cancel, wait a moment for this page")} ok="Yes, cancel" run={async () => { await m.call(me, "checkout_cancel", id); go("cart"); }} />
           <Info about={card ? "pay" : "qr"} label="How to pay" />
         </div>
       </div>
