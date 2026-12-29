@@ -105,14 +105,20 @@ export const Icon = ({ name }: { name: string }) => (
 
 export function Btn({ children, onClick, kind = "main", disabled, type }: { children: ReactNode; onClick?: () => unknown; kind?: "main" | "line"; disabled?: boolean; type?: "submit" }) {
   const [busy, setBusy] = useState(false);
+  // The state shows a moment later; a second tap can come before that.
+  const running = useRef(false);
   return (
     <button
       type={type ?? "button"}
       className={kind === "line" ? "btn ghost" : "btn main"}
       disabled={disabled || busy}
       onClick={onClick && (async () => {
+        if (running.current) return;
+        const work = onClick();
+        if (!(work instanceof Promise)) return;
+        running.current = true;
         setBusy(true);
-        try { await onClick(); } finally { setBusy(false); }
+        try { await work; } finally { running.current = false; setBusy(false); }
       })}
     >
       {children}
@@ -154,6 +160,9 @@ export const Card = ({ title, sub, children, side, look, info }: { title?: strin
   </section>
 );
 
+/** An address that leads nowhere: taken down, mistyped, or somebody else's. */
+export const Gone = ({ to = "" }: { to?: string }) => { const { go } = useApp(); return <Empty text={tx("ไม่พบหน้านี้ หรือบัญชีนี้เปิดดูไม่ได้", "This isn't here, or not for this account")} action={<Btn onClick={() => go(to)}>Back</Btn>} />; };
+
 export const Empty = ({ text, action }: { text: string; action?: ReactNode }) => (
   <div className="empty">
     <p>{text}</p>
@@ -181,15 +190,34 @@ export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="li
 /**
  * `look` changes it on computers only: "wide" = room for two columns, "drop" = hangs under the bell.
  * "page" = fills the screen. `onBack` = Esc and the phone's back button go one step back inside it first.
- * `dirty` = something was typed: Esc, × and a tap outside ask before throwing it away.
+ * `dirty` = something was typed: Esc, × and a tap outside ask before throwing it away. `onDraft` = or keep it for later.
  */
-export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack }: { title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo" | "page"; onBack?: () => void; dirty?: boolean; info?: Topic }) {
+export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack, onDraft }: { onDraft?: () => void; title: string; sub?: string; onClose: () => void; children: ReactNode; look?: "wide" | "drop" | "guide" | "photo" | "page"; onBack?: () => void; dirty?: boolean; info?: Topic }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
+  const [opener] = useState(() => document.activeElement);
   useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
   const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
+  // A page of its own answers to the browser's Back like a page: one step back inside it, or out of it.
+  const back = useRef(() => {});
+  back.current = () => (onBack ? onBack() : close());
+  const page = look === "page";
+  useEffect(() => {
+    if (!page) return;
+    const push = () => history.pushState({ ...history.state, sheet: true }, "");
+    const pop = () => { back.current(); if (ref.current?.open) push(); };
+    push();
+    addEventListener("popstate", pop);
+    return () => removeEventListener("popstate", pop);
+  }, [page]);
+  const closed = () => {
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    if (!page || !history.state?.sheet) return onClose();
+    addEventListener("popstate", () => onClose(), { once: true });
+    history.back();
+  };
   return (
-    <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && onClose()}
+    <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && closed()}
       onCancel={(e) => { if (onBack && e.target === ref.current) { e.preventDefault(); onBack(); } else if (dirty) { e.preventDefault(); setSure(true); } }} onClick={(e) => e.target === ref.current && close()}>
       <div className="sheet-in">
         <header>
@@ -205,7 +233,7 @@ export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack
         {sure && (
           <div className="sure" role="alertdialog" aria-label="Leave without saving?">
             <span>{tx("ยังไม่ได้บันทึก ทิ้งที่พิมพ์ไว้ไหม", "Not saved yet. Throw it away?")}</span>
-            <Btn kind="line" onClick={() => ref.current?.close()}>Discard</Btn><Btn onClick={() => setSure(false)}>Keep editing</Btn>
+            <Btn kind="line" onClick={() => ref.current?.close()}>Discard</Btn>{onDraft && <Btn kind="line" onClick={onDraft}>Save draft</Btn>}<Btn onClick={() => setSure(false)}>Keep editing</Btn>
           </div>
         )}
       </div>

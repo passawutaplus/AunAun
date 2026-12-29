@@ -5,14 +5,14 @@ import { chatWithBuyer, Latest, Messages } from "./chat";
 import { AddressBook } from "./address";
 import { Docs } from "./docs";
 import { LabelSheet } from "./label";
-import { ListingForm } from "./listing";
+import { draftOf, dropDraft, ListingForm } from "./listing";
 import type { Row } from "./market";
 import { spread } from "./options";
 import { NotifySettings } from "./notify";
 import { Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
 import { Lines, Parcel, ShipSheet } from "./parcel";
 import { PhotoInput, SAMPLE, shrink } from "./photos";
-import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
+import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Gone, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
 import { ReviewList } from "./reviews";
 import { asked, catName, CATEGORIES, fitsKind, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { SignAs, Stock } from "./stock";
@@ -105,14 +105,14 @@ function SellerOrders() {
 
 function SellerOrder({ id }: { id: string }) {
   const { m, me, act, go, now } = useApp();
-  const o = useRows("sellerOrder", [id])?.[0];
+  const found = useRows("sellerOrder", [id]), o = found?.[0];
   const to = useRows("shipTo", [id])?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const certs = useRows("certificatesOf", [id]);
   const [ship, setShip] = useState(false);
   const [label, setLabel] = useState(false);
   const [back, setBack] = useState(true);
-  if (!o) return null;
+  if (!o) return found && <Gone to="orders" />;
   const open = ["paid", "preparing"].includes(o.status);
   return (
     <>
@@ -157,12 +157,16 @@ function SellerOrder({ id }: { id: string }) {
 /** None left now. A print may come back, so it is only sold out when the whole edition is gone. */
 const soldOut = (l: Row) => l.edition_total != null && l.sold >= l.edition_total;
 
+/** A draft without a picture yet. */
+const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Cpath fill='%23e6e6e2' d='M0 0h4v5H0z'/%3E%3C/svg%3E";
+
 function Works({ shop }: { shop: Row }) {
   const { m, me, act, go } = useApp();
   const { search } = useLocation();
   const asked = new URLSearchParams(search);
   const post = asked.get("post");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
+  const [draft, setDraft] = useState(() => draftOf(me));
   const rows = useRows("myWorks", [me]);
   // "Sell this work" on a post opens the form with that post, "Edit this work" on a work opens that one, "Add a work" an empty one.
   const wanted = asked.get("edit");
@@ -173,6 +177,13 @@ function Works({ shop }: { shop: Row }) {
     <Card title={stock ? "Stock" : "Works"} info={stock ? "stock" : "post"} side={!stock && <Btn onClick={() => setEdit("new")}>Add a work</Btn>}>
       <div className="chips views"><button type="button" aria-pressed={!stock} onClick={() => go("works")}>Works · {rows.length}</button><button type="button" aria-pressed={stock} onClick={() => go("works?view=stock")}>Stock</button></div>
       {stock ? <Stock /> : <>
+      {draft && !edit && (
+        <div className="line own" key="draft">
+          <img src={draft.image || BLANK} alt="" />
+          <div><b>{draft.title || tx("ยังไม่มีชื่อ", "No title yet")}</b><small>{tx("ร่าง เก็บในเครื่องนี้", "Draft, on this device")}</small></div>
+          <span className="qty"><button type="button" className="link" onClick={() => setEdit("new")}>Continue</button><button type="button" className="link" onClick={() => { dropDraft(me); setDraft(null); }}>Delete</button></span>
+        </div>
+      )}
       {rows.map((l) => (
         <div className="line own" key={l.id}>
           <img src={l.image} alt="" />
@@ -186,7 +197,7 @@ function Works({ shop }: { shop: Row }) {
       ))}
       {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
       </>}
-      {edit && <ListingForm key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); if (search) go("works"); }} />}
+      {edit && <ListingForm key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); setDraft(draftOf(me)); if (search) go("works"); }} />}
     </Card>
   );
 }

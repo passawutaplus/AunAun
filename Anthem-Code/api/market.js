@@ -178,8 +178,9 @@ export default async function handler(req, res) {
   } catch (e) {
     const err = /** @type {any} */ (e);
     // P0001 = a rule of ours said no; its message is a code the page has words for.
-    const ours = err.code === "P0001" || (!err.code && /^[a-z_]+$/.test(err.message));
-    if (!ours) console.error("[market]", err.code, err.message);
-    res.status(ours ? 400 : 500).json({ error: ours ? err.message : "server_error" });
+    // Class 22 = a value that can't be what it should be: words for a price, a number too large.
+    const said = err.code === "P0001" || (!err.code && /^[a-z_]+$/.test(err.message)) ? err.message : /^22/.test(err.code) ? "bad_value" : "";
+    if (!said) console.error("[market]", err.code, err.message);
+    res.status(said ? 400 : 500).json({ error: said || "server_error" });
   }
 }

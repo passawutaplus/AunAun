@@ -17,7 +17,7 @@ import { ReviewList, ReviewSum } from "./reviews";
 import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
-import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
+import { Back, Btn, Card, Empty, Field, Gone, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
 import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words";
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
@@ -110,13 +110,19 @@ function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[
   );
 }
 
-/** What was picked, for coming back from a work. */
-let kept = ALL;
+/** What was picked, for coming back from a work or loading the page again. */
+let kept = { ...ALL };
+try { Object.assign(kept, JSON.parse(sessionStorage.getItem("mk-find") ?? "{}")); } catch { /* storage is off */ }
+/** How many works are shown at first, and how many more each time. Remembered for coming back. */
+const STEP = 24;
+let seen = STEP;
 
 function Shop() {
   const { go } = useApp();
   const [f, setF] = useState(kept);
-  const set = (next: Find) => { kept = next; setF(next); };
+  const [n, setN] = useState(seen);
+  const show = (n: number) => { seen = n; setN(n); };
+  const set = (next: Find) => { kept = next; setF(next); show(STEP); try { sessionStorage.setItem("mk-find", JSON.stringify(next)); } catch { /* storage is off */ } };
   const [open, setOpen] = useState(false);
   const rows = useRows("shopWindow");
   if (!rows) return null;
@@ -140,7 +146,7 @@ function Shop() {
           </div>
         </div>
         <Trust />
-        <section className="card">{shown.length ? <Grid rows={shown} /> : <Empty text={tx("ไม่พบงานที่ตรงกับที่ค้นหา", "Nothing matches")} action={<Btn kind="line" onClick={() => set(ALL)}>Show all</Btn>} />}</section>
+        <section className="card">{shown.length ? <><Grid rows={shown.slice(0, n)} />{shown.length > n && <div className="acts more"><Btn kind="line" onClick={() => show(n + STEP)}>Show more</Btn></div>}</> : <Empty text={tx("ไม่พบงานที่ตรงกับที่ค้นหา", "Nothing matches")} action={<Btn kind="line" onClick={() => set(ALL)}>Show all</Btn>} />}</section>
         <p className="foot-links"><button type="button" className="link" onClick={() => go("rules")}>How it works</button><button type="button" className="link" onClick={() => go("certificate")}>Check a certificate</button><button type="button" className="link" onClick={() => go(MARKET_LINKS.studio)}>Sell your work</button></p>
       </div>
       {open && <Sheet title="Filters" onClose={() => setOpen(false)}><Filters f={f} set={set} rows={rows} /><div className="acts"><Btn kind="line" onClick={() => set({ ...ALL, words: f.words, sort: f.sort })}>Clear</Btn><Btn onClick={() => setOpen(false)}>Show {shown.length} works</Btn></div></Sheet>}
@@ -267,9 +273,10 @@ function Work({ id }: { id: string }) {
 
 function ShopPage({ id }: { id: string }) {
   const { me, go, login } = useApp();
-  const shop = useRows("shop", [id])?.[0];
+  const found = useRows("shop", [id]), shop = found?.[0];
   const rows = useRows("worksOfShop", [id]);
   const reviews = useRows("reviewsOfShop", [id]);
+  if (found && !shop) return <Gone />;
   if (!shop || !rows) return null;
   return (
     <>

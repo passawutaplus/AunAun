@@ -50,6 +50,8 @@ export const ERRORS: Record<string, [string, string]> = {
   vacation_too_long: ["พักได้ครั้งละไม่เกิน 30 วัน", "30 days at most"],
   vacation_year_limit: ["พักรวมได้ไม่เกิน 60 วันต่อปี", "60 days a year at most"],
   vacation_exists: ["ตั้งพักร้อนไว้แล้ว", "You already planned one"],
+  bad_value: ["มีช่องที่กรอกไม่ถูกแบบ เช่น ราคาต้องเป็นตัวเลข", "Something isn't filled in right. A price must be a number"],
+  draft_full: ["เครื่องนี้ไม่มีที่เก็บร่างแล้ว", "This device has no room for a draft"],
   missing_fields: ["กรอกช่องที่ขึ้นสีแดงให้ครบ", "Fill in the marked fields"],
   size_needed: ["ใส่ขนาดงานจริงก่อน", "Add the size of the work"],
   file_type: ["ไฟล์ชนิดนี้ยังรับไม่ได้ รวมเป็น ZIP แล้วลองใหม่", "We don't take this kind of file. Put it in a ZIP and try again"],

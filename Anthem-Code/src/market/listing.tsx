@@ -19,6 +19,11 @@ const NEEDS = { title: "Title", category: "Category", specs: "Details", file: "F
 type Need = keyof typeof NEEDS;
 type Part = { key: string; label: string; needs: Need[]; say: string; info?: Topic; body: ReactNode };
 
+/** An unfinished work, kept in this browser until it goes on sale. */
+const draftKey = (me: string | null) => `mk-draft-${me}`;
+export const draftOf = (me: string | null) => { try { return JSON.parse(localStorage.getItem(draftKey(me)) ?? "null"); } catch { return null; } };
+export const dropDraft = (me: string | null) => { try { localStorage.removeItem(draftKey(me)); } catch { /* storage is off */ } };
+
 /**
  * A work, new or old. Computers and tablets: one long page, section after section, with the list of sections beside it.
  * Phones: the picture and title, then a row for every section; a tap opens it as a page of its own.
@@ -31,7 +36,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     ai: l?.ai_use ?? "none", price: money(l?.price_satang), ship: money(l?.shipping_satang), more: money(l?.shipping_extra_satang), weight: count(l?.weight_g), parcel: l?.parcel ?? "", of: count(l?.edition_size), stock: count(l?.edition_total), file: "", link: "", post: l?.post ? postLink(l.post) : "",
     ...startHeads(l),
   };
-  const [first] = useState(start);
+  const [first] = useState<typeof start>(() => (l || post ? start : { ...start, ...draftOf(me) }));
   const [f, setF] = useState(first);
   const [tried, setTried] = useState(false);
   const [postBad, setPostBad] = useState("");
@@ -203,12 +208,18 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
         }),
       });
       if (postId(f.post) !== (l?.post ?? "")) await m.call(me, "listing_post", id, postId(f.post));
+      if (!l && !post) dropDraft(me);
     }, tx("บันทึกแล้ว", "Saved"))) onClose();
   };
+  const draft = () => act(async () => {
+    const put = (v: object) => localStorage.setItem(draftKey(me), JSON.stringify(v));
+    // A browser keeps about 5 MB: with many pictures, the words go without them.
+    try { put(f); } catch { try { put({ ...f, image: "", photos: null, pics: {} }); } catch { throw new Error("draft_full"); } }
+  }, tx("เก็บร่างไว้ในเครื่องนี้แล้ว", "Draft kept on this device")).then((ok) => { if (ok) onClose(); });
   const jump = (key: string) => form.current?.querySelector(`[data-part="${key}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 
   return (
-    <Sheet title={l ? "Edit work" : "Add a work"} look="page" onBack={open ? () => setOpen("") : undefined} dirty={JSON.stringify(f) !== JSON.stringify(first)} onClose={onClose}
+    <Sheet title={l ? "Edit work" : "Add a work"} look="page" onDraft={l ? undefined : draft} onBack={open ? () => setOpen("") : undefined} dirty={JSON.stringify(f) !== JSON.stringify(first)} onClose={onClose}
       sub={fixed ? held ? tx("มีคนกำลังจ่าย ข้อมูลงานจึงล็อกไว้สักครู่", "Someone is paying for it, so its details are locked for a moment") : tx("ขายไปแล้ว ชื่อ รูป ขนาด และเทคนิคจึงล็อกไว้", "A copy is sold, so title, picture, size and medium are fixed") : undefined}>
       <div className="listing" ref={form}>
         <nav aria-label="Sections">
@@ -231,7 +242,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
           {tried && done < needed.length && <p className="warn" role="alert">{tx("ยังขาด", "Still needed")}: {(Object.keys(bad) as Need[]).filter((k) => bad[k]).flatMap((k) => (k === "specs" ? which : [NEEDS[k]])).join(", ")}</p>}
         </div>
       </div>
-      <div className="acts end hold" {...(open ? { inert: "" } : {})}><BackBtn /><Btn onClick={save}>Save</Btn></div>
+      <div className="acts end hold" {...(open ? { inert: "" } : {})}>{l ? <BackBtn /> : <Btn kind="line" onClick={draft}>Save draft</Btn>}<Btn onClick={save}>Save</Btn></div>
     </Sheet>
   );
 }

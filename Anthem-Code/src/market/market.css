@@ -353,7 +353,7 @@
   .tag.ok { background: #dcefe4; color: #14532f; }
   .round.soft { background: var(--soft); cursor: pointer; }
   .by { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
-  .by i, .face-s { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #b9b9b6; color: #fff; font: 400 13px/1 "Elms Sans"; }
+  .by i, .face-s { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #6b6b68; color: #fff; font: 400 13px/1 "Elms Sans"; }
   .by svg { width: 16px; height: 16px; color: #1f7a4a; }
   .total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--ink); }
   .total b { font-size: 26px; font-weight: 300; }
@@ -375,7 +375,7 @@
   .shop-top { display: flex; align-items: center; gap: 24px; margin-bottom: 16px; }
   .shop-top > * { margin: 0 !important; }
   .shop-top > div:nth-child(2) { flex: 1; display: grid; gap: 4px; min-width: 0; }
-  .shop-top .face { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #b9b9b6; color: #fff; font-size: 32px; font-weight: 300; }
+  .shop-top .face { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #6b6b68; color: #fff; font-size: 32px; font-weight: 300; }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; color: var(--ink-2); }
   .facts span { display: inline-flex; align-items: center; gap: 4px; }
   .facts svg { width: 16px; height: 16px; }
@@ -406,6 +406,7 @@
   .pockets div { display: grid; gap: 2px; padding: 16px; border-radius: 18px; background: var(--soft); }
   .pockets svg { margin-bottom: 6px; } .pockets b { font-size: 18px; }
   .thin { padding: 10px 0; align-items: center; } .thin > img { width: 40px; height: 50px; } .thin > .tag { align-self: center; }
+  .acts.more { justify-content: center; margin-top: 28px; }
   .acts.hold { position: sticky; bottom: 0; margin: 14px -26px -26px; padding: 20px 26px 18px; background: linear-gradient(transparent, var(--card) 14px); }
   .acts.end { justify-content: flex-end; } .acts.end .btn { flex: 0 1 180px; }
   .device { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; border-radius: 999px; background: var(--soft); }
@@ -546,7 +547,7 @@
     .pv > button { min-height: 40px; }
     .lay { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 40px; align-items: start; }
     .side { position: sticky; top: 112px; display: grid; justify-items: center; padding: 28px 0 64px; text-align: center; }
-    .side .face { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: #b9b9b6; color: #fff; font-size: 36px; font-weight: 300; }
+    .side .face { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: #6b6b68; color: #fff; font-size: 36px; font-weight: 300; }
     .side .area, .in-detail .area { display: block; margin: 20px 0 0; font-size: 30px; }
     .side .handle { display: block; margin-top: 8px; padding: 4px 14px; border-radius: 999px; background: var(--card); font-size: 13px; }
     .side .side-do { display: grid; gap: 8px; width: 100%; margin-top: 24px; }
@@ -760,7 +761,9 @@
 /* !important: the app shows the main site's bar with stronger rules (app-wide.css). */
 .sc-app[data-page="market"] > .sc-tb:not(.mk-tb) { display: none !important; }
 .sc-app .mk-brand { display: flex; align-items: center; gap: 14px; }
-.sc-app .mk-name { padding-left: 14px; border-left: 1px solid var(--sc-line); font-size: 18px; line-height: 28px; font-weight: 300; text-decoration: none; }
+.sc-app .mk-brand > a { display: inline-flex; align-items: center; min-height: 44px; }
+.sc-app .mk-name::before { content: ""; width: 1px; height: 28px; margin-right: 14px; background: var(--sc-line); }
+.sc-app .mk-name { font-size: 18px; line-height: 28px; font-weight: 300; text-decoration: none; }
 .sc-app .mk-hd .sc-hd-text[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
 .sc-app .mk-hd button { background: none; border: 0; cursor: pointer; font: inherit; color: inherit; }
 .sc-app .mk-hd .sc-hd-login { white-space: nowrap; }

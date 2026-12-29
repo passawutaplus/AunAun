@@ -31,8 +31,8 @@ export function connect(url) {
   const pool = new pg.Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 8_000, ssl: local ? false : { ca: SUPABASE_CA } });
   pool.on("error", (e) => console.error("[db]", e.message));
   return {
-    /** @param {(tx: pg.PoolClient) => Promise<any>} work */
-    async transaction(work) {
+    /** Two people at the same rows can block each other; the database then stops one, and that one starts over. @param {(tx: pg.PoolClient) => Promise<any>} work @returns {Promise<any>} */
+    async transaction(work, tries = 3) {
       const c = await pool.connect();
       let broken = false;
       try {
@@ -42,10 +42,11 @@ export function connect(url) {
         return out;
       } catch (e) {
         await c.query("rollback").catch(() => (broken = true));
-        throw e;
+        if (tries <= 1 || /** @type {any} */ (e).code !== "40P01") throw e;
       } finally {
         c.release(broken);
       }
+      return this.transaction(work, tries - 1);
     },
   };
 }

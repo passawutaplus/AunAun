@@ -10,7 +10,7 @@ import { CARRIERS, Lines, Parcel } from "./parcel";
 import { Levels, missingSum, Part, Pieces, useQuote } from "./part";
 import { PhotoInput, Pics, SAMPLE } from "./photos";
 import { Review, ReviewSheet } from "./reviews";
-import { Ask, Back, BackBtn, BankFields, Btn, Card, Copy, Field, Help, Icon, Info, KV, Sheet, Status, useApp, useRows } from "./ui";
+import { Ask, Back, BackBtn, BankFields, Btn, Card, Copy, Field, Gone, Help, Icon, Info, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { baht, copyNo, day, dayTime, FILES, pick, REASONS, said, statusLine, tx } from "./words";
 
 /** `late` = the line under the title is a warning. */
@@ -245,7 +245,7 @@ function Refund({ r }: { r: Row }) {
 
 export function OrderPage({ id }: { id: string }) {
   const { m, me, act, go, now } = useApp();
-  const o = useRows("buyerOrder", [id])?.[0];
+  const found = useRows("buyerOrder", [id]), o = found?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const refund = useRows("refundOf", [id])?.[0];
   const to = useRows(o && !o.digital ? "shipTo" : null, [id])?.[0];
@@ -256,7 +256,7 @@ export function OrderPage({ id }: { id: string }) {
   const saved = useRows(move ? "addresses" : null, [me, "buyer"]);
   // After "received": rate each work, one after the other.
   const [rate, setRate] = useState<{ ids: string[]; like?: any } | null>(null);
-  if (!o) return null;
+  if (!o) return found && <Gone to="orders" />;
   const overdue = o.ship_by && new Date(o.ship_by) < now;
   const waiting = ["paid", "preparing"].includes(o.status);
   const canReport = ["shipped", "delivered", "received"].includes(o.status) && (!o.guard_until || new Date(o.guard_until) > now);

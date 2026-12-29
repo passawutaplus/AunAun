@@ -86,6 +86,7 @@ npx vite preview --host 127.0.0.1 --port 4179                      # a build mad
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
 node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
+node tests/bot-simulation/run.cjs http://127.0.0.1:8788 <folder> [bot ids]   # 20 made-up people + a crawl, 200 events; several addresses, comma between them, run side by side. Clears that copy. Writes results.json and a picture of everything odd
 ```
 
 ## Addresses and labels
