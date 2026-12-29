@@ -2,7 +2,8 @@
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
 const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.edition_size, l.sold, l.reserved, l.post,
   l.status, l.for_buyer, s.name shop, s.profile, s.card, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note,
-  like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked`;
+  like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked, l.number_order, l.number_look,
+  (select json_build_object('n', count(*)::int, 'stars', avg(v.stars)) from reviews v where v.listing_id = l.id and not v.hidden) rating`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.back_satang, o.back_ship_satang, o.fee_satang, o.help_satang, o.off_satang, o.code, o.paid_satang, (select c.method from checkouts c where c.id = o.checkout_id) method, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.accepted_at, o.packed_at, (select min(r.created_at) from reviews r join order_items i on i.id = r.order_item_id where i.order_id = o.id) reviewed_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
@@ -47,14 +48,14 @@ export const QUERIES = {
   shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null order by l.created_at desc, l.title`,
   work: `select ${LISTING}, l.photos from listings l join shops s on s.id = l.shop_id where l.id = $1`,
   worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
-  reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id = $1 order by r.created_at desc`,
+  reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id = $1 and not r.hidden order by r.created_at desc`,
   reviewMedia: "select data from review_media where id = $1",
   shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle, (select avatar from people p where p.id = shops.id) avatar,
     follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
   // What this person likes and follows.
   myLikes: `select ${LISTING} from likes k join listings l on l.id = k.listing_id join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
   myFollows: `select s.id, s.name, s.profile, p.handle, p.avatar, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works
-    from follows f join shops s on s.id = f.shop_id join people p on p.id = s.id where f.user_id = $1 and s.status = 'approved' group by s.id, p.handle order by at desc`,
+    from follows f join shops s on s.id = f.shop_id join people p on p.id = s.id where f.user_id = $1 and s.status = 'approved' group by s.id, p.handle, p.avatar order by at desc`,
   leavesBy: "select leaves_by() t",
   cart: `select i.qty, l.kind = 'digital' and exists (select 1 from order_items x join orders y on y.id = x.order_id where x.listing_id = l.id and y.buyer_id = uid() and y.money in ('held', 'released')) mine, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,
   cartGuest: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = any($1::uuid[]) order by s.name, l.kind = 'digital', l.title`,
@@ -77,7 +78,10 @@ export const QUERIES = {
   refundsOfReceipt: "select no, total_satang from documents where kind = 'refund' and data->>'cancels' = $1 order by issued_at",
   refundOf: "select * from refunds where order_id = $1",
   certificatesOf: "select c.*, i.title from certificates c join order_items i on i.id = c.order_item_id where i.order_id = $1 order by c.status = 'void', i.title, edition_no",
-  reviewsOfShop: `select r.*, l.title, l.image, p.avatar, ${MEDIA} from reviews r join listings l on l.id = r.listing_id join people p on p.id = r.buyer_id where l.shop_id = $1 order by r.created_at desc limit 50`,
+  reviewsOfShop: `select r.*, l.title, l.image, p.avatar, ${MEDIA} from reviews r join listings l on l.id = r.listing_id join people p on p.id = r.buyer_id where l.shop_id = $1 and not r.hidden order by r.created_at desc limit 50`,
+  reviewsReported: `select r.*, w.why, l.title, l.shop_id, s.name shop, p.avatar, ${MEDIA} from review_reports w join reviews r on r.order_item_id = w.order_item_id join listings l on l.id = r.listing_id join shops s on s.id = l.shop_id join people p on p.id = r.buyer_id where w.closed_at is null order by w.at`,
+  myReports: "select order_item_id, closed_at from review_reports",
+  receiptTo: "select * from receipt_to where user_id = $1",
   myCertificates: "select c.code, c.edition_no, c.edition_size, c.number_look, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
   reviewedIn: `select r.order_item_id, r.stars, r.stars_work, r.stars_ship, r.stars_shop, r.body, ${MEDIA} from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1`,
 

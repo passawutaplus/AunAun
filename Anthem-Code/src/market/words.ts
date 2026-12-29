@@ -48,7 +48,7 @@ export const ERRORS: Record<string, [string, string]> = {
   vacation_exists: ["ตั้งพักร้อนไว้แล้ว", "You already planned one"],
   missing_fields: ["กรอกช่องที่ขึ้นสีแดงให้ครบ", "Fill in the marked fields"],
   size_needed: ["ใส่ขนาดงานจริงก่อน", "Add the size of the work"],
-  file_type: ["ใช้ไฟล์ภาพ PDF หรือ ZIP", "Use an image, PDF or ZIP file"],
+  file_type: ["ไฟล์ชนิดนี้ยังรับไม่ได้ รวมเป็น ZIP แล้วลองใหม่", "We don't take this kind of file. Put it in a ZIP and try again"],
   file_needed: ["ใส่ชื่อไฟล์ก่อน", "Add the file name"],
   price_missing: ["ใส่ค่าส่งของชิ้นนี้ก่อน ถ้าส่งฟรีใส่ 0", "Add a shipping price. Free shipping is 0"],
   tracking_short: ["เลขพัสดุสั้นเกินไป ตรวจอีกครั้ง", "That number looks too short"],
@@ -66,7 +66,9 @@ export const ERRORS: Record<string, [string, string]> = {
   samecor_silent: ["เว็บหลักไม่ตอบ ลองอีกครั้ง", "The main site isn't answering. Try again"],
   bank_name_differs: ["ชื่อบัญชีต้องตรงกับชื่อบนบัตร", "The account must be in the name on your ID"],
   account_number: ["เลขบัญชีต้องมี 10–15 หลัก", "An account number has 10 to 15 digits"],
-  photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น ไม่เกิน 3 รูป", "That picture doesn't work. Try another, 3 at most"],
+  photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น", "That picture doesn't work. Try another"],
+  tax_id_wrong: ["เลขผู้เสียภาษีต้องมี 13 หลัก หรือเว้นว่าง", "A tax ID has 13 digits, or leave it empty"],
+  receipt_fixed: ["ใบนี้เปลี่ยนชื่อไปแล้ว เปลี่ยนได้ครั้งเดียว", "This receipt already has its new name. It changes only once"],
   photos_three: ["แนบรูปให้ครบ 3 รูป: ทั้งชิ้น รอยใกล้ ๆ และกล่อง", "Add three photos: the whole work, the damage up close, and the box"],
   pieces_needed: ["เลือกชิ้นที่มีปัญหา", "Pick which pieces"],
   stock_short: ["ของเหลือไม่พอ", "There aren't that many left"],
@@ -166,7 +168,7 @@ export const DOCS: Record<string, [string, string]> = {
 };
 
 /** What somebody typed as a number: 45,000 is one too. NaN when it isn't. */
-export const num = (v: string) => (v.trim() ? Number(v.replace(/[,\s฿]/g, "")) : NaN);
+export const num = (v: string) => (v.trim() ? Number(v.replace(/[,\s฿]/g, "").replace(/(บาท|กรัม|ใบ|ชิ้น|ภาพ|thb|g)\.?$/i, "")) : NaN);
 export const toSatang = (v: string) => Math.round((num(v) || 0) * 100);
 
 /** What a status means, for the line under a title. */
@@ -184,4 +186,7 @@ export const dayYear = (d: string | Date) => new Date(d).toLocaleDateString("en-
 export const dayTime = (d: string | Date) =>
   new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 /** Files that can be art. A program can't. */
-export const FILES = /\.(pdf|png|jpe?g|webp|tiff?|psd|ai|svg|eps|zip|procreate|abr)$/i;
+export const FILE_TYPES = "pdf png jpg jpeg webp gif tif tiff heic psd psb ai indd idml svg eps zip procreate brush brushset swatches abr pat ase otf ttf woff woff2 mp4 mov mp3 wav fig afdesign afphoto clip csp glb obj stl pptx key docx".split(" ");
+export const FILES = new RegExp(`\\.(${FILE_TYPES.join("|")})$`, "i");
+/** A file that lives somewhere else: a Canva template, a Figma file, a Drive folder. */
+export const FILE_LINK = /^https:\/\/([\w-]+\.)*(canva\.com|canva\.link|figma\.com|google\.com|dropbox\.com|notion\.so|notion\.site|icloud\.com|1drv\.ms|onedrive\.live\.com)\/\S+$/i;

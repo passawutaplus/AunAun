@@ -48,7 +48,7 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
             <span className="pic"><img src={l.image} alt="" loading="lazy" />
               {left(l) <= 0 ? <em>{goneWord(l)}</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
             </span>
-            <b>{l.title}</b><small>{l.shop}</small><span className="price">{baht(l.price_satang)}</span>
+            <b>{l.title}</b><small>{l.shop}</small>{l.rating?.n > 0 && <small className="rate"><Icon name="star" />{l.rating.stars.toFixed(1)} ({l.rating.n})</small>}<span className="price">{baht(l.price_satang)}</span>
           </button>
           <Like l={l} on="picture" />
         </div>
@@ -193,9 +193,9 @@ function Work({ id }: { id: string }) {
         {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
-            <div className="head"><h1>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
-            {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />{(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
+            {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{baht(l.price_satang)}</p>
             {l.story && <p className="pre">{l.story}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
@@ -211,7 +211,7 @@ function Work({ id }: { id: string }) {
           <Card title="Details">
             <KV rows={[
               ["Type", categoryOf(l.category) ? `${KIND[l.kind]} · ${categoryOf(l.category)!.label}` : KIND[l.kind]], ...(categoryOf(l.category) ? [] : [["Medium", l.medium], ...(l.size ? [["Size", l.size]] : [])] as [string, string][]),
-              ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${l.edition_size} copies` : "Open edition"}${l.edition_total ? ` · ${Math.max(0, left(l))} ${l.edition_size ? "left" : "in stock"}` : ""}`, "certificate"],
+              ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${tx("ทั้งหมด", "Edition of")} ${l.edition_size}` : "Open edition"}${l.edition_total ? ` · ${tx("พร้อมส่ง", "ready now")} ${Math.max(0, left(l))}` : ""}`, "certificate"], ...(l.kind === "print" && l.edition_size && l.number_look !== "none" && left(l) > 0 ? [["Your number", l.number_order === "random" ? tx("สุ่มจากที่เหลือ", "Picked at random from what is left") : tx("เลขถัดไปที่ยังว่าง", "The next one free")] as [string, string]] : []),
               ["AI", AI[l.ai_use], "ai"],
               ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
@@ -224,7 +224,7 @@ function Work({ id }: { id: string }) {
           <Trust file={digital} />
           {!!reviews?.length && (
             <Card title="Reviews" >
-              <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} />
+              <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} mine={own} />
             </Card>
           )}
         </div>
@@ -256,7 +256,7 @@ function ShopPage({ id }: { id: string }) {
         <Away l={shop} />
         <Artist shop={shop} />
         <section className="card">{rows.length ? <Grid rows={rows} /> : <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>}</section>
-        {!!reviews?.length && <Card title="Reviews"><ReviewSum rows={reviews} /><ReviewList rows={reviews} work cols /></Card>}
+        {!!reviews?.length && <Card title="Reviews"><ReviewSum rows={reviews} /><ReviewList rows={reviews} work cols mine={id === me} /></Card>}
       </div>
     </>
   );

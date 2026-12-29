@@ -8,6 +8,7 @@ import { LEVELS, levelName } from "./part";
 import { OrderRow, OrderTable, Problem, Track } from "./order";
 import { Lines, Parcel } from "./parcel";
 import { Pics } from "./photos";
+import { ReviewList } from "./reviews";
 import { Ask, Back, BackBtn, Btn, Card, Copy, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { ACCOUNTS, baht, day, dayTime, KIND, pick, REASONS, statusLine, toSatang, tx } from "./words";
 
@@ -33,22 +34,23 @@ const Transfer = ({ who, amount, bank, account, holder, when, late, children }: 
 const lateBy = (o: Row, now: Date) => { const n = Math.max(1, Math.floor((+now - +new Date(o.status === "shipped" ? o.shipped_at : o.ship_by)) / 864e5)); return o.status === "shipped" ? tx(`ส่งไป ${n} วันแล้ว`, `shipped ${n} days ago`) : tx(`เลยกำหนด ${n} วัน`, `${n} ${n > 1 ? "days" : "day"} late`); };
 
 function Todo() {
-  const { m, me, go, now } = useApp();
+  const { m, me, act, go, now } = useApp();
   const payouts = useRows("payoutsTodo");
   const refunds = useRows("refundsTodo");
   const disputes = useRows("disputesTodo");
   const reviews = useRows("shopsTodo");
   const late = useRows("lateOrders");
   const reports = useRows("chatReports");
+  const flagged = useRows("reviewsReported");
   const bank = useRows("balances")?.find((s) => s.account === "bank")?.n ?? 0;
   const v = useRows("sales")?.[0]?.v;
-  if (!payouts || !refunds || !disputes || !reviews || !late || !reports || !v) return null;
-  const none = ![payouts, refunds, disputes, reviews, late, reports].some((x) => x.length);
+  if (!payouts || !refunds || !disputes || !reviews || !late || !reports || !flagged || !v) return null;
+  const none = ![payouts, refunds, disputes, reviews, late, reports, flagged].some((x) => x.length);
   const owe = [...payouts, ...refunds.filter((r) => r.to_account)].reduce((n, r) => n + r.amount_satang, 0);
   return (
     <div className="stack">
       <section className="card tiles six">
-        {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes], ["Shops to review", reviews], ["Stuck orders", late], ["Reports", reports]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
+        {([["Payouts", payouts], ["Refunds", refunds], ["Problems", disputes], ["Shops to review", reviews], ["Stuck orders", late], ["Reports", [...reports, ...flagged]]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
       </section>
       {owe > bank && <div className="banner" role="alert"><span>{tx(`ต้องโอน ${baht(owe)} แต่บัญชีเรามี ${baht(bank)}`, `${baht(owe)} to send, ${baht(bank)} in our bank`)}<small>{tx("รอ Stripe โอนเข้า หรือเติมเงินสำรองใน Books", "Wait for Stripe, or add reserve in Books")}</small></span></div>}
       {none && <Card><p className="th">{tx("ไม่มีงานค้าง", "Nothing waiting")}</p></Card>}
@@ -67,10 +69,14 @@ function Todo() {
       {!!disputes.length && <Card title="Problems">{disputes.map((o) => <button type="button" className="line order" key={o.id} onClick={() => go(`orders/${o.id}`)}><img src={o.items[0].image} alt="" /><div><b>{pick(REASONS[o.reason])} · {o.items[0].title}</b><small>{o.no} · {o.buyer} → {o.shop}</small><small className={ours(o) && new Date(o.decide_by) < now ? "warn" : ""}>{ours(o) ? `${tx("เราตัดสินภายใน", "We decide by")} ${day(o.decide_by)}` : tx("รอลูกค้ากับศิลปินคุยกันก่อน", "The two of them are still talking")}</small></div><span className={ours(o) ? "tag s-disputed" : "tag"}>{ours(o) ? "Decide" : "Waiting"}</span><span>{baht(o.asked || o.paid_satang)}</span></button>)}</Card>}
       {!!reviews.length && <Card title="Shops to review" info="kyc">{reviews.map((s) => <Review key={s.id} s={s} />)}</Card>}
       {!!late.length && <Card title="Stuck orders"><OrderTable>{late.map((o) => <OrderRow key={o.id} o={o} who={`${o.shop} · ${lateBy(o, now)}`} late to={`orders/${o.id}`} />)}</OrderTable></Card>}
+      {!!flagged.length && <Card title="Reported reviews">{flagged.map((r) => (
+        <div className="flagged" key={r.order_item_id}><p className="th">{r.shop}: “{r.why}”</p><ReviewList rows={[r]} work />
+          <div className="acts"><Btn kind="line" onClick={() => act(() => m.call(me, "review_judge", r.order_item_id, false), tx("คงรีวิวไว้", "The review stays"))}>Keep it</Btn><Ask label="Hide it" title="Hide this review?" sub={tx("หายจากหน้าร้านและไม่นับดาว", "It leaves the shop and its stars no longer count")} ok="Yes, hide it" run={() => m.call(me, "review_judge", r.order_item_id, true)} done={tx("ซ่อนแล้ว", "Hidden")} /></div></div>
+      ))}</Card>}
       {reports.map((c) => <Card key={c.id} title="Reported conversation" side={<span className="acts"><Btn kind="line" onClick={() => go(`shops/${c.shop_id}`)}>View shop</Btn><Ask label="Close" title="Close this report?" sub={tx("ผู้รายงานจะได้อ่านข้อความนี้", "Whoever reported it reads this")} field="What we did" run={(t) => m.call(me, "chat_report_close", c.id, t)} done={tx("ปิดเรื่องแล้ว", "Closed")} /></span>} sub={`${c.by_shop ? c.shop : c.buyer} → ${c.by_shop ? c.buyer : c.shop}: ${c.note}`}><Talk o={c} bare /></Card>)}
       <Card title="Sales" info="books"><div className="scroll"><table className="months"><thead><tr><th /><th>Today</th><th>7 days</th><th>30 days</th><th>All</th></tr></thead><tbody>
-        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunded sales", "refunds"], ["Net sales", "net"], ["Codes", "codes"], ["Cash refunded", "cash"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
-      </tbody></table></div></Card>
+        {([["Orders", "orders"], ["Sold", "sales"], ["Our 10%", "commission"], ["Refunded sales", "refunds"], ["Net sales", "net"], ["Codes", "codes"], ["Refunds sent", "cash"]]).map(([l, k]) => <tr key={k}><td>{l}</td>{["today", "week", "month", "all"].map((p) => <td key={p}>{k === "orders" ? v[p][k] : baht(v[p][k])}</td>)}</tr>)}
+      </tbody></table></div>{!!refunds.length && <p className="th">{tx(`รอโอนคืนลูกค้าอีก ${baht(refunds.reduce((n, r) => n + r.amount_satang, 0))}`, `${baht(refunds.reduce((n, r) => n + r.amount_satang, 0))} in refunds still to send`)}</p>}</Card>
     </div>
   );
 }

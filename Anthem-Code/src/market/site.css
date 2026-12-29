@@ -19,8 +19,7 @@
 .sc-app .mk-shop h2 small, .sc-app .mk-shop li small { font-size: 14px; color: var(--sc-ink-3-text, #6b6b68); }
 .sc-app .mk-shop ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; padding: 0; list-style: none; }
 .sc-app .mk-shop li p { margin: 6px 0 4px; }
-.sc-app .mk-stars { letter-spacing: 1px; color: var(--sc-ink); }
-.sc-app .mk-stars i { font-style: normal; opacity: .2; }
+.sc-app .mk-stars { letter-spacing: 1px; color: transparent; background: linear-gradient(90deg, var(--sc-ink) var(--on), color-mix(in srgb, var(--sc-ink) 20%, transparent) var(--on)); -webkit-background-clip: text; background-clip: text; }
 /* Phones: two across, still four rows. */
 @media (max-width: 700px) {
   .sc-app .mk-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }

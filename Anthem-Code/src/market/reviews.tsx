@@ -81,8 +81,28 @@ function Viewer({ list, at, onClose }: { list: Row[]; at: number; onClose: () =>
 }
 const Play = () => <i className="play" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></i>;
 
-/** What buyers said: who, how many stars, words, pictures. `work` also says about which work. */
-export function ReviewList({ rows, work, cols }: { rows: Row[]; work?: boolean; cols?: boolean }) {
+/** Under a review of the artist's own work: answer it, or ask us to look at it. */
+function Mine({ r }: { r: Row }) {
+  const sent = useRows("myReports")?.find((x) => x.order_item_id === r.order_item_id);
+  const { m, me, act } = useApp();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState<string>(r.reply);
+  return (
+    <span className="qty">
+      <button type="button" className="link" onClick={() => { setText(r.reply); setOpen(true); }}>{r.reply ? "Edit answer" : "Answer"}</button>
+      {sent ? <small>{sent.closed_at ? tx("ทีมงานดูแล้ว", "Our team has looked") : tx("แจ้งแล้ว ทีมงานกำลังดู", "Reported, our team is looking")}</small> : <Ask link label="Report" title="Report this review?" sub={tx("ใช้เมื่อหยาบคาย มีข้อมูลส่วนตัว หรือไม่เกี่ยวกับงาน", "For insults, private details, or things that aren't about the work")} field="What is wrong with it" ok="Send" run={(t) => m.call(me, "review_report", r.order_item_id, t)} done={tx("ส่งให้ทีมงานแล้ว", "With our team now")} />}
+      {open && (
+        <Sheet title="Answer the review" sub={tx("ทุกคนที่เห็นรีวิวจะเห็น", "Everyone who sees the review sees it")} dirty={text !== r.reply} onClose={() => setOpen(false)}>
+          <Field label="Your answer"><textarea rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+          <div className="acts"><BackBtn /><Btn disabled={!text.trim() && !r.reply} onClick={async () => { if (await act(() => m.call(me, "review_reply", r.order_item_id, text), tx("ตอบแล้ว", "Answered"))) setOpen(false); }}>{text.trim() || !r.reply ? "Post" : "Remove"}</Btn></div>
+        </Sheet>
+      )}
+    </span>
+  );
+}
+
+/** What buyers said: who, how many stars, words, pictures. `work` also says about which work; `mine` = the artist is reading. */
+export function ReviewList({ rows, work, cols, mine }: { rows: Row[]; work?: boolean; cols?: boolean; mine?: boolean }) {
   const [open, setOpen] = useState<{ list: Row[]; at: number } | null>(null);
   return (
     <>
@@ -93,7 +113,9 @@ export function ReviewList({ rows, work, cols }: { rows: Row[]; work?: boolean; 
             <b>{r.buyer_name}</b><Stars n={r.stars} />
             {r.body && <p>{r.body}</p>}
             {!!r.media?.length && <div className="thumbs">{r.media.map((x: Row, i: number) => <button type="button" key={x.id} aria-label={x.kind === "video" ? "Play the clip" : `Photo ${i + 1}`} onClick={() => setOpen({ list: r.media, at: i })}><img src={x.thumb} alt="" loading="lazy" />{x.kind === "video" && <Play />}</button>)}</div>}
-            <small>{work && `${r.title} · `}{day(r.created_at)}</small>
+            <small>{work && `${r.title} · `}{day(r.created_at)}{r.edited_at && ` · ${tx("แก้ไขแล้ว", "Edited")}`}</small>
+            {r.reply && <div className="answer"><small>{tx("ศิลปินตอบ", "The artist")}{r.reply_at && ` · ${day(r.reply_at)}`}</small><p>{r.reply}</p></div>}
+            {mine && <Mine r={r} />}
           </div>
         </li>
       ))}</ul>

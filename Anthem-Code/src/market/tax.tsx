@@ -4,7 +4,7 @@ import type { Row } from "./market";
 import { Btn, Card, Field, KV, Sheet, useApp, useRows } from "./ui";
 import { baht, tx } from "./words";
 
-const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sold"], ["refunds", "Refunded sales"], ["net", "Net sales"], ["commission", "Our income"], ["stripe", "Payment fees"], ["codes", "Shipping codes"], ["left", "Left for us"], ["payouts", "To artists"]];
+const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sold"], ["refunds", "Refunded sales"], ["net", "Net sales"], ["commission", "Our income"], ["stripe", "Payment fees"], ["codes", "Shipping codes"], ["left", "Left for us"], ["payouts", "To artists"], ["cash", "Refunds sent"]];
 const show = (k: string, n: number) => (k === "orders" ? String(n) : baht(n));
 
 /** Rows as a file Excel opens, Thai included. A cell can hold a name somebody typed: quoted, and never read as a formula. */

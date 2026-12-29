@@ -46,7 +46,7 @@ export type Side = "buyer" | "shop";
 export const MOST = 3;
 const BLANK: Address = { name: "", phone: "", street: "", zip: "" };
 const FULL = () => tx("เก็บครบ 3 ที่แล้ว ลบหนึ่งที่ก่อน แล้วค่อยเซฟที่ใหม่", "You have 3 saved. Delete one, then save the new one");
-const Lines = ({ a }: { a: Row }) => <><b>{a.name} · {a.phone}{a.main && <span className="tag">Main</span>}</b><small>{a.address}</small></>;
+const Lines = ({ a }: { a: Row }) => <><b>{a.name}{a.main && <span className="tag">Main</span>}</b><small className="num">{a.phone}</small><small>{a.address}</small></>;
 
 /** One saved address, new (`row` null) or changed. */
 function EditSheet({ row, side, onClose }: { row: Row | null; side: Side; onClose: () => void }) {

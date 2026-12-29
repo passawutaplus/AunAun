@@ -45,8 +45,8 @@ export function Track({ o, as = "buyer" }: { o: Row; as?: "buyer" | "shop" | "ad
     ["check", "Accepted", o.accepted_at, tx("ศิลปินรับออเดอร์แล้ว", "The artist said yes"), shop ? tx("กดรับออเดอร์", "Accept it") : tx("รอศิลปินรับออเดอร์", "Waiting for the artist")],
     ["box", "Packed", o.packed_at, tx("แพ็กเสร็จแล้ว", "It is in its box"), shop ? tx("แพ็กของ", "Pack it") : tx("ศิลปินกำลังแพ็กของ", "The artist is packing")],
     ["truck", "Shipped", o.shipped_at, o.carrier || tx("ส่งแล้ว", "On its way"), shop ? tx("ส่งแล้วใส่เลขพัสดุ", "Send it, add the number") : tx("รอเข้าขนส่ง", "Going to the carrier next")],
-    ["home", "Arrived", o.delivered_at, tx("ของถึงแล้ว", "It is there"), tx("กำลังเดินทาง", "On its way")],
-    ["badge", "Received", o.received_at, o.received_by === "auto" ? tx("ระบบรับให้", "Confirmed for the buyer") : tx("กดรับของแล้ว", "Confirmed"), mine ? tx("ตรวจของแล้วกดรับ", "Check it, then confirm") : tx("รอลูกค้ากดรับ", "Waiting for the buyer")],
+    ["home", "Arrived", o.delivered_at ?? o.received_at ?? o.completed_at, tx("ของถึงแล้ว", "It is there"), tx("กำลังเดินทาง", "On its way")],
+    ["badge", o.received_at || !o.completed_at ? "Received" : "Closed", o.received_at ?? o.completed_at, !o.received_at ? tx("จบเรื่องที่แจ้งแล้ว", "The report is settled") : o.received_by === "auto" ? tx("ระบบรับให้", "Confirmed for the buyer") : tx("กดรับของแล้ว", "Confirmed"), mine ? tx("ตรวจของแล้วกดรับ", "Check it, then confirm") : tx("รอลูกค้ากดรับ", "Waiting for the buyer")],
     reviewed,
   ];
   // The buyer can confirm before the carrier says it arrived; a reported order waits where it is.
@@ -54,7 +54,7 @@ export function Track({ o, as = "buyer" }: { o: Row; as?: "buyer" | "shop" | "ad
   return (
     <ol className={`path n${steps.length}`}>{steps.map(([icon, name, at, done, next], i) => (
       <li key={name} className={at ? "done" : i === now ? "next" : ""} aria-current={i === now ? "step" : undefined}>
-        <i><Icon name={at && i !== steps.length - 1 && icon !== "badge" ? "check" : icon} /></i>
+        <i><Icon name={at && i !== steps.length - 1 && icon !== "badge" ? "check" : icon === "check" ? "clock" : icon} /></i>
         <div><b>{name}</b><small>{at ? done : i === now ? next : ""}</small></div>
         <time>{at ? dayTime(at) : ""}</time>
       </li>
@@ -66,12 +66,13 @@ export const Money = ({ o }: { o: Row }) => o.money === "refunded" ? <p>{tx("เ
 
 /** A reported order: what each side says, the way back of the work, and what was decided. */
 export function Problem({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "admin" }) {
-  const { m, me } = useApp();
+  const { m, me, go } = useApp();
   const open = !d.outcome;
   return (
     <Card title="Reported problem" info={as === "admin" ? undefined : d.part_state ? "part" : as === "shop" ? "reported" : "returns"} side={<span className="tag">{open ? tx("พักเงินไว้", "Money on hold") : `${tx("สรุปแล้ว", "Decided")} ${day(d.resolved_at)}`}</span>}>
-      {d.outcome && <p className="box"><b>{d.outcome === "release" ? tx("จ่ายให้ศิลปิน ไม่คืนเงิน", "The artist is paid, no refund") : d.outcome === "part" ? tx("คืนเงินบางส่วน ลูกค้าเก็บงานไว้", "Part refund, the buyer keeps the work") : tx("คืนเงินเต็มจำนวน", "Full refund")}</b><br />{said(d.note)}</p>}
-      {open && d.note && <p className="box"><b>SAMECOR</b><br />{d.note}</p>}
+      {d.outcome && <p className="box"><b>{d.outcome === "release" ? tx("จ่ายให้ศิลปิน ไม่คืนเงิน", "The artist is paid, no refund") : d.outcome === "part" ? d.reason === "missing" ? tx("คืนเงินค่าชิ้นที่ขาด", "Refund for what was missing") : tx("คืนเงินบางส่วน ลูกค้าเก็บงานไว้", "Part refund, the buyer keeps the work") : tx("คืนเงินเต็มจำนวน", "Full refund")}</b><br />{said(d.note)}</p>}
+      {as === "shop" && d.outcome === "part" && d.reason === "missing" && <button type="button" className="link" onClick={() => go("works?view=stock")}>{tx("ชิ้นที่ขาดยังอยู่กับคุณ? คืนเข้าสต๊อก", "Still have the missing piece? Put it back in stock")}</button>}
+      {open && d.note && <p className="box"><b>{d.return_state ? tx("SAMECOR ตัดสินให้ส่งคืน", "SAMECOR decided: send it back") : "SAMECOR"}</b><br />{d.note}</p>}
       <div className="sides">
         <div><span className="lab">{as === "buyer" ? "You" : o.buyer ?? "Buyer"}</span><b>{pick(REASONS[d.reason])}</b><p>{d.detail}</p><Pics list={d.photos} label="Photo of the problem" /></div>
         <div><span className="lab">{as === "shop" ? "You" : o.shop ?? "Artist"}</span>{d.shop_reply ? <p>{d.shop_reply}</p> : <p className="th">{d.part_tracking ? tx("ส่งชิ้นที่ขาดมาแล้ว", "Sent the missing piece") : d.offer_level ? tx(`เสนอคืน ${d.offer_level}%`, `Offered ${d.offer_level}%`) : d.outcome === "part" ? "–" : d.return_state || d.asked_back ? tx("ขอให้ส่งของคืน", "Asked for it back") : open ? tx("ยังไม่ตอบ", "No answer yet") : tx("ไม่ได้ตอบ", "Did not answer")}</p>}<Pics list={d.shop_photos} label="Photo from the artist" /></div>
@@ -94,7 +95,8 @@ export function Problem({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "
           {as !== "admin" && d.return_state === "asked" && <p>{as === "buyer" ? tx("ร้านขอให้ส่งคืนมาที่", "The shop asks you to send it to") : tx("รอลูกค้าส่งคืนมาที่", "Waiting for the buyer to send it to")}</p>}
           <p className="pre">{d.return_address}</p>
           {d.return_tracking && <p>{d.return_carrier} <Copy text={d.return_tracking} /></p>}
-          {open && d.part_state === "back" && d.return_state === "asked" && d.answer_until && <p className="turn">{tx(`ส่งภายใน ${day(d.answer_until)} ไม่ส่ง ทีมงานตัดสินให้`, `Send it by ${day(d.answer_until)}, or our team decides`)}</p>}
+          {open && d.return_state === "asked" && d.answer_until && <p className={as === "buyer" ? "turn" : ""}>{tx(`ส่งภายใน ${day(d.answer_until)} ไม่ส่ง ทีมงานตัดสินให้`, `Send it by ${day(d.answer_until)}, or our team decides`)}</p>}
+          {open && as !== "admin" && <p className="th">{d.reason === "changed_mind" ? tx("ลูกค้าออกค่าส่งคืน", "The buyer pays the postage back") : tx("ศิลปินออกค่าส่งคืน เก็บใบเสร็จไว้คุยในแชท", "The artist pays the postage back. Keep the receipt and settle it in chat")}</p>}
           {open && <p>{tx(`ถึงมือศิลปินแล้ว ลูกค้าได้คืน ${baht(o.paid_satang)}`, `Once the artist has it, ${baht(o.paid_satang)} goes back to the buyer`)}</p>}
           {d.return_state === "back" && <p>{tx("ร้านได้ของคืนแล้ว", "The shop has it back")}</p>}
         </div>
@@ -264,7 +266,7 @@ export function OrderPage({ id }: { id: string }) {
       <Back to="orders" label="Orders" />
       <div className="two wide">
         <div className="stack">
-          <Card title={o.no} sub={waiting ? (overdue ? tx("ศิลปินส่งไม่ทันกำหนด", "The artist is late") : `${tx("ศิลปินส่งภายใน", "Ships by")} ${day(o.ship_by)}`) : o.status === "received" ? `${tx("แจ้งปัญหาได้ถึง", "You can report a problem until")} ${dayTime(o.guard_until)}` : o.status === "disputed" && d?.return_state === "asked" ? tx("ถึงตาคุณ ส่งของคืนแล้วใส่เลขพัสดุด้านล่าง", "Your turn: send it back and add the tracking number below") : o.status === "disputed" && d?.return_state === "sent" ? tx("ของกำลังกลับไปหาศิลปิน", "It is on its way back to the artist") : statusLine(o.status)} side={<Status s={o.status} />}>
+          <Card title={o.no} sub={o.status === "completed" && d?.outcome ? tx("จบแล้ว ดูผลด้านล่าง", "Finished. See the result below") : waiting ? (overdue ? tx("ศิลปินส่งไม่ทันกำหนด", "The artist is late") : `${tx("ศิลปินส่งภายใน", "Ships by")} ${day(o.ship_by)}`) : o.status === "received" ? `${tx("แจ้งปัญหาได้ถึง", "You can report a problem until")} ${dayTime(o.guard_until)}` : o.status === "disputed" && d?.return_state === "asked" ? tx("ถึงตาคุณ ส่งของคืนแล้วใส่เลขพัสดุด้านล่าง", "Your turn: send it back and add the tracking number below") : o.status === "disputed" && d?.return_state === "sent" ? tx("ของกำลังกลับไปหาศิลปิน", "It is on its way back to the artist") : statusLine(o.status)} side={<Status s={o.status} />}>
             <Track o={o} />
             {o.status === "delivered" && <p className="note-i">{tx("ตรวจของก่อนกดรับ ระบบรับให้เอง", "Check it first. We confirm for you on")} {day(auto)}<Info about="receiving" /></p>}
             <div className="acts">
@@ -274,9 +276,10 @@ export function OrderPage({ id }: { id: string }) {
               {(o.status === "paid" || (o.status === "preparing" && overdue)) &&
                 <Ask label="Cancel order" title="Cancel this order?" sub={o.method === "card" ? tx(`คืน ${baht(o.paid_satang)} เต็มจำนวน เข้าบัตรใบเดิม`, `You get all ${baht(o.paid_satang)} back, to the same card`) : tx(`คืน ${baht(o.paid_satang)} เต็มจำนวน เข้าบัญชีธนาคารไทยของคุณ`, `You get all ${baht(o.paid_satang)} back, to a Thai bank account`)} info="refunds" run={() => m.call(me, "order_cancel", id)} done={tx("ยกเลิกแล้ว กำลังคืนเงิน", "Cancelled. Your refund has started")} />}
             </div>
-            {["received", "completed"].includes(o.status) && !o.reviewed_at && <div className="acts"><Btn onClick={() => setRate({ ids: o.items.map((i: Row) => i.id) })}>Write a review</Btn></div>}
+            {o.digital && o.money !== "refunded" && <Download items={o.items} />}
+            {["received", "completed"].includes(o.status) && !o.reviewed_at && <div className="acts"><Btn kind={o.digital ? "line" : "main"} onClick={() => setRate({ ids: o.items.map((i: Row) => i.id) })}>Write a review</Btn></div>}
             {o.status === "completed" && !d && <p className="th">{tx("เลยช่วงแจ้งปัญหาแล้ว มีอะไรผิดปกติทักทีมงานได้", "The time to report is over. If something is wrong, ask our team")}</p>}
-            {o.money !== "refunded" && <Download items={o.items} />}
+            {!o.digital && o.money !== "refunded" && <Download items={o.items} />}
           </Card>
           {refund && <Refund key={refund.id + refund.to_account} r={refund} />}
           {d && <Problem d={d} o={{ ...o, shop: o.shop }} as="buyer" />}
@@ -382,5 +385,5 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
   );
 }
 
-export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= n ? "on" : ""}><Icon name="star" /></span>)}</span>;
+export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${Number(n.toFixed(1))} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i}><Icon name="star" />{n > i - 1 && <i style={{ width: `${Math.min(1, n - i + 1) * 100}%` }}><Icon name="star" /></i>}</span>)}</span>;
 

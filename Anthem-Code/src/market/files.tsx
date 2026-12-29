@@ -10,7 +10,7 @@ export function Download({ items }: { items: Row[] }) {
   return (
     <div className="acts start">
       {files.map((i) => (
-        <Btn key={i.id} onClick={() => act(async () => toast(`${tx("พรีวิว: จะได้ไฟล์", "Preview: you would get")} ${await m.call(me, "file_for", i.id)}`))}>
+        <Btn key={i.id} onClick={() => act(async () => toast(`${tx("พรีวิว: จะได้ไฟล์", "Preview: you would get")} ${((await m.call(me, "file_for", i.id)) as string).replace(/^https:\/\//, "")}`))}>
           <Icon name="save" />Download{files.length > 1 && ` ${i.title}`}
         </Btn>
       ))}

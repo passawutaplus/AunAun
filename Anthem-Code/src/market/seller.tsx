@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getWork } from "@/server/queries/work";
 import { Apply, InReview } from "./apply";
@@ -14,9 +14,9 @@ import { Lines, Parcel, ShipSheet } from "./parcel";
 import { PhotoInput, SAMPLE, shrink } from "./photos";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Help, Icon, KV, LoginFirst, Sheet, Status, useApp, useRows } from "./ui";
 import { ReviewList } from "./reviews";
-import { asked, catName, CATEGORIES, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
+import { asked, catName, CATEGORIES, fitsKind, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { SignAs, Stock } from "./stock";
-import { AI, baht, day, dayTime, FILES, grams, KIND, num, statusLine, toSatang, tx } from "./words";
+import { AI, baht, day, dayTime, FILE_LINK, FILE_TYPES, FILES, grams, KIND, num, statusLine, toSatang, tx } from "./words";
 
 export function SellerApp() {
   const { me, path, m, act } = useApp();
@@ -71,7 +71,7 @@ function Overview({ shop }: { shop: Row }) {
       </Card>
       {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
       <Latest side="shop" />
-      {!!reviews?.length && <Card title="Reviews"><ReviewList rows={reviews.slice(0, 4)} work cols /></Card>}
+      {!!reviews?.length && <Card title="Reviews"><ReviewList rows={reviews.slice(0, 4)} work cols mine /></Card>}
       <Elsewhere profile={shop.profile} />
     </div>
   );
@@ -208,7 +208,7 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
   const start = {
     category: (l?.category ?? "") as string, specs: (l?.specs ?? {}) as Specs, photos: null as string[] | null,
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_size ? String(l.edition_size) : "", stock: l && l.edition_total !== l.edition_size && l.edition_total != null ? String(l.edition_total) : "", file: "", post: l?.post ? postLink(l.post) : "",
+    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "", more: l?.shipping_extra_satang != null ? String(l.shipping_extra_satang / 100) : "", weight: l?.weight_g ? String(l.weight_g) : "", parcel: l?.parcel ?? "", of: l?.edition_size ? String(l.edition_size) : "", stock: l?.edition_total != null ? String(l.edition_total) : "", file: "", link: "", post: l?.post ? postLink(l.post) : "",
   };
   const [f, setF] = useState(start);
   const [tried, setTried] = useState(false);
@@ -237,7 +237,7 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
   const held = !!l && !l.sold && locked;
   const need = (v: string) => !v.trim() && tx("ต้องกรอก", "Needed");
   const bad = {
-    title: need(f.title), category: (!cat || cat.kind !== f.kind) && tx("เลือกหมวดก่อน", "Choose a category"), specs: !!cat && asked(cat, f.specs).some((x) => wrong(x, f.specs, cat.deep) && !(fixed && !filled(x, f.specs))) && tx("ดูช่องสีแดงในรายละเอียด", "See the marked details"), file: digital && !l && !f.file && tx("เลือกไฟล์", "Choose the file"), image: !f.image && tx("เลือกรูป", "Choose a picture"),
+    title: need(f.title), category: (!cat || !fitsKind(cat, f.kind)) && tx("เลือกหมวดก่อน", "Choose a category"), specs: !!cat && asked(cat, f.specs).some((x) => wrong(x, f.specs, cat.deep) && !(fixed && !filled(x, f.specs))), file: digital && (f.link.trim() ? !FILE_LINK.test(f.link.trim()) && tx("ใช้ลิงก์ Canva, Figma, Google Drive, Dropbox หรือ Notion", "Use a Canva, Figma, Google Drive, Dropbox or Notion link") : !l && !f.file && tx("เลือกไฟล์ หรือวางลิงก์", "Choose a file or paste a link")), image: !f.image && tx("เลือกรูป", "Choose a picture"),
     of: f.kind === "print" && !!f.of.trim() && !(Number.isInteger(num(f.of)) && num(f.of) >= 1 && num(f.of) <= 10000) && tx("เลขเต็ม 1 ขึ้นไป หรือเว้นว่าง", "A whole number from 1, or leave it empty"),
     stock: f.kind === "print" && !!f.stock.trim() && !(Number.isInteger(num(f.stock)) && num(f.stock) >= 1 && num(f.stock) <= (num(f.of) || 10000)) && tx(`1 ถึง ${num(f.of) || 10000}`, `1 to ${num(f.of) || 10000}`),
     weight: !digital && !!f.weight.trim() && !(Number.isInteger(num(f.weight)) && num(f.weight) >= 10 && num(f.weight) <= 100000) && tx("เป็นกรัม เลขเต็ม 8.5 กิโล = 8500", "Whole grams: 8.5 kg is 8500"),
@@ -247,15 +247,23 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
   };
   const alike = others.filter((x) => x.category && x.category === f.category);
   const show = tried ? bad : ({} as Partial<typeof bad>);
+  // Which details, by name, so nobody has to look for them.
+  const which = cat ? asked(cat, f.specs).filter((x) => wrong(x, f.specs, cat.deep) && !(fixed && !filled(x, f.specs))).map((x) => x.label) : [];
+  const form = useRef<HTMLDivElement>(null);
   const save = async () => {
     setTried(true);
+    if (Object.values(bad).some(Boolean)) setTimeout(() => {
+      const first = form.current?.querySelector<HTMLElement>(".field.bad, .warn");
+      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      first?.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
+    });
     if (await act(async () => {
       if (Object.values(bad).some(Boolean)) throw new Error("missing_fields");
       if (postBad) throw new Error("post_wrong");
       const facts = clean(cat!, f.specs);
       const id = await m.call(me, "listing_save", l?.id ?? null, {
         kind: f.kind, title: f.title, story: f.story, medium: fixed ? f.medium : mediumText(cat!, facts), size: fixed ? f.size : digital ? "" : sizeText(facts), category: cat!.key, specs: facts,
-        ...(f.photos ? { photos: f.photos } : {}), image: f.image, file_name: digital ? f.file || l?.file_name || "" : "", ai_use: f.ai,
+        ...(f.photos ? { photos: f.photos } : {}), image: f.image, file_name: digital ? f.link.trim() || f.file || l?.file_name || "" : "", ai_use: f.ai,
         price_satang: price, shipping_satang: digital ? 0 : toSatang(f.ship), shipping_extra_satang: digital || !f.more.trim() ? null : toSatang(f.more),
         weight_g: digital || !f.weight.trim() ? null : Math.round(num(f.weight)), parcel: digital ? "" : f.parcel, edition_total: f.kind === "print" && f.of.trim() ? num(f.of) : null,
         ...(f.kind === "print" && !locked ? { stock: f.stock.trim() ? num(f.stock) : null } : {}),
@@ -265,10 +273,10 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
   };
   return (
     <Sheet title={l ? "Edit work" : "Add a work"} sub={fixed ? held ? tx("มีคนกำลังจ่าย ข้อมูลงานจึงล็อกไว้สักครู่", "Someone is paying for it, so its details are locked for a moment") : tx("ขายไปแล้ว ชื่อ รูป ขนาด และเทคนิคจึงล็อกไว้", "A copy is sold, so title, picture, size and medium are fixed") : undefined} look="wide" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
-      <div className="form"><div>
+      <div className="form" ref={form}><div>
         <span className="lab">Type</span>
-        <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat?.kind === k ? f.category : "" })}>{v}</button>)}</div>
-        <Field label="Category *" info="category" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => c.kind === f.kind).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
+        <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat && fitsKind(cat, k) ? f.category : "" })}>{v}</button>)}</div>
+        <Field label="Category *" info="category" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => fitsKind(c, f.kind)).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
         {!l && alike.length > 0 && <Field label="Copy details from" hint={tx("ลงงานคล้ายกันได้เร็วขึ้น", "Quicker for similar works")}><select aria-label="Copy details from" value="" onChange={(e) => { const w = alike.find((x) => x.id === e.target.value); if (w) setF((v) => ({ ...v, specs: w.specs, ship: v.ship || String(w.shipping_satang / 100), more: v.more || (w.shipping_extra_satang != null ? String(w.shipping_extra_satang / 100) : ""), weight: v.weight || (w.weight_g ? String(w.weight_g) : ""), parcel: v.parcel || w.parcel })); }}><option value="">{tx("เลือกงาน", "Choose a work")}</option>{alike.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></Field>}
         <Field label="Post on SAMECOR" info="post" bad={postBad} hint={profile ? undefined : tx("ผูกโปรไฟล์ใน Settings ก่อน", "Connect your profile in Settings first")}>
           <input value={f.post} disabled={!profile} onChange={on("post")} onBlur={(e) => void fromPost(e.target.value)} placeholder="samecor.com/showcase/…" autoComplete="off" />
@@ -283,11 +291,12 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
       </div><div>
         <Field label="Title" bad={show.title}><input value={f.title} disabled={fixed} maxLength={120} onChange={on("title")} /></Field>
         <Field label="Story" hint={tx("เติมอังกฤษสักบรรทัด คนต่างชาติจะเข้าใจ", "Thai first, then a line of English")}><textarea rows={2} value={f.story} onChange={on("story")} /></Field>
-        {digital ? <div className={show.file ? "field bad" : "field"}><span className="lab">File</span>
+        {digital ? <div className={show.file && !f.link ? "field bad" : "field"}><span className="lab">File</span>
           <label className="file"><Icon name="save" /><span>{f.file || (l ? l.file_name : "") || tx("เลือกไฟล์ที่ลูกค้าจะได้", "Choose what the buyer gets")}</span><b>{f.file || l ? "Replace" : "Choose"}</b>
-            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.psd,.ai,.svg,.eps,.zip,.procreate,.abr" aria-label="File" onChange={(e) => { const file = e.target.files?.[0]; if (file) void act(async () => { if (!FILES.test(file.name)) throw new Error("file_type"); setF((v) => ({ ...v, file: file.name.slice(-200) })); }); }} /></label>
-          {show.file ? <small role="alert">{show.file}</small> : <small>{tx("ภาพ PDF หรือ ZIP พรีวิวเก็บแค่ชื่อไฟล์", "Image, PDF or ZIP. The preview keeps only its name")}</small>}</div>
+            <input type="file" accept={FILE_TYPES.map((x) => `.${x}`).join(",")} aria-label="File" onChange={(e) => { const file = e.target.files?.[0]; if (file) void act(async () => { if (!FILES.test(file.name)) throw new Error("file_type"); setF((v) => ({ ...v, file: file.name.slice(-200) })); }); }} /></label>
+          {show.file && !f.link ? <small role="alert">{show.file}</small> : <small>{tx("หลายไฟล์ รวมเป็น ZIP พรีวิวเก็บแค่ชื่อไฟล์", "Several files? Put them in a ZIP. The preview keeps only the name")}</small>}</div>
           : null}
+        {digital && <Field label="Or a link" bad={!!f.link && show.file} hint={f.link ? tx("ตั้งให้คนมีลิงก์เปิดได้ เห็นเฉพาะคนซื้อ", "Let anyone with the link open it. Only buyers see it") : undefined}><input value={f.link} onChange={on("link")} placeholder="https://www.canva.com/design/…" autoComplete="off" /></Field>}
         {cat ? <SpecForm key={cat.key} c={cat} value={f.specs} tried={tried} kept={fixed ? l!.specs : undefined} onChange={(specs) => setF({ ...f, specs })} /> : <p className="box">{tx("เลือกหมวดก่อน ช่องรายละเอียดจะขึ้นตามหมวดนั้น", "Choose a category and its details appear here")}</p>}
       </div><div>
         <div className="two-up">
@@ -303,7 +312,7 @@ function WorkSheet({ l, others, post, profile, onClose }: { l: Row | null; other
           <Field label="Packed size"><input value={f.parcel} maxLength={60} onChange={on("parcel")} placeholder="Tube 45 cm" /></Field>
         </div>}
       </div></div>
-      {tried && Object.values(bad).some(Boolean) && <p className="warn" role="alert">{tx("ยังขาด", "Still needed")}: {(Object.keys(bad) as (keyof typeof bad)[]).filter((k) => bad[k]).map((k) => NEEDS[k]).join(", ")}</p>}
+      {tried && Object.values(bad).some(Boolean) && <p className="warn" role="alert">{tx("ยังขาด", "Still needed")}: {(Object.keys(bad) as (keyof typeof bad)[]).filter((k) => bad[k]).flatMap((k) => (k === "specs" ? which : [NEEDS[k]])).join(", ")}</p>}
       <div className="acts end hold"><BackBtn /><Btn onClick={save}>Save</Btn></div>
     </Sheet>
   );

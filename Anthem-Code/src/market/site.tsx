@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Face } from "./face";
@@ -31,7 +31,7 @@ export function ProfileShop({ handle, onFound }: { handle: string; onFound: () =
   useEffect(() => { if (n) onFound(); }, [n]);
   return null;
 }
-const Stars = ({ n }: { n: number }) => <span className="mk-stars" role="img" aria-label={`${n} of 5`}>{"★★★★★".slice(0, Math.round(n))}<i>{"★★★★★".slice(Math.round(n))}</i></span>;
+const Stars = ({ n }: { n: number }) => <span className="mk-stars" role="img" aria-label={`${Number(n.toFixed(1))} of 5`} style={{ "--on": `${n * 20}%` } as CSSProperties}>★★★★★</span>;
 /** The Store tab: a look at the shop. Four rows of works, then what buyers said; the rest is in the shop itself. */
 export function ProfileShopTab({ handle, own }: { handle: string; own: boolean }) {
   const shop = useMarket("shopOfProfile", handle)?.[0];

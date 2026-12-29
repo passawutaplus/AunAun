@@ -96,15 +96,19 @@ export async function drawLabel(r: Row, o: LabelOptions, qr: HTMLCanvasElement, 
   g.textAlign = "center"; text("สำหรับร้าน", W - PAD - Q / 2, 562, 22, 500); g.textAlign = "left";
   const left = INNER - Q - 50;
   pill("ผู้ส่ง · FROM", PAD, 318);
-  text(`${from.name}   ${from.phone}`, PAD, 412, 34, 600, left);
-  const f = fit(`${from.street} ${from.zip}`, [32, 28, 25], 400, left, 3);
+  // A long name keeps its own line.
+  font(34, 600);
+  const one = g.measureText(`${from.name}   ${from.phone}`).width <= left;
+  const who = fit(from.name, [34, 30, 26], 600, left, 1);
+  text(one ? `${from.name}   ${from.phone}` : who.l.length > 1 ? `${who.l[0]}…` : who.l[0], PAD, 412, one ? 34 : who.s, 600, left);
+  const f = fit(`${one ? "" : `${from.phone} `}${from.street} ${from.zip}`, [32, 28, 25], 400, left, 3);
   f.l.slice(0, 5).forEach((l, i) => text(l, PAD, 460 + i * f.s * 1.42, f.s));
 
   // To: what the courier reads from a metre away.
   g.fillRect(PAD, 600, INNER, 5);
   pill("ผู้รับ · TO", PAD, 640);
-  const name = fit(to.name, [80, 68, 58, 48], 700, INNER, 1); let y = 640 + 46 + name.s * 1.18;
-  text(name.l[0], PAD, y, name.s, 700); y += 78;
+  const name = [1, 2].map((n) => fit(to.name, n === 1 ? [80, 68, 58] : [52, 46, 40], 700, INNER, n)).find((x, i) => x.l.length <= i + 1) ?? fit(to.name, [36], 700, INNER, 3); let y = 640 + 46 + name.s * 1.18;
+  name.l.slice(0, 3).forEach((l, i) => { if (i) y += name.s * 1.25; text(l, PAD, y, name.s, 700); }); y += 78;
   text(to.phone.replace(/^(0\d{2})(\d{3})(\d{4})$/, "$1 $2 $3"), PAD, y, 60, 600); y += 24;
   const boxTop = 1192;
   let a = fit(to.street, [54, 48, 42], 500, INNER, 4);

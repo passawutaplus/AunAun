@@ -39,7 +39,7 @@ end $$;
 do $$ declare d text := pg_get_functiondef('mkt_preview.review_told()'::regprocedure);
 begin
   if position('repeat(''★'', new.stars)' in d) = 0 then raise exception 'review_told is not the one from 005'; end if;
-  execute replace(d, 'repeat(''★'', new.stars)', 'repeat(''★'', round(new.stars)::int)');
+  execute replace(d, 'repeat(''★'', new.stars)', '''★ '' || to_char(new.stars, ''FM9.0'')');
 end $$;
 
 -- The order's timeline: when the artist said yes, and when the box was closed.

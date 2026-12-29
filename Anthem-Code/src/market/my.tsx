@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AddressBook } from "./address";
 import { Grid } from "./buyer";
 import { Latest, Messages } from "./chat";
-import { Docs } from "./docs";
+import { Docs, ReceiptName } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { NotifySettings } from "./notify";
 import { OrderPage, OrderRow, OrderTable } from "./order";
@@ -18,7 +18,7 @@ export function MyApp() {
   if (!me) return <LoginFirst title="Log in first" text={tx("ดูออเดอร์ ข้อความ และใบเสร็จของคุณ", "To see your orders, messages and receipts")} />;
   switch (path[0]) {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
-    case "receipts": return <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" empty={tx("ยังไม่มีใบเสร็จ", "No receipts yet")} />;
+    case "receipts": return <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" tools={<NameOnReceipts />} empty={tx("ยังไม่มีใบเสร็จ", "No receipts yet")} />;
     case "certificates": return <Certificates />;
     case "likes": return <Likes grid={(rows) => <Grid rows={rows} />} />;
     case "messages": return <Messages side="buyer" />;
@@ -27,6 +27,11 @@ export function MyApp() {
     default: return <Overview />;
   }
 }
+
+const NameOnReceipts = () => {
+  const [open, setOpen] = useState(false);
+  return <p><button type="button" className="link" onClick={() => setOpen(true)}>Name on receipts</button>{open && <ReceiptName onClose={() => setOpen(false)} />}</p>;
+};
 
 const GROUPS: [string, string, string[]][] = [
   ["packing", "Preparing", ["paid", "preparing"]],

@@ -6,9 +6,10 @@ import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
-import { asked, CATEGORIES, categoryOf, clean, mediumText, sizeText, wrong } from "../specs";
+import { asked, CATEGORIES, categoryOf, clean, mediumText, plain, sizeText, wrong } from "../specs";
+import { FILE_LINK, FILES, num } from "../words";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay", "010_stock", "011_specs", "012_addresses", "013_reviews", "014_after_bots"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ton, admin } = WHO;
 let m: Market;
 beforeEach(async () => {
@@ -97,5 +98,22 @@ describe("in the database", () => {
     await expect(m.call(ton, "listing_save", id, { kind: "print", title: "x", size: "x", price_satang: 100000, specs: {} })).rejects.toThrow("not_found");
     await expect(m.call(nok, "listing_save_core", id, {})).rejects.toThrow();
     await expect(m.call(admin, "listing_save", id, {})).rejects.toThrow();
+  });
+});
+
+describe("what people really type", () => {
+  it("reads units, commas, Thai digits and Buddhist years as numbers, and leaves words wrong", () => {
+    const year = { key: "year" } as any;
+    expect(["1,200 บาท", "300 gsm", "๑๒๐", "8.5"].map((v) => plain(v))).toEqual(["1200", "300", "120", "8.5"]);
+    expect(["2569", "พ.ศ. 2567", "2026"].map((v) => plain(v, year))).toEqual(["2026", "2024", "2026"]);
+    expect(Number.isNaN(Number(plain("หนา")))).toBe(true);
+    expect(Number.isNaN(Number(plain("250-310")))).toBe(true);
+    expect([num("150 บาท"), num("350 กรัม"), num("20 ภาพ")]).toEqual([150, 350, 20]);
+  });
+  it("takes the files and links artists sell", () => {
+    for (const f of ["a.brushset", "b.swatches", "c.WOFF2", "d.mp4", "e.zip"]) expect(FILES.test(f)).toBe(true);
+    expect(FILES.test("x.exe")).toBe(false);
+    expect(FILE_LINK.test("https://www.canva.com/design/abc/view")).toBe(true);
+    for (const f of ["http://canva.com/x", "https://evilcanva.com/x", "https://canva.com.evil.io/x", "javascript:alert(1)"]) expect(FILE_LINK.test(f)).toBe(false);
   });
 });
