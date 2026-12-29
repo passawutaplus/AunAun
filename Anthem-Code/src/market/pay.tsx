@@ -1,5 +1,6 @@
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Bill, feeGroup, shippingGroup, worksGroup } from "./bill";
 import { MARKET_LINKS } from "./flag";
 import type { PayCode, Row } from "./market";
 import { Download } from "./files";
@@ -31,13 +32,14 @@ export function Pay({ id }: { id: string }) {
     return () => clearInterval(t);
   }, [status]);
   if (!c || !items) return null;
-  const ship = c.total_satang - items.reduce((n, i) => n + i.unit * i.qty, 0);
+  const card = c.method === "card";
   const what = (
     <>
       {items.map((i) => (
         <div className="line" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{i.shop}{i.qty > 1 && ` · × ${i.qty}`}</small></div><span>{baht(i.unit * i.qty)}</span></div>
       ))}
-      <KV rows={[...(ship ? [["Shipping", baht(ship)] as [string, string]] : []), ["Total", <b>{baht(c.total_satang)}</b>], ["Reference", refOf(id)], ...(c.ship_address ? [["Ship to", <>{c.ship_name}<br />{c.ship_address}</>] as [string, ReactNode]] : [])]} />
+      <Bill total={c.total_satang} groups={[worksGroup(items), ...shippingGroup(items, c.bill.ship, c.bill.off, c.code), ...feeGroup(c.bill.fee, c.bill.help, card)]} />
+      <KV rows={[["Paid with", card ? "Visa / Mastercard" : "PromptPay"], ["Reference", refOf(id)], ...(c.ship_address ? [["Ship to", <>{c.ship_name}<br />{c.ship_address}</>] as [string, ReactNode]] : [])]} />
     </>
   );
 
@@ -64,7 +66,7 @@ export function Pay({ id }: { id: string }) {
   if (status !== "pending")
     return (
       <div className="narrow">
-        <Card title={status === "cancelled" ? "Payment cancelled" : "Time is up"} info="qr" sub={tx("QR นี้ใช้ไม่ได้แล้ว อย่าสแกนรูปเก่า ของในตะกร้ายังอยู่", "This QR is dead, don't scan the old picture. Your cart is still there")}>
+        <Card title={status === "cancelled" ? "Payment cancelled" : "Time is up"} info="pay" sub={card ? tx("ยังไม่ได้ตัดเงินจากบัตร ของในตะกร้ายังอยู่", "Your card was not charged. Your cart is still there") : tx("QR นี้ใช้ไม่ได้แล้ว อย่าสแกนรูปเก่า ของในตะกร้ายังอยู่", "This QR is dead, don't scan the old picture. Your cart is still there")}>
           <div className="acts"><Btn onClick={() => go("cart")}>Back to cart</Btn></div>
           {!m.stripe && <button type="button" className="link" onClick={() => act(() => m.pay(me, id), tx("จำลองเงินเข้าช้าแล้ว", "Late payment simulated"))}>{tx("พรีวิว: ลองเคสเงินเข้าหลังหมดเวลา", "Preview: simulate a late payment")}</button>}
         </Card>
@@ -73,23 +75,27 @@ export function Pay({ id }: { id: string }) {
   return (
     <section className="card pay">
       <div className="pay-qr">
-        <Ticket c={c} data={m.stripe ? code?.data : SAMPLE} image={code?.qr} sample={!m.stripe} retry={getCode} />
+        {card ? <CardTicket c={c} url={code?.cardUrl} sample={!m.stripe} retry={getCode} /> : <Ticket c={c} data={m.stripe ? code?.data : SAMPLE} image={code?.qr} sample={!m.stripe} retry={getCode} />}
       </div>
       <div className="pay-side">
         <header><h1>Pay {baht(c.total_satang)}</h1><p className="wait"><i />Waiting for your payment<small>{tx("จ่ายแล้วหน้านี้ไปต่อเอง ไม่ต้องส่งสลิป", "This page moves on by itself, no slip needed")}</small></p></header>
-        <ol className="how">
+        <ol className="how">{card ? <>
+          <li>{tx("กด Pay by card ไปหน้าจ่ายของ Stripe", "Press Pay by card to open Stripe's page")}</li>
+          <li>{tx("ใส่เลขบัตรที่นั่น เราไม่เห็นและไม่เก็บ", "Enter the card there. We never see it")}</li>
+          <li>{tx("ยืนยัน OTP แล้วกลับมาหน้านี้เอง", "Confirm the bank's code, then you come back here")}</li>
+        </> : <>
           <li>{tx("บันทึก QR หรือสแกนจากจอนี้", "Save the QR, or scan it from this screen")}</li>
           <li>{tx("เปิดแอปธนาคาร เลือกสแกน แล้วเลือกรูปนั้น", "Open a Thai bank app, choose scan, pick the picture")}</li>
           <li>{tx("ตรวจยอดและชื่อผู้รับ แล้วยืนยัน", "Check the amount and payee, then confirm")}</li>
-        </ol>
+        </>}</ol>
         <details open={!matchMedia("(max-width: 600px)").matches}><summary>What you are paying for<Icon name="down" /></summary>{what}</details>
         <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
         {m.stripe
           ? code?.testUrl && <div className="only"><small>{tx("Stripe ทดสอบ", "Stripe test")}</small><a className="btn ghost" href={code.testUrl} target="_blank" rel="noreferrer">Pay on Stripe</a></div>
-          : <div className="only"><small>{tx("พรีวิว: ข้ามการสแกน", "Preview: skip the scan")}</small><Btn kind="line" onClick={() => act(() => m.pay(me, id), tx("จ่ายสำเร็จ (จำลอง)", "Paid (simulated)"))}>Simulate payment</Btn></div>}
+          : <div className="only"><small>{tx("พรีวิว: ข้ามการจ่าย", "Preview: skip paying")}</small><Btn kind="line" onClick={() => act(() => m.pay(me, id), tx("จ่ายสำเร็จ (จำลอง)", "Paid (simulated)"))}>Simulate payment</Btn></div>}
         <div className="foot">
           <Ask link label="Cancel payment" title="Cancel this payment?" sub={tx("ถ้าสแกนจ่ายไปแล้ว อย่ากดยกเลิก รอหน้านี้อัปเดตสักครู่", "Already paid? Don't cancel, wait a moment for this page")} ok="Yes, cancel" run={async () => { await m.call(me, "checkout_cancel", id); go("cart"); }} />
-          <Info about="qr" label="How to pay" />
+          <Info about={card ? "pay" : "qr"} label="How to pay" />
         </div>
       </div>
     </section>
@@ -115,13 +121,33 @@ function useLeft(until: string): number {
   return left;
 }
 
+/** Paying by card happens on Stripe's own page; ours says how much, and for how long the works are held. */
+function CardTicket({ c, url, sample, retry }: { c: Row; url?: string; sample: boolean; retry: () => unknown }) {
+  return (
+    <>
+      <div className="ticket">
+        <div className="ticket-hd"><b>Card payment</b><span>Visa · Mastercard</span></div>
+        <p className="ticket-card"><Icon name="lock" />{tx("จ่ายบนหน้าของ Stripe เราไม่เห็นเลขบัตร", "You pay on Stripe's page. We never see your card")}</p>
+        <p className="big">{baht(c.total_satang)}</p>
+        <dl><dt>{tx("อ้างอิง", "Reference")} {refOf(c.id)}</dt></dl>
+        <Held c={c} />
+      </div>
+      {url ? <a className="btn main" href={url}>Pay by card</a> : !sample && <Btn kind="line" onClick={retry}>Try again</Btn>}
+    </>
+  );
+}
+/** How long the works are kept for this buyer. */
+function Held({ c }: { c: Row }) {
+  const left = useLeft(c.expires_at);
+  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  const total = (+new Date(c.expires_at) - +new Date(c.created_at)) / 1000;
+  return <div className={left < 300 ? "ticket-time soon" : "ticket-time"} role="timer" aria-label={`${time} left`}><i style={{ width: `${Math.min(100, (left / total) * 100)}%` }} /><span>{tx("จองงานให้คุณอีก", "Held for you")}</span><b>{time}</b></div>;
+}
+
 /** The QR as banks show it: blue head, code, amount, who gets it. */
 function Ticket({ c, data, image, sample, retry }: { c: Row; data?: string | null; image?: string | null; sample: boolean; retry: () => unknown }) {
   const { act, toast } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const left = useLeft(c.expires_at);
-  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  const total = (+new Date(c.expires_at) - +new Date(c.created_at)) / 1000;
   const save = async () => {
     if (!canvas.current) return;
     await act(() => saveImage(paint(canvas.current!, c, sample), `samecor-${refOf(c.id)}.png`).then((how) => how === "file" && toast(tx("บันทึก QR แล้ว อยู่ในโฟลเดอร์ดาวน์โหลด", "QR saved to your downloads"))));
@@ -138,7 +164,7 @@ function Ticket({ c, data, image, sample, retry }: { c: Row; data?: string | nul
         </div>
         <p className="big">{baht(c.total_satang)}</p>
         <dl><dt>{tx("ชื่อผู้รับในแอปธนาคาร", "Payee in your bank app")}</dt><dd>{PAYEE}</dd><dt>{tx("รับชำระแทน SAMECOR · อ้างอิง", "Collects for SAMECOR · Reference")} {refOf(c.id)}</dt></dl>
-        <div className={left < 300 ? "ticket-time soon" : "ticket-time"} role="timer" aria-label={`${time} left`}><i style={{ width: `${Math.min(100, (left / total) * 100)}%` }} /><span>{tx("จองงานให้คุณอีก", "Held for you")}</span><b>{time}</b></div>
+        <Held c={c} />
       </div>
       {data ? <><QRCodeCanvas ref={canvas} value={data} level="M" marginSize={2} size={760} style={{ display: "none" }} /><Btn onClick={save}><Icon name="save" />Save QR</Btn></>
         : image && <a className="btn main" href={image} target="_blank" rel="noreferrer"><Icon name="save" />Open QR to save</a>}

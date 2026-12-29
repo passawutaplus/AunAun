@@ -61,6 +61,16 @@ export const ERRORS: Record<string, [string, string]> = {
   bank_name_differs: ["ชื่อบัญชีต้องตรงกับชื่อบนบัตร", "The account must be in the name on your ID"],
   account_number: ["เลขบัญชีต้องมี 10–15 หลัก", "An account number has 10 to 15 digits"],
   photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น ไม่เกิน 3 รูป", "That picture doesn't work. Try another, 3 at most"],
+  photos_three: ["แนบรูปให้ครบ 3 รูป: ทั้งชิ้น รอยใกล้ ๆ และกล่อง", "Add three photos: the whole work, the damage up close, and the box"],
+  pieces_needed: ["เลือกชิ้นที่มีปัญหา", "Pick which pieces"],
+  all_missing: ["ถ้าไม่ได้ของเลยสักชิ้น เลือก It never arrived", "If nothing came at all, choose It never arrived"],
+  card_off: ["มีร้านในตะกร้าที่ไม่รับบัตร จ่ายด้วย PromptPay ได้", "A shop in this cart doesn't take cards. PromptPay works"],
+  code_unknown: ["ไม่มีโค้ดนี้ หรือหมดอายุแล้ว", "We don't know this code, or it has ended"],
+  code_minimum: ["ยอดงานยังไม่ถึงขั้นต่ำของโค้ดนี้", "Your works don't reach this code's minimum yet"],
+  code_no_shipping: ["ออเดอร์นี้ไม่มีค่าส่ง", "There is no shipping to take off"],
+  code_used: ["คุณใช้โค้ดนี้ไปแล้ว", "You have used this code"],
+  code_gone: ["โค้ดนี้มีคนใช้ครบแล้ว", "This code has been used up"],
+  code_letters: ["ใช้ตัวอักษรอังกฤษหรือตัวเลข 3–20 ตัว", "Use 3 to 20 letters or numbers"],
   photo_needed: ["แนบรูปอย่างน้อย 1 รูป", "Add at least one photo"],
   reference_used: ["เลขอ้างอิงนี้ใช้ปิดรายการอื่นไปแล้ว ตรวจสลิปอีกครั้ง", "That reference already closed another transfer. Check the slip"],
   work_sold_locked: ["มีคนซื้อหรือกำลังจ่าย ข้อมูลงานต้องเหมือนเดิม ถ้าเป็นงานใหม่ให้ลงชิ้นใหม่", "Somebody bought it or is paying for it, so these details stay. Add a new work instead"],
@@ -92,12 +102,13 @@ export const AI: Record<string, string> = { none: "Made without AI", assisted: "
 export const REASONS: Record<string, [string, string]> = {
   not_arrived: ["ของยังไม่ถึง", "It never arrived"],
   damaged: ["ของเสียหาย", "It is damaged"],
-  not_as_described: ["ไม่ตรงกับที่ลงไว้", "It is not as described"],
+  missing: ["ได้ของไม่ครบ", "Pieces are missing"],
+  not_as_described: ["ได้ผิดชิ้น หรือไม่ตรงกับที่ลงไว้", "Wrong work, or not as described"],
   changed_mind: ["เปลี่ยนใจ", "I changed my mind"],
   file_problem: ["ไฟล์มีปัญหา", "The file doesn't work"],
 };
 /** Sentences the system itself writes into an order: the database keeps the Thai ones. */
-const SAID: Record<string, string> = { ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
+const SAID: Record<string, string> = { ได้ชิ้นที่ขาดแล้ว: "The missing piece arrived", ศิลปินคืนเงินบางส่วนให้: "The artist refunded part of it", "ครบกำหนดตอบ ระบบคืนเงินบางส่วนให้": "The time to answer was up, so part of it was refunded", ศิลปินส่งไม่ทันกำหนด: "The artist did not ship in time", ลูกค้ายกเลิก: "Cancelled by the buyer", ศิลปินได้ของคืนแล้ว: "The artist has the work back", "ศิลปินคืนเงินให้ ไม่ต้องส่งของกลับ": "The artist refunded it, nothing to send back" };
 export const said = (text: string) => pick(CLOSED[text]) || tx(text, SAID[text] ?? text.replace(/^ศิลปินยกเลิก: /, "Cancelled by the artist: ").replace(/^ทีมงานยกเลิก: /, "Stopped by our team: "));
 export const CLOSED: Record<string, [string, string]> = {
   expired: ["หมดเวลาจ่ายเงิน", "Time to pay ran out"],
@@ -114,6 +125,7 @@ export const ACCOUNTS: [string, string, string, string][] = [
   ["commission_pending", "Commission, pending", "ค่าคอมที่ยังไม่แน่นอน", "Not ours yet"],
   ["commission", "Commission, earned", "ค่าคอมที่เป็นของเราแล้ว", "Ours"],
   ["psp_fee", "Stripe fees", "ค่าธรรมเนียมที่เราจ่าย", "What we paid Stripe"],
+  ["promo", "Shipping codes", "ส่วนลดค่าส่งที่เราออกให้", "Shipping we paid for buyers"],
   ["owner_reserve", "Owner's reserve", "เงินที่คุณเติมไว้", "What you put in"],
 ];
 

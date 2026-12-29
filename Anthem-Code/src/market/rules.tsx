@@ -2,8 +2,8 @@ import { GuideBody, guideTitle, type Topic } from "./guide";
 import { Back, Btn, Card, useApp } from "./ui";
 import { tx } from "./words";
 
-const BUYING: Topic[] = ["protection", "qr", "shipping", "receiving", "files", "returns", "refunds", "certificate", "chat"];
-const SELLING: Topic[] = ["sell", "commission", "shipPrice", "ship", "reported", "wallet", "bank", "vacation", "post", "shopChat"];
+const BUYING: Topic[] = ["protection", "pay", "qr", "shipping", "receiving", "files", "returns", "part", "refunds", "certificate", "chat"];
+const SELLING: Topic[] = ["sell", "commission", "cards", "shipPrice", "ship", "reported", "part", "wallet", "bank", "vacation", "post", "shopChat"];
 
 /** Every rule with its picture: the same words the i buttons show. The main site's Terms do not cover the marketplace yet. */
 export function Rules() {

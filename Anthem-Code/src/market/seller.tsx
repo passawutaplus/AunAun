@@ -73,7 +73,7 @@ function Overview({ shop }: { shop: Row }) {
 
 /** What the artist owes this order, and by when. */
 const isLate = (o: Row, now: Date) => ["paid", "preparing"].includes(o.status) && new Date(o.ship_by) < now;
-const due = (o: Row, now: Date) => o.status === "disputed" ? o.back === "sent" ? tx("ของกำลังกลับมา ได้แล้วกดรับคืน", "Coming back, confirm when you have it") : o.back === "asked" ? tx("รอลูกค้าส่งคืน", "Waiting for the buyer to send it back") : o.replied ? tx("รอทีมงานสรุป", "Our team decides") : tx("ลูกค้าแจ้งปัญหา ตอบได้เลย", "Problem reported, answer it") : !["paid", "preparing"].includes(o.status) ? "" : new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Late") : `${tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}`;
+const due = (o: Row, now: Date) => o.status === "disputed" ? o.back === "sent" ? tx("ของกำลังกลับมา ได้แล้วกดรับคืน", "Coming back, confirm when you have it") : o.back === "asked" ? tx("รอลูกค้าส่งคืน", "Waiting for the buyer to send it back") : ["offered", "resent"].includes(o.part) ? tx("รอลูกค้าตอบ", "Waiting for the buyer") : o.part === "team" || o.replied ? tx("รอทีมงานสรุป", "Our team decides") : tx("ลูกค้าแจ้งปัญหา ตอบได้เลย", "Problem reported, answer it") : !["paid", "preparing"].includes(o.status) ? "" : new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Late") : `${tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}`;
 
 function SellerOrders() {
   const { me, now } = useApp();
@@ -135,7 +135,7 @@ function SellerOrder({ id }: { id: string }) {
             {to && <p>{to.name}<br />{to.phone}<br />{to.address}</p>}
             <div className="acts">{to && <Btn kind="line" onClick={() => act(() => navigator.clipboard.writeText(`${to.name}\n${to.phone}\n${to.address}`), tx("คัดลอกที่อยู่แล้ว", "Address copied"))}>Copy address</Btn>}<Btn kind="line" onClick={() => go(chatWithBuyer(o.buyer_id))}>Message {o.buyer}</Btn></div>
           </Card>
-          <Card title="Your money"><Money o={o} mine /></Card>
+          <Card title="Your money"><Money o={o} /></Card>
         </div>
       </div>
       {ship && <ShipSheet o={o} onClose={() => setShip(false)} />}
@@ -349,6 +349,9 @@ function Settings({ shop }: { shop: Row }) {
                 await m.call(me, "vacation_set", start, span, note);
               }, tx("ตั้งพักร้อนแล้ว", "Vacation planned"))}>Plan vacation</Btn></div>
             </>}
+          </Card>
+          <Card title="Credit cards" info="cards" side={<button type="button" role="switch" className="switch" aria-label="Take credit cards" aria-checked={shop.card} onClick={() => act(() => m.call(me, "shop_card", !shop.card), shop.card ? tx("ปิดรับบัตรแล้ว", "Cards are off") : tx("เปิดรับบัตรแล้ว", "Cards are on"))}><i /></button>}>
+            <p className="th">{shop.card ? tx("ลูกค้าจ่ายด้วยบัตรได้ คุณได้เงินเท่ากับ PromptPay", "Buyers can pay by card. You get the same as with PromptPay") : tx("ลูกค้าจ่ายได้ด้วย PromptPay เท่านั้น", "Buyers can only pay with PromptPay")}</p>
           </Card>
           <Card title="Bank account" info="bank">
             {bank && <KV rows={[["Bank", bank.bank_name], ["Name", bank.account_name], ["Account", bank.account_no || `•• ${bank.account_last4}`]]} />}

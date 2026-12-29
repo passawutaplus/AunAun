@@ -9,7 +9,7 @@ import { QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
 import { seed } from "./_market/seed.js";
 import { postBelongs, profileOf } from "./_market/samecor.js";
-import { qrFor, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
+import { cardPage, qrFor, refundCards, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
 const PEOPLE = new Set(Object.values(WHO));
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -24,10 +24,11 @@ async function round(m, ask, now = Date.now()) {
   // Money first: something paid in time must not expire.
   if (ask) await syncAll(m, ask);
   await m.call("service", "tick");
+  await refundCards(m, ask);
 }
 
-/** @param {any} b @returns {Promise<any>} */
-async function run(b) {
+/** @param {any} b @param {string} site @returns {Promise<any>} */
+async function run(b, site) {
   const m = (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
   const ask = stripeWith(process.env.STRIPE_SANDBOX_API_KEY, process.env.STRIPE_FAKE_URL);
   const actor = b.actor ?? null;
@@ -52,12 +53,18 @@ async function run(b) {
     if (b.op === "post_check") return null;
   }
   if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
-  if (b.op === "call") return m.call(actor, String(b.name), ...list);
+  if (b.op === "call") {
+    const v = await m.call(actor, String(b.name), ...list);
+    // Whatever just started a refund to a card: send it now, not on the next round.
+    if (/^(order_|part_|dispute_|return_|shop_refund)/.test(b.name)) await refundCards(m, ask);
+    return v;
+  }
   if (b.op === "tick") return round(m, ask);
   if (b.op === "skip") {
     if (![1, 24, 168].includes(b.hours)) throw new Error("bad_request");
     if (ask) await syncAll(m, ask);
-    return m.skip(b.hours);
+    await m.skip(b.hours);
+    return refundCards(m, ask);
   }
   if (b.op === "reset") {
     if (ask) {
@@ -79,7 +86,7 @@ async function run(b) {
         return null;
       }
       if (c.status !== "pending") throw new Error("wrong_status");
-      return qrFor(m, ask, c);
+      return c.method === "card" ? cardPage(m, ask, c, site) : qrFor(m, ask, c);
     }
     if (ask && c.intent_id && c.status !== "paid") await syncOne(m, ask, c);
     return null;
@@ -91,15 +98,18 @@ async function run(b) {
 const isPreview = (req) =>
   process.env.VITE_MARKET_PREVIEW === "true" && !!process.env.MARKET_DATABASE_URL && !/(^|\.)samecor\.com(:|$)/i.test(String(req.headers.host));
 
+/** Where this page is, to come back to from Stripe. @param {any} req */
+const siteOf = (req) => { const h = String(req.headers.host); return `${/^(127\.0\.0\.1|localhost)(:|$)/.test(h) ? "http" : "https"}://${h}`; };
+
 /** @param {any} req @param {any} res */
 export default async function handler(req, res) {
   if (!isPreview(req)) return res.status(404).json({ error: "not_found" });
   res.setHeader("Cache-Control", "no-store");
   // Opened in a browser: is the shop up? Says nothing but that.
-  if (req.method === "GET") return run({ op: "start" }).then((v) => res.status(200).json({ ok: true, ...v }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
+  if (req.method === "GET") return run({ op: "start" }, "").then((v) => res.status(200).json({ ok: true, ...v }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
   if (req.method !== "POST" || !String(req.headers["content-type"]).startsWith("application/json")) return res.status(405).json({ error: "bad_request" });
   try {
-    res.status(200).json({ v: (await run(req.body ?? {})) ?? null });
+    res.status(200).json({ v: (await run(req.body ?? {}, siteOf(req))) ?? null });
   } catch (e) {
     const err = /** @type {any} */ (e);
     // P0001 = a rule of ours said no; its message is a code the page has words for.

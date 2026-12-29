@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AddressFields, addressArgs, lastOr, province, wrongAddress } from "./address";
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
+import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
@@ -11,7 +12,7 @@ import { Pay, Unpaid } from "./pay";
 import { Big } from "./photos";
 import { Rules } from "./rules";
 import { Artist, Follow, Like, Share } from "./social";
-import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, useApp, useRows } from "./ui";
+import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
 import { AI, baht, day, grams, KIND, tx } from "./words";
 
 const left = (l: Row) => (l.edition_total == null ? Infinity : l.edition_total - l.sold);
@@ -203,7 +204,7 @@ function Work({ id }: { id: string }) {
               ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
               ...(!digital && !gone && !l.away && leaves ? [["Arrives", <Arrives by={leaves} />] as [string, ReactNode]] : []),
-              ["Payment", tx("PromptPay แอปธนาคารไทย", "PromptPay, from a Thai bank app"), "qr"],
+              ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay", "pay"],
               ...(l.weight_g || l.parcel ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]} />
             {l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>}
@@ -299,7 +300,7 @@ function Cart() {
         <KV rows={[["Works", baht(goods)], ["Shipping", ship ? baht(ship) : "–", "shipping"]]} />
         <p className="big">{baht(goods + ship)}</p>
         <div className="acts stick"><Btn onClick={() => (me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`))}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
-        <p className="note-i">{tx("จ่ายด้วย PromptPay จากแอปธนาคารไทย", "PromptPay, from a Thai bank app")}<Info about="qr" /></p>
+        <p className="note-i">{tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
       </Card>
     </div>
   );
@@ -315,7 +316,13 @@ function Checkout() {
 function CheckoutForm({ last }: { last?: Row }) {
   const { m, me, act, go } = useApp();
   const { rows, list, goods, ship } = useCart();
-  const total = goods + ship;
+  const [card, setCard] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [code, setCode] = useState("");
+  // The database does the sums; the page shows them and sends the total back to be checked.
+  const bill = useRows("billQuote", [goods, ship, card ? "card" : "promptpay", code])?.[0];
+  const noCard = list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop);
+  const total = bill?.total ?? goods + ship;
   const [request] = useState(() => crypto.randomUUID());
   const [tried, setTried] = useState(false);
   const leaves = useRows("leavesBy")?.[0]?.t;
@@ -333,20 +340,28 @@ function CheckoutForm({ last }: { last?: Row }) {
             <AddressFields f={f} setF={setF} tried={tried} />
           </Card>
         ) : <Card title="Digital only"><p>{tx("ดาวน์โหลดได้ทันทีหลังจ่าย", "Download as soon as you have paid")}</p></Card>}
-        <Card title="Pay with PromptPay" info="qr">
-          {list.map((g) => (
-            <div key={g.items[0].id} className="sum">
-              <b>{g.shop}{g.digital && " · files"}</b>
-              <KV rows={[...g.items.map((l) => [`${l.title}${l.qty > 1 ? ` × ${l.qty}` : ""}`, baht(l.price_satang * l.qty)] as [string, string]), ...(g.digital ? [] : [["Shipping", baht(g.ship)] as [string, string]])]} />
-            </div>
-          ))}
-          <div className="total"><span>Total</span><b>{baht(total)}</b></div>
+        <Card title="Payment" info="pay">
+          <div className="roles two-up">
+            <button type="button" aria-pressed={!card} onClick={() => setCard(false)}><b>PromptPay</b><small>{tx("ไม่มีค่าธรรมเนียม", "No fee")}</small></button>
+            <button type="button" aria-pressed={card} disabled={!!noCard.length} onClick={() => setCard(true)}><b>Card</b><small>{noCard.length ? tx(`${noCard[0]} ไม่รับบัตร`, `${noCard[0]} takes no cards`) : tx("มีค่าธรรมเนียม", "With a fee")}</small></button>
+          </div>
+          {ship > 0 && (code && !bill?.wrong
+            ? <p className="code-on"><span><Icon name="check" />{code}</span><button type="button" className="link" onClick={() => { setCode(""); setTyped(""); }}>Remove</button></p>
+            : <form className="code" onSubmit={(e) => { e.preventDefault(); setCode(typed.trim().toUpperCase()); }}>
+                <Field label="Shipping code" bad={!!code && bill?.wrong && errorText(new Error(bill.wrong))}><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="characters" /></Field>
+                <Btn kind="line" type="submit" disabled={!typed.trim()}>Use</Btn>
+              </form>)}
+          <Bill total={total} groups={[
+            ...list.map((g) => ({ title: `${g.shop}${g.digital ? " · files" : ""}`, sum: g.goods, lines: g.items.map((l) => [`${l.title}${l.qty > 1 ? ` × ${l.qty}` : ""}`, l.price_satang * l.qty] as [string, number]) })),
+            ...shippingGroup(rows.map((l) => ({ ...l, ship: list.flatMap((g) => g.items).find((x) => x.id === l.id)?.ship })), ship, bill?.off, code),
+            ...(bill ? feeGroup(bill.fee, bill.help, card) : []),
+          ]} />
           <div className="acts stick">
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_start", request, ...addressArgs(f), total); })) go(`pay/${id}`);
-            }}>Pay {baht(total)}</Btn>
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_pay", request, ...addressArgs(f), total, card ? "card" : "promptpay", bill?.wrong ? "" : code); })) go(`pay/${id}`);
+            }} disabled={!bill}>Pay {baht(total)}</Btn>
           </div>
           {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}
           {parcel && !wrongAddress(f).zip && <p className="note-i"><Icon name="truck" />{tx("ส่งไป", "Ships to")} {province(f.zip)}, Thailand</p>}

@@ -1,0 +1,187 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Market } from "../../../api/_market/market.js";
+import { WHO } from "../../../api/_market/people.js";
+import { QUERIES } from "../../../api/_market/queries.js";
+import { seed } from "../../../api/_market/seed.js";
+
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const { buyer, nok, ton, admin } = WHO;
+const PIC = "/images/market/sample-damage.webp";
+const THREE = [PIC, PIC, PIC];
+let m: Market;
+beforeEach(async () => {
+  const db = new PGlite();
+  await db.exec(sql);
+  m = new Market(db);
+  await seed(m);
+}, 60000);
+afterEach(async () => { expect(await m.q("service", "select * from books_check()")).toEqual([]); });
+
+const one = async (q: string, ...a: unknown[]) => (await m.q("service", q, a))[0];
+const order = (id: string) => one("select * from orders where id = $1", id);
+const dispute = (id: string) => one("select * from disputes where order_id = $1", id);
+const kinds = async (who: string) => (await m.q(who, QUERIES.notices)).map((n) => n.kind as string).reverse();
+/** Bought, sent and delivered. */
+async function got(title: string, qty = 1) {
+  const l = await one("select * from listings where title = $1", title);
+  await m.call(buyer, "cart_set", l.id, qty);
+  const c = await m.call(buyer, "checkout_start", crypto.randomUUID(), "Mina T", "+44 7911 123456", "99 Sukhumvit Bangkok 10110");
+  await m.pay(c);
+  const o = await one("select * from orders where checkout_id = $1", c);
+  await m.call(o.shop_id, "order_ship", o.id, "Flash Express", "TH0123456789", PIC, true);
+  await m.call(admin, "order_delivered", o.id);
+  return { ...o, item: (await one("select id from order_items where order_id = $1", o.id)).id };
+}
+const ask = (o: { id: string; item: string }, level: number | null, qty = 1, who = buyer) =>
+  m.call(who, "part_ask", o.id, level, JSON.stringify([{ id: o.item, qty }]), "มุมขวาบนยับ", level ? THREE : [PIC]);
+
+describe("damaged, and the buyer keeps it", () => {
+  it("gives back the share of the work's price, our 10% of it too, and pays the artist the rest", async () => {
+    const o = await got("Seven Suns"); // 1,290 + 80
+    await ask(o, 30);
+    expect(await dispute(o.id)).toMatchObject({ part_state: "asked", part_satang: 38700, part_auto: true });
+    await m.call(nok, "part_answer", o.id, "accept");
+    expect(await order(o.id)).toMatchObject({ status: "completed", total_satang: 98300, back_satang: 38700, commission_satang: 9030, net_satang: 89270 });
+    expect((await one("select status from certificates")).status).toBe("valid");
+    expect(await kinds(buyer)).toEqual(expect.arrayContaining(["part.sent", "dispute.result", "refund.started"]));
+    const note = (await m.q(buyer, QUERIES.notices)).find((n) => n.kind === "refund.started")!;
+    expect(note.title).toContain("฿387.00");
+    await m.call(buyer, "refund_to", o.id, "KBank", "Mina T", "1234567890");
+    await m.skip(200);
+    expect((await one("select available from (select -balance('seller_available', $1) available) x", nok)).available).toBe(89270);
+    await m.call(admin, "refund_sent", (await one("select id from refunds")).id, "REF1234");
+    expect((await one("select total_satang from documents where kind = 'refund'")).total_satang).toBe(38700);
+  });
+
+  it("lets the artist change the level once: more is paid at once, less needs the buyer", async () => {
+    const a = await got("Seven Suns");
+    await ask(a, 10);
+    await expect(m.call(nok, "part_answer", a.id, "change", 20, "เล็กน้อยเท่านั้น")).rejects.toThrow("missing_fields");
+    await expect(m.call(nok, "part_answer", a.id, "change", 30, "")).rejects.toThrow("reason_needed");
+    await m.call(nok, "part_answer", a.id, "change", 30, "เห็นรอยชัด ขอคืนให้มากขึ้น");
+    expect((await order(a.id)).back_satang).toBe(38700);
+
+    const b = await got("Seven Suns");
+    await ask(b, 50);
+    await m.call(nok, "part_answer", b.id, "change", 10, "รอยอยู่นอกภาพ");
+    expect(await dispute(b.id)).toMatchObject({ part_state: "offered", part_satang: 12900 });
+    await expect(m.call(nok, "part_answer", b.id, "change", 30, "เปลี่ยนใจอีกที")).rejects.toThrow("wrong_status");
+    await expect(m.call(nok, "part_reply", b.id, "accept")).rejects.toThrow();
+    await m.call(buyer, "part_reply", b.id, "accept");
+    expect(await order(b.id)).toMatchObject({ status: "completed", back_satang: 12900 });
+  });
+
+  it("always leaves the buyer a full refund for the work, and our team", async () => {
+    const a = await got("Seven Suns");
+    await ask(a, 30);
+    await m.call(nok, "part_answer", a.id, "change", 10, "รอยอยู่นอกภาพ");
+    await m.call(buyer, "part_reply", a.id, "return");
+    if (!(await dispute(a.id)).return_state) await m.call(nok, "return_ask", a.id, "12 ถนนเจริญกรุง กรุงเทพ 10500");
+    await m.call(buyer, "return_send", a.id, "Flash Express", "TH5555555555");
+    await m.call(nok, "return_confirm", a.id, false);
+    expect(await order(a.id)).toMatchObject({ status: "refunded", total_satang: 137000, back_satang: 0 });
+
+    const b = await got("Seven Suns");
+    await ask(b, 30);
+    await m.call(nok, "part_answer", b.id, "change", 10, "รอยอยู่นอกภาพ");
+    await m.call(buyer, "part_reply", b.id, "team");
+    await expect(m.call(buyer, "part_settle", b.id, 30, "ให้เอง")).rejects.toThrow();
+    await m.call(admin, "part_settle", b.id, 30, "รอยอยู่บนภาพ");
+    expect((await order(b.id)).back_satang).toBe(38700);
+  });
+
+  it("refunds by itself when the artist says nothing, but only small first claims", async () => {
+    const a = await got("Seven Suns");
+    await ask(a, 30);
+    await m.skip(25); await m.skip(24);
+    expect(await kinds(nok)).toEqual(expect.arrayContaining(["part.wait", "part.last"]));
+    expect(await kinds(nok)).not.toContain("dispute.wait");
+    await m.skip(24);
+    expect(await order(a.id)).toMatchObject({ status: "completed", back_satang: 38700 });
+    const b = await got("Seven Suns"); // the second claim within 90 days
+    await ask(b, 10);
+    expect((await dispute(b.id)).part_auto).toBe(false);
+    await m.skip(73);
+    expect(await dispute(b.id)).toMatchObject({ part_state: "team", outcome: "" });
+    expect(await order(b.id)).toMatchObject({ status: "disputed", money: "held" });
+  });
+
+  it("takes the lower offer when the buyer says nothing", async () => {
+    const o = await got("Seven Suns");
+    await ask(o, 50);
+    await m.call(nok, "part_answer", o.id, "change", 30, "เห็นเมื่อดูใกล้เท่านั้น");
+    await m.skip(49);
+    expect(await kinds(buyer)).toContain("part.offer_wait");
+    await m.skip(24);
+    expect((await order(o.id)).back_satang).toBe(38700);
+  });
+
+  it("goes to our team when the artist says it isn't so, and a work never sent back does too", async () => {
+    const a = await got("Seven Suns");
+    await ask(a, 30);
+    await m.call(nok, "part_answer", a.id, "deny", null, "รูปนี้ไม่ใช่งานที่ส่ง", [PIC]);
+    expect(await dispute(a.id)).toMatchObject({ part_state: "team", shop_reply: "รูปนี้ไม่ใช่งานที่ส่ง" });
+    await m.call(admin, "dispute_resolve", a.id, "release", "รูปไม่ตรงกับงาน");
+    expect(await order(a.id)).toMatchObject({ status: "completed", back_satang: 0, net_satang: 124100 });
+    const b = await got("Seven Suns");
+    await ask(b, 30);
+    await m.call(nok, "return_ask", b.id, "12 ถนนเจริญกรุง กรุงเทพ 10500");
+    await m.skip(241);
+    expect(await dispute(b.id)).toMatchObject({ part_state: "team", return_state: "" });
+  });
+
+  it("asks for three photos, a level we know, and a piece from this order", async () => {
+    const o = await got("Seven Suns");
+    const x = await got("Quiet Hills");
+    const go = (level: number, item: string, photos = THREE, qty = 1) => m.call(buyer, "part_ask", o.id, level, JSON.stringify([{ id: item, qty }]), "มุมขวาบนยับ", photos);
+    await expect(go(30, o.item, [PIC])).rejects.toThrow("photos_three");
+    await expect(go(40, o.item)).rejects.toThrow("missing_fields");
+    await expect(go(30, x.item)).rejects.toThrow("pieces_needed");
+    await expect(go(30, o.item, THREE, 2)).rejects.toThrow("pieces_needed");
+    await expect(ask(o, 30, 1, ton)).rejects.toThrow();
+    await ask(o, 30);
+    await expect(ask(o, 30)).rejects.toThrow("too_late_to_report");
+    await expect(m.call(buyer, "part_pay", o.id, "x")).rejects.toThrow("permission denied");
+    await expect(m.call(ton, "part_answer", o.id, "accept")).rejects.toThrow();
+  });
+});
+
+describe("pieces missing", () => {
+  it("gives back their price and what they added to the shipping, and voids their certificates", async () => {
+    const o = await got("Seven Suns", 3);
+    const l = await one("select * from listings where title = 'Seven Suns'");
+    const extra = l.shipping_extra_satang ?? l.shipping_satang;
+    await ask(o, null, 1);
+    await m.call(nok, "part_answer", o.id, "accept");
+    expect((await order(o.id)).back_satang).toBe(129000 + extra);
+    expect((await order(o.id)).back_ship_satang).toBe(extra);
+    expect((await m.q("service", "select status from certificates order by edition_no")).map((c) => c.status)).toEqual(["valid", "valid", "void"]);
+  });
+
+  it("can't be all of them, and the artist may send the piece instead", async () => {
+    const o = await got("Seven Suns", 2);
+    await expect(ask(o, null, 2)).rejects.toThrow("all_missing");
+    await ask(o, null, 1);
+    await expect(m.call(nok, "part_answer", o.id, "change", 10, "ไม่ขาดนะครับ")).rejects.toThrow("missing_fields");
+    await m.call(nok, "part_answer", o.id, "resend", null, "Flash Express TH7777777777");
+    expect(await dispute(o.id)).toMatchObject({ part_state: "resent", part_carrier: "Flash Express", part_tracking: "TH7777777777" });
+    await m.call(buyer, "part_reply", o.id, "have");
+    expect(await order(o.id)).toMatchObject({ status: "completed", back_satang: 0 });
+  });
+});
+
+it("says it in both languages, with nothing left to fill in", async () => {
+  const o = await got("Seven Suns");
+  await ask(o, 50);
+  await m.call(nok, "part_answer", o.id, "change", 10, "รอยอยู่นอกภาพ");
+  await m.call(buyer, "part_reply", o.id, "team");
+  await m.call(admin, "part_settle", o.id, 30, "รอยอยู่บนภาพ");
+  for (const who of [buyer, nok]) for (const n of await m.q(who, QUERIES.notices)) {
+    expect(`${n.title}${n.body}${n.title_en}${n.body_en}`).not.toMatch(/[{}]/);
+    expect(`${n.title_en} ${n.body_en}`).not.toMatch(/[ก-ฺเ-๙]/);
+    expect(`${n.body}${n.body_en}`).not.toMatch(/(ภายใน|by) *(ถ้า|$|or)/);
+  }
+});

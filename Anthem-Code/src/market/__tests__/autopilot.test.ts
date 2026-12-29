@@ -7,7 +7,7 @@ import { WHO } from "../../../api/_market/people.js";
 import { seed } from "../../../api/_market/seed.js";
 import { lineFor, onMarketEvent, parseSlip, type SlipRead } from "../../../../Solo-Code/supabase/functions/_shared/market-line";
 
-const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
+const sql = ["001_market", "002_autopilot", "003_shops_shipping", "004_chat_links", "005_care", "006_social", "007_translate", "008_part_refund", "009_pay"].map((f) => readFileSync(resolve(__dirname, `../../../market/sql/${f}.sql`), "utf8")).join("\n");
 const { buyer, nok, ploy, admin } = WHO;
 let m: Market;
 const ask = (q: string, p: string[] = []) => m.q("service", q, p);
@@ -186,7 +186,7 @@ describe("receipts and tax page", () => {
   it("numbers without gaps and shows each person only their own", async () => {
     await withdraw();
     const mine = await docs(buyer);
-    expect(mine.map((d) => [d.kind, d.total_satang, d.data.lines])).toEqual([["receipt", 137000, [["Seven Suns", 129000], ["Shipping", 8000]]]]);
+    expect(mine.map((d) => [d.kind, d.total_satang, d.data.lines])).toEqual([["receipt", 137000, [["Seven Suns", 129000, "Works"], ["Shipping", 8000, "Shipping"]]]]);
     expect(mine[0].no).toMatch(/^RC-\d{4}-00001$/);
     expect((await docs(nok)).map((d) => [d.kind, d.total_satang])).toEqual([["fee", 12900]]);
     expect((await docs(admin)).length).toBe(2);

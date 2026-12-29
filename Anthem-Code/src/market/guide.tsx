@@ -85,7 +85,32 @@ const G = {
       ["บันทึก QR ลงเครื่อง เปิดแอปธนาคารไหนก็ได้ เลือกสแกน แล้วเลือกรูปนั้น หรือสแกนจากจอคอม", "Save the QR, open any Thai bank app, choose scan, then pick the picture. Or scan it from your computer."],
       ["ชื่อผู้รับคือ STRIPE PAYMENTS (THAILAND) LTD ซึ่งรับเงินแทน SAMECOR ยอดต้องตรงกับหน้านี้", "The payee is STRIPE PAYMENTS (THAILAND) LTD, who collects for SAMECOR. The amount must match this page."],
       ["QR ใช้ได้ 30 นาที ระหว่างนั้นเราจองงานไว้ให้ หมดเวลาแล้วขอใหม่ได้ อย่าสแกนรูปเก่า", "It works for 30 minutes and we keep your works for you. After that ask for a new one, don't scan an old picture."],
-      ["จ่ายแล้วไม่ต้องส่งสลิป หน้านี้ไปต่อเอง ตอนนี้จ่ายได้ด้วยแอปธนาคารไทยเท่านั้น", "No slip needed: the page moves on by itself. For now you need a Thai bank app to pay."],
+      ["จ่ายแล้วไม่ต้องส่งสลิป หน้านี้ไปต่อเอง ไม่มีแอปธนาคารไทย ใช้บัตรได้", "No slip needed: the page moves on by itself. No Thai bank app? Pay by card."],
+    ],
+  },
+  pay: {
+    title: "Ways to pay",
+    art: () => <div className="g-bell">{([["qr", ["PromptPay", "PromptPay"], ["฿1,370", "฿1,370"]], ["card", ["บัตรเครดิต", "Card"], ["฿1,411.64", "฿1,411.64"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
+    lines: [
+      ["ตัวอย่าง: งาน ฿1,290 ค่าส่ง ฿80 รวม ฿1,370", "Example: a ฿1,290 work with ฿80 shipping, ฿1,370 in all."],
+      ["PromptPay ฟรี มีค่าธรรมเนียม ฿24.19 เราออกให้หมด", "PromptPay is free. It costs ฿24.19 and we pay all of it."],
+      ["บัตรมีค่าธรรมเนียม ฿65.83 เราช่วยออก ฿24.19 เท่ากับ PromptPay คุณจ่ายส่วนที่เหลือ ฿41.64", "A card costs ฿65.83. We pay ฿24.19 of it, the same as for PromptPay, and you pay the other ฿41.64."],
+      ["ศิลปินได้เงินเท่ากันทั้งสองทาง บางร้านไม่รับบัตร", "The artist gets the same either way. Some shops don't take cards."],
+      ["ยกเลิกหรือคืนของแล้วได้เงินเต็ม เราคืนค่าธรรมเนียมบัตรให้ด้วย เข้าบัตรใบเดิม", "On a full refund you get the card fee back too, to the same card."],
+      ["ใส่เลขบัตรบนหน้าของ Stripe เท่านั้น เราไม่เห็นและไม่เก็บ", "You type your card on Stripe's page only. We never see or keep it."],
+    ],
+  },
+  part: {
+    title: "Part of the money back",
+    art: () => <Split parts={[[1, "10%", ["นอกภาพ", "Outside the picture"]], [2, "30%", ["เห็นเมื่อดูใกล้", "Seen up close"]], [3, "50%", ["เห็นจาก 1 เมตร", "Seen from a metre"]]]} />,
+    lines: [
+      ["ใช้ได้สองกรณี: ของเสียหายแต่ยังอยากเก็บไว้ หรือสั่งหลายชิ้นแล้วได้ไม่ครบ", "For two cases: it came damaged but you want to keep it, or some pieces are missing."],
+      ["ของเสียหาย คืน 10, 30 หรือ 50% ของราคางาน ชิ้นที่ขาด คืนราคาเต็มของชิ้นนั้นกับค่าส่งของมัน", "Damaged: 10, 30 or 50% of the work's price. Missing: the whole price of that piece and its share of the shipping."],
+      ["ศิลปินมี 3 วัน ตกลง ปรับระดับได้ 1 ครั้งพร้อมเหตุผล ขอของคืน หรือให้ทีมงานตัดสิน", "The artist has 3 days to agree, change the level once with a reason, ask for the work back, or let our team decide."],
+      ["ไม่ตอบใน 3 วัน ยอดไม่เกิน ฿1,000 และไม่เกิน 30% ระบบคืนให้เอง มากกว่านั้นทีมงานตัดสิน", "No answer in 3 days: up to 30% and ฿1,000 is refunded by itself, anything more goes to our team."],
+      ["ถ้าศิลปินเสนอน้อยกว่า ลูกค้าเลือกรับ ส่งคืนแล้วได้เต็ม หรือให้ทีมงานตัดสิน ใน 3 วัน ไม่ตอบ ได้ยอดที่เสนอ", "If the artist offers less, the buyer has 3 days to take it, send the work back for everything, or ask our team. No answer means the offer stands."],
+      ["ได้ผิดชิ้นหรือไม่ตรงกับที่ลงไว้ ต้องส่งคืนและได้เงินเต็ม", "The wrong work, or not as described, goes back for a full refund."],
+      ["SAMECOR คืนค่าคอม 10% ของส่วนที่คืนด้วย ศิลปินไม่ต้องออกแทน", "SAMECOR gives back its 10% on the refunded part too, so the artist doesn't pay it."],
     ],
   },
   shipping: {
@@ -112,8 +137,9 @@ const G = {
     art: () => <Flow steps={[["undo", ["อนุมัติคืนเงิน", "Refund agreed"]], ["bank", ["คุณใส่บัญชี", "You give an account"]], ["clock", ["ไม่เกิน 3 วันทำการ", "3 business days"]], ["check", ["เงินเข้า", "Money is back"]]]} />,
     lines: [
       ["PromptPay คืนเข้าบัญชีเดิมอัตโนมัติไม่ได้ เราจึงขอเลขบัญชีเพื่อโอนให้ ใช้ครั้งต่อไปได้เลยไม่ต้องกรอกใหม่", "PromptPay can't send money back by itself, so we ask for an account and transfer it. We remember it for next time."],
+      ["จ่ายด้วยบัตร เงินกลับเข้าบัตรใบเดิมเอง ราว 5–10 วันทำการ", "Paid by card? It goes back to that card by itself, in about 5 to 10 business days."],
       ["ได้คืนเต็มจำนวนรวมค่าส่ง เมื่อศิลปินไม่ส่ง ของเสียหาย ไม่ตรงปก หรือไม่ถึง", "You get everything back, shipping too, when it never shipped, arrived broken, is not as described or got lost."],
-      ["โอนคืนเข้าบัญชีธนาคารไทยเท่านั้น ใช้บัญชีคนที่ไว้ใจได้ถ้าคุณไม่มี", "We can only send it to a Thai bank account. If you have none, use one of somebody you trust."],
+      ["PromptPay โอนคืนเข้าบัญชีธนาคารไทยเท่านั้น ใช้บัญชีคนที่ไว้ใจได้ถ้าคุณไม่มี", "For PromptPay we can only send it to a Thai bank account. If you have none, use one of somebody you trust."],
       ["โอนแล้วเราส่งใบคืนเงินพร้อมเลขอ้างอิงให้ทางเมลและในออเดอร์", "Once sent, the refund note with its reference is in your mail and in the order."],
     ],
   },
@@ -186,6 +212,24 @@ const G = {
       ["สมัครด้วยชื่อร้าน บัตร และบัญชีชื่อเดียวกัน ทีมงานตรวจแล้วแจ้งผลทางเมลและกระดิ่ง", "Apply with a shop name, your ID and a bank account in your name. We tell you by mail and in the bell."],
       ["หักค่าคอม 10% จากราคางาน ค่าส่งเป็นของคุณทั้งหมด", "We keep 10% of the work's price. Shipping is all yours."],
       ["ถอนเงินขั้นต่ำ ฿500 เราโอนภายใน 3 วัน", "Withdraw from ฿500. We transfer within 3 days."],
+    ],
+  },
+  cards: {
+    title: "Credit cards",
+    art: () => <Split parts={[[3, "฿1,241", ["คุณได้ PromptPay", "You get, PromptPay"]], [3, "฿1,241", ["คุณได้ บัตร", "You get, card"]]]} />,
+    lines: [
+      ["คุณได้เงินเท่ากันทั้งสองทาง ลูกค้าเป็นคนจ่ายค่าธรรมเนียมบัตรที่เกินจาก PromptPay", "You get the same either way. The buyer pays what a card costs beyond PromptPay."],
+      ["เปิดไว้ช่วยให้คนที่ไม่มีแอปธนาคารไทยซื้อได้", "Leave it on and people without a Thai bank app can buy too."],
+      ["ปิดแล้ว ตะกร้าที่มีงานของคุณจ่ายได้ด้วย PromptPay เท่านั้น ออเดอร์เดิมไม่เปลี่ยน", "Off, and a cart with your work takes PromptPay only. Orders already paid don't change."],
+    ],
+  },
+  codes: {
+    title: "Shipping codes",
+    art: () => <Split parts={[[7, "฿70", ["ลูกค้าจ่าย", "Buyer pays"]], [3, "฿30", ["เราออก", "We pay"]]]} />,
+    lines: [
+      ["ค่าส่ง ฿100 โค้ด ฿30: ลูกค้าจ่าย ฿70 ศิลปินได้ ฿100 เต็ม เราออก ฿30 จาก 10% ของเรา", "฿100 shipping with a ฿30 code: the buyer pays ฿70, the artist still gets ฿100, and ฿30 comes out of our 10%."],
+      ["ลดได้ไม่เกินค่าส่งจริง คนละ 1 ครั้งต่อโค้ด ถ้าจ่ายไม่สำเร็จ โค้ดใช้ใหม่ได้", "It never takes off more than the shipping. Once per member; if the payment doesn't go through, it can be used again."],
+      ["ตั้งยอดขั้นต่ำให้พอ: ฿20 เริ่มที่ ฿300 และ ฿30 เริ่มที่ ฿500 เรายังไม่ขาดทุน", "Set a high enough minimum: ฿20 from ฿300 and ฿30 from ฿500 still leave us something."],
     ],
   },
   commission: {

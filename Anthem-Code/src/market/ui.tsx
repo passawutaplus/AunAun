@@ -54,6 +54,7 @@ export function useRows(name: Query | null, params: unknown[] = []): Row[] | nul
 }
 
 const PATHS: Record<string, string> = {
+  card: "M3 6h18v12H3zM3 10h18M7 15h3",
   shop: "M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2",
   cart: "M3 4h3l2 12h10l2-8H7M9 20h.01M17 20h.01",
   box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",

@@ -271,8 +271,9 @@ export function reportCard(title: string, now: Json, before: Json | null, site: 
     rows: [
       ["ออเดอร์", `${now.orders}${before ? versus(now.orders, before.orders) : ""}`],
       ["ค่าคอมของเรา", v("commission")],
-      ["ค่าธรรมเนียม Stripe", baht(now.stripe)],
-      ["เหลือก่อนภาษี", baht(now.commission - now.stripe)],
+      ["ค่ารับชำระเงิน", baht(now.stripe)],
+      ...(now.codes ? [["โค้ดค่าส่งที่เราออก", baht(now.codes)] as [string, string]] : []),
+      ["เหลือก่อนภาษี", baht(now.commission - now.stripe - (now.codes ?? 0))],
       ["โอนให้ศิลปิน", baht(now.payouts)],
       ["คืนเงินลูกค้า", baht(now.refunds)],
       ...(now.top ? [["ขายดีสุด", `${now.top.title} × ${now.top.n}`] as [string, string]] : []),

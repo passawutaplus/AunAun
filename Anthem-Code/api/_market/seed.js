@@ -38,6 +38,8 @@ export async function seed(m) {
       ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null,
     });
   }
+  await m.call(WHO.admin, "code_save", "SHIP20", 2000, 30000, null, 90);
+  await m.call(WHO.admin, "code_save", "SHIP30", 3000, 50000, null, 90);
   await m.q("service", "delete from notices where true");
   await m.q("service", "delete from outbox where sent_at is null");
 }

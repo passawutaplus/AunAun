@@ -4,7 +4,7 @@ import type { Row } from "./market";
 import { Btn, Card, Field, KV, Sheet, useApp, useRows } from "./ui";
 import { baht, tx } from "./words";
 
-const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sales"], ["commission", "Our income"], ["stripe", "Stripe fees"], ["refunds", "Refunds"], ["payouts", "To artists"]];
+const COLS: [string, string][] = [["orders", "Orders"], ["sales", "Sales"], ["commission", "Our income"], ["stripe", "Payment fees"], ["codes", "Shipping codes"], ["refunds", "Refunds"], ["payouts", "To artists"]];
 const show = (k: string, n: number) => (k === "orders" ? String(n) : baht(n));
 
 /** Rows as a file Excel opens, Thai included. A cell can hold a name somebody typed: quoted, and never read as a formula. */
@@ -40,7 +40,7 @@ export function Tax() {
         <Card title={`Income ${year}`} info="tax"
           side={<span className="chips">{[thisYear - 1, thisYear].map((y) => <button type="button" key={y} aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}</span>}>
           <p className="big">{baht(total.commission)}</p>
-          <KV rows={[["Stripe fees", signed(-total.stripe)], ["Left before tax", signed(total.commission - total.stripe)]]} />
+          <KV rows={[["Payment fees", signed(-total.stripe)], ["Shipping codes", signed(-total.codes)], ["Left before tax", signed(total.commission - total.stripe - total.codes)]]} />
           <span className="lab">VAT line ฿1.8 million</span>
           <div className={near > 0.8 ? "meter near" : "meter"}><i style={{ width: `${Math.min(100, near * 100)}%` }} /></div>
           <p className="th">{near >= 1 ? tx("เกินแล้ว ต้องจด VAT ภายใน 30 วัน", "Over it. Register for VAT within 30 days") : `${(near * 100).toFixed(near < 0.1 ? 1 : 0)}%`}</p>

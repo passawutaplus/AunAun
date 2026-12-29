@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Query, Row } from "./market";
+import { Bill } from "./bill";
 import { Btn, Card, KV, Sheet, useRows } from "./ui";
 import { baht, DOCS, tx } from "./words";
 
@@ -27,6 +28,9 @@ export function Docs({ name, args = [], title, empty, tools, match }: { name: Qu
   );
 }
 
+/** Lines of a paper under their headings, in the order they came. */
+const grouped = (lines: [string, number, string][]) => [...new Set(lines.map((l) => l[2]))].map((title) => { const own = lines.filter((l) => l[2] === title); const sum = own.reduce((n, l) => n + l[1], 0); return { title, sum, free: !sum, lines: own.map(([k, n]) => [k, n] as [string, number]) }; });
+
 function Paper({ d, onClose }: { d: Row; onClose: () => void }) {
   const x = d.data;
   const facts: [string, string][] = [
@@ -39,7 +43,8 @@ function Paper({ d, onClose }: { d: Row; onClose: () => void }) {
       <div className="paper">
         <address><b>{x.from.name}</b>{x.from.tax_id && `\nTax ID ${x.from.tax_id}`}{x.from.address && `\n${x.from.address}`}</address>
         <KV rows={facts} />
-        <KV rows={[...x.lines.map(([k, n]: [string, number]) => [k, signed(n)] as [string, string]), [d.kind === "statement" ? "Balance" : "Total", <b>{baht(d.total_satang)}</b>]]} />
+        {x.lines[0]?.[2] ? <Bill open total={d.total_satang} groups={grouped(x.lines)} />
+          : <KV rows={[...x.lines.map(([k, n]: [string, number]) => [k, signed(n)] as [string, string]), [d.kind === "statement" ? "Balance" : "Total", <b>{baht(d.total_satang)}</b>]]} />}
         <p className="th">{tx("เอกสารทดสอบ ไม่ใช่ใบกำกับภาษี ส่งสำเนาทางเมลแล้ว", "Test paper, not a tax invoice. A copy went to your mail")}</p>
       </div>
       <div className="acts"><Btn onClick={() => window.print()}>Print or save PDF</Btn></div>

@@ -407,6 +407,25 @@
   details > summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
   details > summary::-webkit-details-marker { display: none; }
   details[open] > summary svg { rotate: 180deg; }
+  .bill-row, .bill summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; border-top: 1px solid var(--divider); }
+  .bill > :first-child, .bill > details:first-child > summary { border-top: 0; }
+  .bill b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .bill summary > span { display: flex; align-items: center; gap: 6px; }
+  .bill summary svg { width: 16px; height: 16px; color: var(--ink-3); transition: rotate .18s; }
+  .bill dl { padding-bottom: 12px; }
+  .bill dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 4px 0 4px 14px; font-size: 14px; color: var(--ink-2); }
+  .bill dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; } .bill dd.minus { color: #1f7a4a; }
+  .bill details > .th { padding: 0 0 12px 14px; }
+  .bill .total b { font-weight: 300; }
+  .bill + .bill { margin-top: 16px; }
+  .code { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .code-on { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+  .code-on > span { display: flex; align-items: center; gap: 8px; color: #1f7a4a; font-weight: 500; }
+  .part { display: grid; gap: 10px; } .part .lab { display: block; } .part small { display: block; }
+  .levels button { grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; text-align: left; }
+  .levels .amount { text-align: right; } .levels small { display: block; }
+  .harm { width: 40px; }
+  .ticket-card { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 32px 20px 16px; }
   .only { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border: 1px dashed #a3a3a0; border-radius: 28px; }
   .foot { display: flex; justify-content: space-between; }
   .paid { display: grid; justify-items: center; gap: 8px; padding: 12px 0; text-align: center; }

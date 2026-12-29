@@ -4,7 +4,7 @@ export type Row = Record<string, any>;
 export type Query = Extract<keyof typeof QUERIES, string>;
 
 /** What Stripe gives to show: the code itself, a picture of it, and in test mode a page to pay on. */
-export type PayCode = { data: string | null; qr: string | null; testUrl: string | null };
+export type PayCode = { data: string | null; qr: string | null; testUrl: string | null; cardUrl?: string };
 
 /** Not an answer but no answer: the network, or a server that failed. */
 export const broken = (e: unknown) => !(e instanceof Error) || e instanceof TypeError || e.message === "server_error" || e.message === "undefined";
