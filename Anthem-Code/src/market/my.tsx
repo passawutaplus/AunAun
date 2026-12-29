@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Grid } from "./buyer";
 import { Latest, Messages } from "./chat";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { NotifySettings } from "./notify";
 import { OrderPage, OrderRow, OrderTable } from "./order";
 import { Unpaid } from "./pay";
+import { Likes } from "./social";
 import { Btn, Card, Elsewhere, Empty, LoginFirst, useApp, useRows } from "./ui";
 import type { Row } from "./market";
 import { baht, tx } from "./words";
@@ -17,6 +19,7 @@ export function MyApp() {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
     case "receipts": return <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" empty={tx("ยังไม่มีใบเสร็จ", "No receipts yet")} />;
     case "certificates": return <Certificates />;
+    case "likes": return <Likes grid={(rows) => <Grid rows={rows} />} />;
     case "messages": return <Messages side="buyer" />;
     case "notifications": return <NotifySettings />;
     default: return <Overview />;

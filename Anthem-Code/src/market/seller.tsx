@@ -63,6 +63,7 @@ function Overview({ shop }: { shop: Row }) {
         {rows.length ? <OrderTable>{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
           : <p className="th">{tx("ไม่มีอะไรค้าง", "All done")}</p>}
       </Card>
+      {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
       <Latest side="shop" />
       {!!reviews?.length && <Card title="Reviews"><ul className="notes cols-2">{reviews.slice(0, 4).map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{r.title} · {day(r.created_at)}</small></li>)}</ul></Card>}
       <Elsewhere profile={shop.profile} />
@@ -167,7 +168,7 @@ function Works({ shop }: { shop: Row }) {
         <div className="line own" key={l.id}>
           <img src={l.image} alt="" />
           <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{KIND[l.kind]}{l.status === "hidden" && " · Hidden"}{soldOut(l) && <span className="tag">Sold out</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}</div>
-          <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_total ? ` / ${l.edition_total}` : ""}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}</small>
+          <small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.edition_total ? ` / ${l.edition_total}` : ""}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
           <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
@@ -342,7 +343,7 @@ function Settings({ shop }: { shop: Row }) {
                 <Field label="First day off" bad={!dateOk && tx("เลือกวันภายใน 1 ปี", "Pick a day within a year")}><input type="date" min={first} value={from || first} onChange={(e) => setFrom(e.target.value)} /></Field>
               </div>
               <Field label="Note to buyers"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx("ไปทะเล กลับวันที่ 12", "At the sea, back on the 12th")} /></Field>
-              {!!waiting?.length && <div className="box">{tx("ยังต้องส่งตามกำหนดเดิม", "Still to ship on time")}{waiting.map((o) => <button type="button" className="link" key={o.id} onClick={() => go(`orders/${o.id}`)}>{o.no} · {day(o.ship_by)}</button>)}</div>}
+              {!!waiting?.length && <div className="box">{tx("ยังต้องส่งตามกำหนดเดิม", "Still to ship on time")}{" "}{waiting.map((o) => <button type="button" className="link" key={o.id} onClick={() => go(`orders/${o.id}`)}>{o.no} · {day(o.ship_by)}</button>)}</div>}
               <div className="acts"><Btn disabled={!spanOk || !dateOk} onClick={() => act(async () => {
                 const start = from > first ? `${from}T00:00:00+07:00` : (await m.q(me, "tomorrow"))[0].t;
                 await m.call(me, "vacation_set", start, span, note);

@@ -2,7 +2,7 @@
 
 The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-shop`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql` and `sql/005_care.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql` and `sql/006_social.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -20,15 +20,20 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 `/market` shop, open to everyone; a guest's cart stays in the browser (`cart.ts`) and moves to the account at log-in, which paying asks for · `/market/my` My Shopping · `/market/my-shop` My Shop: application with KYC, then our approval, then the tools · `/market/admin` ours. The area has its own header and phone tab bar (`MarketPage.tsx`); My Studio on the main site stays for posting works.
 Tracking: the artist picks the carrier, types the number and adds a packing photo; the buyer copies the number into the carrier's own page. Nothing asks the carriers yet, so "Delivered" comes from us or the buyer's "It arrived".
 
-## Phone and computer
+## Phone, tablet and computer
 
-Two layouts from one set of pages, split at 1000 px in `market.css`. Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form in three columns, notifications under the bell.
+Three layouts from one set of pages: `market.css` (phones, and computers from 1000 px) and `market-tablet.css` (wider than 600 px and used by touch, at any size). Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form in three columns, notifications under the bell. Tablets keep the phone's bottom bar, centred, at both turns of the screen, like the main site. Upright: three works a row, filters in a sheet, name and main button above a strip of tabs. On its side: filters beside four works a row, everything on one heading line, Messages in three panes.
 Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time left; "Save QR" draws the same ticket as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay.
 
 ## Chat and the main site
 
 One conversation per buyer and shop (`chat.tsx`, tables in `004_chat_links.sql`). A shop can write only to people who wrote first or bought. Our team can read a conversation only when one of its orders was reported. On samecor.com it should become a room of the site's own Chat.
 A listing may name its post (`listings.post`) and a shop its profile (`shops.profile`); then the post shows "Buy this work", the owner's own post "Sell this work", and the profile "Shop" (`site.tsx`, loaded only when `MARKET_ON`). `api/_market/samecor.js` asks the main site (public key, read only) whether the profile exists and the post is that profile's; saving fails otherwise. That the profile is the applicant's own is still ours to check when we review the application.
+
+## Likes, sharing, follows
+
+`social.tsx`, tables in `006_social.sql`. A like saves the work in My Shopping › Likes and tells the buyer when its price drops; who liked is private, only the count shows. Following a shop: told about new works (once a day per shop at most) and when it opens again. Following the artist is about the person: on samecor.com that must be the site's own follow; the preview keeps a stand-in table, so nobody real is followed. Sharing uses the site's own share panel.
+"Arrives" before paying = the shop's ship-by day (from the rules) + 1 to 3 days on the road. Those days are our estimate, not a carrier's.
 
 ## Notices, language, explanations
 
@@ -49,7 +54,7 @@ Either side can report a conversation; our team can read it until it is closed w
 
 ## Before samecor.com
 
-Check that a shop's profile is the signed-in person's own · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · 中文 words · bank account numbers encrypted (now plain text that only our own role can read) · cards for buyers abroad (PromptPay needs a Thai bank) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
+Check that a shop's profile is the signed-in person's own · replace the stand-in artist follow with the site's own · title and picture in the preview of shared work and shop links · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · 中文 words · bank account numbers encrypted (now plain text that only our own role can read) · cards for buyers abroad (PromptPay needs a Thai bank) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.
 
 ## Rules in the SQL (table `settings`)
 
@@ -63,5 +68,5 @@ PGPORT=54329 market/race.sh                # simultaneous buyers, on a throwaway
 npx vite preview --host 127.0.0.1 --port 4179                      # a build made with the settings above
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
-node market/flow.cjs http://localhost:8788 [folder] [--phone] [--stripe]   # every role, by clicking, from the home page
+node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
 ```

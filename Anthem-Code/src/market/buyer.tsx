@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AddressFields, addressArgs, lastOr, province, wrongAddress } from "./address";
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
@@ -10,6 +10,7 @@ import { Stars } from "./order";
 import { Pay, Unpaid } from "./pay";
 import { Big } from "./photos";
 import { Rules } from "./rules";
+import { Artist, Follow, Like, Share } from "./social";
 import { Back, Btn, Card, Empty, Field, Icon, Info, KV, LoginFirst, Sheet, useApp, useRows } from "./ui";
 import { AI, baht, day, grams, KIND, tx } from "./words";
 
@@ -30,17 +31,20 @@ export function BuyerApp() {
   }
 }
 
-const Grid = ({ rows }: { rows: Row[] }) => {
+export const Grid = ({ rows }: { rows: Row[] }) => {
   const { go } = useApp();
   return (
     <div className="grid">
       {rows.map((l) => (
-        <button type="button" key={l.id} className="work" onClick={() => go(`${MARKET_LINKS.shop}/work/${l.id}`)}>
-          <span className="pic"><img src={l.image} alt="" loading="lazy" />
-            {left(l) <= 0 ? <em>Sold</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
-          </span>
-          <b>{l.title}</b><small>{l.shop}</small><span className="price">{baht(l.price_satang)}</span>
-        </button>
+        <div key={l.id} className="cell">
+          <button type="button" className="work" onClick={() => go(`${MARKET_LINKS.shop}/work/${l.id}`)}>
+            <span className="pic"><img src={l.image} alt="" loading="lazy" />
+              {left(l) <= 0 ? <em>Sold</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
+            </span>
+            <b>{l.title}</b><small>{l.shop}</small><span className="price">{baht(l.price_satang)}</span>
+          </button>
+          <Like l={l} on="picture" />
+        </div>
       ))}
     </div>
   );
@@ -133,6 +137,12 @@ function Shop() {
   );
 }
 
+/** Parcels inside Thailand usually take one to three days. The last day it may leave is a rule; the rest is what to expect. */
+export const Arrives = ({ by, say = tx("ราว", "Around") }: { by: string; say?: string }) => {
+  const plus = (n: number) => day(new Date(+new Date(by) + n * 864e5));
+  return <>{say} {plus(1)} – {plus(3)}<br /><small>{tx("ศิลปินส่งไม่เกิน", "Leaves the artist by")} {day(by)}</small></>;
+};
+
 /** On vacation now, or soon: said before anybody buys. */
 const Away = ({ l }: { l: Row }) => {
   if (!l.vacation_until) return null;
@@ -149,9 +159,11 @@ function Work({ id }: { id: string }) {
   const rows = useRows("work", [id]);
   const l = rows?.[0];
   const reviews = useRows("reviewsOfWork", [id]);
+  const shop = useRows(l ? "shop" : null, [l?.shop_id])?.[0];
   const said = useRows(l ? "reviewsOfShop" : null, [l?.shop_id]);
   const others = useRows(l ? "worksOfShop" : null, [l?.shop_id])?.filter((x) => x.id !== id && left(x) > 0).slice(0, 4);
   const waiting = useRows(me ? "openCheckout" : null, [me])?.[0];
+  const leaves = useRows("leavesBy")?.[0]?.t;
   const inCart = useCart().rows?.some((x) => x.id === id);
   if (!rows) return null;
   if (!l) return <Empty text={tx("ไม่พบงานชิ้นนี้ อาจถูกนำออกแล้ว", "This work isn't here any more")} action={<Btn onClick={() => go("")}>Back to shop</Btn>} />;
@@ -169,8 +181,8 @@ function Work({ id }: { id: string }) {
         {zoom && <Big src={l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
-            <h1>{l.title}</h1>
-            <button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><i aria-hidden="true">{l.shop[0]}</i>{l.shop}<Icon name="badge" /></button>
+            <div className="head"><h1>{l.title}</h1>{!l.for_buyer && <span><Like l={l} /><Share path={`${MARKET_LINKS.shop}/work/${id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><i aria-hidden="true">{l.shop[0]}</i>{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
             {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />{(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{baht(l.price_satang)}</p>
             {l.story && <p className="pre">{l.story}</p>}
@@ -188,8 +200,9 @@ function Work({ id }: { id: string }) {
               ["Type", KIND[l.kind]], ["Medium", l.medium], ...(l.size ? [["Size", l.size] as [string, string]] : []),
               ["Edition", l.kind === "original" ? "1 of 1" : l.edition_total ? `${l.edition_total} copies · ${Math.max(0, left(l))} left` : "Open", "certificate"],
               ["AI", AI[l.ai_use], "ai"],
-              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย ส่งออกภายใน 5 วันทำการ", "Thailand only, leaves within 5 business days")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
+              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
+              ...(!digital && !gone && !l.away && leaves ? [["Arrives", <Arrives by={leaves} />] as [string, ReactNode]] : []),
               ["Payment", tx("PromptPay แอปธนาคารไทย", "PromptPay, from a Thai bank app"), "qr"],
               ...(l.weight_g || l.parcel ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]} />
@@ -220,14 +233,15 @@ function ShopPage({ id }: { id: string }) {
       <section className="card shop-top">
         <span className="face" aria-hidden="true">{shop.name[0]}</span>
         <div><h1>{shop.name}</h1><p className="pre">{shop.bio}</p>
-          <p className="facts"><span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
+          <p className="facts">{!!shop.followers && <span>{shop.followers} {shop.followers > 1 ? "followers" : "follower"}</span>}<span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
         <div className="acts">
-          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage shop</Btn> : <Btn onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn>}
-          {shop.profile && <Link className="btn ghost" to={`/@${shop.profile}`}>@{shop.profile}</Link>}
+          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage shop</Btn> : <><Follow shop={shop} what="shop" /><Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn></>}
+          <Share path={`${MARKET_LINKS.shop}/shop/${id}`} title={shop.name} image={rows[0]?.image ?? ""} />
         </div>
       </section>
       <div className="stack">
         <Away l={shop} />
+        <Artist shop={shop} />
         <section className="card">{rows.length ? <Grid rows={rows} /> : <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>}</section>
         {!!reviews?.length && <Card title="Reviews"><ul className="notes cols-2">{reviews.map((r) => <li key={r.order_item_id}><b>{r.buyer_name} <Stars n={r.stars} /></b><span>{r.body}</span><small>{r.title} · {day(r.created_at)}</small></li>)}</ul></Card>}
       </div>
@@ -304,6 +318,7 @@ function CheckoutForm({ last }: { last?: Row }) {
   const total = goods + ship;
   const [request] = useState(() => crypto.randomUUID());
   const [tried, setTried] = useState(false);
+  const leaves = useRows("leavesBy")?.[0]?.t;
   const [f, setF] = useState(() => lastOr(last));
   if (!rows) return null;
   if (!rows.length) return <Empty text={tx("ไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing to pay for right now")} action={<Btn onClick={() => go("cart")}>View cart</Btn>} />;
@@ -333,6 +348,7 @@ function CheckoutForm({ last }: { last?: Row }) {
               if (await act(async () => { if (missing) throw new Error("missing_fields"); id = await m.call(me, "checkout_start", request, ...addressArgs(f), total); })) go(`pay/${id}`);
             }}>Pay {baht(total)}</Btn>
           </div>
+          {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}
           {parcel && !wrongAddress(f).zip && <p className="note-i"><Icon name="truck" />{tx("ส่งไป", "Ships to")} {province(f.zip)}, Thailand</p>}
           <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
         </Card>

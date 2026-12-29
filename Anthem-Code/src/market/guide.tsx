@@ -71,6 +71,14 @@ const G = {
       ["ใช้ส่วนตัวหรือใช้ทำงานได้ ดูที่คำอธิบายของงานนั้น ห้ามขายไฟล์ต่อ", "Personal or client use: the work's page says which. Never sell the file on."],
     ],
   },
+  follows: {
+    title: "Following", art: () => <div className="g-bell">{([["shop", ["ติดตามร้าน", "Follow shop"], ["งานใหม่ขึ้นขาย ร้านกลับมาเปิด", "New works on sale, open again"]], ["user", ["ติดตามศิลปิน", "Follow artist"], ["โพสต์และผลงานบน SAMECOR", "Posts on SAMECOR"]], ["heart", ["ถูกใจงาน", "Like a work"], ["บอกเมื่อราคาลด", "Told when the price drops"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
+    lines: [
+      ["ติดตามร้าน เราแจ้งเมื่อมีงานใหม่ ไม่เกินวันละครั้งต่อร้าน", "Follow a shop and we tell you about new works, once a day per shop at most."],
+      ["ติดตามศิลปิน คือการติดตามคนบน SAMECOR เห็นโพสต์ในหน้า Following", "Follow an artist and their posts on SAMECOR show in your Following."],
+      ["ทุกอย่างที่ถูกใจและติดตามอยู่ใน My Shopping > Likes เลิกได้ทุกเมื่อ คนอื่นเห็นแค่จำนวน", "It all lives in My Shopping > Likes, and you can undo it any time. Others only see the number."],
+    ],
+  },
   qr: {
     title: "Paying with PromptPay", art: Phone,
     lines: [

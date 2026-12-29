@@ -82,7 +82,7 @@ export function Pay({ id }: { id: string }) {
           <li>{tx("เปิดแอปธนาคาร เลือกสแกน แล้วเลือกรูปนั้น", "Open a Thai bank app, choose scan, pick the picture")}</li>
           <li>{tx("ตรวจยอดและชื่อผู้รับ แล้วยืนยัน", "Check the amount and payee, then confirm")}</li>
         </ol>
-        <details open={!matchMedia("(max-width: 980px)").matches}><summary>What you are paying for<Icon name="down" /></summary>{what}</details>
+        <details open={!matchMedia("(max-width: 600px)").matches}><summary>What you are paying for<Icon name="down" /></summary>{what}</details>
         <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>
         {m.stripe
           ? code?.testUrl && <div className="only"><small>{tx("Stripe ทดสอบ", "Stripe test")}</small><a className="btn ghost" href={code.testUrl} target="_blank" rel="noreferrer">Pay on Stripe</a></div>

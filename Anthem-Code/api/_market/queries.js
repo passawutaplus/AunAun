@@ -1,7 +1,8 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
 const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.sold, l.reserved, l.post,
-  l.status, l.for_buyer, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note`;
+  l.status, l.for_buyer, s.name shop, s.profile, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note,
+  like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
@@ -43,7 +44,13 @@ export const QUERIES = {
   work: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = $1`,
   worksOfShop: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
   reviewsOfWork: "select * from reviews where listing_id = $1 order by created_at desc",
-  shop: "select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done from shops where id = $1",
+  shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle,
+    follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
+  // What this person likes and follows.
+  myLikes: `select ${LISTING} from likes k join listings l on l.id = k.listing_id join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
+  myFollows: `select s.id, s.name, s.profile, p.handle, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works
+    from follows f join shops s on s.id = f.shop_id join people p on p.id = s.id where f.user_id = $1 and s.status = 'approved' group by s.id, p.handle order by at desc`,
+  leavesBy: "select leaves_by() t",
   cart: `select i.qty, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,
   cartGuest: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.id = any($1::uuid[]) order by s.name, l.kind = 'digital', l.title`,
   lastAddress: "select ship_name, ship_phone, ship_address from checkouts where buyer_id = $1 and ship_address <> '' order by created_at desc limit 1",
@@ -69,7 +76,7 @@ export const QUERIES = {
   sellerOrders: `${SELLER} where o.shop_id = $1 and o.paid_at is not null order by o.no desc`,
   sellerOrder: `${PHOTO(SELLER)} where o.id = $1`,
   shipTo: "select * from ship_to($1)",
-  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, reserved, status, post, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
+  myWorks: "select id, kind, title, story, medium, size, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, sold, reserved, status, post, like_count(id) likes, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",
   vacationDays: "select coalesce(sum(extract(epoch from ends_at - starts_at)) / 86400, 0)::float n from vacations where starts_at > clock() - interval '1 year'",

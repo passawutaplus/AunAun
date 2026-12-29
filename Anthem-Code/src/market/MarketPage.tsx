@@ -15,6 +15,7 @@ import { MyApp } from "./my";
 import { Notices, usePush } from "./notify";
 import { SellerApp } from "./seller";
 import "./market.css";
+import "./market-tablet.css";
 import { AppContext, Btn, Empty, errorText, Icon, Sheet, useApp, useRows, type App } from "./ui";
 import { dayTime, tx } from "./words";
 
@@ -31,7 +32,7 @@ type Area = "shop" | "my" | "studio" | "admin";
 /** Address, name, icon (computers only). */
 const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
-  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["notifications", "Notifications", "bell"]],
+  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["notifications", "Notifications", "bell"]],
   studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"], ["settings", "Settings", "gear"]],
   admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
 };

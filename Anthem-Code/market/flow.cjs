@@ -1,13 +1,17 @@
-/** Clicks through the whole preview as buyer, artists and admin. From the main site's home page. Usage: node market/flow.cjs <url> [folder for pictures] [--phone] [--stripe] */
+/** Clicks through the whole preview as buyer, artists and admin. From the main site's home page. Usage: node market/flow.cjs <url> [folder for pictures] [--phone | --tablet | --tablet-wide] [--stripe] */
 const { chromium } = require("playwright");
 const [url, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const stripe = process.argv.includes("--stripe");
 const phone = process.argv.includes("--phone");
+const tablet = process.argv.some((a) => a.startsWith("--tablet")), wide = process.argv.includes("--tablet-wide");
+const touch = phone || tablet;
+const screen = phone ? { width: 390, height: 844 } : wide ? { width: 1180, height: 820 } : tablet ? { width: 820, height: 1180 } : { width: 1280, height: 860 };
+const kind = phone ? "phone" : wide ? "tablet, on its side" : tablet ? "tablet" : "desktop";
 const problems = [];
 const SAMPLE = "Use a sample photo (preview)";
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
-  const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, deviceScaleFactor: out ? 2 : 1, hasTouch: phone, isMobile: phone });
+  const page = await browser.newPage({ viewport: screen, deviceScaleFactor: out ? 2 : 1, hasTouch: touch, isMobile: touch });
   page.setDefaultTimeout(8000);
   await page.context().grantPermissions(["notifications"]);
   page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
@@ -28,7 +32,7 @@ const SAMPLE = "Use a sample photo (preview)";
     const cut = await page.evaluate(() => [...document.querySelectorAll(".mk .card")].filter((c) => c.getBoundingClientRect().right > innerWidth).length);
     if (cut) problems.push(`${name}: ${cut} cards run off the screen`);
     if (wide > 0) problems.push(`${name}: ${wide}px wider than the screen`);
-    if (out) await page.screenshot({ path: `${out}/${phone ? "m" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
+    if (out) await page.screenshot({ path: `${out}/${phone ? "m" : wide ? "l" : tablet ? "t" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
   };
   const press = (name, opts = {}) => page.getByRole("button", { name, exact: true, ...opts }).click();
   /** Be someone, somewhere: a buyer's things are in My Shopping, an artist's in My Shop. */
@@ -47,11 +51,11 @@ const SAMPLE = "Use a sample photo (preview)";
   await page.getByText("Seven Suns").waitFor({ timeout: 60000 });
   await shot("shop");
   // Only the marketplace's own tab bar shows.
-  if ((await page.locator(".sc-tb:visible").count()) !== (phone ? 1 : 0)) problems.push("wrong tab bar");
+  if ((await page.locator(".sc-tb:visible").count()) !== (touch ? 1 : 0)) problems.push("wrong tab bar");
   // A guest: fills a cart, may not pay, has no My Shopping.
   for (const t of ["Seven Suns", "Quiet Hills", "Night Garden", "Paper Grain Pack"]) {
     await shop("guest");
-    await page.getByRole("button", { name: new RegExp(t) }).click();
+    await page.locator(".work", { hasText: t }).click();
     if (t === "Seven Suns") { await shot("work"); await press("Money held safely"); await page.locator(".g-art").waitFor(); await shot("popup"); await press("Got it"); }
     await press("Add to cart");
     await page.getByRole("button", { name: /In your cart/ }).waitFor();
@@ -65,12 +69,18 @@ const SAMPLE = "Use a sample photo (preview)";
   await shop("buyer", "cart"); await shot("cart"); await press("Checkout");
   await page.getByRole("button", { name: /^Pay ฿/ }).click();
   await page.getByText("Waiting for your payment").waitFor(); await shot("pay");
-  { const [file] = phone ? [] : await Promise.all([page.waitForEvent("download"), press("Save QR")]); if (file && out) await file.saveAs(`${out}/saved-qr.png`); }
+  { const [file] = touch ? [] : await Promise.all([page.waitForEvent("download"), press("Save QR")]); if (file && out) await file.saveAs(`${out}/saved-qr.png`); }
   await pay();
   await press("View orders"); await page.locator(".order").first().waitFor(); await shot("my-orders"); await my(); await shot("my-shopping");
 
   // A question before buying more, answered by the artist; the bell leads there.
-  await shop(); await page.getByRole("button", { name: /Seven Suns/ }).click(); await press("Ask the artist");
+  await shop(); await page.locator(".cell", { hasText: "Night Garden" }).locator(".heart").click(); await says("Liked"); await page.locator(".work", { hasText: "Seven Suns" }).click();
+  // Like, follow, share; then all of it in My Shopping.
+  await page.getByRole("button", { name: /^Like Seven Suns/ }).click(); await page.locator(".counted[aria-pressed=true]").waitFor(); await press("Follow shop"); await page.getByRole("button", { name: "Following shop" }).waitFor();
+  await page.getByRole("button", { name: /^Share Seven Suns/ }).click(); await page.locator(".sh-box").getByRole("button", { name: /Copy|คัดลอก/ }).waitFor(); await shot("share"); await page.keyboard.press("Escape");
+  await page.locator(".by").click(); await press("Follow artist"); await page.getByRole("button", { name: "Following artist" }).waitFor(); await shot("shop-page");
+  await my("likes"); await page.locator(".work").nth(1).waitFor(); await page.locator(".followed").waitFor(); await shot("likes");
+  await shop(); await page.locator(".work", { hasText: "Seven Suns" }).click(); await press("Ask the artist");
   await page.getByLabel("Message").fill("ใส่กรอบให้ได้ไหม"); await press("Send"); await page.locator(".talk li").first().waitFor();
   await as("nok"); await page.getByRole("button", { name: /^Notifications, \d+ new/ }).click(); await shot("notices"); await page.locator(".bells button", { hasText: "ใส่กรอบให้ได้ไหม" }).click();
   await page.locator(".talk li").first().waitFor(); await page.getByLabel("Message").fill("ได้ค่ะ กรอบไม้โอ๊ก เพิ่ม 450 บาท"); await press("Send"); await page.locator(".talk li.mine").waitFor(); await shot("artist-chat");
@@ -156,7 +166,7 @@ const SAMPLE = "Use a sample photo (preview)";
 
 
   // Paying after the 30 minutes: still in stock here, so the order goes through.
-  await my("orders"); await shop(); await page.getByRole("button", { name: /Vessel Study/ }).click(); await press("Add to cart");
+  await my("orders"); await shop(); await page.locator(".work", { hasText: "Vessel Study" }).click(); await press("Add to cart");
   await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor();
   await skip("+1 hour"); await page.getByText("Time is up").waitFor(); await shot("time-up");
   if (!stripe) { await page.getByText("simulate a late payment").click(); await page.getByText("Payment received").waitFor(); await shot("paid"); }
@@ -166,5 +176,5 @@ const SAMPLE = "Use a sample photo (preview)";
 
   await browser.close();
   if (problems.length) { console.log(problems.join("\n")); process.exit(1); }
-  console.log(`PASS ${phone ? "phone" : "desktop"} flow`);
+  console.log(`PASS ${kind} flow`);
 })().catch((e) => { console.error("FAIL", e.message, problems.join("\n")); process.exit(1); });

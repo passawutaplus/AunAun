@@ -12,6 +12,8 @@ export const ERRORS: Record<string, [string, string]> = {
   shop_on_vacation: ["ร้านนี้พักร้อนอยู่ เอาออกจากตะกร้าก่อนนะ", "This shop is on vacation. Remove its works first"],
   address_needed: ["ใส่ชื่อ เบอร์โทร และที่อยู่ให้ครบ", "Add your name, phone and full address"],
   not_for_sale: ["ชิ้นนี้ไม่ได้เปิดขายแล้ว", "This work is no longer for sale"],
+  own_like: ["กดถูกใจงานของตัวเองไม่ได้", "You can't like your own work"],
+  own_follow: ["ติดตามร้านของตัวเองไม่ได้", "You can't follow your own shop"],
   own_work: ["ซื้องานของตัวเองไม่ได้", "You can't buy your own work"],
   sign_in: ["ล็อกอินก่อนนะ", "Log in first"],
   message_empty: ["พิมพ์ข้อความก่อน", "Write something first"],
@@ -134,7 +136,7 @@ export const pick = (p: readonly string[] | undefined) => (p ? tx(p[0], p[1]) : 
 
 export const baht = (satang: number) =>
   "฿" + ((satang || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
-export const grams = (g: number) => (g < 1000 ? `${g} g` : `${+(g / 1000).toFixed(2)} kg`);
+export const grams = (g: number) => (g < 1000 ? `${g}\u00a0g` : `${+(g / 1000).toFixed(2)}\u00a0kg`);
 export const day = (d: string | Date | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }) : "";
 export const dayTime = (d: string | Date) =>
