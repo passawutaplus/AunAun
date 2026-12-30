@@ -442,7 +442,10 @@
   .tiles-works { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
   .tiles-works > div { display: flex; gap: 12px; } .tiles-works img { width: 64px; height: 80px; object-fit: cover; border-radius: 5px; } .tiles-works > div > div { display: grid; align-content: start; justify-items: start; min-width: 0; }
   .rules header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-  .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rules-tabs { position: relative; display: flex; gap: 24px; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .rules-tabs button { flex: none; min-height: 48px; border-bottom: 2px solid transparent; font-size: 16px; color: var(--ink-3); }
+  .rules-tabs [aria-selected="true"] { border-color: var(--ink); color: var(--ink); }
+  .rules-tabs button:focus-visible { outline-offset: -2px; }
 
   .entry { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); }
   .acc li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider); }
@@ -541,7 +544,7 @@
   .months tfoot td { font-weight: 500; }
   .paper { display: grid; gap: 16px; }
   .paper address { font-style: normal; font-size: 13px; color: var(--ink-2); white-space: pre-line; }
-  .rules { display: grid; gap: 16px; max-width: 1120px; margin: 0 auto; }
+  .rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 760px; margin: 0 auto; }
   .toast { position: fixed; z-index: 9; inset: auto 0 32px; width: 100%; margin: 0; border: 0; background: none; overflow: visible; display: grid; justify-items: center; pointer-events: none; padding: 0 16px; }
   .toast span { padding: 11px 20px; border-radius: 24px; background: var(--ink); color: #fff; font-size: 14px; }
 
@@ -550,7 +553,7 @@
   /* Computers: not the phone's page made wide. A column on the left (who, what to do, sections), tables, three panes, forms in columns. */
   /* Tablets start from here too; market-tablet.css changes what a finger and an upright screen need. */
   @media (min-width: 1000px), (min-width: 601px) and (hover: none) {
-    .pv { position: fixed; z-index: 60; left: max(360px, calc(50vw - 360px)); top: 40px; margin: 0; min-height: 40px; }
+    .pv { position: fixed; z-index: 60; left: max(390px, calc(50vw - 330px)); top: 40px; margin: 0; min-height: 40px; }
     .pv > button { min-height: 40px; }
     .lay { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 40px; align-items: start; }
     .side { position: sticky; top: 112px; display: grid; justify-items: center; padding: 28px 0 64px; text-align: center; }
@@ -631,7 +634,6 @@
   @media (max-width: 999px) {
     .else, .pockets { grid-template-columns: 1fr 1fr; }
     .transfer { grid-template-columns: 1fr 1fr; } .transfer .acts { grid-column: 1 / 3; }
-    .rules-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 980px) { .pay { grid-template-columns: minmax(0, 1fr); max-width: 480px; gap: 20px; } .grid { grid-template-columns: repeat(3, 1fr); } .two, .two.wide { grid-template-columns: 1fr; } }
   @media (max-width: 600px) {
@@ -800,3 +802,96 @@
   .sc-app .mk-hd .sc-hd-logo { width: 23px; overflow: hidden; }
   .sc-app .mk-hd .sc-hd-logo img { max-width: none; }
 }
+
+/* ---------- the shop's front page ---------- */
+.sc-app .mk {
+  .lang-end { display: none; }
+  .slides { margin-bottom: 20px; }
+  .slides-row { position: relative; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .slides-row > * { position: relative; flex: 0 0 min(680px, 76%); aspect-ratio: 16 / 7; overflow: hidden; border-radius: 28px; scroll-snap-align: center; background: var(--soft); }
+  .slides-row img { width: 100%; height: 100%; object-fit: cover; }
+  .slides-row span, .slide-look span { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 56px 24px 20px; background: linear-gradient(transparent, rgba(20, 20, 20, .62)); color: #fff; text-align: left; }
+  .slides-row b, .slide-look b { font-size: 26px; font-weight: 300; line-height: 1.2; }
+  .slides-row small, .slide-look small { font-size: 14px; color: #fff; }
+  .slides-dots { display: flex; justify-content: center; margin-top: 2px; }
+  .slides-dots button { display: grid; place-items: center; min-width: 24px; height: 32px; }
+  .slides-dots i { width: 7px; height: 7px; border-radius: 99px; background: var(--ink); opacity: .22; transition: width .25s var(--ease), opacity .25s; }
+  .slides-dots [aria-current] i { width: 26px; opacity: .8; }
+  .picked { display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .picked button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 16px; border-radius: 99px; background: var(--card); font-size: 14px; }
+  .picked svg { width: 16px; height: 16px; }
+  .close-to { margin-bottom: 12px; font-size: 14px; color: var(--ink-3); }
+  .pills { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--seg); }
+  .pills button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 99px; font-size: 14px; }
+  .pills button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 6px rgba(40, 41, 41, .1); }
+  .pills svg { width: 18px; height: 18px; }
+  .slide-own { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--divider); }
+  .slide-own img { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; object-fit: cover; }
+  .slide-own > div:not(.acts) { display: grid; }
+  .slide-own .acts { margin: 0; }
+  .slide-own[data-off] img, .slide-own[data-off] b { opacity: .45; }
+  .slide-look { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 22px; }
+  .slide-look img { width: 100%; height: 100%; object-fit: cover; }
+
+  @media (max-width: 600px), (min-width: 601px) and (hover: none) {
+    .shop-h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    .filters { display: none; }
+    .picked { display: flex; }
+  }
+  @media (max-width: 600px) {
+    .pills button { gap: 5px; padding: 0 6px; font-size: 13px; } .pills svg { width: 16px; height: 16px; }
+    .rules-tabs { gap: 20px; margin: 0 -12px; padding: 0 12px; } .rules-tabs button { font-size: 15px; }
+    .lang-end { display: block; min-height: 44px; margin: 16px auto 0; }
+    .foot-links { flex-wrap: wrap; gap: 4px 22px; } .foot-links .link { white-space: nowrap; }
+    .slides { margin: 0 -12px 14px; }
+    .slides-row { gap: 10px; padding: 0 28px; }
+    .slides-row > * { flex-basis: 100%; aspect-ratio: 16 / 9; border-radius: 24px; }
+    .slides-row span { padding: 48px 20px 16px; } .slides-row b { font-size: 24px; }
+    .slide-own { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; } .slide-own .acts { grid-column: 1 / 3; }
+    /* The trial's strip: one thin line, out of the way. */
+    .pv { justify-content: center; gap: 10px; min-height: 32px; margin: -12px 0 6px; padding: 0; background: none; color: var(--ink-3); font-size: 12px; }
+    .pv > button { min-height: 32px; color: var(--ink); } .pv svg { width: 16px; height: 16px; }
+  }
+}
+.sc-app .mk-hd .mk-safe { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; padding: 0; }
+.sc-app .mk-hd .mk-safe svg { width: 20px; height: 20px; }
+.sc-app .mk-layer.mk-layer { display: contents; }
+/* filters in a sheet: small buttons side by side, so all of it is seen at once */
+.sc-app .mk-layer .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-app .mk-layer .pick legend { margin-bottom: 8px; }
+.sc-app .mk-layer .pick button { width: auto; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); }
+.sc-app .mk-layer .pick button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; box-shadow: none; }
+.sc-app .mk-layer .pick button[aria-pressed="true"] small { color: #d4d4d1; }
+@media (min-width: 1000px) and (max-width: 1499px) and (hover: hover) { .sc-app .mk .pv > span { gap: 0; font-size: 0; } }
+.sc-app .mk-tool.mk-tool, .sc-app .mk-bell.mk-bell, .sc-app .mk-cats { display: none; }
+.sc-app .mk-hd .sc-ib { position: relative; border-radius: 50%; }
+@media (max-width: 600px), (min-width: 601px) and (hover: none) {
+  .sc-app .mk-tool.mk-tool { display: inline-flex; }
+  .sc-app .mk-hd .sc-hd-in:has(.mk-cats) { flex-wrap: wrap; padding-bottom: 0; }
+  /* the same words as the row on Home */
+  .sc-app .mk-cats { box-sizing: border-box; flex: 0 0 calc(100% + 24px); order: 9; display: flex; gap: 2px; min-width: 0; margin: -4px -8px 6px -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .sc-app .mk-hd .mk-cats button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: 14px; color: var(--sc-ink-2); }
+  .sc-app .mk-hd .mk-cats button[aria-pressed="true"] { background: var(--sc-ink); color: #fff; }
+}
+@media (max-width: 600px) {
+  .sc-app .mk-bell.mk-bell { display: inline-flex; }
+  .sc-app .mk-hd :is(.sc-hd-login.sc-hd-login, .mk-lang.mk-lang) { display: none; }
+  .sc-app .mk-hd .mk-brand { gap: 10px; min-width: 0; } .sc-app .mk-hd .mk-name { font-size: 17px; } .sc-app .mk-hd .mk-name::before { height: 22px; margin-right: 10px; }
+  .sc-app .mk-hd .mk-safe { width: 32px; margin-left: -10px; }
+  .sc-app .mk-hd .sc-hd-nav { gap: 0; margin-left: auto; } .sc-app .mk-hd .sc-hd-nav .sc-ib { width: 40px; }
+}
+/* search over the whole screen: the main app's, with pictures and prices */
+.sc-app .mk-as svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.sc-app .mk-as .as-rm svg { width: 14px; height: 14px; }
+.sc-app .mk-as .sp-hit { height: auto; min-height: 60px; padding: 6px 12px 6px 6px; }
+.sc-app .mk-as .sp-hit img, .sc-app .mk-as-shop { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+.sc-app .mk-as-shop { display: grid; place-items: center; background: var(--sc-soft); }
+.sc-app .mk-as .sp-name small { display: block; font-size: 12px; color: var(--sc-ink-3-text, #6b6b68); }
+.sc-app .mk-as-price { flex: none; font-size: 14px; }
+.sc-app .mk-as-recent { flex-direction: row; flex-wrap: wrap; }
+.sc-app .mk-as .as-flabel { margin: 22px 0 8px; }
+.sc-app .mk-as-maybe { align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; margin-bottom: 8px; }
+.sc-app .mk-as-maybe a { min-width: 0; color: var(--sc-ink); font-size: 13px; text-decoration: none; }
+.sc-app .mk-as-maybe img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 14px; object-fit: cover; }
+.sc-app .mk-as-maybe span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 601px) { .sc-app .mk-as .as-in { width: 100%; max-width: 640px; margin: auto auto 0; } }

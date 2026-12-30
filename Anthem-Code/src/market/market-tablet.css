@@ -81,7 +81,6 @@
       .shop-top > .acts { width: 100%; }
       .shop-top > .acts .btn { flex: 1; }
       .art .acts .btn { flex: 1 1 100%; }
-      .rules-grid { grid-template-columns: 1fr 1fr; }
     }
   }
 

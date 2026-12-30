@@ -8,6 +8,7 @@ import { WHO } from "../../api/_market/people.js";
 import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
 import { Door, Install, linkKey } from "./door";
+import { Categories, HeaderTools, LangLink } from "./home";
 import { guestCart, useCartCount } from "./cart";
 import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
@@ -43,7 +44,7 @@ const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
   my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["addresses", "Addresses", "pin"], ["notifications", "Notifications", "bell"]],
   studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"], ["settings", "Settings", "gear"]],
-  admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
+  admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["slides", "Slides", "image"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Store", admin: "Back office" };
 const areaOf = (pathname: string): Area =>
@@ -114,8 +115,8 @@ const NAV: { area: string; to: string; label: string; icon: string }[] = [
 ];
 
 /** The marketplace's own header, in the main site's look. The logo leads back to samecor.com. */
-function Header({ on, person, onBell }: { on: string; person: Person; onBell: () => void }) {
-  const { login } = useApp();
+function Header({ on, person, home, onBell }: { on: string; person: Person; home: boolean; onBell: () => void }) {
+  const { login, explain } = useApp();
   const { pathname } = useLocation();
   const cart = useCartCount().n;
   const thai = useLang() === "th";
@@ -126,17 +127,21 @@ function Header({ on, person, onBell }: { on: string; person: Person; onBell: ()
         <div className="mk-brand">
           <Link to="/" aria-label="SAMECOR home" className="sc-hd-logo"><img src={logoUrl} alt="samecor." /></Link>
           <Link to={MARKET_LINKS.shop} className="mk-name">Marketplace</Link>
+          <button type="button" className="mk-safe" aria-label="Buying safely" title="Buying safely" onClick={() => explain("protection")}><Icon name="badge" /></button>
         </div>
         <nav className="sc-hd-nav" aria-label="Marketplace">
           {[...NAV.filter((n) => n.area !== "cart"), ...(person.id === "admin" ? [{ area: "admin", to: MARKET_LINKS.admin, label: "Back office" }] : [])].map((n) => (
             <Link key={n.area} to={n.to} className="sc-hd-text" aria-current={on === n.area ? "page" : undefined}>{n.label}</Link>
           ))}
           <button type="button" className="sc-hd-text mk-lang" lang={thai ? "en" : "th"} aria-label={thai ? "English" : "ภาษาไทย"} onClick={() => setLang(thai ? "en" : "th")}>{thai ? "EN" : "ไทย"}</button>
+          {on === "shop" && <HeaderTools home={home} />}
           <Link to={`${MARKET_LINKS.shop}/cart`} className="sc-ib mk-cart" aria-label={cart ? `Cart, ${cart}` : "Cart"} aria-current={on === "cart" ? "page" : undefined}><Icon name="cart" />{!!cart && <span className="sc-hd-bd" aria-hidden="true">{cart}</span>}</Link>
           {person.who
             ? <button type="button" className="sc-ib" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} onClick={onBell}><Icon name="bell" />{!!unread && <i className="mk-dot" />}</button>
-            : <button type="button" className="sc-hd-text sc-hd-login" onClick={() => login(pathname)}>Log In</button>}
+            : <><button type="button" className="sc-hd-text sc-hd-login" onClick={() => login(pathname)}>Log In</button>
+              <button type="button" className="sc-ib mk-bell" aria-label="Notifications" onClick={() => login(pathname)}><Icon name="bell" /></button></>}
         </nav>
+        {home && <Categories />}
       </div>
     </header>
   );
@@ -239,18 +244,19 @@ function Shell({ m }: { m: Remote }) {
 
   return (
     <AppContext.Provider value={app}>
-      <Header on={on} person={person} onBell={() => setBell(true)} />
+      <Header on={on} person={person} home={area === "shop" && !path[0]} onBell={() => setBell(true)} />
       <main className="sc-main mk">
         <PreviewBar person={person} become={become} />
         {down && <div className="banner" role="alert"><span>{tx("โหลดข้อมูลไม่สำเร็จ", "We couldn't load this")}<small>{tx("ของและเงินของคุณยังอยู่ครบ", "Your orders and money are safe")}</small></span><Btn kind="line" onClick={() => { setDown(false); setVersion((v) => v + 1); }}>Try again</Btn></div>}
         <div className={area !== "shop" && allowed && me ? "lay" : undefined}>
           {area !== "shop" && allowed && me ? <Side area={area} here={path[0] ?? ""} name={person.name} detail={inDetail} />
-            : !inDetail && !path[0] && <h1 className="area">{TITLE[area]}</h1>}
+            : !inDetail && !path[0] && <h1 className={area === "shop" ? "area shop-h1" : "area"}>{TITLE[area]}</h1>}
           <div className={inDetail ? "mk-page detail" : "mk-page"} key={`${person.id}-${area}`}>
             {!allowed ? <Empty text={tx("ส่วนนี้สำหรับทีม SAMECOR เท่านั้น", "This part is for the SAMECOR team")} />
               : area === "shop" ? <BuyerApp /> : area === "my" ? <MyApp /> : area === "admin" ? <AdminApp /> : <SellerApp />}
           </div>
         </div>
+        <LangLink />
         {bell && <Notices onClose={() => setBell(false)} admin={person.id === "admin"} />}
         {topic && <GuideSheet about={topic} onClose={() => setTopic(null)} />}
         <Push as={person.id} />

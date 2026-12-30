@@ -73,6 +73,8 @@ export const ERRORS: Record<string, [string, string]> = {
   samecor_silent: ["เว็บหลักไม่ตอบ ลองอีกครั้ง", "The main site isn't answering. Try again"],
   bank_name_differs: ["ชื่อบัญชีต้องตรงกับชื่อบนบัตร", "The account must be in the name on your ID"],
   account_number: ["เลขบัญชีต้องมี 10–15 หลัก", "An account number has 10 to 15 digits"],
+  slides_full: ["มีครบ 8 สไลด์แล้ว ลบอันเก่าก่อน", "There are 8 slides already. Delete one first"],
+  slide_wrong: ["ชื่อ ภาพ หรือลิงก์ของสไลด์ใช้ไม่ได้", "The title, picture or link of this slide doesn't work"],
   photo_wrong: ["ใช้รูปนี้ไม่ได้ ลองรูปอื่น", "That picture doesn't work. Try another"],
   tax_id_wrong: ["เลขผู้เสียภาษีต้องมี 13 หลัก หรือเว้นว่าง", "A tax ID has 13 digits, or leave it empty"],
   receipt_fixed: ["ใบนี้เปลี่ยนชื่อไปแล้ว เปลี่ยนได้ครั้งเดียว", "This receipt already has its new name. It changes only once"],

@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { addressArgs, province, ShipToFields, splitAddress, useShipTo, wrongAddress } from "./address";
 import { stops, useCart, useCartCount, useSetCart } from "./cart";
 import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { Facts } from "./details";
-import { asked, CATEGORIES, categoryOf, told } from "./specs";
+import { ALL, find, Filters, left, Picked, picked, setFind, SORTS, useFind, type Find } from "./find";
+import { Slides } from "./home";
+import { categoryOf } from "./specs";
 import { spread } from "./options";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
@@ -22,7 +24,6 @@ import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words"
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
 const goneWord = (l: Row) => (l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold");
-const left = (l: Row) => (l.edition_total == null ? Infinity : l.edition_total - l.sold);
 
 /** The shop window and the way to paying. What comes after is in my.tsx. */
 export function BuyerApp() {
@@ -65,91 +66,45 @@ export const Trust = ({ file }: { file?: boolean }) => {
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
-type Find = { kind: string; cat: string; shop: string; price: string; sort: string; words: string; sold: boolean };
-const ALL: Find = { kind: "", cat: "", shop: "", price: "", sort: "new", words: "", sold: false };
-/** Label and range in baht. */
-const PRICES: Record<string, [string, number, number]> = { a: ["Under ฿1,000", 0, 1000], b: ["฿1,000 – 3,000", 1000, 3000], c: ["฿3,000 and up", 3000, Infinity] };
-
-const inPrice = (l: Row, price: string) => {
-  if (!price) return true;
-  const [, from, to] = PRICES[price];
-  const cost = l.price_satang / 100;
-  return cost >= from && cost < to;
-};
-
-const THAI_KIND: Record<string, string> = { original: "ต้นฉบับ ภาพวาด original", print: "พริ้นท์ ภาพพิมพ์ โปสเตอร์ print", digital: "ดิจิทัล ไฟล์ ดาวน์โหลด digital" };
-/** Does this work fit what was picked? `but` = leave one choice out, to count what it would give. */
-const fits = (l: Row, f: Find, but?: "kind" | "cat" | "shop" | "price") => {
-  const c = categoryOf(l.category);
-  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]} ${c ? `${c.label} ${c.th} ${asked(c, l.specs).filter((x) => x.type !== "yes").map((x) => told(x, l.specs)).join(" ")}` : ""}`.toLowerCase();
-  return (but === "kind" || !f.kind || l.kind === f.kind) && (but === "kind" || but === "cat" || !f.cat || l.category === f.cat) && (but === "shop" || !f.shop || l.shop_id === f.shop) && (but === "price" || inPrice(l, f.price))
-    && (!f.sold || left(l) > 0) && f.words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
-};
-
-/** The same choices twice: a column beside the works on computers, a sheet on phones. */
-function Filters({ f, set, rows }: { f: Find; set: (f: Find) => void; rows: Row[] }) {
-  const shops = [...new Map(rows.map((l) => [l.shop_id, l.shop])).entries()];
-  const cats = CATEGORIES.filter((c) => (!f.kind || c.kind === f.kind) && rows.some((l) => l.category === c.key));
-  const group = (title: string, key: "kind" | "cat" | "shop" | "price", options: [string, string][], is: (l: Row, k: string) => boolean) => {
-    const pool = rows.filter((l) => fits(l, f, key));
-    return <fieldset className="pick">
-      <legend>{title}</legend>
-      {[["", "All"], ...options].map(([k, l]) => (
-        <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k, ...(key === "kind" ? { cat: "" } : {}) })}>{l}<small>{k ? pool.filter((r) => is(r, k)).length : pool.length}</small></button>
-      ))}
-    </fieldset>;
-  };
-  return (
-    <>
-      {group("Type", "kind", KINDS, (r, k) => r.kind === k)}
-      {cats.length > 1 && group("Category", "cat", cats.map((c) => [c.key, c.label]), (r, k) => r.category === k)}
-      {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l]), inPrice)}
-      {group("Artist", "shop", shops, (r, k) => r.shop_id === k)}
-      <label className="check"><input type="checkbox" checked={f.sold} onChange={(e) => set({ ...f, sold: e.target.checked })} />Hide sold works</label>
-    </>
-  );
-}
-
-/** What was picked, for coming back from a work or loading the page again. */
-let kept = { ...ALL };
-try { Object.assign(kept, JSON.parse(sessionStorage.getItem("mk-find") ?? "{}")); } catch { /* storage is off */ }
 /** How many works are shown at first, and how many more each time. Remembered for coming back. */
 const STEP = 24;
 let seen = STEP;
 
 function Shop() {
   const { go } = useApp();
-  const [f, setF] = useState(kept);
+  const f = useFind();
   const [n, setN] = useState(seen);
   const show = (n: number) => { seen = n; setN(n); };
-  const set = (next: Find) => { kept = next; setF(next); show(STEP); try { sessionStorage.setItem("mk-find", JSON.stringify(next)); } catch { /* storage is off */ } };
-  const [open, setOpen] = useState(false);
+  const set = (next: Find) => { setFind(next); show(STEP); };
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  // A slide or a link can lead to a category.
+  useEffect(() => {
+    const cat = new URLSearchParams(search).get("cat");
+    if (!cat) return;
+    if (categoryOf(cat)) set({ ...ALL, cat });
+    navigate(MARKET_LINKS.shop, { replace: true });
+  }, [search]);
   const rows = useRows("shopWindow");
   if (!rows) return null;
-  const shown = rows
-    .filter((l) => fits(l, f))
-    .sort((a, b) => (f.sort === "low" ? a.price_satang - b.price_satang : f.sort === "high" ? b.price_satang - a.price_satang : 0));
-  const more = [f.cat, f.shop, f.price, f.sold].filter(Boolean).length;
+  const { shown, close } = find(rows, f);
   return (
     <div className="lay shop">
       <aside className="side filter-side" aria-label="Filters"><Filters f={f} set={set} rows={rows} /></aside>
       <div>
+        {!f.cat && !picked(f, rows).length && <Slides />}
         <div className="filters">
           <input type="search" aria-label="Search" placeholder="Search works or artists" value={f.words} onChange={(e) => set({ ...f, words: e.target.value })} />
           <div className="chips">
-            <button type="button" className="phone" aria-pressed={!!more} onClick={() => setOpen(true)}><Icon name="filter" />Filters{!!more && ` · ${more}`}</button>
-            {[["", "All"], ...KINDS].map(([k, l]) => <button type="button" className="phone" key={k} aria-pressed={f.kind === k} onClick={() => set({ ...f, kind: k, cat: "" })}>{l}</button>)}
             <span className="found">{shown.length} works</span>
-            <select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })}>
-              <option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option>
-            </select>
+            <select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </div>
         </div>
-        <Trust />
+        <Picked f={f} set={set} rows={rows} />
+        {close && <p className="close-to">{tx("ไม่มีคำนี้ตรง ๆ นี่คืองานที่ใกล้เคียง", "Nothing with that exact name. These come close")}</p>}
         <section className="card">{shown.length ? <><Grid rows={shown.slice(0, n)} />{shown.length > n && <div className="acts more"><Btn kind="line" onClick={() => show(n + STEP)}>Show more</Btn></div>}</> : <Empty text={tx("ไม่พบงานที่ตรงกับที่ค้นหา", "Nothing matches")} action={<Btn kind="line" onClick={() => set(ALL)}>Show all</Btn>} />}</section>
         <p className="foot-links"><button type="button" className="link" onClick={() => go("rules")}>How it works</button><button type="button" className="link" onClick={() => go("certificate")}>Check a certificate</button><button type="button" className="link" onClick={() => go(MARKET_LINKS.studio)}>Sell your work</button></p>
       </div>
-      {open && <Sheet title="Filters" onClose={() => setOpen(false)}><Filters f={f} set={set} rows={rows} /><div className="acts"><Btn kind="line" onClick={() => set({ ...ALL, words: f.words, sort: f.sort })}>Clear</Btn><Btn onClick={() => setOpen(false)}>Show {shown.length} works</Btn></div></Sheet>}
     </div>
   );
 }

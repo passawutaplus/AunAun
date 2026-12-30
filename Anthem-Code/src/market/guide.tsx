@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MARKET_LINKS } from "./flag";
 import { Btn, Icon, Sheet, useApp } from "./ui";
 import { pick } from "./words";
@@ -44,7 +44,7 @@ const Bubble = () => (
   <div className="g-chat"><p>{pick(["ใส่กรอบไม้ได้ไหม", "Can you frame it in oak?"])}</p><p className="mine">{pick(["ได้ครับ ส่งราคาให้นะ", "Sure, here is the price"])}</p><p className="mine offer"><b>Seven Suns, oak frame</b><span>฿2,190</span><em>Buy</em></p></div>
 );
 const Pockets = () => (
-  <div className="g-pockets">{([["clock", ["ออเดอร์ยังไม่จบ", "In progress"]], ["lock", ["รอ Stripe เคลียร์", "Clearing"]], ["wallet", ["ถอนได้", "Can withdraw"]], ["bank", ["บัญชีคุณ", "Your bank"]]] as [string, Two][]).map(([icon, l], i) => <div key={i}><Icon name={icon} /><small>{pick(l)}</small></div>)}</div>
+  <div className="g-pockets">{([["clock", ["รอออเดอร์จบ รอเคลียร์", "In progress, clearing"]], ["wallet", ["ถอนได้", "Can withdraw"]], ["bank", ["บัญชีคุณ", "Your bank"]]] as [string, Two][]).map(([icon, l], i) => <div key={i}><Icon name={icon} /><small>{pick(l)}</small></div>)}</div>
 );
 const Bell = () => (
   <div className="g-bell">{([["bell", ["กระดิ่งในเว็บ", "The bell"], ["ทุกเรื่อง", "Everything"]], ["phone", ["Push บนเครื่อง", "Push"], ["เรื่องที่ต้องรู้ทันที", "What can't wait"]], ["mail", ["อีเมล", "E-mail"], ["ใบเสร็จ เงิน และเรื่องที่ต้องทำ", "Receipts, money, things to do"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>
@@ -54,7 +54,7 @@ type Guide = { title: string; art: () => ReactNode; lines: Two[]; more?: [label:
 const G = {
   protection: {
     title: "Buyer protection",
-    art: () => <Flow stop={1} steps={[["user", ["คุณจ่าย", "You pay"]], ["lock", ["เราพักเงินไว้", "We hold it"]], ["truck", ["ศิลปินส่งของ", "It ships"]], ["check", ["คุณกดรับ", "You confirm"]], ["wallet", ["ศิลปินได้เงิน", "Artist is paid"]]]} />,
+    art: () => <Flow stop={0} steps={[["lock", ["จ่าย เราพักเงินไว้", "Pay, we hold it"]], ["box", ["ได้ของ ตรวจดู", "Get it, check it"]], ["wallet", ["กดรับ ศิลปินได้เงิน", "Confirm, artist is paid"]]]} />,
     lines: [
       ["เงินยังไม่ถึงศิลปินจนกว่าคุณจะได้ของและกดรับ", "The artist is paid only after you have the work and confirm it."],
       ["ของแตก ไม่ตรงกับที่ลงไว้ หรือไม่ถึง กด Report a problem เงินจะหยุดทันที เราสรุปภายใน 5 วันทำการ", "Broken, not as described or never arrived: press Report a problem. The money stops at once and we decide within 5 business days."],
@@ -64,7 +64,7 @@ const G = {
   },
   files: {
     title: "Files",
-    art: () => <Flow stop={2} steps={[["qr", ["จ่าย", "You pay"]], ["save", ["ดาวน์โหลดทันที", "Download at once"]], ["clock", ["3 วันไว้ตรวจ", "3 days to check"]], ["wallet", ["ศิลปินได้เงิน", "Artist is paid"]]]} />,
+    art: () => <Flow stop={2} steps={[["qr", ["จ่าย", "You pay"]], ["save", ["ดาวน์โหลดทันที", "Download at once"]], ["clock", ["3 วันไว้ตรวจ", "3 days to check"]]]} />,
     lines: [
       ["ปุ่มดาวน์โหลดขึ้นทันทีหลังจ่าย และอยู่ในออเดอร์ให้กดซ้ำได้", "The download button shows as soon as you have paid, and stays in your order."],
       ["เปิดไม่ได้หรือไม่ตรงกับที่ลงไว้ กด Report a problem ภายใน 3 วัน ศิลปินส่งไฟล์ใหม่หรือคืนเงินให้", "If it won't open or isn't as described, press Report a problem within 3 days. The artist sends a new file or refunds you."],
@@ -134,7 +134,7 @@ const G = {
   },
   label: {
     title: "Shipping label",
-    art: () => <Flow steps={[["print", ["พิมพ์", "Print"]], ["box", ["แปะบนกล่อง", "Stick it on"]], ["truck", ["ฝากขนส่ง", "Hand it over"]], ["qr", ["สแกน ใส่เลขพัสดุ", "Scan, add the number"]]]} />,
+    art: () => <Flow steps={[["print", ["พิมพ์ แปะกล่อง", "Print, stick it on"]], ["truck", ["ฝากขนส่ง", "Hand it over"]], ["qr", ["สแกน ใส่เลขพัสดุ", "Scan, add the number"]]]} />,
     lines: [
       ["ใบนี้บอกผู้รับและผู้ส่ง ขนส่งจะติดบาร์โค้ดของเขาเพิ่มเอง", "This says who it is to and from. The carrier adds its own barcode."],
       ["พิมพ์สติกเกอร์ 100 × 150 มม. หรือกระดาษ A4 แล้วตัดตามเส้น ตั้งสเกลที่ 100%", "Print on a 100 × 150 mm sticker, or A4 and cut along the line. Keep the scale at 100%."],
@@ -164,7 +164,7 @@ const G = {
   },
   refunds: {
     title: "Refunds",
-    art: () => <Flow steps={[["undo", ["อนุมัติคืนเงิน", "Refund agreed"]], ["bank", ["คุณใส่บัญชี", "You give an account"]], ["clock", ["ไม่เกิน 3 วันทำการ", "3 business days"]], ["check", ["เงินเข้า", "Money is back"]]]} />,
+    art: () => <Flow steps={[["undo", ["อนุมัติคืนเงิน", "Refund agreed"]], ["bank", ["คุณใส่บัญชี", "You give an account"]], ["check", ["เงินเข้าใน 3 วันทำการ", "Money in 3 business days"]]]} />,
     lines: [
       ["PromptPay คืนเข้าบัญชีเดิมอัตโนมัติไม่ได้ เราจึงขอเลขบัญชีเพื่อโอนให้ ใช้ครั้งต่อไปได้เลยไม่ต้องกรอกใหม่", "PromptPay can't send money back by itself, so we ask for an account and transfer it. We remember it for next time."],
       ["จ่ายด้วยบัตร เงินกลับเข้าบัตรใบเดิมเอง ราว 5–10 วันทำการ", "Paid by card? It goes back to that card by itself, in about 5 to 10 business days."],
@@ -175,7 +175,7 @@ const G = {
   },
   returns: {
     title: "Sending it back",
-    art: () => <Flow steps={[["chat", ["แจ้งปัญหา", "You report"]], ["home", ["ร้านให้ที่อยู่", "Shop gives address"]], ["truck", ["คุณส่งคืน", "You send it"]], ["box", ["ร้านรับของ", "Shop has it"]], ["undo", ["คืนเงิน", "Refund"]]]} />,
+    art: () => <Flow steps={[["chat", ["แจ้งปัญหา", "You report"]], ["truck", ["ส่งของคืนร้าน", "You send it back"]], ["undo", ["ร้านได้ของ คืนเงิน", "Shop has it, refund"]]]} />,
     lines: [
       ["ส่งคืนเมื่อร้านขอเท่านั้น ที่อยู่จะขึ้นในออเดอร์ ส่งแล้วใส่เลขพัสดุ", "Send it back only when the shop asks. The address shows in the order; add the tracking number once sent."],
       ["พอร้านกดว่าได้ของคืน ระบบเปิดคืนเงินให้ทันที", "The moment the shop has it, your refund starts by itself."],
@@ -185,7 +185,7 @@ const G = {
   },
   reported: {
     title: "When a buyer reports",
-    art: () => <Flow stop={1} steps={[["chat", ["ลูกค้าแจ้ง", "Buyer reports"]], ["clock", ["ตอบใน 2 วันทำการ", "Answer in 2 days"]], ["truck", ["ขอของคืน", "Ask for it back"]], ["undo", ["คืนเงิน", "Refund"]]]} />,
+    art: () => <Flow stop={1} steps={[["chat", ["ลูกค้าแจ้ง", "Buyer reports"]], ["clock", ["ตอบใน 2 วันทำการ", "Answer in 2 days"]], ["undo", ["ของคืน หรือคืนเงิน", "Return or refund"]]]} />,
     lines: [
       ["เงินของออเดอร์นี้หยุดไว้ก่อน ตอบพร้อมรูปภายใน 2 วันทำการ ไม่ตอบเราตัดสินจากฝั่งลูกค้า", "This order's money waits. Answer with photos within 2 business days, or we decide on the buyer's side alone."],
       ["Ask for it back = ลูกค้าส่งคืนก่อน พอคุณกด I have it back ระบบคืนเงินเต็มจำนวน", "Ask for it back = the buyer sends it first. Once you press I have it back, they get a full refund."],
@@ -237,7 +237,7 @@ const G = {
   },
   sell: {
     title: "Selling here",
-    art: () => <Flow steps={[["user", ["สมัคร", "Apply"]], ["badge", ["เราตรวจ", "We review"]], ["image", ["ลงงาน", "Add works"]], ["truck", ["ส่งของ", "Ship"]], ["wallet", ["ถอนเงิน", "Withdraw"]]]} />,
+    art: () => <Flow steps={[["badge", ["สมัคร เราตรวจ", "Apply, we review"]], ["image", ["ลงงาน ส่งของ", "Add works, ship"]], ["wallet", ["ถอนเงิน", "Withdraw"]]]} />,
     lines: [
       ["สมัครด้วยชื่อร้าน บัตร และบัญชีชื่อเดียวกัน ทีมงานตรวจแล้วแจ้งผลทางเมลและกระดิ่ง", "Apply with a shop name, your ID and a bank account in your name. We tell you by mail and in the bell."],
       ["หักค่าคอม 10% จากราคางาน ค่าส่งเป็นของคุณทั้งหมด", "We keep 10% of the work's price. Shipping is all yours."],
@@ -370,7 +370,7 @@ const G = {
   },
   ship: {
     title: "Shipping an order",
-    art: () => <Flow steps={[["box", ["แพ็ก", "Pack"]], ["camera", ["ถ่ายรูป", "Photo"]], ["truck", ["ส่ง", "Send"]], ["copy", ["ใส่เลขพัสดุ", "Add number"]]]} />,
+    art: () => <Flow steps={[["camera", ["แพ็ก ถ่ายรูป", "Pack, take a photo"]], ["truck", ["ส่ง", "Send"]], ["copy", ["ใส่เลขพัสดุ", "Add number"]]]} />,
     lines: [
       ["ส่งของก่อน แล้วค่อยเลือกขนส่งและกรอกเลข ลูกค้าได้เลขทันที", "Send it first, then pick the carrier and type the number. The buyer gets it at once."],
       ["งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกัน ถ้าของเสียหายระหว่างทาง รูปนี้คือหลักฐานของคุณ", "Over ฿1,000 you need a packing photo and insurance. If it breaks on the way, that photo is your proof."],
@@ -387,7 +387,7 @@ const G = {
   },
   slip: {
     title: "Closing jobs from LINE",
-    art: () => <Flow steps={[["bell", ["การ์ดเข้าไลน์", "Card in LINE"]], ["bank", ["คุณโอน", "You transfer"]], ["camera", ["ส่งสลิปในกลุ่ม", "Send the slip"]], ["check", ["ระบบปิดงาน", "Job closed"]]]} />,
+    art: () => <Flow steps={[["bell", ["การ์ดเข้าไลน์", "Card in LINE"]], ["bank", ["คุณโอน", "You transfer"]], ["check", ["ส่งสลิป ระบบปิดงาน", "Send the slip, closed"]]]} />,
     lines: [
       ["ระบบอ่านสลิป เทียบยอด ชื่อ และเลขบัญชี ตรงครบถึงปิดให้ แล้วแจ้งคนรับพร้อมออกใบ", "It reads the slip and compares amount, name and account. Only a full match closes the job, tells the person and issues the paper."],
       ["ไม่โอนก็เตือนทุกวัน 09:00 จนกว่าจะเสร็จ กดปิดเองในหน้านี้ก็ได้", "It reminds you at 09:00 every day until done. You can also close it here."],
@@ -412,12 +412,18 @@ export const GuideBody = ({ about }: { about: Topic }) => {
 };
 export const guideTitle = (about: Topic) => G[about].title;
 
+/** The three things we promise share one popup: a tap on a pill changes the page inside it. */
+const PROMISES: [Topic, string, string][] = [["protection", "Money", "lock"], ["verified", "Artists", "user"], ["certificate", "Certificate", "badge"]];
+
 export function GuideSheet({ about, onClose }: { about: Topic; onClose: () => void }) {
   const { go } = useApp();
-  const g: Guide = G[about];
+  const [on, setOn] = useState(about);
+  const g: Guide = G[on];
+  const together = PROMISES.some(([t]) => t === about);
   return (
     <Sheet title={g.title} look="guide" onClose={onClose}>
-      <GuideBody about={about} />
+      {together && <div className="pills" role="group" aria-label="What we promise">{PROMISES.map(([t, name, icon]) => <button type="button" key={t} aria-pressed={on === t} onClick={() => setOn(t)}><Icon name={icon} />{name}</button>)}</div>}
+      <GuideBody key={on} about={on} />
       <div className="acts">
         {g.more && <Btn kind="line" onClick={() => { onClose(); go(g.more![1]); }}>{g.more[0]}</Btn>}
         <Btn onClick={onClose}>Got it</Btn>

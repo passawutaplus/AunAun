@@ -74,6 +74,7 @@ const PATHS: Record<string, string> = {
   badge: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",
   chart: "M5 20V10M12 20V4M19 20v-7",
   list: "M4 7l1.5 1.5L8 6M4 14l1.5 1.500L8 13M11 7.500h9M11 14.500h9",
+  search: "M11 17.500a6.500 6.500 0 1 0 0-13a6.500 6.500 0 0 0 0 13zM16 16l4 4",
   filter: "M4 7h16M7 12h10M10 17h4",
   check: "M5 12.500l4.5 4.500L19 7.5",
   video: "M4 7h11v10H4zM15 11l5-3v8l-5-3z",
