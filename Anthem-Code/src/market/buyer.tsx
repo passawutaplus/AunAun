@@ -6,7 +6,7 @@ import { Bill, feeGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { Facts } from "./details";
 import { ALL, find, Filters, left, Picked, picked, setFind, SORTS, useFind, type Find } from "./find";
-import { LangLink, Slides } from "./home";
+import { Slides } from "./home";
 import { categoryOf } from "./specs";
 import { spread } from "./options";
 import { MARKET_LINKS } from "./flag";
@@ -103,7 +103,7 @@ function Shop() {
         <Picked f={f} set={set} rows={rows} />
         {close && <p className="close-to">{tx("ไม่มีคำนี้ตรง ๆ นี่คืองานที่ใกล้เคียง", "Nothing with that exact name. These come close")}</p>}
         <section className="card">{shown.length ? <><Grid rows={shown.slice(0, n)} />{shown.length > n && <div className="acts more"><Btn kind="line" onClick={() => show(n + STEP)}>Show more</Btn></div>}</> : <Empty text={tx("ไม่พบงานที่ตรงกับที่ค้นหา", "Nothing matches")} action={<Btn kind="line" onClick={() => set(ALL)}>Show all</Btn>} />}</section>
-        <p className="foot-links"><button type="button" className="link" onClick={() => go("rules")}>How it works</button><button type="button" className="link" onClick={() => go("certificate")}>Check a certificate</button><button type="button" className="link" onClick={() => go(MARKET_LINKS.studio)}>Sell your work</button><LangLink /></p>
+        <p className="foot-links"><button type="button" className="link" onClick={() => go("rules")}>How it works</button><button type="button" className="link" onClick={() => go("certificate")}>Check a certificate</button><button type="button" className="link" onClick={() => go(MARKET_LINKS.studio)}>Sell your work</button></p>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { WHO } from "../../api/_market/people.js";
 import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
 import { Door, Install, linkKey } from "./door";
-import { Categories, HeaderTools } from "./home";
+import { Categories, HeaderTools, LangLink } from "./home";
 import { guestCart, useCartCount } from "./cart";
 import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
@@ -256,6 +256,7 @@ function Shell({ m }: { m: Remote }) {
               : area === "shop" ? <BuyerApp /> : area === "my" ? <MyApp /> : area === "admin" ? <AdminApp /> : <SellerApp />}
           </div>
         </div>
+        <LangLink />
         {bell && <Notices onClose={() => setBell(false)} admin={person.id === "admin"} />}
         {topic && <GuideSheet about={topic} onClose={() => setTopic(null)} />}
         <Push as={person.id} />

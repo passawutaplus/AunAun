@@ -147,8 +147,8 @@ export function Slides() {
   );
 }
 
-/** Phones: the header has no room for the language, so it is at the end of the page. */
+/** Phones: the header has no room for the language, so it is at the end of every page. */
 export function LangLink() {
   const thai = useLang() === "th";
-  return <button type="button" className="link only-phone" lang={thai ? "en" : "th"} aria-label={thai ? "English" : "ภาษาไทย"} onClick={() => setLang(thai ? "en" : "th")}>{thai ? "English" : "ภาษาไทย"}</button>;
+  return <button type="button" className="link lang-end" lang={thai ? "en" : "th"} aria-label={thai ? "English" : "ภาษาไทย"} onClick={() => setLang(thai ? "en" : "th")}>{thai ? "English" : "ภาษาไทย"}</button>;
 }
