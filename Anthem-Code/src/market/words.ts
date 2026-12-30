@@ -58,6 +58,8 @@ export const ERRORS: Record<string, [string, string]> = {
   files_later: ["ตอนนี้ขายเฉพาะงานที่ส่งเป็นชิ้น", "For now, only works that go in a parcel"],
   file_needed: ["ใส่ชื่อไฟล์ก่อน", "Add the file name"],
   price_missing: ["ใส่ค่าส่งของชิ้นนี้ก่อน ถ้าส่งฟรีใส่ 0", "Add a shipping price. Free shipping is 0"],
+  shipping_high: ["ค่าส่งสูงเกินที่ตั้งได้ตอนนี้ ลองลดลง หรือทักทีมงาน", "Shipping is higher than we can take right now. Lower it, or ask our team"],
+  amount_high: ["ยอดนี้เกินที่ QR รับได้ แยกจ่ายทีละร้าน หรือทักทีมงาน", "This is more than one QR can take. Pay shop by shop, or ask our team"],
   tracking_short: ["เลขพัสดุสั้นเกินไป ตรวจอีกครั้ง", "That number looks too short"],
   post_wrong: ["ลิงก์ผลงานไม่ถูกต้อง แก้หรือลบออกก่อนบันทึก", "That link doesn't work. Fix or remove it"],
   price_range: ["ราคาต้องอยู่ระหว่าง ฿20 ถึง ฿1,000,000", "The price must be between ฿20 and ฿1,000,000"],
@@ -145,7 +147,7 @@ export function copyNo(c: Record<string, any>): string {
 }
 export const KIND: Record<string, string> = { original: "Original", print: "Print", digital: "Digital" };
 /** The kinds an artist can list and a buyer can pick. */
-export const KINDS = Object.entries(KIND).filter(([k]) => SELLS_FILES || k !== "digital");
+export const KINDS = Object.entries({ ...KIND, print: "Print or edition" }).filter(([k]) => SELLS_FILES || k !== "digital");
 export const AI: Record<string, string> = { none: "Made without AI", assisted: "AI-assisted", generated: "AI-generated" };
 export const REASONS: Record<string, [string, string]> = {
   not_arrived: ["ของยังไม่ถึง", "It never arrived"],
@@ -203,6 +205,8 @@ export const day = (d: string | Date | null) =>
 export const dayYear = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 export const dayTime = (d: string | Date) =>
   new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+/** Only the time, for a message; its day stands above it. */
+export const timeOnly = (d: string | Date) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 /** Files that can be art. A program can't. */
 export const FILE_TYPES = "pdf png jpg jpeg webp gif tif tiff heic psd psb ai indd idml svg eps zip procreate brush brushset swatches abr pat ase otf ttf woff woff2 mp4 mov mp3 wav fig afdesign afphoto clip csp glb obj stl pptx key docx".split(" ");
 export const FILES = new RegExp(`\\.(${FILE_TYPES.join("|")})$`, "i");

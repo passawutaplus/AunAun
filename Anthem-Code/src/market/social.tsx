@@ -6,7 +6,7 @@ import SharePanel from "@/redesign/work/SharePanel";
 import "@/redesign/styles/work.css";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
-import { Btn, Card, Empty, Icon, Info, useApp, useRows } from "./ui";
+import { Btn, Card, Empty, Icon, useApp, useRows } from "./ui";
 import { tx } from "./words";
 
 /** Do it, or ask to sign in first and come back to this page. */
@@ -40,15 +40,14 @@ export function Share({ path, title, image }: { path: string; title: string; ima
   );
 }
 
-/** `shop` = a row of the query "shop" or "myFollows". */
-export function Follow({ shop, what }: { shop: Row; what: "shop" | "artist" }) {
+/** One button: the shop's new works and the artist's posts. `shop` = a row of the query "shop" or "myFollows". */
+export function Follow({ shop }: { shop: Row }) {
   const { m, me } = useApp();
   const mine = useMine();
   if (shop.id === me) return null;
-  const on = shop.following.includes(what);
-  const name = what === "shop" ? "shop" : "artist";
-  const done = on ? tx("เลิกติดตามแล้ว", "Unfollowed") : what === "shop" ? tx("ติดตามร้านแล้ว มีงานใหม่เราบอก", "Following. We tell you about new works") : tx("ติดตามศิลปินแล้ว เห็นโพสต์ใน Following", "Following. Their posts show in Following");
-  return <button type="button" className="btn ghost follow" aria-pressed={on} onClick={() => mine(() => m.call(me, "follow_set", shop.id, what, !on), done)}><Icon name={on ? "check" : "plus"} />{on ? `Following ${name}` : `Follow ${name}`}</button>;
+  const on = shop.following.length > 0;
+  const set = async () => { for (const what of ["shop", "artist"]) if (shop.following.includes(what) === on) await m.call(me, "follow_set", shop.id, what, !on); };
+  return <button type="button" className="btn ghost follow" aria-pressed={on} aria-label={`${on ? "Following" : "Follow"} ${shop.name}`} onClick={() => mine(set, on ? tx("เลิกติดตามแล้ว", "Unfollowed") : tx("ติดตามแล้ว มีงานหรือโพสต์ใหม่เราบอก", "Following. We tell you about new works and posts"))}><Icon name={on ? "check" : "plus"} />{on ? "Following" : "Follow"}</button>;
 }
 
 /** My Shopping: what I like and whom I follow. */
@@ -66,7 +65,7 @@ export function Likes({ grid }: { grid: (rows: Row[]) => React.ReactNode }) {
           <div className="line followed" key={s.id}>
             <Face look="face-s" src={s.avatar} name={s.name} />
             <div><Link to={`${MARKET_LINKS.shop}/shop/${s.id}`}><b>{s.name}</b></Link><small>{s.works} works{s.away && ` · ${tx("พักร้อน", "on vacation")}`}</small></div>
-            <div className="acts"><Follow shop={s} what="shop" /><Follow shop={s} what="artist" /></div>
+            <Follow shop={s} />
           </div>
         ))}
         {!shops.length && <p className="th">{tx("ยังไม่มี", "None yet")}</p>}
@@ -74,12 +73,3 @@ export function Likes({ grid }: { grid: (rows: Row[]) => React.ReactNode }) {
     </div>
   );
 }
-
-/** The person behind the shop, on SAMECOR. */
-export const Artist = ({ shop }: { shop: Row }) => (
-  <section className="card artist">
-    <Face look="face-s" src={shop.avatar} name={shop.name} />
-    <div><span className="lab">Artist<Info about="follows" /></span>{shop.profile ? <Link className="link" to={`/@${shop.profile}`}>@{shop.profile}</Link> : <b className="cut">@{shop.handle}</b>}{!!shop.fans && <small>{shop.fans} {shop.fans > 1 ? "followers" : "follower"}</small>}</div>
-    <Follow shop={shop} what="artist" />
-  </section>
-);

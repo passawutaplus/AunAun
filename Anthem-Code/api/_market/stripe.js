@@ -26,7 +26,7 @@ export function stripeWith(key, base = "https://api.stripe.com") {
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
       console.error("[stripe]", path, res.status, data?.error?.type, data?.error?.code, data?.error?.message);
-      throw new Error("stripe_failed");
+      throw new Error(data?.error?.code === "amount_too_large" ? "amount_high" : "stripe_failed");
     }
     if (data.livemode === true) throw new Error("stripe_failed");
     return data;

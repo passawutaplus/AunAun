@@ -239,7 +239,7 @@ const bots = [
     await h.ev("บัญชีสมดุล", async () => { await h.bought("Seven Suns"); await h.at("admin", "admin/books"); await h.sees("Balanced"); });
     await h.ev("หน้าภาษีและรายงานเปิดได้", async () => { await h.at("admin", "admin/tax"); await h.sees("Month by month"); });
     await h.ev("ค้นใบเสร็จได้", async () => { await h.at("admin", "admin/receipts"); await p.getByLabel("Search receipts").fill("R"); await p.waitForTimeout(300); return (await h.over()) <= 0; });
-    await h.ev("หยุดและคืนเงินออเดอร์", async () => { const id = (await h.read("admin", "allOrders"))[0].id; await h.at("admin", `admin/orders/${id}`); await h.press("Stop and refund"); await p.locator("dialog[open] input").fill(`${T} stop`); await p.locator("dialog[open] .btn.main").click(); await p.locator("dialog[open]").waitFor({ state: "detached" }); return (await h.read("admin", "adminOrder", [id]))[0].money !== "held"; });
+    await h.ev("หยุดและคืนเงินออเดอร์", async () => { const id = (await h.read("admin", "findOrders", ["", "", null]))[0].id; await h.at("admin", `admin/orders/${id}`); await h.press("Stop and refund"); await p.locator("dialog[open] input").fill(`${T} stop`); await p.locator("dialog[open] .btn.main").click(); await p.locator("dialog[open]").waitFor({ state: "detached" }); return (await h.read("admin", "adminOrder", [id]))[0].money !== "held"; });
   } },
   { id: "A11Y-01", name: "การเข้าถึง", run: async (h) => {
     const p = h.page; const id = await h.bought("Seven Suns"); await h.at("buyer"); await h.cookies(); const w = (await h.work("Quiet Hills")).id;

@@ -1,4 +1,4 @@
-import { tx } from "./words";
+import { KIND, tx } from "./words";
 
 /** What a buyer asks about each sort of work. Stored in English; Thai readers see the Thai beside it. */
 export type Option = [en: string, th: string];
@@ -15,7 +15,7 @@ export type Spec = {
   when?: [key: string, ...is: string[]];
 };
 export type Specs = Record<string, string | number | boolean | string[]>;
-export type Category = { key: string; kind: "original" | "print" | "digital"; label: string; th: string; deep?: boolean; /** Can be made as an edition too: a cast, a run of cups. */ runs?: boolean; specs: Spec[] };
+export type Category = { key: string; kind: "original" | "print" | "digital"; label: string; th: string; deep?: boolean; /** Can be made as an edition too: a cast, a run of cups. */ runs?: boolean; /** Not on paper: an edition of it is not called a print. */ thing?: boolean; specs: Spec[] };
 
 const pick = (key: string, label: string, th: string, options: Option[], more: Partial<Spec> = {}): Spec => ({ key, label, th, type: "pick", options, ...more });
 const num = (key: string, label: string, th: string, unit: string, min: number, max: number, more: Partial<Spec> = {}): Spec => ({ key, label, th, type: "num", unit, min, max, ...more });
@@ -78,6 +78,27 @@ export const CATEGORIES: Category[] = [
   { key: "textile", kind: "original", label: "Textile", th: "งานผ้า", runs: true, specs: [SIZE,
     pick("material", "Material", "วัสดุ", [["Cotton", "ฝ้าย"], ["Silk", "ไหม"], ["Wool", "ขนแกะ"], ["Linen", "ลินิน"], ["Hemp", "กัญชง"], ["Mixed yarn", "เส้นใยผสม"]], need), pick("technique", "Technique", "เทคนิค", [["Weaving", "ทอ"], ["Embroidery", "ปัก"], ["Batik", "บาติก"], ["Tie-dye", "มัดย้อม"], ["Tufting", "ทัฟติ้ง"], ["Quilting", "ควิลต์"]], need), pick("dye", "Dye", "การย้อม", [["Natural dye", "สีธรรมชาติ"], ["Chemical dye", "สีเคมี"], ["Not dyed", "ไม่ย้อม"]]), HANG, yes("hanger", "Rod or hanger included", "มีไม้แขวนมาด้วย"), yes("light", "Colours hold in daylight", "สีทนแสงแดดในบ้าน"), { ...MADE, label: "Woven or made in", th: "ทอหรือทำที่" }, SIGNED, YEAR, SUBJECT, CONDITION, WEIGHT, { ...CARE, example: "Hand wash cold, dry in shade" }] },
 
+  { key: "clothing", kind: "original", label: "Clothing", th: "เสื้อผ้า", runs: true, thing: true, specs: [
+    { ...SIZE, label: "Width × length, laid flat", th: "กว้าง (อก) × ยาว", hint: ["วัดตัววางราบ ถ้ามีหลายไซซ์ใส่ตารางด้านล่าง", "Laid flat. Several sizes? Fill in the size chart below"] },
+    pick("garment", "What it is", "เป็นอะไร", [["T-shirt", "เสื้อยืด"], ["Shirt", "เชิ้ต"], ["Hoodie", "ฮู้ด"], ["Jacket", "แจ็กเก็ต"], ["Trousers", "กางเกง"], ["Skirt or dress", "กระโปรง เดรส"], ["Hat", "หมวก"], ["Socks", "ถุงเท้า"], ["Scarf", "ผ้าพันคอ"]], need),
+    text("size_chart", "Size chart (width × length, cm)", "ตารางไซซ์ (กว้าง × ยาว ซม.)", "S 48×66, M 51×69, L 54×72, XL 57×75", { hint: ["คั่นแต่ละไซซ์ด้วยจุลภาค ลูกค้าเห็นเป็นตาราง", "Commas between sizes. Buyers see it as a table"] }),
+    pick("material", "Fabric", "เนื้อผ้า", [["Cotton", "ฝ้าย"], ["Organic cotton", "ฝ้ายออร์แกนิก"], ["Linen", "ลินิน"], ["Denim", "ยีนส์"], ["Silk", "ไหม"], ["Wool", "ขนแกะ"], ["Polyester", "โพลีเอสเตอร์"], ["Cotton blend", "ฝ้ายผสม"]], need),
+    pick("technique", "Made with", "ลายทำด้วย", [["Screen print", "สกรีนมือ"], ["DTG print", "พิมพ์ตรงลงผ้า DTG"], ["DTF transfer", "รีดฟิล์ม DTF"], ["Embroidery", "ปัก"], ["Hand-painted", "เพ้นต์มือ"], ["Batik", "บาติก"], ["Tie-dye", "มัดย้อม"], ["Cut and sewn", "ตัดเย็บเอง"], ["Plain", "ไม่มีลาย"]], need),
+    num("fabric_gsm", "Fabric weight", "ความหนาผ้า", "gsm", 60, 900), pick("fit", "Fit", "ทรง", [["Regular", "พอดีตัว"], ["Oversized", "โอเวอร์ไซซ์"], ["Slim", "เข้ารูป"], ["Boxy", "กล่อง"], ["Free size", "ฟรีไซซ์"]]),
+    pick("wash", "Washing", "การซัก", [["Machine wash, cold", "ซักเครื่อง น้ำเย็น"], ["Hand wash", "ซักมือ"], ["Dry clean", "ซักแห้ง"]]), MADE, CONDITION, CARE] },
+  { key: "accessory", kind: "original", label: "Jewellery and accessories", th: "เครื่องประดับ พวงกุญแจ", deep: true, runs: true, thing: true, specs: [SIZE,
+    pick("what", "What it is", "เป็นอะไร", [["Earrings", "ต่างหู"], ["Necklace", "สร้อยคอ"], ["Bracelet", "สร้อยข้อมือ"], ["Ring", "แหวน"], ["Brooch or pin", "เข็มกลัด"], ["Keyring", "พวงกุญแจ"], ["Bag", "กระเป๋า"], ["Phone charm", "สายห้อยโทรศัพท์"]], need),
+    pick("material", "Material", "วัสดุ", [["Silver", "เงิน"], ["Brass", "ทองเหลือง"], ["Stainless steel", "สเตนเลส"], ["Gold plated", "ชุบทอง"], ["Ceramic", "เซรามิก"], ["Resin", "เรซิน"], ["Acrylic", "อะคริลิก"], ["Enamel", "ลงยา"], ["Beads", "ลูกปัด"], ["Canvas", "ผ้าแคนวาส"], ["Leather", "หนัง"]], need),
+    pick("fastening", "Hook or clasp", "ตะขอ", [["Hook", "ตะขอเกี่ยว"], ["Stud", "ก้านเสียบ"], ["Clip-on", "แบบหนีบ"], ["Clasp", "ตะขอสร้อย"], ["Pin", "เข็ม"], ["Ring", "ห่วง"], ["None", "ไม่มี"]]), yes("nickel_free", "Nickel-free", "ไม่มีนิกเกิล ผิวแพ้ง่ายใส่ได้"), num("weight_g", "Weight of one piece", "น้ำหนักต่อชิ้น", "g", 0.1, 5000), text("strap", "Length of chain or strap", "ความยาวสายหรือโซ่", "45 cm + 5 cm"), yes("handmade", "Made by hand", "ทำมือ"), CARE] },
+  { key: "art_toy", kind: "original", label: "Art toy and figure", th: "อาร์ตทอย ฟิกเกอร์", deep: true, runs: true, thing: true, specs: [SIZE,
+    pick("material", "Material", "วัสดุ", [["Resin", "เรซิน"], ["Vinyl", "ไวนิล"], ["Soft vinyl (sofubi)", "โซฟุบิ"], ["PVC", "พีวีซี"], ["PLA", "พลาสติกพิมพ์ 3 มิติ"], ["Plush", "ผ้า ตุ๊กตานุ่ม"], ["Wood", "ไม้"], ["Ceramic", "เซรามิก"]], need),
+    pick("technique", "Made by", "ทำด้วย", [["Cast", "หล่อ"], ["3D printed", "พิมพ์ 3 มิติ"], ["Hand-sculpted", "ปั้นมือ"], ["Sewn", "เย็บ"], ["Factory made", "ผลิตจากโรงงาน"]]), pick("paint", "Paint", "การลงสี", [["Painted by hand", "เพ้นต์มือ"], ["Airbrushed", "พ่นแอร์บรัช"], ["Coloured material", "สีในเนื้อ"], ["Unpainted", "ไม่ลงสี"]]),
+    pick("series", "Sold as", "ขายแบบ", [["You choose the design", "เลือกแบบได้"], ["Blind box", "กล่องสุ่ม"], ["Full set", "ยกชุด"]], { only: true, need: true }), text("parts", "Moving or loose parts", "ชิ้นส่วนที่ขยับหรือถอดได้", "Head turns, hat comes off"), pick("box", "Box", "กล่อง", [["Original box", "มีกล่อง"], ["No box", "ไม่มีกล่อง"]]), pick("age", "Not for children under", "ไม่เหมาะกับเด็กต่ำกว่า", [["3 years", "3 ปี"], ["14 years", "14 ปี"], ["For any age", "ทุกวัย"]], { only: true }), SIGNED, YEAR, CONDITION] },
+  { key: "object", kind: "original", label: "Design object", th: "ของออกแบบ ของแต่งบ้าน", deep: true, runs: true, thing: true, specs: [SIZE,
+    pick("what", "What it is", "เป็นอะไร", [["Lamp", "โคมไฟ"], ["Vase", "แจกัน"], ["Desk object", "ของบนโต๊ะ"], ["Tray or bowl", "ถาด ชาม"], ["Clock", "นาฬิกา"], ["Mirror", "กระจก"], ["Furniture", "เฟอร์นิเจอร์"], ["Candle", "เทียน"]], need),
+    pick("material", "Material", "วัสดุ", [["Wood", "ไม้"], ["Metal", "โลหะ"], ["Glass", "แก้ว"], ["Concrete", "คอนกรีต"], ["PLA", "พลาสติกพิมพ์ 3 มิติ"], ["PETG", "พลาสติก PETG"], ["Acrylic", "อะคริลิก"], ["Resin", "เรซิน"], ["Paper", "กระดาษ"], ["Rattan", "หวาย"]], need),
+    pick("technique", "Made by", "ทำด้วย", [["3D printed", "พิมพ์ 3 มิติ"], ["Cast", "หล่อ"], ["Turned", "กลึง"], ["Blown", "เป่า"], ["Hand-built", "ทำมือ"], ["Laser cut", "ตัดเลเซอร์"]]), pick("power", "Power", "ไฟฟ้า", [["No power", "ไม่ใช้ไฟ"], ["Plug, 220 V", "ปลั๊ก 220 V"], ["USB", "USB"], ["Battery", "แบตเตอรี่"]], { only: true, need: true }),
+    text("bulb", "Bulb", "หลอดไฟ", "E27, up to 10 W LED, included", { when: ["power", "Plug, 220 V", "USB", "Battery"] }), text("cable", "Cable", "สายไฟ", "1.8 m with a switch", { when: ["power", "Plug, 220 V", "USB"] }), yes("waterproof", "Holds water", "ใส่น้ำได้"), pick("assembly", "Assembly", "การประกอบ", [["Ready to use", "ใช้ได้เลย"], ["You put it together", "ต้องประกอบเอง"]], { only: true }), WEIGHT, PLACE, FINISH, CONDITION, CARE] },
   { key: "art_print", kind: "print", label: "Art print", th: "ภาพพิมพ์ศิลปะ", specs: [SIZE,
     pick("technique", "Print technique", "เทคนิคการพิมพ์", [["Giclée", "จีเคล"], ["Digital print", "พิมพ์ดิจิทัล"], ["Offset", "ออฟเซ็ต"], ["Risograph", "รีโซกราฟ"], ["Letterpress", "เลตเตอร์เพรส"]], need), PAPER, text("paper_brand", "Paper brand", "ยี่ห้อกระดาษ", "Hahnemühle Photo Rag"), GSM, FINISH, INK, num("lasts", "Colours last about", "สีอยู่ได้ราว", "years", 1, 300), COLOURS, BORDER, SIGNED, NUMBERED, FRAME, FRAMED, SUBJECT, YEAR, text("printer", "Printed by", "พิมพ์โดย", "Me, in my studio"), MADE, CARE] },
   { key: "handmade_print", kind: "print", label: "Handmade print", th: "ภาพพิมพ์มือ", specs: [SIZE,
@@ -107,6 +128,15 @@ export function plain(v: unknown, spec?: Spec): string {
   const n = t.match(/^(?:พ\.?ศ\.?|ค\.?ศ\.?)?\s*(\d+(?:\.\d+)?)\s*[^\d\s.–-]*\.?$/)?.[1] ?? t;
   return spec?.key === "year" && Number(n) > 2400 && Number(n) < 2700 ? String(Number(n) - 543) : n;
 }
+/** Words people type for the same thing, Thai and English. Added to what a search looks through. */
+const ALSO: Record<string, string> = {
+  painting: "ภาพวาด จิตรกรรม paint canvas ผ้าใบ", drawing: "ลายเส้น สเก็ตช์ sketch", sculpture: "รูปปั้น ปั้น statue", ceramic: "แก้ว จาน ชาม ถ้วย mug cup pottery", textile: "ผ้าทอ weaving fabric",
+  clothing: "เสื้อ เสื้อยืด tshirt t-shirt tee shirt hoodie แฟชั่น fashion", accessory: "ต่างหู สร้อย แหวน พวงกุญแจ jewelry keychain", art_toy: "อาร์ตทอย ของเล่น โมเดล ฟิกเกอร์ art toy arttoy figure figurine", object: "โคมไฟ แจกัน ของแต่งบ้าน lamp vase decor design",
+  art_print: "พริ้นท์ ปริ้น print", handmade_print: "ซิลค์สกรีน พิมพ์มือ silkscreen", poster: "โปสเตอร์", photo_print: "รูปถ่าย photo photography", card: "โปสการ์ด โปสต์การ์ด postcard การ์ด", sticker: "สติ๊กเกอร์ สติกเกอร์", book: "หนังสือ ซีน zine artbook",
+};
+export const alsoCalled = (key: string) => ALSO[key] ?? "";
+/** "Original", "Print", or "Edition" for things that are not on paper. */
+export const kindName = (l: Record<string, any>) => (l.kind === "print" && categoryOf(l.category ?? "")?.kind === "original" ? "Edition" : KIND[l.kind]);
 export const catName = (c: Category) => tx(`${c.label} · ${c.th}`, c.label);
 
 /** Paper sizes people know by name, in centimetres. */

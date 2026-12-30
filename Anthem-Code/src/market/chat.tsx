@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLang } from "@/lib/i18n";
 import { OrderRow } from "./order";
 import { ChatPhoto, shrink } from "./photos";
+import "./chat.css";
+import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
-import { Ask, Back, BackBtn, Btn, Card, Empty, Field, Icon, Info, Sheet, useApp, useRows } from "./ui";
-import { baht, day, dayTime, num, toSatang, tx } from "./words";
+import { Ask, BackBtn, Btn, Card, Empty, Field, Icon, Info, Sheet, useApp, useRows } from "./ui";
+import { baht, day, dayTime, num, timeOnly, toSatang, tx } from "./words";
 
 /** Where a conversation is, for the buyer and for the shop. `work` = the piece it is about. */
 export const chatWithShop = (shop: string, work?: string) => `${MARKET_LINKS.my}/messages/${shop}${work ? `?work=${work}` : ""}`;
@@ -53,34 +55,49 @@ type Which = { side: "buyer" | "shop" };
 const none = (side: Which["side"]) => side === "buyer" ? tx("ยังไม่มีข้อความ กดไอคอนแชทในหน้างานเพื่อถามศิลปิน", "No messages yet. Press the chat icon on a work") : tx("ยังไม่มีข้อความ ลูกค้าที่ถามเรื่องงานจะอยู่ที่นี่", "No messages yet. Buyers who ask about your works show up here");
 
 /**
- * Messages of a buyer (with shops) or of a shop (with buyers).
- * Phones show the list or one conversation; computers show list, conversation and orders side by side, like the main site's chat.
+ * Messages of a buyer (with shops) or of a shop (with buyers), in the look of the main site's chat. The conversations are the marketplace's own.
+ * Phones show the list, or one conversation over the whole screen; larger screens show both, and what the two bought from each other.
  */
 export function Messages({ side }: Which) {
   const { me, path } = useApp();
   const rows = useRows("threads", [me, side === "buyer"]);
+  const [find, setFind] = useState("");
+  const [only, setOnly] = useState<"all" | "unread">("all");
   const other = path[1];
   if (!rows) return null;
   if (!rows.length && !other) return <Empty text={none(side)} />;
   const [buyer, shop] = side === "buyer" ? [me!, other] : [other, me!];
+  const word = find.trim().toLowerCase();
+  const shown = rows.filter((t) => (only === "all" || t.unread) && (!word || `${t.name} ${t.body}`.toLowerCase().includes(word)));
+  const unread = rows.filter((t) => t.unread).length;
   return (
-    <div className={other ? "chats open" : "chats"}>
-      <Card title="Messages" look="chats-list">
-        {rows.map((t) => <ThreadRow key={t.id} t={t} side={side} on={other === (side === "buyer" ? t.shop_id : t.buyer_id)} />)}
-        {!rows.length && <p className="th">{tx("บทสนทนาแรกของคุณ", "Your first conversation")}</p>}
-      </Card>
-      {other ? <Thread key={other} buyer={buyer} shop={shop} side={side} /> : <p className="chats-none">{tx("เลือกบทสนทนาทางซ้าย", "Pick a conversation on the left")}</p>}
-      {other && <Together other={other} side={side} />}
+    <div className="mch" data-view={other ? "conv" : "list"}>
+      <section className="mch-list" aria-label="Messages">
+        <h2>Messages</h2>
+        <label className="mch-q"><Icon name="search" /><input type="search" aria-label="Search messages" placeholder={tx("ค้นหาชื่อหรือข้อความ", "Name or message")} value={find} onChange={(e) => setFind(e.target.value)} /></label>
+        <div className="mch-chips" role="group" aria-label="Show">
+          <button type="button" aria-pressed={only === "all"} onClick={() => setOnly("all")}>All</button>
+          <button type="button" aria-pressed={only === "unread"} onClick={() => setOnly("unread")}>Unread{!!unread && <i>{unread}</i>}</button>
+        </div>
+        <div className="mch-rows">
+          {shown.map((t) => <ThreadRow key={t.id} t={t} side={side} on={other === (side === "buyer" ? t.shop_id : t.buyer_id)} />)}
+          {!shown.length && <p className="th">{rows.length ? tx("ไม่พบบทสนทนา", "Nothing found") : tx("บทสนทนาแรกของคุณ", "Your first conversation")}</p>}
+        </div>
+      </section>
+      {other ? <Thread key={other} buyer={buyer} shop={shop} side={side} /> : <p className="mch-none">{tx("เลือกบทสนทนาทางซ้าย", "Pick a conversation on the left")}</p>}
     </div>
   );
 }
 
 function ThreadRow({ t, side, on }: Which & { t: Row; on?: boolean }) {
-  const { me, go } = useApp();
+  const { me, go, now } = useApp();
   return (
-    <button type="button" className="line order" aria-current={on || undefined} onClick={() => go(`messages/${side === "buyer" ? t.shop_id : t.buyer_id}`)}>
-      <div><b>{t.name}</b><small className="cut">{t.sender === me && tx("คุณ: ", "You: ")}{t.body || tx("ส่งรูป", "Photo")}</small><small>{dayTime(t.at)}</small></div>
-      {!!t.unread && <span className="tag s-paid" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+    <button type="button" className="mch-row order" aria-current={on || undefined} onClick={() => go(`messages/${side === "buyer" ? t.shop_id : t.buyer_id}`)}>
+      <Face src={t.avatar} name={t.name} />
+      <span className="mch-rt">
+        <span><b data-unread={!!t.unread || undefined}>{t.name}</b><small>{day(t.at) === day(now) ? timeOnly(t.at) : day(t.at)}</small></span>
+        <span><small data-unread={!!t.unread || undefined}>{t.sender === me && tx("คุณ: ", "You: ")}{t.body || tx("ส่งรูป", "Photo")}</small>{!!t.unread && <i aria-label={`${t.unread} unread`}>{t.unread}</i>}</span>
+      </span>
     </button>
   );
 }
@@ -93,20 +110,25 @@ export function Latest({ side }: Which) {
   return <Card title="Latest messages" side={<button type="button" className="link" onClick={() => go("messages")}>See all</button>}>{rows.slice(0, 3).map((t) => <ThreadRow key={t.id} t={t} side={side} />)}</Card>;
 }
 
-/** Computers: the orders these two have, beside the conversation. */
-function Together({ other, side }: Which & { other: string }) {
-  const { me } = useApp();
-  const rows = useRows(side === "buyer" ? "buyerOrders" : "sellerOrders", [me])?.filter((o) => other === (side === "buyer" ? o.shop_id : o.buyer_id));
+/** Beside the conversation: who this is, and the orders the two have. */
+function Together({ who, buyer, shop, side, children }: Which & { who: Row; buyer: string; shop: string; children?: ReactNode }) {
+  const { me, go } = useApp();
+  const rows = useRows(side === "buyer" ? "buyerOrders" : "sellerOrders", [me])?.filter((o) => (side === "buyer" ? o.shop_id === shop : o.buyer_id === buyer));
   return (
-    <Card title="Orders" look="chats-orders">
-      {rows?.map((o) => <OrderRow key={o.id} o={o} who={day(o.paid_at)} to={`orders/${o.id}`} />)}
-      {rows && !rows.length && <p className="th">{side === "buyer" ? tx("ยังไม่เคยซื้อจากร้านนี้", "Nothing bought here yet") : tx("ลูกค้าคนนี้ยังไม่เคยซื้อ", "They have not bought yet")}</p>}
-    </Card>
+    <aside className="mch-info" aria-label="Details">
+      <div className="mch-id"><Face src={who.avatar} name={who.name} /><b>{who.name}</b><small>{side === "buyer" ? "Shop" : "Buyer"}</small>
+        {side === "buyer" && <button type="button" className="mch-act" onClick={() => go(`${MARKET_LINKS.shop}/shop/${shop}`)}><i><Icon name="shop" /></i>View shop</button>}</div>
+      <div className="mch-sec"><b>Orders</b>
+        {rows?.map((o) => <OrderRow key={o.id} o={o} who={day(o.paid_at)} to={`orders/${o.id}`} />)}
+        {rows && !rows.length && <p className="th">{side === "buyer" ? tx("ยังไม่เคยซื้อจากร้านนี้", "Nothing bought here yet") : tx("ลูกค้าคนนี้ยังไม่เคยซื้อ", "They have not bought yet")}</p>}
+      </div>
+      {children}
+    </aside>
   );
 }
 
 function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buyer" | "shop" }) {
-  const { m, me, act, go, version } = useApp();
+  const { m, me, now, act, go, version } = useApp();
   const asked = new URLSearchParams(location.search).get("work");
   const [rows, setRows] = useState<Row[] | null>(null);
   // From a question the work's page left open.
@@ -120,7 +142,12 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   const words = useTranslated(rows, buyer, shop);
   const [plain, setPlain] = useState<Record<string, boolean>>({});
   const talk = useRef<HTMLOListElement>(null);
+  // The box grows with what is written, up to five lines.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const el = box.current; if (el) { el.style.height = ""; el.style.height = `${Math.min(140, el.scrollHeight)}px`; } }, [text]);
   const last = rows?.[0]?.id;
+  // Wide computers have room for it from the start.
+  const [info, setInfo] = useState(() => innerWidth >= 1400);
 
   useEffect(() => {
     let live = true;
@@ -145,43 +172,55 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
   };
   const risky = RISKY.test(text) || rows.slice(0, 12).some((r) => !r.offer && RISKY.test(r.body));
   const buy = (listing: string) => act(async () => { await m.call(me, "cart_set", listing, 1); go(`${MARKET_LINKS.shop}/cart`); });
+  const list = [...rows].reverse();
   return (
-    <div className="chat">
-      <Back to="messages" label="Messages" />
-      <Card title={who[0].name} info={side === "buyer" ? "chat" : "shopChat"}
-        side={side === "buyer" ? <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/shop/${shop}`)}>View shop</button> : <Btn kind="line" onClick={() => setOffer(true)}>Make an offer</Btn>}>
-        {side === "buyer" && who[0].away && <p className="box">{tx("ร้านพักร้อน อาจตอบช้า เปิดอีกครั้ง", "On vacation, answers may be slow. Open again")} {day(who[0].vacation_until)}{who[0].vacation_note && <small>“{who[0].vacation_note}”</small>}</p>}
-        {words.any && <p className="lingo"><Icon name="globe" /><span>{words.off ? tx("แสดงข้อความต้นฉบับ", "Showing the original") : tx("แปลให้อัตโนมัติ อาจไม่ตรงทุกคำ", "Translated for you, may not be exact")}</span><button type="button" className="link" onClick={words.flip}>{words.off ? "Translate" : "Turn off"}</button></p>}
+    <>
+      <section className="mch-room" aria-label={who[0].name} data-info={info || undefined}>
+        <header className="mch-rh">
+          <button type="button" className="mch-rb mch-back" aria-label="Back to messages" onClick={() => go("messages")}><Icon name="arrow" /></button>
+          <button type="button" className="mch-who" onClick={() => side === "buyer" ? go(`${MARKET_LINKS.shop}/shop/${shop}`) : setInfo(!info)}><Face src={who[0].avatar} name={who[0].name} /><span><b>{who[0].name}</b><small>{side === "buyer" ? "View shop" : "Buyer"}</small></span></button>
+          <Info about={side === "buyer" ? "chat" : "shopChat"} />
+          <button type="button" className="mch-rb" aria-label="Details" aria-expanded={info} onClick={() => setInfo(!info)}><Icon name="more" /></button>
+        </header>
+        {side === "buyer" && who[0].away && <p className="mch-note">{tx("ร้านพักร้อน อาจตอบช้า เปิดอีกครั้ง", "On vacation, answers may be slow. Open again")} {day(who[0].vacation_until)}{who[0].vacation_note && ` “${who[0].vacation_note}”`}</p>}
         <ol className="talk" ref={talk} aria-label="Conversation" onLoadCapture={down}>
-          {[...rows].reverse().map((r) => (
-            <li key={r.id} className={r.sender === me ? "mine" : ""}>
-              {r.offer ? (
-                <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)} {r.shipping_satang > 0 ? `+ ${baht(r.shipping_satang)} ${tx("ค่าส่ง", "shipping")}` : tx("ส่งฟรี", "free shipping")}</span>{r.usual > r.price_satang && <small>{tx("ปกติ", "Usually")} <s>{baht(r.usual)}</s></small>}</div>
-                  {r.bought ? <span className="tag ok">Bought</span> : r.gone ? <span className="tag">Sold</span> : !r.open ? <span className="tag">Closed</span> : side === "buyer" ? <Btn onClick={() => buy(r.listing_id)}>Buy</Btn> : <span className="tag">Waiting</span>}</div>
-              ) : <>
-                {r.title && <button type="button" className="about" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><span>{r.title}<small>{baht(r.price_satang)}</small></span></button>}
-                {r.has_photo && <ChatPhoto id={r.id} />}
-                {r.body && <p>{(!plain[r.id] && words.by[r.id]) || r.body}</p>}
-              </>}
-              <small>{dayTime(r.at)}{r.sender === me && r.read && " · Read"}{words.by[r.id] && <> · <button type="button" className="link" aria-pressed={!!plain[r.id]} onClick={() => setPlain({ ...plain, [r.id]: !plain[r.id] })}>{plain[r.id] ? "Translation" : "Original"}</button></>}</small>
-            </li>
-          ))}
+          {words.any && <li className="mch-mid"><Icon name="globe" />{words.off ? tx("แสดงข้อความต้นฉบับ", "Showing the original") : tx("แปลให้อัตโนมัติ อาจไม่ตรงทุกคำ", "Translated for you, may not be exact")}<button type="button" className="link" onClick={words.flip}>{words.off ? "Translate" : "Turn off"}</button></li>}
+          {!rows.length && <li className="mch-mid">{tx("ถามเรื่องขนาด สี กรอบ หรือการส่งได้เลย", "Ask about size, colour, framing or shipping")}</li>}
+          {list.flatMap((r, i) => [
+            day(list[i - 1]?.at) !== day(r.at) && <li key={`d${r.id}`} className="mch-mid">{day(r.at) === day(now) ? "Today" : day(r.at)}</li>,
+            <li key={r.id} className={r.sender === me ? "mine" : ""} data-first={list[i - 1]?.sender !== r.sender || undefined}>
+              <div className="mch-stack">
+                {r.offer ? (
+                  <div className="offer-card"><img src={r.image} alt="" /><div><span className="lab">Offer</span><b>{r.title}</b><span>{baht(r.price_satang)} {r.shipping_satang > 0 ? `+ ${baht(r.shipping_satang)} ${tx("ค่าส่ง", "shipping")}` : tx("ส่งฟรี", "free shipping")}</span>{r.usual > r.price_satang && <small>{tx("ปกติ", "Usually")} <s>{baht(r.usual)}</s></small>}</div>
+                    {r.bought ? <span className="tag ok">Bought</span> : r.gone ? <span className="tag">Sold</span> : !r.open ? <span className="tag">Closed</span> : side === "buyer" ? <Btn onClick={() => buy(r.listing_id)}>Buy</Btn> : <span className="tag">Waiting</span>}</div>
+                ) : <>
+                  {r.title && <button type="button" className="mch-work" onClick={() => go(`${MARKET_LINKS.shop}/work/${r.listing_id}`)}><img src={r.image} alt="" /><small>Work</small><b>{r.title}</b><small>{baht(r.price_satang)}</small></button>}
+                  {r.has_photo && <ChatPhoto id={r.id} />}
+                  {r.body && <p>{(!plain[r.id] && words.by[r.id]) || r.body}</p>}
+                </>}
+                {words.by[r.id] && <button type="button" className="link mch-orig" aria-pressed={!!plain[r.id]} onClick={() => setPlain({ ...plain, [r.id]: !plain[r.id] })}>{plain[r.id] ? "Translation" : "Original"}</button>}
+              </div>
+              <small className="mch-t">{r.sender === me && r.read && <span>Read</span>}{timeOnly(r.at)}</small>
+            </li>,
+          ])}
         </ol>
-        {!rows.length && <p className="th">{tx("ถามเรื่องขนาด สี กรอบ หรือการส่งได้เลย", "Ask about size, colour, framing or shipping")}</p>}
-        {work && <p className="box asking"><img src={work.image} alt="" /><span>{work.title}</span><button type="button" className="link" onClick={() => setAbout(null)}>Remove</button></p>}
-        {photo && <p className="box asking"><img src={photo} alt="" /><span>{tx("รูปที่จะส่ง", "Photo to send")}</span><button type="button" className="link" onClick={() => setPhoto("")}>Remove</button></p>}
-        <div className={risky ? "safe risky" : "safe"}><Icon name="lock" /><span>{risky ? tx("จ่ายผ่านตะกร้าเท่านั้น โอนตรงแล้วเราตามเงินให้ไม่ได้", "Pay through the cart only. We can't get back money sent directly") : tx("จ่ายผ่านตะกร้าเท่านั้น", "Pay through the cart only")}</span>
-          {reported ? <span className="tag">Reported</span> : !!rows.length && <Ask link label="Report" title="Report this conversation?" sub={tx("ทีมงานจะอ่านบทสนทนานี้ได้ อีกฝ่ายไม่รู้", "Our team can then read it. The other person isn't told")} field="What is wrong" run={(t) => m.call(me, "chat_report", buyer, shop, t)} done={tx("ส่งเรื่องแล้ว ทีมงานจะดูให้", "Sent. Our team will look")} />}</div>
-        <form className="write" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <label className="round soft" aria-label="Add a photo"><Icon name="camera" /><input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => setPhoto(await shrink(file))); }} /></label>
-          <textarea rows={1} aria-label="Message" placeholder={tx("พิมพ์ข้อความ", "Write a message")} value={text} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
-          <Btn onClick={send} disabled={(!text.trim() && !photo) || text.length > 1000}>Send</Btn>
-        </form>
+        <div className={risky ? "safe risky" : "safe"}><Icon name="lock" /><span>{risky ? tx("จ่ายผ่านตะกร้าเท่านั้น โอนตรงแล้วเราตามเงินให้ไม่ได้", "Pay through the cart only. We can't get back money sent directly") : tx("จ่ายผ่านตะกร้าเท่านั้น", "Pay through the cart only")}</span></div>
+        {work && <p className="mch-hold"><img src={work.image} alt="" /><span><small>{tx("ถามเรื่อง", "About")}</small>{work.title}</span><button type="button" className="mch-rb" aria-label="Remove" onClick={() => setAbout(null)}><Icon name="close" /></button></p>}
+        {photo && <p className="mch-hold"><img src={photo} alt="" /><span>{tx("รูปที่จะส่ง", "Photo to send")}</span><button type="button" className="mch-rb" aria-label="Remove" onClick={() => setPhoto("")}><Icon name="close" /></button></p>}
         {text.length > 800 && <small className={text.length > 1000 ? "count-left warn" : "count-left"}>{text.length.toLocaleString("en-US")} / 1,000{text.length > 1000 && tx(" ยาวเกินไป แบ่งส่ง", " Too long, send it in parts")}</small>}
-      </Card>
+        <form className="mch-cmp" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+          <label className="mch-rb" title="Add a photo"><Icon name="image" /><input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => setPhoto(await shrink(file))); }} /></label>
+          {side === "shop" && <button type="button" className="mch-rb" aria-label="Make an offer" title="Make an offer" onClick={() => setOffer(true)}><Icon name="tag" /></button>}
+          <textarea ref={box} rows={1} aria-label="Message" placeholder={tx("พิมพ์ข้อความ", "Write a message")} value={text} enterKeyHint="send" onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
+          <button type="submit" className="mch-send" aria-label="Send" disabled={(!text.trim() && !photo) || text.length > 1000}><Icon name="send" /></button>
+        </form>
+      </section>
+      {info && <Together who={who[0]} buyer={buyer} shop={shop} side={side}>
+        <div className="mch-sec">{reported ? <span className="tag">Reported</span> : !!rows.length && <Ask link label="Report" title="Report this conversation?" sub={tx("ทีมงานจะอ่านบทสนทนานี้ได้ อีกฝ่ายไม่รู้", "Our team can then read it. The other person isn't told")} field="What is wrong" run={(t) => m.call(me, "chat_report", buyer, shop, t)} done={tx("ส่งเรื่องแล้ว ทีมงานจะดูให้", "Sent. Our team will look")} />}</div>
+      </Together>}
       {offer && <OfferSheet buyer={buyer} name={who[0].name} rows={rows} onClose={() => setOffer(false)} />}
-    </div>
+    </>
   );
 }
 

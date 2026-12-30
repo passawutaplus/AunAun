@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { WHO } from "../../api/_market/people.js";
 import { Face } from "./face";
 import { Stars } from "./order";
+import { sets } from "./parcel";
 import type { Row } from "./market";
 import { shrink } from "./photos";
 import { Ask, BackBtn, Btn, Field, Icon, Sheet, useApp, useRows } from "./ui";
@@ -145,7 +146,8 @@ export function ReviewSum({ rows, file }: { rows: Row[]; file?: boolean }) {
 }
 
 /** Write or change a review: three questions, words, up to 5 photos and one clip. `like` = the marks given to another work of the same order. */
-export function ReviewSheet({ item, mine, like, onPosted, onClose }: { item: Row; mine?: Row; like?: Marks; onPosted?: (m: Marks) => void; onClose: () => void }) {
+/** `also` = other options of the same work in this order: one opinion counts for all of them. */
+export function ReviewSheet({ item, also = [], mine, like, onPosted, onClose }: { item: Row; also?: Row[]; mine?: Row; like?: Marks; onPosted?: (m: Marks) => void; onClose: () => void }) {
   const { m, me, act } = useApp();
   const [old] = useState<Media[]>((mine?.media ?? []) as Media[]);
   const [marks, setMarks] = useState<Marks>({ stars_work: mine?.stars_work ?? 0, stars_ship: mine?.stars_ship ?? like?.stars_ship ?? 0, stars_shop: mine?.stars_shop ?? like?.stars_shop ?? 0 });
@@ -162,12 +164,13 @@ export function ReviewSheet({ item, mine, like, onPosted, onClose }: { item: Row
   });
   const post = () => act(async () => {
     await m.call(me, "review_save", item.id, marks.stars_work, marks.stars_ship, marks.stars_shop, text);
+    for (const i of also) await m.call(me, "review_save", i.id, marks.stars_work, marks.stars_ship, marks.stars_shop, text);
     for (const x of old) if (!x.gone && !media.some((y) => y.id === x.id)) { await m.call(me, "review_media_remove", x.id); x.gone = true; }
     // Kept as they go up, so pressing Post again after a lost connection sends only the rest.
     for (const x of media) if (!x.id) x.id = (await m.call(me, "review_media_add", item.id, x.kind, x.thumb, x.data)) as string;
   }, tx("ลงรีวิวแล้ว ขอบคุณ", "Review posted. Thank you"));
   return (
-    <Sheet title={mine ? "Edit your review" : "How was it?"} sub={item.title} dirty={text !== (mine?.body ?? "") || media.length !== old.length || media.some((x) => !x.id)} onClose={onClose}>
+    <Sheet title={mine ? "Edit your review" : "How was it?"} sub={sets([item, ...also])[0].title} dirty={text !== (mine?.body ?? "") || media.length !== old.length || media.some((x) => !x.id)} onClose={onClose}>
       <div className="ask-stars">{ASKED.map((q) => {
         const { icon, name, th, en } = q.k === "stars_ship" && item.kind === "digital" ? FILE : q;
         return (
@@ -193,13 +196,13 @@ export function ReviewSheet({ item, mine, like, onPosted, onClose }: { item: Row
 }
 
 /** Next to a work the buyer has: write, or change. */
-export function Review({ item, mine }: { item: Row; mine?: Row }) {
+export function Review({ item, also, mine }: { item: Row; also?: Row[]; mine?: Row }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {mine && <span className="mine-stars"><Stars n={mine.stars} /></span>}
       <button type="button" className="link" onClick={() => setOpen(true)}>{mine ? "Edit your review" : "Write a review"}</button>
-      {open && <ReviewSheet item={item} mine={mine} onClose={() => setOpen(false)} />}
+      {open && <ReviewSheet item={item} also={also} mine={mine} onClose={() => setOpen(false)} />}
     </>
   );
 }

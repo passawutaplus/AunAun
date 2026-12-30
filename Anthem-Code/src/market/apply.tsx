@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { MARKET_LINKS } from "./flag";
-import type { Topic } from "./guide";
 import type { Row } from "./market";
+import { SellIntro } from "./sell";
 import { PhotoInput, SAMPLE } from "./photos";
-import { BankFields, Btn, Card, Elsewhere, Field, Icon, KV, useApp, useRows } from "./ui";
+import { BankFields, Btn, Card, Field, KV, useApp, useRows } from "./ui";
 import { dayTime, tx } from "./words";
 
 const STEPS = ["Shop", "Identity", "Bank", "Review"];
@@ -26,7 +26,7 @@ const draft = (me: string | null) => { try { return JSON.parse(sessionStorage.ge
 
 /** What selling means, then the application with KYC. */
 function Form({ shop, before }: { shop?: Row; before?: Row }) {
-  const { m, me, act, explain, go } = useApp();
+  const { m, me, act, go } = useApp();
   const [step, setStep] = useState(-1);
   const [tried, setTried] = useState(false);
   const [taken, setTaken] = useState(false);
@@ -38,16 +38,12 @@ function Form({ shop, before }: { shop?: Row; before?: Row }) {
     <div className="acts"><Btn kind="line" onClick={() => next(step - 1)}>Back</Btn><Btn onClick={async () => { if (ok) await onOk(); else setTried(true); }}>{label}</Btn></div>
   );
   if (step < 0) {
-    const facts: [string, string, string, Topic][] = [["badge", "Verified shops only", tx("สมัครด้วยบัตรและบัญชี", "With your ID and bank"), "kyc"], ["wallet", "You keep 90%", tx("ค่าส่งเป็นของคุณทั้งหมด", "And all of the shipping"), "commission"], ["clock", "Paid in 3 days", tx("นับจากวันที่กดถอน", "After you withdraw"), "wallet"]];
+    if (!shop) return <SellIntro onApply={() => next(0)} />;
     return (
-      <div className="stack">
-        <Card title={shop ? "Fix and send again" : "Sell on SAMECOR"} info="sell">
-          {shop?.review_note && <p className="box">{tx("ทีมงานขอให้แก้", "Please fix")}: {shop.review_note}</p>}
-          <div className="facts-3">{facts.map(([icon, a, b, about]) => <button type="button" key={a} onClick={() => explain(about)}><Icon name={icon} /><b>{a}</b><small>{b}</small></button>)}</div>
-          <div className="acts start"><Btn onClick={() => next(0)}>{shop ? "Edit application" : "Apply to sell"}</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/rules/selling`)}>Selling rules</Btn></div>
-        </Card>
-        <Elsewhere />
-      </div>
+      <Card title="Fix and send again" info="sell">
+        {shop.review_note && <p className="box">{tx("ทีมงานขอให้แก้", "Please fix")}: {shop.review_note}</p>}
+        <div className="acts start"><Btn onClick={() => next(0)}>Edit application</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/rules/selling`)}>Selling rules</Btn></div>
+      </Card>
     );
   }
   const same = !!f.holder.trim() && plain(f.holder) === plain(f.legal);
@@ -99,6 +95,5 @@ export const InReview = ({ shop }: { shop: Row }) => (
       <KV rows={[["Shop", shop.name], ["About", shop.bio || "–"]]} />
       <p className="th">{tx("รู้ผลภายใน 2 วันทำการ ทางกระดิ่งและเมล ระหว่างนี้ซื้องานได้ตามปกติ", "You hear from us within 2 business days, in the bell and by mail. You can buy meanwhile.")}</p>
     </Card>
-    <Elsewhere />
   </div>
 );

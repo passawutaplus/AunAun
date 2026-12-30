@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AddressBook } from "./address";
 import { Grid } from "./buyer";
 import { Latest, Messages } from "./chat";
 import { Docs, ReceiptName } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { NotifySettings } from "./notify";
+import { SettingsPage } from "./settings";
 import { OrderPage, OrderRow, OrderTable } from "./order";
 import { Unpaid } from "./pay";
 import { Likes } from "./social";
@@ -18,14 +20,29 @@ export function MyApp() {
   if (!me) return <LoginFirst title="Log in first" text={tx("ดูออเดอร์ ข้อความ และใบเสร็จของคุณ", "To see your orders, messages and receipts")} />;
   switch (path[0]) {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
-    case "receipts": return <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" tools={<NameOnReceipts />} empty={tx("ยังไม่มีใบเสร็จ", "No receipts yet")} />;
-    case "certificates": return <Certificates />;
     case "likes": return <Likes grid={(rows) => <Grid rows={rows} />} />;
     case "messages": return <Messages side="buyer" />;
-    case "addresses": return <AddressBook side="buyer" />;
-    case "notifications": return <NotifySettings />;
+    case "settings": return <Settings />;
+    // Pages of their own until 30 Dec 2026; mails sent before that still point there.
+    case "receipts": case "addresses": case "notifications": return <Moved to={`settings/${path[0]}`} />;
+    case "certificates": return <Moved to="orders?view=certificates" />;
     default: return <Overview />;
   }
+}
+
+const Moved = ({ to }: { to: string }) => {
+  const navigate = useNavigate();
+  useEffect(() => navigate(`${MARKET_LINKS.my}/${to}`, { replace: true }), [to]);
+  return null;
+};
+
+function Settings() {
+  const { me } = useApp();
+  return <SettingsPage rows={[
+    { key: "receipts", icon: "book", label: "Receipts", say: tx("ใบเสร็จทุกใบ และชื่อที่ใช้ออก", "Every receipt, and the name on them"), body: <Docs name="myDocs" args={[me, "buyer"]} title="Receipts" tools={<NameOnReceipts />} empty={tx("ยังไม่มีใบเสร็จ", "No receipts yet")} /> },
+    { key: "addresses", icon: "pin", label: "Addresses", say: tx("ที่อยู่รับของ เซฟได้ 3 ที่", "Where works are sent, up to 3"), body: <AddressBook side="buyer" /> },
+    { key: "notifications", icon: "bell", label: "Notifications", say: tx("แจ้งเตือน เมล และภาษา", "Push, e-mail and language"), body: <NotifySettings /> },
+  ]} />;
 }
 
 const NameOnReceipts = () => {
@@ -77,7 +94,10 @@ function Orders() {
   const { me, go } = useApp();
   const [show, setShow] = useState(() => new URLSearchParams(location.search).get("show") ?? "");
   const rows = useRows("buyerOrders", [me]);
+  const certs = new URLSearchParams(useLocation().search).get("view") === "certificates";
   if (!rows) return null;
+  const views = <div className="chips views"><button type="button" aria-pressed={!certs} onClick={() => go("orders")}>Orders</button><button type="button" aria-pressed={certs} onClick={() => go("orders?view=certificates")}>Certificates</button></div>;
+  if (certs) return <Certificates views={views} />;
   if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} action={<Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>} />;
   const shown = rows.filter((o) => inGroup(show, o.status));
   return (
@@ -85,6 +105,7 @@ function Orders() {
     <Unpaid />
     <Owed rows={rows} />
     <Card title="Orders">
+      {views}
       <div className="chips">{[["", "All"], ...GROUPS].map(([k, l]) => <button type="button" key={k as string} aria-pressed={show === k} onClick={() => setShow(k as string)}>{l}</button>)}</div>
       {shown.length ? <OrderTable>{shown.map((o) => <OrderRow key={o.id} o={o} who={o.shop} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "None here")}</p>}
     </Card>
@@ -92,18 +113,20 @@ function Orders() {
   );
 }
 
-function Certificates() {
+function Certificates({ views }: { views: React.ReactNode }) {
   const { me, go } = useApp();
-  const rows = useRows("myCertificates", [me]);
+  // An open edition has no number to vouch for.
+  const rows = useRows("myCertificates", [me])?.filter((c) => c.edition_size || c.kind === "original");
   if (!rows) return null;
   return (
     <Card title="Certificates" info="certificate" side={<button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/certificate`)}>Check a code</button>}>
+      {views}
       {rows.map((c) => (
         <button type="button" className="line order" key={c.code} onClick={() => go(`${MARKET_LINKS.shop}/certificate/${c.code}`)}>
           <img src={c.image} alt="" /><div><b>{[c.title, copyNo(c)].filter(Boolean).join(" · ")}</b><small className="num">{c.code}</small></div><span className="tag">{c.status === "valid" ? "Valid" : "Pending"}</span>
         </button>
       ))}
-      {!rows.length && <p className="th">{tx("ได้พร้อมงานต้นฉบับและพริ้นท์ทุกชิ้น", "Comes with every original and print")}</p>}
+      {!rows.length && <p className="th">{tx("ได้พร้อมงานต้นฉบับและงานที่จำกัดจำนวน", "Comes with every original and limited edition")}</p>}
     </Card>
   );
 }

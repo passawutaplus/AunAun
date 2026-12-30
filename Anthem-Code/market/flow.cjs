@@ -153,12 +153,12 @@ const SAMPLE = "Use a sample photo (preview)";
   }
 
   await skip("+7 days");
-  await my("receipts"); await shot("my-receipts"); await my("certificates"); await page.getByText("Valid").first().waitFor(); await shot("my-certificates");
+  await my("settings/receipts"); await shot("my-receipts"); await my("orders?view=certificates"); await page.getByText("Valid").first().waitFor(); await shot("my-certificates");
   await as("nok", "wallet"); await shot("wallet");
   await press("Withdraw"); await page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click(); await says("On its way");
   await as("admin"); await shot("admin-todo");
   await page.getByRole("button", { name: "Test slip" }).first().click(); await page.getByAltText("Test slip").waitFor(); await shot("test-slip"); await press("Close");
-  await confirm("Transferred", "Confirm", "KB20261228"); await as("admin"); await page.getByRole("button", { name: "Refunded", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261229"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await confirm("Mark as sent", "Confirm", "KB20261228"); await as("admin"); await page.getByRole("button", { name: "Mark as sent", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261229"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" });
   await as("admin", "books"); await page.getByText("Balanced").waitFor(); await shot("books");
   await as("admin", "tax"); await page.getByText("Month by month").waitFor(); await shot("tax");
   await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 digits");

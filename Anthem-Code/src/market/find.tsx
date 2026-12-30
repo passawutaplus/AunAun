@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Row } from "./market";
-import { asked, CATEGORIES, categoryOf, told } from "./specs";
+import { alsoCalled, asked, CATEGORIES, categoryOf, told } from "./specs";
 import { Icon } from "./ui";
 import { KINDS } from "./words";
 
@@ -22,7 +22,7 @@ const THAI_KIND: Record<string, string> = { original: "ต้นฉบับ ภ
 /** Does this work fit what was picked? `but` = leave one choice out, to count what it would give. */
 export const fits = (l: Row, f: Find, but?: "kind" | "cat" | "shop" | "price") => {
   const c = categoryOf(l.category);
-  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]} ${c ? `${c.label} ${c.th} ${asked(c, l.specs).filter((x) => x.type !== "yes").map((x) => told(x, l.specs)).join(" ")}` : ""}`.toLowerCase();
+  const text = `${l.title} ${l.shop} ${l.profile} ${l.medium} ${l.story} ${THAI_KIND[l.kind]} ${c ? `${c.label} ${c.th} ${alsoCalled(c.key)} ${asked(c, l.specs).filter((x) => x.type !== "yes").map((x) => told(x, l.specs)).join(" ")}` : ""}`.toLowerCase();
   return (but === "kind" || !f.kind || l.kind === f.kind) && (but === "kind" || but === "cat" || !f.cat || l.category === f.cat) && (but === "shop" || !f.shop || l.shop_id === f.shop) && (but === "price" || inPrice(l, f.price))
     && (!f.sold || left(l) > 0) && f.words.toLowerCase().split(/\s+/).every((w) => text.includes(w));
 };
@@ -40,7 +40,7 @@ export const closeness = (l: Row, typed: string) => {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return 0;
   const c = categoryOf(l.category);
-  const names = `${l.title} ${l.shop} ${c?.label ?? ""} ${c?.th ?? ""}`.toLowerCase().split(/\s+/);
+  const names = `${l.title} ${l.shop} ${c?.label ?? ""} ${c?.th ?? ""} ${c ? alsoCalled(c.key) : ""}`.toLowerCase().split(/\s+/);
   const score = words.map((w) => Math.max(...names.map((n) => (n.startsWith(w) ? 2 : n.includes(w) ? 1.5 : alike(w, n)))));
   return score.reduce((a, b) => a + b, 0) / words.length;
 };
@@ -88,15 +88,23 @@ export function Picked({ f, set, rows }: { f: Find; set: (f: Find) => void; rows
 
 /** The same choices twice: a column beside the works on computers, a sheet on phones. */
 export function Filters({ f, set, rows, sort }: { f: Find; set: (f: Find) => void; rows: Row[]; sort?: boolean }) {
-  const shops = [...new Map(rows.map((l) => [l.shop_id, l.shop])).entries()];
+  const [who, setWho] = useState("");
+  const [every, setEvery] = useState(false);
+  // The shops with most to show first; the rest behind a button, and a box to find one by name.
+  const count = (id: string) => rows.filter((l) => l.shop_id === id).length;
+  const all = [...new Map(rows.map((l) => [l.shop_id, l.shop] as [string, string])).entries()].sort((a, b) => count(b[0]) - count(a[0]));
+  const named = who.trim() ? all.filter(([, n]) => n.toLowerCase().includes(who.trim().toLowerCase())) : all;
+  const shops = every || who.trim() ? named : named.filter(([id], i) => i < 5 || id === f.shop);
   const cats = CATEGORIES.filter((c) => (!f.kind || c.kind === f.kind) && rows.some((l) => l.category === c.key));
   const group = (title: string, key: "kind" | "cat" | "shop" | "price", options: [string, string][], is: (l: Row, k: string) => boolean) => {
     const pool = rows.filter((l) => fits(l, f, key));
-    return <fieldset className="pick">
+    return <fieldset className={`pick by-${key}`}>
       <legend>{title}</legend>
+      {key === "shop" && all.length > 5 && <input type="search" aria-label="Find a shop" placeholder="Find a shop" value={who} onChange={(e) => setWho(e.target.value)} />}
       {[["", "All"], ...options].map(([k, l]) => (
         <button type="button" key={k} aria-pressed={f[key] === k} onClick={() => set({ ...f, [key]: k, ...(key === "kind" ? { cat: "" } : {}) })}>{l}<small>{k ? pool.filter((r) => is(r, k)).length : pool.length}</small></button>
       ))}
+      {key === "shop" && !who.trim() && all.length > 5 && <button type="button" className="more-shops" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? "Show fewer" : `All ${all.length} shops`}<Icon name="down" /></button>}
     </fieldset>;
   };
   return (
@@ -105,7 +113,7 @@ export function Filters({ f, set, rows, sort }: { f: Find; set: (f: Find) => voi
       {group("Type", "kind", KINDS, (r, k) => r.kind === k)}
       {!sort && cats.length > 1 && group("Category", "cat", cats.map((c) => [c.key, c.label]), (r, k) => r.category === k)}
       {group("Price", "price", Object.entries(PRICES).map(([k, [l]]) => [k, l]), inPrice)}
-      {group("Artist", "shop", shops, (r, k) => r.shop_id === k)}
+      {group("Shop", "shop", shops, (r, k) => r.shop_id === k)}
       <label className="check"><input type="checkbox" checked={f.sold} onChange={(e) => set({ ...f, sold: e.target.checked })} />Hide sold works</label>
     </>
   );

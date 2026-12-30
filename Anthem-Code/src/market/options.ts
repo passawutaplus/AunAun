@@ -27,8 +27,8 @@ export function combos(list: Head[], l: Row | null): Combo[] {
     return { key: vs.map((x) => x.id).join("|"), pick, was: had && had.sold + had.reserved > 0 ? had : undefined, sold: had?.sold ?? 0, left: had?.edition_total == null ? null : had.edition_total - had.sold - had.reserved, gone: had?.edition_size != null && had.sold >= had.edition_size };
   });
 }
-/** A new option starts as the work itself. */
-export const freshCell = (f: { price: string; of: string; stock: string; ship: string; more: string; weight: string }): Cell => ({ price: f.price, of: f.of, stock: f.stock, ship: f.ship, more: f.more, weight: f.weight });
+/** A new work's options start as what was typed for the work. One added later starts empty: a guess would sell an XXL at the price of an S. (`had` = the work has options already.) */
+export const freshCell = (f: { price: string; of: string; stock: string; ship: string; more: string; weight: string }, had = false): Cell => ({ ...(had ? { price: "", of: "", stock: "" } : { price: f.price, of: f.of, stock: f.stock }), ship: f.ship, more: f.more, weight: f.weight });
 
 /** The options of a saved work, as the form keeps them. */
 export function startHeads(l: Row | null) {
@@ -60,6 +60,8 @@ export function headErrors(list: Head[], n: number): (string | false)[] {
   });
 }
 
+/** What the database takes for one parcel, in baht. */
+export const MOST_SHIP = 50000;
 const whole = (v: string, from: number, to: number) => Number.isInteger(num(v)) && num(v) >= from && num(v) <= to;
 export function cellErrors(x: Cell, c: Combo, apart: boolean): Partial<Cell> {
   const e: Partial<Cell> = {}, price = toSatang(x.price);
@@ -71,6 +73,7 @@ export function cellErrors(x: Cell, c: Combo, apart: boolean): Partial<Cell> {
   }
   if (apart) {
     if (!(num(x.ship) >= 0)) e.ship = tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0");
+    else if (num(x.ship) > MOST_SHIP) e.ship = tx("ไม่เกิน ฿50,000", "฿50,000 at most");
     if (x.more.trim() && !(num(x.more) >= 0 && toSatang(x.more) <= toSatang(x.ship))) e.more = tx("ต้องไม่แพงกว่าค่าส่ง", "Not more than the shipping price");
     if (x.weight.trim() && !whole(x.weight, 10, 100000)) e.weight = tx("เป็นกรัม เลขเต็ม", "Whole grams");
   }
