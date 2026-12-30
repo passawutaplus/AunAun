@@ -55,6 +55,7 @@ export const QUERIES = {
   certificateFind: "select * from certificate_find($1)",
 
   // Buyer
+  slides: "select id, title, line, image, link, shown from slides order by place",
   shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc, l.title`,
   // The page of an option is the page of its work.
   work: `select ${LISTING}, l.photos, ${VARIANTS} from listings l join shops s on s.id = l.shop_id where l.id = (select coalesce(x.variant_of, x.id) from listings x where x.id = $1)`,

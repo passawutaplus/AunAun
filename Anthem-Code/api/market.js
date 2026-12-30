@@ -19,6 +19,8 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** @type {Market | undefined} */
 let market;
 let lastRound = 0;
+const FIRST_SLIDES = [["Painted by hand", "ต้นฉบับ มีชิ้นเดียว", "tide", "painting"], ["Ton Press", "ภาพพิมพ์มือจากกรุงเทพฯ", "grid", "handmade_print"], ["Prints for your wall", "เริ่มต้นหลักร้อย", "suns", "art_print"]]
+  .map(([title, line, img, cat]) => ({ id: img, title, line, image: `/images/market/${img}.webp`, link: `/market?cat=${cat}`, shown: true }));
 
 /** What a server clock would do: once a minute at most, on the back of a visit. @param {Market} m @param {import("./_market/stripe.js").Ask | null} ask */
 async function round(m, ask, now = Date.now()) {
@@ -63,7 +65,11 @@ async function run(b, site, pass) {
   }
   if (b.op === "read") {
     if (!Object.hasOwn(QUERIES, b.name)) throw new Error("bad_request");
-    return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list);
+    return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list).catch((e) => {
+      // Until 017_slides.sql is installed: the same three it starts with.
+      if (b.name === "slides" && e.code === "42P01") return FIRST_SLIDES;
+      throw e;
+    });
   }
   // Links to the main site are checked there first. "post_check" only looks, so a form can ask before it saves.
   if (b.op === "post_check" || (b.op === "call" && b.name === "listing_post" && list[1])) {
