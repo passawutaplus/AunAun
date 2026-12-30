@@ -34,9 +34,9 @@ const bots = [
   { id: "BUYER-02", name: "นักช้อปตัวยง", run: async (h) => {
     const p = h.page, prices = () => p.locator(".cell .price").allInnerTexts().then((l) => l.map((x) => Number(x.replace(/[^\d]/g, ""))));
     await h.at("buyer"); await h.cookies();
-    await h.ev("ค้นชื่องาน เหลือเฉพาะที่ตรง", async () => { await p.getByLabel("Search", { exact: true }).fill("seven"); await p.waitForTimeout(200); return (await p.locator(".cell").count()) === 1; });
-    await h.ev("ค้นภาษาไทย", async () => { await p.getByLabel("Search", { exact: true }).fill("ภาพพิมพ์"); await p.waitForTimeout(200); return (await p.locator(".cell").count()) > 2; });
-    await h.ev("ค้นไม่เจอ มีทางกลับ", async () => { await p.getByLabel("Search", { exact: true }).fill("zzzz"); await h.sees("Nothing matches"); await h.press("Show all"); return (await p.locator(".cell").count()) > 4; });
+    await h.ev("ค้นชื่องาน เหลือเฉพาะที่ตรง", async () => { await p.getByRole("searchbox", { name: "Search", exact: true }).fill("seven"); await p.waitForTimeout(200); return (await p.locator(".cell").count()) === 1; });
+    await h.ev("ค้นภาษาไทย", async () => { await p.getByRole("searchbox", { name: "Search", exact: true }).fill("ภาพพิมพ์"); await p.waitForTimeout(200); return (await p.locator(".cell").count()) > 2; });
+    await h.ev("ค้นไม่เจอ มีทางกลับ", async () => { await p.getByRole("searchbox", { name: "Search", exact: true }).fill("zzzz"); await h.sees("Nothing matches"); await h.press("Show all"); return (await p.locator(".cell").count()) > 4; });
     await h.ev("เรียงราคาต่ำไปสูง", async () => { await p.getByLabel("Sort").selectOption("low"); await p.waitForTimeout(200); const l = await prices(); return l.every((x, i) => !i || l[i - 1] <= x); });
     await h.ev("เรียงราคาสูงไปต่ำ", async () => { await p.getByLabel("Sort").selectOption("high"); await p.waitForTimeout(200); const l = await prices(); return l.every((x, i) => !i || l[i - 1] >= x); });
     await h.ev("กรองราคาต่ำกว่า ฿1,000 ตรงทุกชิ้น", async () => { await p.locator(".filter-side").getByRole("button", { name: /^Under/ }).click(); await p.waitForTimeout(200); return (await prices()).every((x) => x < 1000); });
@@ -181,7 +181,7 @@ const bots = [
     for (const [n, title] of evil) await h.ev(`ชื่องานเป็น${n} แสดงเป็นตัวหนังสือ ไม่ล้น`, async () => { await save({ title }); await h.at("guest"); await p.locator(".work").first().waitFor(); if (await p.evaluate(() => window.__x)) return false; return !!(await h.work(title)) && (await h.over()) <= 0; });
     for (const [n, price] of [["ติดลบ", -100], ["0", 0], ["ทศนิยมสตางค์", 100.5], ["ใหญ่เกินจริง", 9e14], ["ตัวหนังสือ", "abc"]]) await h.ev(`ราคา${n} ระบบไม่รับ`, async () => { try { await save({ price_satang: price }); } catch (e) { return e.message === "server_error" ? { warn: "ไม่รับ แต่ตอบเป็นข้อผิดพลาดระบบ แทนคำที่คนเข้าใจ" } : true; } throw new Error("was allowed"); });
     await h.ev("ฟอร์ม: ราคา 1,290.555 ถูกปัดหรือเตือน", async () => { const f = form(h); await f.open(); await p.getByLabel("Price (THB)").fill("1290.555"); await h.press("Save"); await p.waitForTimeout(300); return true; });
-    await h.ev("ค้นหาด้วยอักขระพิเศษ ไม่พัง", async () => { await h.at("guest"); await p.getByLabel("Search", { exact: true }).fill("%_'\"\\<>(["); await h.sees("Nothing matches"); });
+    await h.ev("ค้นหาด้วยอักขระพิเศษ ไม่พัง", async () => { await h.at("guest"); await p.getByRole("searchbox", { name: "Search", exact: true }).fill("%_'\"\\<>(["); await h.sees("Nothing matches"); });
     await h.ev("ที่อยู่ไม่มีรหัสไปรษณีย์ จ่ายไม่ได้", async () => { const l = await h.work("Seven Suns"); await h.call("buyer", "cart_set", l.id, 1); return h.refused(() => h.call("buyer", "checkout_start", crypto.randomUUID(), T, "081", "x")); });
     await h.ev("ชื่อฟังก์ชันแปลก ๆ เรียกไม่ได้", async () => { const r = await h.api({ op: "call", actor: null, name: "a; select 1", args: [] }); return !!r.error; });
   } },
