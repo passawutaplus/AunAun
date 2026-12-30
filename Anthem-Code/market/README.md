@@ -8,6 +8,8 @@ The art marketplace inside samecor.com's own code: shop `/market`, artist `/mark
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
 - **Files are off** for now (`src/market/sells.js`): the shop opens with works that go in a parcel. Nothing was taken out; `true` brings files back in the shop, the form, the rules, the samples and the server.
 
+**Mock works**: the owner's "Add mock works" (Preview tools) puts 48 made-up works from 8 shops in the shop, every kind (`api/_market/mock.js`). Titles start with [BOT-TEST]; the shops count as testers, so nothing reaches LINE or a mailbox. "Clear everything" takes them out.
+
 ## Stock
 
 - `edition_total - sold - reserved` is what can be sold now, everywhere. `edition_size` is the promise on the certificate, `away` the part of `sold` that went without us. An artist takes copies out (`stock_out`), puts a mistake back (`stock_undo`) or counts again (`stock_set`); `stock_log` shows every change beside our own orders.

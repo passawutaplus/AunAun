@@ -1,7 +1,7 @@
 import { WHO } from "./people.js";
 import { SELLS_FILES } from "../../src/market/sells.js";
 
-/** @type {{ by: string, kind: string, title: string, category: string, specs: Record<string, any>, photos?: string[], medium: string, size?: string, baht: number, ship?: number, more?: number, g?: number, parcel?: string, of?: number, img: string, file?: string, ai?: string, story: string, options?: { name: string, values: string[] }[], each?: { pick: string[], baht: number, of: number, ship?: number, more?: number, g?: number, cm?: [number, number] }[] }[]} */
+/** @type {{ by: string, kind: string, title: string, category: string, specs: Record<string, any>, photos?: string[], medium: string, size?: string, baht: number, ship?: number, more?: number, g?: number, parcel?: string, of?: number, stock?: number, img: string, file?: string, ai?: string, story: string, options?: { name: string, values: string[] }[], each?: { pick: string[], baht: number, of: number, ship?: number, more?: number, g?: number, cm?: [number, number] }[] }[]} */
 const WORKS = [
   { by: WHO.nok, kind: "original", title: "Low Tide, Morning", category: "painting", specs: { w: 60, h: 80, d: 3, technique: "Acrylic", surface: "Canvas", frame: "Not framed", ready_to_hang: true, varnish: "Satin", signed: "By hand, on the back", year: 2026, subject: "Landscape", condition: "New", weight_kg: 2.4, care: "Keep out of direct sun" }, photos: ["/images/market/sample-pack.webp"], medium: "Acrylic on canvas", size: "60 × 80 cm", baht: 12500, ship: 350, g: 4200, parcel: "70 × 90 × 8 cm", img: "tide", story: "ทะเลตอนน้ำลง วาดจากความทรงจำที่ประจวบฯ มีเท็กซ์เจอร์สีหนาช่วงขอบฟ้า\nLow tide in Prachuap, painted from memory, with thick paint along the horizon. Signed, unframed." },
   { by: WHO.nok, kind: "print", title: "Seven Suns", category: "art_print", specs: { w: 29.7, h: 42, technique: "Giclée", paper: "Cotton paper", gsm: 310, finish: "Matte", ink: "Pigment", border: 1, signed: "By hand, on the front", numbered: true, frame: "Not framed", subject: "Abstract", year: 2026, printer: "Me, in my studio", made_in: "Thailand", care: "Keep out of direct sun" }, medium: "Giclée on cotton paper 310 gsm", size: "A3 · 29.7 × 42 cm", baht: 1290, ship: 80, more: 20, g: 350, parcel: "Tube 45 cm", of: 30, img: "suns", story: "พิมพ์จำกัด 30 ใบ เซ็นและใส่เลขด้วยมือทุกใบ\nThirty prints, each signed and numbered by hand. Unframed." },
@@ -49,10 +49,10 @@ export async function seed(m, files = SELLS_FILES) {
 }
 
 /** @param {import("./market.js").Market} m @param {string} by @param {(typeof WORKS)[number]} w */
-const list = (m, by, w) => m.call(by, "listing_save", null, {
+export const list = (m, by, w) => m.call(by, "listing_save", null, {
   kind: w.kind, category: w.category, specs: w.specs, photos: w.photos ?? [], title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/images/market/${w.img}.webp`, file_name: w.file ?? "",
-  ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null,
-  ...(w.options ? { options: w.options, variants: w.each?.map((v) => ({ pick: v.pick, price_satang: v.baht * 100, edition_total: v.of, stock: null, ...(v.cm ? { shipping_satang: (v.ship ?? 0) * 100, shipping_extra_satang: (v.more ?? 0) * 100, weight_g: v.g, specs: { w: v.cm[0], h: v.cm[1] }, size: `${v.pick[0]} · ${v.cm[0]} × ${v.cm[1]} cm` } : {}) })) } : {}),
+  ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null, ...(w.stock ? { stock: w.stock } : {}),
+  ...(w.options ? { options: w.options, variants: w.each?.map((v) => ({ pick: v.pick, price_satang: v.baht * 100, edition_total: v.of ?? null, stock: v.stock ?? null, ...(v.cm ? { shipping_satang: (v.ship ?? w.ship ?? 0) * 100, shipping_extra_satang: (v.more ?? w.more ?? 0) * 100, weight_g: v.g ?? w.g, specs: { w: v.cm[0], h: v.cm[1] }, size: `${v.pick[0]} · ${v.cm[0]} × ${v.cm[1]} cm` } : {}) })) } : {}),
 });
 
 /** A tester's two halves: a buyer with an address, and an artist with an open shop and two works. @param {import("./market.js").Market} m @param {{ name: string, shop: string, buyer: string, artist: string }} t */

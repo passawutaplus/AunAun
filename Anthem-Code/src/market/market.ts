@@ -49,4 +49,14 @@ export class Remote {
   tick = () => this.post<null>({ op: "tick" });
   skip = (hours: number) => this.post<null>({ op: "skip", hours });
   reset = () => this.post<null>({ op: "reset" });
+  /** Fills the shop with made-up works of every kind. Pressing again adds only what is missing. */
+  mock = async () => {
+    let added = 0;
+    for (let round = 0, left = 1; left > 0; round++) {
+      const r = await this.post<{ added: number; left: number }>({ op: "mock", round });
+      added += r.added;
+      left = r.left;
+    }
+    return added;
+  };
 }
