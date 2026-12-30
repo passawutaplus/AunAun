@@ -37,7 +37,7 @@ export const Levels = ({ value, onPick, amount, without }: { value: number | nul
 
 /** What `level` per cent of the pieces in a claim comes to. */
 const worth = (o: Row, d: Row) => (level: number) => Math.round((d.pieces as { id: string; qty: number }[]).reduce((n, p) => n + (o.items.find((i: Row) => i.id === p.id)?.unit ?? 0) * p.qty, 0) * level / 100);
-const named = (o: Row, d: Row) => (d.pieces as { id: string; qty: number; nos?: number[] }[]).map((p) => { const i = o.items.find((x: Row) => x.id === p.id); return `${i?.title}${i?.qty > 1 ? ` × ${p.qty}` : ""}${p.nos?.length ? ` (No. ${p.nos.join(", ")})` : ""}`; }).join(", ");
+export const named = (o: Row, d: Row) => (d.pieces as { id: string; qty: number; nos?: number[] }[]).map((p) => { const i = o.items.find((x: Row) => x.id === p.id); return `${i?.title}${i?.qty > 1 ? ` × ${p.qty}` : ""}${p.nos?.length ? ` (No. ${p.nos.join(", ")})` : ""}`; }).join(", ");
 
 /** The amount on the table, whose turn it is, and what they can press. */
 export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "admin" }) {

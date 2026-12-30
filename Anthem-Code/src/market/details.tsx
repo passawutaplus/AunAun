@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Card, KV, useApp } from "./ui";
+import { useState, type ReactNode } from "react";
+import type { Topic } from "./guide";
+import { Card, Icon, KV, useApp } from "./ui";
 import { asked, categoryOf, filled, plain, SHEETS, told, wrong, type Category, type Spec, type Specs } from "./specs";
 import { tx } from "./words";
 import type { Row } from "./market";
@@ -9,14 +10,17 @@ const OTHER = "\u0000other";
 /** The questions of one category. `kept` = facts somebody already bought: they stay as they are. */
 export function SpecForm({ c, value, onChange, tried, kept = {}, sized }: { c: Category; value: Specs; onChange: (s: Specs) => void; tried: boolean; kept?: Specs; /** The size comes from the options. */ sized?: boolean }) {
   const list = asked(c, value);
-  const done = list.filter((x) => filled(x, value) && !wrong(x, value, c.deep)).length;
+  // What a buyer must know first; the rest is folded.
+  const first = list.filter((x) => x.need), rest = list.filter((x) => !x.need);
+  const done = rest.filter((x) => filled(x, value)).length;
+  const wrongNow = (x: Spec) => (tried || (x.type !== "size" && filled(x, value))) && wrong(x, value, c.deep);
   const set = (more: Specs) => onChange({ ...value, ...more });
+  const one = (x: Spec) => sized && x.type === "size" ? <p className="box wide" key={x.key}>{tx("ขนาดมาจากตัวเลือก แต่ละแบบมีเซนติเมตรของตัวเอง", "The size comes from your options, each with its own centimetres")}</p>
+    : <One key={x.key} x={x} c={c} value={value} set={set} bad={wrongNow(x)} locked={x.type === "size" ? "w" in kept : x.key in kept} />;
   return (
     <div className="specs">
-      <div className="spec-head"><span className="lab">Details</span><small>{done} / {list.length}</small></div>
-      <div className="meter" role="progressbar" aria-label="Details filled in" aria-valuenow={done} aria-valuemin={0} aria-valuemax={list.length}><i style={{ width: `${(done / list.length) * 100}%` }} /></div>
-      <p className="th">{done === list.length ? tx("กรอกครบทุกช่องแล้ว", "Every field is filled in") : tx("ยิ่งครบ ลูกค้ายิ่งกล้าซื้อ มี * ต้องกรอก", "The more you fill in, the surer buyers are. * is needed")}</p>
-      <div className="two-up">{list.map((x) => sized && x.type === "size" ? <p className="box wide" key={x.key}>{tx("ขนาดมาจากตัวเลือก แต่ละแบบมีเซนติเมตรของตัวเอง", "The size comes from your options, each with its own centimetres")}</p> : <One key={x.key} x={x} c={c} value={value} set={set} bad={(tried || (x.type !== "size" && filled(x, value))) && wrong(x, value, c.deep)} locked={x.type === "size" ? "w" in kept : x.key in kept} />)}</div>
+      <div className="two-up">{first.map(one)}</div>
+      {!!rest.length && <details open={!first.length || rest.some(wrongNow) || undefined}><summary><b>More details</b><small>{done} / {rest.length} · {tx("ไม่บังคับ แต่ลูกค้าถามบ่อย", "Optional, but buyers often ask")}</small><Icon name="down" /></summary><div className="two-up">{rest.map(one)}</div></details>}
     </div>
   );
 }
@@ -62,20 +66,30 @@ function One({ x, c, value, set, bad, locked }: { x: Spec; c: Category; value: S
 }
 
 /** What the artist said about the work, on its page. What they left out can be asked in one tap. */
-export function Facts({ l, onAsk }: { l: Row; onAsk?: (what: string) => void }) {
+export function Facts({ l, onAsk, type, more, buying, foot }: { l: Row; onAsk?: (what: string) => void; type: string; more: [string, ReactNode, Topic?][]; buying: [string, ReactNode, Topic?][]; foot?: ReactNode }) {
   const { me } = useApp();
   const [all, setAll] = useState(false);
   const c = categoryOf(l.category);
-  if (!c) return null;
   const s = (l.specs ?? {}) as Specs;
-  const have = asked(c, s).filter((x) => filled(x, s));
-  const gaps = asked(c, s).filter((x) => !filled(x, s) && !["subject", "care", "made_in", "printer", "isbn", "condition"].includes(x.key));
-  const shown = all ? have : have.slice(0, 8);
+  const have = !c ? [] : asked(c, s).filter((x) => filled(x, s));
+  const gaps = !c ? [] : asked(c, s).filter((x) => !filled(x, s) && !["subject", "care", "made_in", "printer", "isbn", "condition"].includes(x.key));
+  const shown = all ? have : have.slice(0, 6);
+  const chart = typeof s.size_chart === "string" ? sizeRows(s.size_chart) : [];
   return (
-    <Card title="About this work" sub={tx(c.th, c.label)}>
-      <KV rows={shown.map((x) => [x.label, told(x, s)] as [string, string])} />
-      {have.length > 8 && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${have.length}`}</button>}
+    <Card title="About this work">
+      <KV rows={[["Type", type], ...shown.filter((x) => x.key !== "size_chart" || !chart.length).map((x) => [x.label, told(x, s)] as [string, string]), ...more]} />
+      {have.length > 6 && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${have.length}`}</button>}
       {onAsk && l.shop_id !== me && gaps.length > 0 && <div className="gaps"><small>{tx("ศิลปินยังไม่ได้บอก กดเพื่อถาม", "Not said yet. Tap to ask")}</small><div className="chips small">{gaps.slice(0, 4).map((x) => <button type="button" key={x.key} onClick={() => onAsk(tx(x.th, x.label))}>{tx(x.th, x.label)}</button>)}</div></div>}
+      {chart.length > 0 && <><span className="lab">Size guide</span>
+        <table className="months chart"><thead><tr><th>Size</th><th>{tx("กว้าง", "Width")}</th><th>{tx("ยาว", "Length")}</th></tr></thead><tbody>{chart.map(([n, w, h]) => <tr key={n}><td>{n}</td><td>{w} cm</td><td>{h} cm</td></tr>)}</tbody></table></>}
+      <KV rows={buying} />
+      {foot}
     </Card>
   );
 }
+
+/** "S 48×66, M 51×69" as rows. Anything written another way stays as it was typed. */
+export const sizeRows = (t: string): [string, string, string][] => {
+  const rows = t.split(/[,\n;]+/).filter((x) => x.trim()).map((x) => x.trim().match(/^(.+?)\s*:?\s+(\d+(?:\.\d+)?)\s*[×x*]\s*(\d+(?:\.\d+)?)$/i));
+  return rows.every(Boolean) ? rows.map((m) => [m![1], m![2], m![3]]) : [];
+};

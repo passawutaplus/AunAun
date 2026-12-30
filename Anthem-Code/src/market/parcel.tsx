@@ -48,20 +48,42 @@ function FixSheet({ o, onClose }: { o: Row; onClose: () => void }) {
   );
 }
 
-/** One order's works, each with its own shipping. */
-export const Lines = ({ items, extra }: { items: Row[]; extra?: (i: Row) => ReactNode }) => (
+/** Options of one work belong together: { its name, the lines }. What sets each line apart is what follows the name. */
+export function sets(items: Row[]): { title: string; items: (Row & { pickName?: string })[] }[] {
+  const by = new Map<string, Row[]>();
+  for (const i of items) { const k = i.work ?? i.variant_of ?? i.listing_id ?? i.id; by.set(k, [...(by.get(k) ?? []), i]); }
+  return [...by.values()].map((own) => {
+    if (own.length < 2) return { title: own[0].title, items: own };
+    const words = own.map((i) => String(i.title).split(" · "));
+    let n = 0;
+    while (words.every((w) => n < w.length - 1 && w[n] === words[0][n])) n++;
+    return { title: words[0].slice(0, n).join(" · "), items: n ? own.map((i, x) => ({ ...i, pickName: words[x].slice(n).join(" · ") }) as Row & { pickName: string }) : own };
+  });
+}
+
+/** One order's works. Several options of one work stand under one heading. `after` = once for each work. */
+export const Lines = ({ items, extra, after }: { items: Row[]; extra?: (i: Row) => ReactNode; after?: (own: Row[]) => ReactNode }) => (
   <>
-    {items.map((i) => (
-      <div className="line" key={i.id}>
-        <img src={i.image} alt="" />
-        <div>
-          <Link to={`${MARKET_LINKS.shop}/work/${i.listing_id}`}><b>{i.title}</b></Link><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
-          {i.kind !== "digital" && <small>{tx("ค่าส่ง", "Shipping")} {baht(i.ship)}{i.weight_g && ` · ${grams(i.weight_g * i.qty)}`}{i.parcel && ` · ${i.parcel}`}</small>}
-          {extra?.(i)}
+    {sets(items).map((g) => {
+      const many = g.items.length > 1 && !!g.title;
+      return (
+        <div className={many ? "set-of" : undefined} key={g.items[0].id}>
+          {many && <Link to={`${MARKET_LINKS.shop}/work/${g.items[0].listing_id}`}><b>{g.title}</b></Link>}
+          {g.items.map((i) => (
+            <div className="line" key={i.id}>
+              <img src={i.image} alt="" />
+              <div>
+                <Link to={`${MARKET_LINKS.shop}/work/${i.listing_id}`}><b>{i.pickName ?? i.title}</b></Link><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}{i.kind !== "digital" && [i.weight_g && grams(i.weight_g * i.qty), i.parcel].filter(Boolean).map((x) => ` · ${x}`).join("")}</small>
+                {extra?.(i)}
+                {!many && after?.(g.items)}
+              </div>
+              <span>{baht(i.unit * i.qty)}</span>
+            </div>
+          ))}
+          {many && after?.(g.items)}
         </div>
-        <span>{baht(i.unit * i.qty)}</span>
-      </div>
-    ))}
+      );
+    })}
   </>
 );
 

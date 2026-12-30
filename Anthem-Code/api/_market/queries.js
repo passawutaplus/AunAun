@@ -1,5 +1,5 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
-const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
+const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'work', coalesce((select l.variant_of from listings l where l.id = i.listing_id), i.listing_id), 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
 /** A work with options is shown as one: its numbers are those of its options together. */
 const ALL = (/** @type {string} */ c, sum = `coalesce(sum(v.${c}), 0)::int`) => `case when l.options = '[]' then l.${c} else (select ${sum} from listings v where v.variant_of = l.id and v.status <> 'removed') end ${c}`;
 /** One without a limit makes the whole without a limit. */
@@ -31,7 +31,7 @@ export const QUERIES = {
   notices: "select id, kind, topic, title, body, title_en, body_en, push, path, read, at from notices order by id desc limit 60",
   prefs: "select * from notice_prefs where user_id = $1",
   // Between a buyer and a shop: $1 = me, $2 = as a buyer?
-  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at limit 1) image
+  threads: `select x.*, case when $2 then s.name else p.name end name, case when $2 then (select avatar from people a where a.id = s.id) else p.avatar end avatar, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at limit 1) image
     from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, photo <> '' has_photo, sender, at, id,
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
@@ -94,7 +94,7 @@ export const QUERIES = {
   reviewsReported: `select r.*, w.why, l.title, l.shop_id, s.name shop, p.avatar, ${MEDIA} from review_reports w join reviews r on r.order_item_id = w.order_item_id join listings l on l.id = r.listing_id join shops s on s.id = l.shop_id join people p on p.id = r.buyer_id where w.closed_at is null order by w.at`,
   myReports: "select order_item_id, closed_at from review_reports",
   receiptTo: "select * from receipt_to where user_id = $1",
-  myCertificates: "select c.code, c.edition_no, c.edition_size, c.number_look, c.status, c.issued_at, i.title, i.image from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
+  myCertificates: "select c.code, c.edition_no, c.edition_size, c.number_look, c.status, c.issued_at, i.title, i.image, i.kind from certificates c join order_items i on i.id = c.order_item_id join orders o on o.id = i.order_id where o.buyer_id = $1 and o.paid_at is not null and c.status <> 'void' order by o.no desc, i.title, c.edition_no",
   reviewedIn: `select r.order_item_id, r.stars, r.stars_work, r.stars_ship, r.stars_shop, r.body, ${MEDIA} from reviews r join order_items i on i.id = r.order_item_id where i.order_id = $1`,
 
   // Artist
@@ -128,7 +128,9 @@ export const QUERIES = {
   taxYear: "select tax_year($1::int) v",
   platform: "select legal_name, tax_id, address, form from platform",
   allDocs: "select * from documents order by issued_at desc, no desc limit 500",
-  allOrders: `${ADMIN} order by o.no desc limit 200`,
+  // $1 = words, $2 = a status, late, or nothing, $3 = one shop.
+  findOrders: `${ADMIN} where ($3::uuid is null or o.shop_id = $3) and ($2 = '' or o.status = $2 or ($2 = 'late' and o.status in ('paid', 'preparing') and o.ship_by < clock()))
+    and ($1 = '' or strpos(lower(concat_ws(' ', o.no, s.name, p.name, o.tracking, (select string_agg(x.title, ' ') from order_items x where x.order_id = o.id))), lower($1)) > 0) order by o.no desc limit 200`,
   adminOrder: `${PHOTO(ADMIN)} where o.id = $1`,
   allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null and l.variant_of is null and (l.edition_total is null or l.sold < l.edition_total)) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
   removedWorks: "select id, title, image, kind, price_satang from listings where shop_id = $1 and status = 'removed' and for_buyer is null and variant_of is null order by title",

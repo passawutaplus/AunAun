@@ -3,7 +3,7 @@ import { getWork } from "@/server/queries/work";
 import { SpecForm } from "./details";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
-import { cellErrors, combos, freshCell, heads, headErrors, type Cell, type Combo, type Head, NO_HEAD, sheetOf, sizeHead, startHeads, withBlank } from "./options";
+import { cellErrors, MOST_SHIP, combos, freshCell, heads, headErrors, type Cell, type Combo, type Head, NO_HEAD, sheetOf, sizeHead, startHeads, withBlank } from "./options";
 import { PhotoInput, SAMPLE, shrink } from "./photos";
 import { asked, catName, CATEGORIES, categoryOf, clean, filled, fitsKind, mediumText, SHEETS, sizeText, wrong, type Specs } from "./specs";
 import { BackBtn, Btn, errorText, Field, Icon, Info, Sheet, useApp, useRows } from "./ui";
@@ -69,7 +69,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
 
   const has = print && f.on;
   const rows = has ? combos(f.heads, l) : [];
-  const cell = (c: Combo): Cell => f.cells[c.key] ?? f.cells[c.key.split("|")[0]] ?? freshCell(f);
+  const cell = (c: Combo): Cell => f.cells[c.key] ?? f.cells[c.key.split("|")[0]] ?? freshCell(f, !!l?.variants);
   const setCells = (more: Record<string, Cell>) => setF((v) => ({ ...v, cells: { ...v.cells, ...more } }));
   const errors = new Map(rows.map((c) => [c.key, cellErrors(cell(c), c, has && f.apart)]));
   const headBad = has ? headErrors(f.heads, rows.length) : [];
@@ -90,7 +90,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     stock: one && print && !!f.stock.trim() && !(Number.isInteger(num(f.stock)) && num(f.stock) >= 1 && num(f.stock) <= (num(f.of) || 10000)) && tx(`1 ถึง ${num(f.of) || 10000}`, `1 to ${num(f.of) || 10000}`),
     weight: !digital && !!f.weight.trim() && !(Number.isInteger(num(f.weight)) && num(f.weight) >= 10 && num(f.weight) <= 100000) && tx("เป็นกรัม เลขเต็ม 8.5 กิโล = 8500", "Whole grams: 8.5 kg is 8500"),
     price: one && (price < 2000 || price > 100000000) && tx("฿20 ถึง ฿1,000,000", "฿20 to ฿1,000,000"),
-    ship: !digital && !(num(f.ship) >= 0) && tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0"),
+    ship: !digital && (!(num(f.ship) >= 0) ? tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0") : num(f.ship) > MOST_SHIP && tx("ไม่เกิน ฿50,000 งานใหญ่กว่านี้ทักทีมงานได้", "฿50,000 at most. Ask our team about anything bigger")),
     more: !!f.more.trim() && !(num(f.more) >= 0 && toSatang(f.more) <= toSatang(f.ship)) && tx("ต้องไม่แพงกว่าค่าส่งปกติ", "Not more than the shipping price"),
   };
   const show = tried ? bad : ({} as Partial<typeof bad>);
@@ -119,10 +119,6 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       <PhotoInput label="More pictures" value={photos} max={6} sample={SAMPLE.pack} onChange={(v) => setF({ ...f, photos: v })} />
       <Field label="Title *" bad={show.title} hint={`${f.title.length} / 120`}><input aria-label="Title" value={f.title} disabled={fixed} maxLength={120} onChange={on("title")} /></Field>
     </> },
-    { key: "post", label: "SAMECOR post", needs: [], info: "post", say: f.post ? f.post.replace(/^samecor\.com\/showcase\//, "…/").slice(0, 14) : tx("ดึงชื่อและรูปจากโพสต์", "Fill in from a post"), body:
-      <Field label="Post on SAMECOR" bad={postBad} hint={profile ? tx("ชื่อและรูปมาจากโพสต์ให้เลย", "Title and picture come along") : tx("ผูกโปรไฟล์ใน Settings ก่อน", "Connect your profile in Settings first")}>
-        <input value={f.post} disabled={!profile} onChange={on("post")} onBlur={(e) => void fromPost(e.target.value)} placeholder="samecor.com/showcase/…" autoComplete="off" />
-      </Field> },
     { key: "story", label: "Description", needs: [], say: f.story.trim() ? f.story.trim().split("\n")[0] : tx("เล่าที่มา", "Tell its story"), body:
       <Field label="Story" hint={tx("เติมอังกฤษสักบรรทัด คนต่างชาติจะเข้าใจ", "Thai first, then a line of English")}><textarea rows={5} value={f.story} maxLength={3000} onChange={on("story")} /></Field> },
     { key: "category", label: "Category", needs: ["category"], info: "category", say: cat ? catName(cat) : "", body: <>
@@ -130,7 +126,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       <Field label="Category *" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => fitsKind(c, f.kind)).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
       {!l && alike.length > 0 && <Field label="Copy details from" hint={tx("ลงงานคล้ายกันได้เร็วขึ้น", "Quicker for similar works")}><select aria-label="Copy details from" value="" onChange={(e) => { const w = alike.find((x) => x.id === e.target.value); if (w) setF((v) => ({ ...v, specs: w.specs, ship: v.ship || money(w.shipping_satang), more: v.more || money(w.shipping_extra_satang), weight: v.weight || count(w.weight_g), parcel: v.parcel || w.parcel })); }}><option value="">{tx("เลือกงาน", "Choose a work")}</option>{alike.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></Field>}
     </> },
-    { key: "details", label: "Details", needs: ["specs"], say: cat ? `${asked(cat, specs).filter((x) => filled(x, specs)).length} / ${asked(cat, specs).length}` : tx("เลือกหมวดก่อน", "Choose a category first"), body: cat
+    { key: "details", label: "Details", needs: ["specs"], say: cat ? which.length ? `${tx("ขาด", "Missing")} ${which.join(", ")}` : `${asked(cat, specs).filter((x) => filled(x, specs)).length} / ${asked(cat, specs).length}` : tx("เลือกหมวดก่อน", "Choose a category first"), body: cat
       ? <SpecForm key={cat.key} c={cat} value={specs} tried={tried} kept={fixed ? l!.specs : undefined} sized={sized >= 0} onChange={(next) => setF({ ...f, specs: next })} />
       : <p className="box">{tx("เลือกหมวดก่อน ช่องรายละเอียดจะขึ้นตามหมวดนั้น", "Choose a category and its details appear here")}</p> },
     digital && { key: "file", label: "File", needs: ["file"], say: f.link || f.file || l?.file_name || "", body: <>
@@ -168,6 +164,10 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     </> },
     { key: "ai", label: "AI use", needs: [], info: "ai", say: AI[f.ai], body:
       <div className="roles">{Object.entries(AI).map(([k, v]) => <button type="button" key={k} disabled={fixed} aria-pressed={f.ai === k} onClick={() => setF({ ...f, ai: k })}><b>{v}</b></button>)}</div> },
+    !!profile && { key: "post", label: "SAMECOR post", needs: [], info: "post", say: f.post ? f.post.replace(/^samecor\.com\/showcase\//, "…/").slice(0, 14) : tx("ดึงชื่อและรูปจากโพสต์", "Fill in from a post"), body:
+      <Field label="Post on SAMECOR" bad={postBad} hint={tx("ชื่อและรูปมาจากโพสต์ให้เลย", "Title and picture come along")}>
+        <input value={f.post} onChange={on("post")} onBlur={(e) => void fromPost(e.target.value)} placeholder="samecor.com/showcase/…" autoComplete="off" />
+      </Field> },
   ];
   const parts = all.filter(Boolean) as Part[];
   const needed = parts.filter((p) => p.needs.length);

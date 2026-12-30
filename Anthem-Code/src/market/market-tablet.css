@@ -48,14 +48,11 @@
     .pay { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 28px; max-width: none; width: 100%; margin: 0; }
     .detail, .narrow { max-width: none; }
     .narrow { width: min(560px, 100%); }
-    .pockets { grid-template-columns: repeat(5, 1fr); }
+    .pockets { grid-template-columns: repeat(4, 1fr); }
     .else { grid-template-columns: repeat(4, 1fr); }
     .shop-top { flex-wrap: wrap; }
     .shop-top > .acts { flex: none; }
 
-    /* a conversation fills the height between the header and the bar */
-    .chats { height: calc(100dvh - 400px); min-height: 480px; grid-template-columns: 232px minmax(0, 1fr); border-radius: 32px; }
-    .chats .card { padding: 20px; }
 
     .sheet:not(.page) { width: min(560px, calc(100vw - 56px)); }
     .sheet.guide { width: min(600px, calc(100vw - 56px)); }
@@ -75,9 +72,6 @@
       .filters input[type="search"], .filters .chips { width: 100%; }
       .chips select { margin-left: auto; }
       .shop .grid, .grid { grid-template-columns: repeat(3, 1fr); gap: 28px 16px; }
-      .chats.open { grid-template-columns: 232px minmax(0, 1fr); }
-      .chats.open > .chats-orders { display: none; }
-      .chats.open { height: calc(100dvh - 366px); }
       .shop-top > .acts { width: 100%; }
       .shop-top > .acts .btn { flex: 1; }
       .art .acts .btn { flex: 1 1 100%; }
@@ -97,6 +91,7 @@
       .side .side-do .ghost { display: none; }
 
       .lay.shop { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 24px; }
+      .filter-side .by-cat { display: none; }
       .filter-side { top: 80px; max-height: calc(100dvh - 190px); overflow-y: auto; scrollbar-width: none; gap: 14px; padding: 0 0 8px; }
       .filters { flex-wrap: nowrap; }
       .filters input[type="search"] { flex: 1; width: auto; min-width: 0; }
@@ -109,23 +104,15 @@
       .ticket-qr svg, .ticket-qr img { width: 210px; }
       .ticket .big { font-size: 26px; }
       .ticket dl { padding: 4px 16px 10px; }
-      .chats { height: calc(100dvh - 280px); min-height: 380px; }
-      .chats.open { grid-template-columns: 240px minmax(0, 1fr) 260px; }
-      .chats.open > .chats-orders { display: block; overflow-y: auto; border-left: 1px solid var(--divider); }
-      .chats-orders .row { grid-template-columns: 48px minmax(0, 1fr); }
-      .chats-orders .row > img { width: 48px; height: 60px; }
-      .chats-orders .row > span:last-child { display: none; }
       .sheet:not(.page) { max-height: 92dvh; }
     }
   }
 
   /* the app's header is lower than the website's */
   html[data-native-app] .sc-app .mk { padding-top: 40px; }
-  html[data-native-app] .sc-app .mk .chats.open { height: calc(100dvh - 306px); }
-  @media (orientation: landscape) { html[data-native-app] .sc-app .mk .chats.open { height: calc(100dvh - 226px); } }
 
   /* ---------- header: the bar has the rest ---------- */
-  .sc-app .mk-hd a.sc-hd-text, .sc-app .mk-hd .mk-cart { display: none; }
+  .sc-app .mk-hd a.sc-hd-text { display: none; } .sc-app:not([data-tab="off"]) .mk-hd .mk-cart { display: none; }
   .sc-app .mk-hd .sc-hd-in { padding-inline: 28px; }
 
   /* ---------- the phone's bar in a browser. In the app it comes from app-wide.css and app-rail.css ---------- */

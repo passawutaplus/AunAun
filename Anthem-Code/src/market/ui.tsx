@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { Topic } from "./guide";
 import { Link } from "react-router-dom";
 import { SC_LINKS } from "@/redesign/routes";
+import { useBackCloses } from "@/redesign/shell/panels";
 import { broken, type Query, type Remote, type Row } from "./market";
 import { ERRORS, pick, STATUS, tx } from "./words";
 
@@ -61,7 +62,12 @@ const PATHS: Record<string, string> = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01",
   wallet: "M4 7h15v12H4zM4 7l11-3v3M15 13h4",
-  gear: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  gear: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0z",
+  right: "M9 6l6 6-6 6",
+  arrow: "M19 12H5M11 6l-6 6 6 6",
+  send: "M5 12h14M13 6l6 6-6 6",
+  more: "M5 11.500h.01v1H5zM12 11.500h.01v1H12zM19 11.500h.01v1H19z",
+  tag: "M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01",
   people: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6",
   book: "M5 4h14v16H5zM9 8h6M9 12h6M9 16h3",
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
@@ -199,23 +205,20 @@ export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack
   const [opener] = useState(() => document.activeElement);
   useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
   const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
-  // A page of its own answers to the browser's Back like a page: one step back inside it, or out of it.
-  const back = useRef(() => {});
-  back.current = () => (onBack ? onBack() : close());
+  // The phone's Back button goes one step back inside it, or closes it; never the page under it.
   const page = look === "page";
-  useEffect(() => {
-    if (!page) return;
-    const push = () => history.pushState({ ...history.state, sheet: true }, "");
-    const pop = () => { back.current(); if (ref.current?.open) push(); };
-    push();
-    addEventListener("popstate", pop);
-    return () => removeEventListener("popstate", pop);
-  }, [page]);
+  const [armed, setArmed] = useState(true);
+  useBackCloses(armed, () => {
+    if (onBack) onBack(); else close();
+    // Still here, because something typed is waiting for an answer: Back is needed again.
+    if (ref.current?.open) { setArmed(false); setTimeout(() => setArmed(true)); }
+  });
   const closed = () => {
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    if (!page || !history.state?.sheet) return onClose();
+    if (!page || !history.state?.scLayer) return onClose();
+    // A page of its own often leads on to another address: its step in the browser's history goes first.
     addEventListener("popstate", () => onClose(), { once: true });
-    history.back();
+    setArmed(false);
   };
   return (
     <dialog ref={ref} tabIndex={-1} className={look ? `sheet ${look}` : "sheet"} aria-label={title} onClose={(e) => e.target === ref.current && closed()}
@@ -268,13 +271,19 @@ export const LoginFirst = ({ title, text }: { title: string; text: string }) => 
 };
 
 export const BANKS = ["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb", "GSB", "UOB"];
+/** The database wants the same: a name, and 10 to 15 digits. */
+export const wrongBank = (f: Row) => ({
+  holder: String(f.holder ?? "").trim().length < 2 && tx("ใส่ชื่อบัญชีตามสมุดบัญชี", "The name as in the bank book"),
+  account: !/^\d{10,15}$/.test(String(f.account ?? "").replace(/\D/g, "")) && tx("เลขบัญชี 10–15 หลัก", "10 to 15 digits"),
+});
 /** Where money goes: an artist's income, a buyer's refund. */
-export function BankFields({ f, setF, info }: { f: Row; setF: (f: any) => void; info?: Topic }) {
+export function BankFields({ f, setF, info, tried }: { f: Row; setF: (f: any) => void; info?: Topic; tried?: boolean }) {
+  const bad = tried ? wrongBank(f) : { holder: false as const, account: false as const };
   return (
     <>
       <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{BANKS.map((b) => <option key={b}>{b}</option>)}</select></Field>
-      <Field label="Account name" info={info}><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} autoComplete="off" /></Field>
-      <Field label="Account number" hint={tx("พรีวิว: ใส่เลขสมมติ 10 หลัก", "Preview: make up 10 digits")}><input inputMode="numeric" maxLength={18} value={f.account} onChange={(e) => setF({ ...f, account: e.target.value.replace(/[^\d-]/g, "") })} placeholder="012-3-45678-9" autoComplete="off" /></Field>
+      <Field label="Account name" info={info} bad={bad.holder}><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Account number" bad={bad.account} hint={tx("พรีวิว: ใส่เลขสมมติ 10 หลัก", "Preview: make up 10 digits")}><input inputMode="numeric" maxLength={18} value={f.account} onChange={(e) => setF({ ...f, account: e.target.value.replace(/[^\d-]/g, "") })} placeholder="012-3-45678-9" autoComplete="off" /></Field>
     </>
   );
 }

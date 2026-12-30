@@ -11,41 +11,35 @@ const MOVE: Record<string, string> = { ...Object.fromEntries(Object.entries(REAS
 const LOOKS: [string, string][] = [["no", "No."], ["slash", "4/50"], ["zero", "004/050"], ["none", "None"]];
 const whole = (v: string, from: number) => Number.isInteger(num(v)) && num(v) >= from && num(v) <= 10000;
 
-/** Every piece an artist can still sell, whatever went where. */
-export function Stock() {
-  const { me } = useApp();
-  const rows = useRows("myStock", [me]);
-  const [find, setFind] = useState("");
-  const [show, setShow] = useState("");
+export const stockCsv = (rows: Row[]) => save("samecor-stock.csv", [["Code", "Work", "Type", "Edition", "Sold here", "Gone elsewhere", "Being paid", "Left", "Price"], ...rows.filter((l) => l.kind !== "digital").map((l) => [l.sku, l.title, KIND[l.kind], l.edition_size ?? "Open", l.sold - l.away, l.away, l.reserved, free(l) ?? "No limit", (l.price_satang / 100).toFixed(2)])]);
+
+/** Under a work: what is left of every option, typed over and saved together. The rest of a copy's life is behind "More". */
+export function ShelfEdit({ rows, name }: { rows: Row[]; name: (x: Row) => string | undefined }) {
+  const { m, me, act } = useApp();
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<string | null>(null);
-  if (!rows) return null;
-  const things = rows.filter((l) => l.kind !== "digital");
-  const kinds: [string, string, (l: Row) => boolean][] = [["", "All", () => true], ["low", "Almost gone", (l) => { const n = free(l); return l.kind === "print" && n !== null && n > 0 && n <= 2; }], ["out", "None left", (l) => free(l) === 0]];
-  const words = find.trim().toLowerCase();
-  const seen = things.filter((l) => kinds.find((k) => k[0] === show)![2](l) && `${l.title} ${l.sku}`.toLowerCase().includes(words));
-  const csv = () => save("samecor-stock.csv", [["Code", "Work", "Type", "Edition", "Sold here", "Gone elsewhere", "Being paid", "Left", "Price"], ...seen.map((l) => [l.sku, l.title, KIND[l.kind], l.edition_size ?? "Open", l.sold - l.away, l.away, l.reserved, free(l) ?? "No limit", (l.price_satang / 100).toFixed(2)])]);
-  const l = rows.find((x) => x.id === open);
+  const was = (l: Row) => (free(l) === null ? "" : String(free(l)));
+  const most = (l: Row) => (l.edition_size == null ? 10000 : l.edition_size - l.sold - l.reserved);
+  const now = (l: Row) => typed[l.id] ?? was(l);
+  const bad = (l: Row) => now(l).trim() ? !(whole(now(l), 0) && num(now(l)) <= most(l)) : l.edition_size != null;
+  const changed = rows.filter((l) => l.kind === "print" && now(l).trim() !== was(l));
+  const sheet = rows.find((x) => x.id === open);
   return (
-    <>
-      <div className="stock-tools"><input type="search" aria-label="Search stock" placeholder="Work or code" value={find} onChange={(e) => setFind(e.target.value)} />
-        <div className="chips">{kinds.map(([k, name, is]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{name} · {things.filter(is).length}</button>)}</div>
-        <button type="button" className="link" onClick={csv}>Download CSV</button></div>
-      {!!seen.length && <div className="stock-cols" aria-hidden="true"><span>Work</span><span>Sold here</span><span>Elsewhere</span><span>Being paid</span><span>Left</span></div>}
-      {seen.map((x) => {
-        const n = free(x);
-        return (
-          <button type="button" className="line stock" key={x.id} onClick={() => setOpen(x.id)}>
-            <img src={x.image} alt="" />
-            <div><b>{x.title}</b><small><span className="num">{x.sku}</span> · {x.kind === "original" ? "1 of 1" : x.edition_size ? `Edition of ${x.edition_size}` : "Open edition"}</small>
-              <small className="stock-say">{tx("ขายที่นี่", "Here")} {x.sold - x.away} · {tx("ที่อื่น", "Elsewhere")} {x.away}{x.reserved > 0 && ` · ${tx("กำลังจ่าย", "being paid")} ${x.reserved}`}</small></div>
-            {[x.sold - x.away, x.away, x.reserved].map((v, i) => <span className="stock-n" key={i}>{v}</span>)}
-            <span className={n === 0 ? "left none" : n !== null && n <= 2 && x.kind === "print" ? "left low" : "left"}><b>{n ?? "∞"}</b><small>left</small></span>
-          </button>
-        );
-      })}
-      {!seen.length && <p className="th">{things.length ? tx("ไม่พบงานที่ตรง", "Nothing matches") : tx("ลงงานต้นฉบับหรือพริ้นท์ก่อน", "Add an original or a print first")}</p>}
-      {l && <StockSheet key={l.id} l={l} onClose={() => setOpen(null)} />}
-    </>
+    <div className="shelf">
+      {rows.map((l) => (
+        <div key={l.id}>
+          <span><b>{name(l) ?? "Stock"}</b><small><span className="num">{l.sku}</span>{l.edition_size && l.kind === "print" ? ` · Edition of ${l.edition_size}` : ""}</small></span>
+          <small>{tx("ขายที่นี่", "Here")} {l.sold - l.away} · {tx("ที่อื่น", "Elsewhere")} {l.away}</small>
+          {l.kind === "print" ? <label><input inputMode="numeric" aria-label={`Left of ${name(l) ?? l.title}`} aria-invalid={bad(l)} value={now(l)} placeholder="∞" onChange={(e) => setTyped({ ...typed, [l.id]: e.target.value })} /><small>left</small></label> : <span className="one">{free(l)} left</span>}
+          <button type="button" className="link" aria-label={`More about ${name(l) ?? l.title}`} onClick={() => setOpen(l.id)}>More</button>
+          {bad(l) && <small role="alert">{tx(`0 ถึง ${most(l)}`, `0 to ${most(l)}`)}</small>}
+        </div>
+      ))}
+      {!!changed.length && <div className="acts"><Btn kind="line" onClick={() => setTyped({})}>Undo</Btn><Btn disabled={changed.some(bad)} onClick={async () => {
+        if (await act(async () => { for (const l of changed) await m.call(me, "stock_set", l.id, now(l).trim() ? num(now(l)) : null); }, tx("บันทึกสต๊อกแล้ว", "Stock saved"))) setTyped({});
+      }}>Save {changed.length > 1 ? `${changed.length} changes` : "stock"}</Btn></div>}
+      {sheet && <StockSheet key={sheet.id} l={sheet} onClose={() => setOpen(null)} />}
+    </div>
   );
 }
 

@@ -7,7 +7,7 @@ import { chatWithShop } from "./chat";
 import { Facts } from "./details";
 import { ALL, find, Filters, left, Picked, picked, setFind, SORTS, useFind, type Find } from "./find";
 import { Slides } from "./home";
-import { categoryOf } from "./specs";
+import { categoryOf, kindName } from "./specs";
 import { spread } from "./options";
 import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
@@ -18,12 +18,20 @@ import { Face } from "./face";
 import { ReviewList, ReviewSum } from "./reviews";
 import { Big } from "./photos";
 import { Rules } from "./rules";
-import { Artist, Follow, Like, Share } from "./social";
+import { Follow, Like, Share } from "./social";
 import { Back, Btn, Card, Empty, Field, Gone, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
 import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words";
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
 const goneWord = (l: Row) => (l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold");
+
+/** How many there are and how many are left, the same words on a card, a page and in the cart. */
+export const editionLine = (l: Row) => {
+  if (l.kind === "digital") return "File";
+  if (l.kind === "original") return "1 of 1";
+  const n = Math.max(0, left(l) - (l.reserved ?? 0));
+  return `${l.edition_size ? `Edition of ${l.edition_size}` : "Open edition"}${n > 0 && n <= 20 ? ` · ${n} left` : ""}`;
+};
 
 /** The shop window and the way to paying. What comes after is in my.tsx. */
 export function BuyerApp() {
@@ -48,9 +56,9 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
         <div key={l.id} className="cell">
           <button type="button" className="work" onClick={() => go(`${MARKET_LINKS.shop}/work/${l.id}`)}>
             <span className="pic"><img src={l.image} alt="" loading="lazy" />
-              {left(l) <= 0 ? <em>{goneWord(l)}</em> : l.away ? <em>On vacation</em> : l.kind === "original" && <em>1 of 1</em>}
+              {left(l) <= 0 ? <em>{goneWord(l)}</em> : l.away && <em>On vacation</em>}
             </span>
-            <b>{l.title}</b><small>{l.shop}</small>{l.rating?.n > 0 && <small className="rate"><Icon name="star" />{l.rating.stars.toFixed(1)} ({l.rating.n})</small>}<span className="price">{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
+            <b>{l.title}</b><small>{l.shop}</small><small>{editionLine(l)}</small>{l.rating?.n > 0 && <small className="rate"><Icon name="star" />{l.rating.stars.toFixed(1)} ({l.rating.n})</small>}<span className="price">{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
           </button>
           <Like l={l} on="picture" />
         </div>
@@ -60,9 +68,9 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
 };
 
 /** What we promise, as three things to tap. */
-export const Trust = ({ file }: { file?: boolean }) => {
+export const Trust = ({ file, open }: { file?: boolean; open?: boolean }) => {
   const { explain } = useApp();
-  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : ["badge", "Certificate included", "certificate"]];
+  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : open ? ["undo", "Refund if it goes wrong", "returns"] : ["badge", "Certificate included", "certificate"]];
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
@@ -185,12 +193,13 @@ function Work({ id }: { id: string }) {
         <div className="stack">
           <Card>
             <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
-            <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
+            <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} />}</div>
             {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
+            {!digital && <p className="edition">{editionLine(l)}{l.kind === "original" || l.edition_size ? <Info about="certificate" /> : null}</p>}
             {l.story && <p className="pre">{l.story}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
-            {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setView(v?.image ?? null); }} />}
+            {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setView(v ? v.image : w.image); }} />}
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             <div className="acts stick">
@@ -204,21 +213,21 @@ function Work({ id }: { id: string }) {
               )}
             </div>
           </Card>
-          <Facts l={l} onAsk={own ? undefined : (what) => { const to = `${chat}&ask=${encodeURIComponent(what)}`; if (me) go(to); else login(to); }} />
-          <Card title="Details">
-            <KV rows={[
-              ["Type", categoryOf(l.category) ? `${KIND[l.kind]} · ${categoryOf(l.category)!.label}` : KIND[l.kind]], ...(categoryOf(l.category) ? [] : [["Medium", l.medium], ...(l.size ? [["Size", l.size]] : [])] as [string, string][]),
-              ["Edition", l.kind === "original" ? "1 of 1" : `${l.edition_size ? `${tx("ทั้งหมด", "Edition of")} ${l.edition_size}` : "Open edition"}${l.edition_total ? ` · ${tx("พร้อมส่ง", "ready now")} ${Math.max(0, left(l))}` : ""}`, "certificate"], ...(l.kind === "print" && l.edition_size && l.number_look !== "none" && left(l) > 0 ? [["Your number", l.number_order === "random" ? tx("สุ่มจากที่เหลือ", "Picked at random from what is left") : tx("เลขถัดไปที่ยังว่าง", "The next one free")] as [string, string]] : []),
+          <Facts l={l} onAsk={own ? undefined : (what) => { const to = `${chat}&ask=${encodeURIComponent(what)}`; if (me) go(to); else login(to); }}
+            type={categoryOf(l.category) ? `${kindName(l)} · ${categoryOf(l.category)!.label}` : kindName(l)}
+            more={[
+              ...(categoryOf(l.category) ? [] : [["Medium", l.medium], ...(l.size ? [["Size", l.size]] : [])] as [string, string][]),
+              ...(l.kind === "print" && l.edition_size && l.number_look !== "none" && left(l) > 0 ? [["Your number", l.number_order === "random" ? tx("สุ่มจากที่เหลือ", "Picked at random from what is left") : tx("เลขถัดไปที่ยังว่าง", "The next one free")] as [string, string]] : []),
               ["AI", AI[l.ai_use], "ai"],
-              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${!chosen && variants.some((v) => v.shipping_satang > l.shipping_satang) ? `${tx("เริ่ม", "from")} ` : ""}${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
+            ]}
+            buying={[              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${!chosen && variants.some((v) => v.shipping_satang > l.shipping_satang) ? `${tx("เริ่ม", "from")} ` : ""}${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
               ...(!digital && !gone && !l.away && leaves ? [["Arrives", <Arrives by={leaves} />] as [string, ReactNode]] : []),
               ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay", "pay"],
               ...((l.weight_g || l.parcel) && !missing.length ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
-            ]} />
-            {l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>}
-          </Card>
-          <Trust file={digital} />
+            ]}
+            foot={l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>} />
+          <Trust file={digital} open={!l.edition_size && l.kind === "print"} />
           {!!reviews?.length && (
             <Card title="Reviews" >
               <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} mine={own} />
@@ -244,15 +253,14 @@ function ShopPage({ id }: { id: string }) {
       <section className="card shop-top">
         <Face src={shop.avatar} name={shop.name} />
         <div><h1>{shop.name}</h1><p className="pre">{shop.bio}</p>
-          <p className="facts">{!!shop.followers && <span>{shop.followers} {shop.followers > 1 ? "followers" : "follower"}</span>}<span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
+          <p className="facts">{!!shop.followers && <span>{shop.followers} {shop.followers > 1 ? "followers" : "follower"}</span>}<span><Icon name="badge" />Verified<Info about="verified" /></span>{shop.since && <span>{tx("เปิดร้าน", "Since")} {day(shop.since)}</span>}{shop.profile && <Link className="link" to={`/@${shop.profile}`}>@{shop.profile}</Link>}<span>{rows.length} works</span><span>{shop.done ? tx(`ส่งสำเร็จ ${shop.done} ออเดอร์`, `${shop.done} ${shop.done > 1 ? "orders" : "order"} completed`) : tx("ร้านใหม่", "New shop")}</span>{!!reviews?.length && <span><Icon name="star" />{(reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1)} ({reviews.length})</span>}</p></div>
         <div className="acts">
-          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage store</Btn> : <><Follow shop={shop} what="shop" /><Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn></>}
+          {id === me ? <Btn onClick={() => go(MARKET_LINKS.studio)}>Manage store</Btn> : <><Follow shop={shop} /><Btn kind="line" onClick={() => (me ? go(chatWithShop(id)) : login(chatWithShop(id)))}>Message</Btn></>}
           <Share path={`${MARKET_LINKS.shop}/shop/${id}`} title={shop.name} image={rows[0]?.image ?? ""} />
         </div>
       </section>
       <div className="stack">
         <Away l={shop} />
-        <Artist shop={shop} />
         <section className="card">{rows.length ? <Grid rows={rows} /> : <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>}</section>
         {!!reviews?.length && <Card title="Reviews"><ReviewSum rows={reviews} /><ReviewList rows={reviews} work cols mine={id === me} /></Card>}
       </div>
@@ -289,7 +297,7 @@ function Cart() {
             {g.items.map((l) => (
               <div className="line" key={l.id}>
                 <img src={l.image} alt="" />
-                <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{l.size && l.size !== "-" ? l.size : KIND[l.kind]}{!g.digital && ` · ${tx("ค่าส่ง", "shipping")} ${baht(l.ship)}`}</small>{l.vacation_from && <small>{tx("ร้านจะพักร้อน", "Shop on vacation")} {day(l.vacation_from)} – {day(l.vacation_until)}</small>}
+                <div><Link to={`${MARKET_LINKS.shop}/work/${l.id}`}><b>{l.title}</b></Link><small>{[l.size && l.size !== "-" ? l.size : kindName(l), !g.digital && editionLine(l)].filter(Boolean).join(" · ")}</small>{l.vacation_from && <small>{tx("ร้านจะพักร้อน", "Shop on vacation")} {day(l.vacation_from)} – {day(l.vacation_until)}</small>}
                   <span className="qty">
                     {l.kind === "print" && !l.for_buyer && <>
                       <button type="button" aria-label={`Less ${l.title}`} disabled={l.qty < 2} onClick={() => act(() => setCart(l, l.qty - 1))}>−</button>
@@ -310,7 +318,7 @@ function Cart() {
       <Card title="Total" info="protection">
         <KV rows={[["Works", baht(goods)], ["Shipping", ship ? baht(ship) : "–", "shipping"]]} />
         <p className="big">{baht(goods + ship)}</p>
-        <div className="acts stick"><Btn onClick={() => (me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`))}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
+        <div className="acts stick pay-bar"><span className="only-phone"><small>Total</small><b>{baht(goods + ship)}</b></span><Btn onClick={() => (me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`))}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
         <p className="note-i">{tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
       </Card>
     </div>

@@ -72,10 +72,10 @@ const G = {
     ],
   },
   follows: {
-    title: "Following", art: () => <div className="g-bell">{([["shop", ["ติดตามร้าน", "Follow shop"], ["งานใหม่ขึ้นขาย ร้านกลับมาเปิด", "New works on sale, open again"]], ["user", ["ติดตามศิลปิน", "Follow artist"], ["โพสต์และผลงานบน SAMECOR", "Posts on SAMECOR"]], ["heart", ["ถูกใจงาน", "Like a work"], ["บอกเมื่อราคาลด", "Told when the price drops"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
+    title: "Following", art: () => <div className="g-bell">{([["shop", ["งานใหม่", "New works"], ["งานใหม่ขึ้นขาย ร้านกลับมาเปิด", "On sale now, or open again"]], ["user", ["โพสต์ศิลปิน", "The artist"], ["โพสต์และผลงานบน SAMECOR", "Posts on SAMECOR"]], ["heart", ["ถูกใจงาน", "Like a work"], ["บอกเมื่อราคาลด", "Told when the price drops"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
     lines: [
-      ["ติดตามร้าน เราแจ้งเมื่อมีงานใหม่ ไม่เกินวันละครั้งต่อร้าน", "Follow a shop and we tell you about new works, once a day per shop at most."],
-      ["ติดตามศิลปิน คือการติดตามคนบน SAMECOR เห็นโพสต์ในหน้า Following", "Follow an artist and their posts on SAMECOR show in your Following."],
+      ["กดติดตามครั้งเดียวได้ทั้งร้านและศิลปิน เราแจ้งเมื่อมีงานใหม่ ไม่เกินวันละครั้งต่อร้าน", "One tap follows the shop and the artist. We tell you about new works, once a day per shop at most."],
+      ["โพสต์ของศิลปินบน SAMECOR จะขึ้นในหน้า Following ของคุณด้วย", "The artist's posts on SAMECOR show in your Following too."],
       ["ทุกอย่างที่ถูกใจและติดตามอยู่ใน My Shopping > Likes เลิกได้ทุกเมื่อ คนอื่นเห็นแค่จำนวน", "It all lives in My Shopping > Likes, and you can undo it any time. Others only see the number."],
     ],
   },

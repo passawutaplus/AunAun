@@ -87,9 +87,16 @@ async function run(b, site, pass) {
   if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
   if (b.op === "call") {
     if (!pass.owner && b.name === "shop_apply") list[0] = madeUp(list[0]);
-    if (!pass.owner && b.name === "bank_change") list[2] = "0000000000";
-    if (!pass.owner && b.name === "refund_to") list[3] = "0000000000";
-    const v = await m.call(actor, String(b.name), ...list);
+    // A tester's account number is never kept, but one that can't be right is still refused.
+    if (!pass.owner && ["bank_change", "refund_to"].includes(b.name)) {
+      const at = b.name === "bank_change" ? 2 : 3;
+      if (/^\d{10,15}$/.test(String(list[at] ?? "").replace(/\D/g, ""))) list[at] = "0000000000";
+    }
+    const v = await m.call(actor, String(b.name), ...list).catch((e) => {
+      // Until 018_after_review.sql is installed: the report is about the whole order, and its words say which pieces.
+      if (b.name === "dispute_open_pieces" && e.code === "42883") return m.call(actor, "dispute_open", ...list.slice(0, 4));
+      throw e;
+    });
     if (!pass.owner && actor) await teamFor(m, b.name, actor, v);
     // Whatever just started a refund to a card: send it now, not on the next round.
     if (/^(order_|part_|dispute_|return_|shop_refund)/.test(b.name)) await refundCards(m, ask);
@@ -191,6 +198,8 @@ export default async function handler(req, res) {
     const err = /** @type {any} */ (e);
     // P0001 = a rule of ours said no; its message is a code the page has words for.
     // Class 22 = a value that can't be what it should be: words for a price, a number too large.
+    // A number over a limit of ours, by the name of the rule it broke.
+    if (err.code === "23514" && /shipping/.test(err.message)) return res.status(400).json({ error: "shipping_high" });
     const said = err.code === "P0001" || (!err.code && /^[a-z_]+$/.test(err.message)) ? err.message : /^22/.test(err.code) ? "bad_value" : "";
     if (!said) console.error("[market]", err.code, err.message);
     res.status(said ? 400 : 500).json({ error: said || "server_error" });

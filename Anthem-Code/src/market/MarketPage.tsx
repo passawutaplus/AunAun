@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import logoUrl from "@/redesign/assets/logo.svg";
 import { setLang, useLang } from "@/lib/i18n";
 import { usePageSeo } from "@/redesign/lib/usePageSeo";
@@ -9,6 +9,7 @@ import { AdminApp } from "./admin";
 import { BuyerApp } from "./buyer";
 import { Door, Install, linkKey } from "./door";
 import { Categories, HeaderTools, LangLink } from "./home";
+import { setFind, useFind } from "./find";
 import { guestCart, useCartCount } from "./cart";
 import { Face } from "./face";
 import { MARKET_LINKS } from "./flag";
@@ -42,9 +43,9 @@ type Area = "shop" | "my" | "studio" | "admin";
 /** Address, name, icon (computers only). */
 const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
-  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"], ["receipts", "Receipts", "book"], ["certificates", "Certificates", "badge"], ["addresses", "Addresses", "pin"], ["notifications", "Notifications", "bell"]],
-  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"], ["settings", "Settings", "gear"]],
-  admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["slides", "Slides", "image"], ["books", "Books", "wallet"], ["tax", "Reports & tax", "chart"], ["receipts", "Receipts", "book"]],
+  my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"]],
+  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"]],
+  admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["slides", "Slides", "image"], ["money", "Money", "wallet"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Store", admin: "Back office" };
 const areaOf = (pathname: string): Area =>
@@ -122,6 +123,9 @@ const NAV: { area: string; to: string; label: string; icon: string }[] = [
 /** The marketplace's own header, in the main site's look. The logo leads back to samecor.com. */
 function Header({ on, person, home, onBell }: { on: string; person: Person; home: boolean; onBell: () => void }) {
   const { login, explain } = useApp();
+  // Going to the shop from here is a new look around: old search words would hide most of it.
+  const f = useFind();
+  const anew = () => { if (f.words) setFind({ ...f, words: "" }); };
   const { pathname } = useLocation();
   const cart = useCartCount().n;
   const thai = useLang() === "th";
@@ -131,16 +135,17 @@ function Header({ on, person, home, onBell }: { on: string; person: Person; home
       <div className="sc-hd-in">
         <div className="mk-brand">
           <Link to="/" aria-label="SAMECOR home" className="sc-hd-logo"><img src={logoUrl} alt="samecor." /></Link>
-          <Link to={MARKET_LINKS.shop} className="mk-name">Marketplace</Link>
+          <Link to={MARKET_LINKS.shop} className="mk-name" onClick={anew}>Marketplace</Link>
           <button type="button" className="mk-safe" aria-label="Buying safely" title="Buying safely" onClick={() => explain("protection")}><Icon name="badge" /></button>
         </div>
         <nav className="sc-hd-nav" aria-label="Marketplace">
           {[...NAV.filter((n) => n.area !== "cart"), ...(person.id === "admin" ? [{ area: "admin", to: MARKET_LINKS.admin, label: "Back office" }] : [])].map((n) => (
-            <Link key={n.area} to={n.to} className="sc-hd-text" aria-current={on === n.area ? "page" : undefined}>{n.label}</Link>
+            <Link key={n.area} to={n.to} className="sc-hd-text" aria-current={on === n.area ? "page" : undefined} onClick={n.area === "shop" ? anew : undefined}>{n.label}</Link>
           ))}
           <button type="button" className="sc-hd-text mk-lang" lang={thai ? "en" : "th"} aria-label={thai ? "English" : "ภาษาไทย"} onClick={() => setLang(thai ? "en" : "th")}>{thai ? "EN" : "ไทย"}</button>
           {on === "shop" && <HeaderTools home={home} />}
           <Link to={`${MARKET_LINKS.shop}/cart`} className="sc-ib mk-cart" aria-label={cart ? `Cart, ${cart}` : "Cart"} aria-current={on === "cart" ? "page" : undefined}><Icon name="cart" />{!!cart && <span className="sc-hd-bd" aria-hidden="true">{cart}</span>}</Link>
+          {(on === "my" || on === "studio") && <Gear area={on} />}
           {person.who
             ? <button type="button" className="sc-ib" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} onClick={onBell}><Icon name="bell" />{!!unread && <i className="mk-dot" />}</button>
             : <><button type="button" className="sc-hd-text sc-hd-login" onClick={() => login(pathname)}>Log In</button>
@@ -152,15 +157,26 @@ function Header({ on, person, home, onBell }: { on: string; person: Person; home
   );
 }
 
+/** Settings of this part, beside the bell. An artist has them once the shop is open. */
+function Gear({ area }: { area: "my" | "studio" }) {
+  const { me } = useApp();
+  const { pathname } = useLocation();
+  const shop = useRows(me && area === "studio" ? "shop" : null, [me])?.[0];
+  const to = `${MARKET_LINKS[area]}/settings`;
+  if (!me || (area === "studio" && shop?.status !== "approved")) return null;
+  return <Link to={to} className="sc-ib mk-gear" aria-label={`${TITLE[area]} settings`} title="Settings" aria-current={pathname.startsWith(to) ? "page" : undefined}><Icon name="gear" /></Link>;
+}
+
 /** Phones: takes the place of the main site's tab bar while in the marketplace. The round button goes back to the main site. */
 function TabBar({ on, admin }: { on: string; admin: boolean }) {
   const cart = useCartCount().n;
+  const f = useFind();
   return (
     <nav className="sc-tb mk-tb" data-look="light" aria-label="Marketplace menu">
       <TabBarGlass />
       <div className="sc-tb-pill">
         {NAV.map((n) => (admin && n.area === "studio" ? { area: "admin", to: MARKET_LINKS.admin, label: "Back office", icon: "list" } : n)).map((n) => (
-          <Link key={n.area} to={n.to} data-k={n.area} aria-label={n.area === "cart" && cart ? `Cart, ${cart}` : n.label} aria-current={on === n.area ? "page" : undefined}>
+          <Link key={n.area} to={n.to} data-k={n.area} aria-label={n.area === "cart" && cart ? `Cart, ${cart}` : n.label} aria-current={on === n.area ? "page" : undefined} onClick={() => { if (n.area === "shop" && f.words) setFind({ ...f, words: "" }); }}>
             <Icon name={n.icon} /><span className="sc-tb-lb" aria-hidden="true">{n.label}</span>
             {n.area === "cart" && !!cart && <span className="sc-tb-bd" aria-hidden="true">{cart}</span>}
           </Link>
@@ -169,6 +185,29 @@ function TabBar({ on, admin }: { on: string; admin: boolean }) {
       <Link to="/" data-k="add" aria-label="Back to SAMECOR"><img src="/brand/symbol-black.svg" alt="" width="24" height="24" /></Link>
     </nav>
   );
+}
+
+/** Where each page in the history was scrolled to. */
+const spots = new Map<string, number>();
+/** A new page starts at its top. Back and Forward return to where that page was, once its works are here again. */
+function useScrollBack() {
+  const { key, pathname } = useLocation();
+  const how = useNavigationType();
+  useEffect(() => {
+    const to = how === "POP" ? spots.get(key) ?? 0 : 0;
+    window.scrollTo(0, to);
+    let tries = to ? 30 : 0;
+    const t = setInterval(() => { if (tries-- <= 0 || Math.abs(scrollY - to) < 2) return clearInterval(t); window.scrollTo(0, to); }, 100);
+    // Whoever scrolls by hand goes where they want.
+    const stop = () => { tries = 0; };
+    addEventListener("wheel", stop, { passive: true, once: true }); addEventListener("touchstart", stop, { passive: true, once: true });
+    return () => { clearInterval(t); removeEventListener("wheel", stop); removeEventListener("touchstart", stop); };
+  }, [pathname]);
+  useEffect(() => {
+    const keep = () => { spots.set(key, scrollY); };
+    addEventListener("scroll", keep, { passive: true });
+    return () => removeEventListener("scroll", keep);
+  }, [key]);
 }
 
 function Shell({ m }: { m: Remote }) {
@@ -192,7 +231,7 @@ function Shell({ m }: { m: Remote }) {
   const [down, setDown] = useState(false);
   const toastBox = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useScrollBack();
   useEffect(() => {
     void m.q(null, "clock").then(([r]) => setNow(new Date(r.t)), console.error);
   }, [m, version]);
