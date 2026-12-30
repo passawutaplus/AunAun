@@ -50,7 +50,7 @@ function useTranslated(rows: Row[] | null, buyer: string, shop: string) {
 }
 
 type Which = { side: "buyer" | "shop" };
-const none = (side: Which["side"]) => side === "buyer" ? tx("ยังไม่มีข้อความ กด Ask the artist ในหน้างานเพื่อถามศิลปิน", "No messages yet. Press Ask the artist on a work") : tx("ยังไม่มีข้อความ ลูกค้าที่ถามเรื่องงานจะอยู่ที่นี่", "No messages yet. Buyers who ask about your works show up here");
+const none = (side: Which["side"]) => side === "buyer" ? tx("ยังไม่มีข้อความ กดไอคอนแชทในหน้างานเพื่อถามศิลปิน", "No messages yet. Press the chat icon on a work") : tx("ยังไม่มีข้อความ ลูกค้าที่ถามเรื่องงานจะอยู่ที่นี่", "No messages yet. Buyers who ask about your works show up here");
 
 /**
  * Messages of a buyer (with shops) or of a shop (with buyers).

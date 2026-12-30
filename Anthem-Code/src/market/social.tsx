@@ -15,15 +15,15 @@ function useMine() {
   return (work: () => Promise<unknown>, done: string) => (me ? act(work, done) : login(location.pathname));
 }
 
-/** `on` = over a picture in a list; otherwise a button with the number beside it. */
-export function Like({ l, on }: { l: Row; on?: "picture" }) {
+/** `on` = over a picture in a list, or beside the buy button; otherwise a button with the number beside it. */
+export function Like({ l, on }: { l: Row; on?: "picture" | "bar" }) {
   const { m, me } = useApp();
   const mine = useMine();
   if (l.shop_id === me) return on || !l.likes ? null : <span className="likes"><Icon name="heart" />{l.likes}</span>;
   const press = () => mine(() => m.call(me, "like_set", l.id, !l.liked), l.liked ? tx("เอาออกจากที่ถูกใจแล้ว", "Removed from your likes") : tx("ถูกใจแล้ว ดูได้ใน My Shopping", "Liked. Find it in My Shopping"));
   return (
-    <button type="button" className={on ? "heart" : "round soft counted"} aria-pressed={!!l.liked} aria-label={`Like ${l.title}${l.likes ? `, ${l.likes}` : ""}`} onClick={press}>
-      <Icon name="heart" />{!on && !!l.likes && <b>{l.likes}</b>}
+    <button type="button" className={on === "picture" ? "heart" : on ? "counted" : "round soft counted"} aria-pressed={!!l.liked} aria-label={`Like ${l.title}${l.likes ? `, ${l.likes}` : ""}`} onClick={press}>
+      <Icon name="heart" />{on !== "picture" && !!l.likes && <b>{l.likes}</b>}
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 
 /** Set when Explore is pressed on the app intro (shell/AppIntro.tsx). */
 export const APP_INTRO_KEY = "sc-app-intro-done";
@@ -12,7 +12,7 @@ export const APP_INTRO_DONE_EVENT = "sc-app-intro-done";
 export function shouldShowAppIntro(): boolean {
   try {
     if (new URLSearchParams(window.location.search).has("intro")) return true;
-    if (!isNativeApp() || localStorage.getItem(APP_INTRO_KEY)) return false;
+    if (!isAppLook() || localStorage.getItem(APP_INTRO_KEY)) return false;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i) ?? "";
       if (k.startsWith("sb-") && k.endsWith("-auth-token")) {

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 import { useVenueRoute } from "@/hooks/useEventVenues";
 import { useMyEventInterests } from "@/hooks/useExhibitionEvents";
 import { groupVenuesByArea } from "@/lib/eventVenues";
@@ -47,7 +47,7 @@ export default function Locations({ event, venues, onToast }: Props) {
   const [startOpen, setStartOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // In the store apps (owner 2026-12-12, design B): pick an area in a dropdown, its venues show below at full width.
-  const split = useMemo(() => isNativeApp(), []) && groups.length > 1;
+  const split = useMemo(() => isAppLook(), []) && groups.length > 1;
   const [areaIx, setAreaIx] = useState(0);
   const [areaOpen, setAreaOpen] = useState(false);
   const areaRef = useRef<HTMLDivElement>(null);

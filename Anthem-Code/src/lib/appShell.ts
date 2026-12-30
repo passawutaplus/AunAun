@@ -92,6 +92,15 @@ export function isNativeApp(): boolean {
   return isIosApp() || isAndroidApp();
 }
 
+/**
+ * Whether the pages are laid out like the store app: inside the app itself, and in the marketplace trial installed
+ * on a home screen (preview build only), which stands in for it. Anything about the phone's own features, sign-in or
+ * store rules asks `isNativeApp()` instead.
+ */
+export function isAppLook(): boolean {
+  return isNativeApp() || (import.meta.env.VITE_MARKET_PREVIEW === "true" && isStandaloneDisplay());
+}
+
 /** Which shell the page runs in, for analytics tags. */
 export function shellName(): "ios" | "android" | "pwa" | "web" {
   if (isIosApp()) return "ios";
