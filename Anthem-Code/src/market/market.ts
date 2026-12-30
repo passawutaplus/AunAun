@@ -12,6 +12,10 @@ export const broken = (e: unknown) => !(e instanceof Error) || e instanceof Type
 /** The page's side of api/market.js. */
 export class Remote {
   stripe = false;
+  /** Goes into the trial app's address, see manifest() in api/market.js. */
+  app = "";
+  /** A tester: their own buyer and artist. null = us, who may be anyone. */
+  you: { buyer: string; artist: string; name: string; shop: string } | null = null;
 
   private async post<T>(body: Row): Promise<T> {
     const res = await fetch("/api/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -20,9 +24,11 @@ export class Remote {
     return data.v;
   }
   async start() {
-    this.stripe = (await this.post<{ stripe: boolean }>({ op: "start" })).stripe;
+    Object.assign(this, await this.post<Pick<Remote, "stripe" | "app" | "you">>({ op: "start" }));
     return this;
   }
+  /** By the owner's or the testers' link. */
+  enter = (by: { key?: string; pass?: string; name?: string }) => this.post<null>({ op: "enter", ...by });
   /** Reading is safe to repeat, so a hiccup is tried again twice before anyone hears about it. */
   async q(actor: string | null, name: Query, args: unknown[] = []): Promise<Row[]> {
     for (let left = 2; ; left--) {

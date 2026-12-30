@@ -9,7 +9,7 @@ import { OrderRow, OrderTable, Problem, Track } from "./order";
 import { Lines, Parcel } from "./parcel";
 import { Pics } from "./photos";
 import { ReviewList } from "./reviews";
-import { Ask, Back, BackBtn, Btn, Card, Copy, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
+import { Ask, Back, BackBtn, Btn, Card, Copy, Field, Gone, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { ACCOUNTS, baht, day, dayTime, KIND, pick, REASONS, statusLine, toSatang, tx } from "./words";
 
 export function AdminApp() {
@@ -108,10 +108,10 @@ function AdminOrders() {
 
 function AdminOrder({ id }: { id: string }) {
   const { m, me, act } = useApp();
-  const o = useRows("adminOrder", [id])?.[0];
+  const found = useRows("adminOrder", [id]), o = found?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const [open, setOpen] = useState(false);
-  if (!o) return null;
+  if (!o) return found && <Gone to="orders" />;
   return (
     <>
       <Back to="orders" label="Orders" />
@@ -193,11 +193,12 @@ function Shops() {
 
 function ShopDetail({ id }: { id: string }) {
   const { m, me, act, go } = useApp();
-  const s = useRows("allShops")?.find((x) => x.id === id);
+  const all = useRows("allShops"), s = all?.find((x) => x.id === id);
   const k = useRows("kycOf", [id])?.[0];
   const orders = useRows("allOrders")?.filter((o) => o.shop_id === id);
   const works = useRows("worksOfShop", [id]);
   const removed = useRows("removedWorks", [id]);
+  if (all && !s) return <Gone to="shops" />;
   if (!s || !orders || !works) return null;
   return (
     <>

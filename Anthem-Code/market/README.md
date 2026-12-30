@@ -1,8 +1,8 @@
 # Marketplace (preview)
 
-The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-store`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (behind Vercel's login). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
+The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-store`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (see "Who gets in"). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql`, `sql/013_reviews.sql` and `sql/014_after_bots.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql`, `sql/013_reviews.sql`, `sql/014_after_bots.sql`, `sql/015_options.sql` and `sql/016_testers.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -32,7 +32,7 @@ Tracking: the artist picks the carrier, types the number and adds a packing phot
 
 ## Phone, tablet and computer
 
-Three layouts from one set of pages: `market.css` (phones, and computers from 1000 px) and `market-tablet.css` (wider than 600 px and used by touch, at any size). Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form in three columns, notifications under the bell. Tablets keep the phone's bottom bar, centred, at both turns of the screen, like the main site. Upright: three works a row, filters in a sheet, name and main button above a strip of tabs. On its side: filters beside four works a row, everything on one heading line, Messages in three panes.
+Three layouts from one set of pages: `market.css` (phones, and computers from 1000 px) and `market-tablet.css` (wider than 600 px and used by touch, at any size). Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form as one long page with its sections listed on the left (on phones the sections are rows that open one at a time), notifications under the bell. Tablets keep the phone's bottom bar, centred, at both turns of the screen, like the main site. Upright: three works a row, filters in a sheet, name and main button above a strip of tabs. On its side: filters beside four works a row, everything on one heading line, Messages in three panes.
 Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time left; "Save QR" draws the same ticket as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay.
 
 ## Chat and the main site
@@ -86,8 +86,24 @@ npx vite preview --host 127.0.0.1 --port 4179                      # a build mad
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
 node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
+node tests/bot-simulation/run.cjs http://127.0.0.1:8788 <folder> [bot ids]   # 20 made-up people + a crawl, 200 events; several addresses, comma between them, run side by side. Clears that copy. Writes results.json and a picture of everything odd
 ```
 
 ## Addresses and labels
 `sql/012_addresses.sql`: up to 3 saved addresses per person and side (`buyer` = where parcels go, `shop` = the sender). The database counts them, not the page. Only the owner can read them. An order copies the address, so changing a saved one never moves a parcel. A shop's main address is also its return address.
 `src/market/label.tsx` draws the label once, as a picture at 300 dpi (100 × 150 mm). The same picture is shown, printed (sticker or A4) and saved, so it looks the same on every device.
+
+## Options
+
+A work can have up to two headings (Size, Paper) and 50 combinations. Each combination is a listing of its own (`variant_of`, `pick`), so stock, cart, refunds and certificates work per option; the work itself is what the shop shows and can't be put in a cart. The form is `src/market/listing.tsx`, its rules `src/market/options.ts` and `sql/015_options.sql`.
+
+## Who gets in
+
+The preview is not behind Vercel's login: `api/_market/pass.js` is the door. On Vercel it needs two secrets, otherwise the API answers 404.
+
+- `MARKET_OWNER_KEY` (20+ characters): `/market?key=…` opens every role, the clock and clearing. A new one ends every pass.
+- `MARKET_TRY_KEY` (12+): `/market?try=…` is the link for testers. They give a nickname and get a buyer and an open shop of their own (`tester_add`, `seedTester`). They can't be anybody else, move the clock or clear. A new one stops new testers only.
+
+Nothing that involves a tester goes to LINE or a mailbox (`of_tester`). Shops they apply for and withdrawals are approved at once. Pictures of ID cards and bank numbers are replaced by samples.
+
+The trial app (home screen) has its own name, icon and manifest: `marketTrialApp` in `vite.config.ts`, `manifest` in `api/market.js`.

@@ -67,8 +67,8 @@ function Form({ shop, before }: { shop?: Row; before?: Row }) {
         {step === 1 && <>
           <Field label="Full name on ID card" bad={tried && f.legal.trim().length < 2 && tx("ใส่ชื่อตามบัตร", "As on your ID")} hint={tx("พรีวิว: ใช้ชื่อสมมติ", "Preview: make up a name")}><input value={f.legal} onChange={(e) => setF({ ...f, legal: e.target.value })} autoComplete="off" /></Field>
           <div className="two-up">
-            <PhotoInput label="ID card" max={1} value={f.card} onChange={(card) => setF({ ...f, card })} sample={SAMPLE.id} />
-            <PhotoInput label="Selfie with ID" max={1} value={f.face} onChange={(face) => setF({ ...f, face })} sample={SAMPLE.face} />
+            <PhotoInput label="ID card" max={1} value={f.card} onChange={(card) => setF({ ...f, card })} sample={SAMPLE.id} sampleOnly={!!m.you} />
+            <PhotoInput label="Selfie with ID" max={1} value={f.face} onChange={(face) => setF({ ...f, face })} sample={SAMPLE.face} sampleOnly={!!m.you} />
           </div>
           {tried && !(f.card.length && f.face.length) && <p className="warn">{tx("ใส่รูปให้ครบ 2 รูป", "Add both pictures")}</p>}
           {buttons(f.legal.trim().length > 1 && !!f.card.length && !!f.face.length, "Next", () => { setF({ ...f, holder: f.holder || f.legal }); next(2); })}

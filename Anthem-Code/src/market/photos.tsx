@@ -31,14 +31,14 @@ export function Pics({ list, label }: { list: string[]; label: string }) {
 }
 
 /** Pick, see and remove photos. `sample` stands in for a camera in the preview. */
-export function PhotoInput({ value, onChange, max = 3, sample, label }: { value: string[]; onChange: (v: string[]) => void; max?: number; sample?: string; label: string }) {
+export function PhotoInput({ value, onChange, max = 3, sample, sampleOnly, label }: { value: string[]; onChange: (v: string[]) => void; max?: number; sample?: string; sampleOnly?: boolean; label: string }) {
   const { act } = useApp();
   return (
     <div className="photo-in">
       <span className="lab">{label}</span>
       <div className="thumbs">
         {value.map((src, i) => <span key={i}><img src={src} alt={`${label} ${i + 1}`} /><button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><Icon name="close" /></button></span>)}
-        {value.length < max && (
+        {value.length < max && !sampleOnly && (
           <label className="add"><Icon name="camera" /><small>{value.length ? `${value.length}/${max}` : "Add photo"}</small>
             <input type="file" accept="image/*" multiple={max > 1} aria-label={label} onChange={(e) => {
               const files = [...(e.target.files ?? [])].slice(0, max - value.length);

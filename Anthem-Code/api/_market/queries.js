@@ -1,9 +1,19 @@
 /** Everything the pages may read. The browser sends a name, never SQL. */
 const ITEMS = `(select json_agg(json_build_object('id', i.id, 'listing_id', i.listing_id, 'title', i.title, 'image', i.image, 'kind', i.kind, 'qty', i.qty, 'unit', i.unit_satang, 'ship', i.shipping_satang, 'weight_g', i.weight_g, 'parcel', i.parcel) order by i.title) from order_items i where i.order_id = o.id) items`;
-const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, l.edition_total, l.edition_size, l.sold, l.reserved, l.post,
+/** A work with options is shown as one: its numbers are those of its options together. */
+const ALL = (/** @type {string} */ c, sum = `coalesce(sum(v.${c}), 0)::int`) => `case when l.options = '[]' then l.${c} else (select ${sum} from listings v where v.variant_of = l.id and v.status <> 'removed') end ${c}`;
+/** One without a limit makes the whole without a limit. */
+const LIMIT = (/** @type {string} */ c) => ALL(c, `case when count(*) = count(v.${c}) then sum(v.${c})::int end`);
+const COUNTS = `l.options, l.variant_of, l.pick, ${LIMIT("edition_total")}, ${LIMIT("edition_size")}, ${ALL("sold")}, ${ALL("reserved")}, (select max(v.price_satang) from listings v where v.variant_of = l.id and v.status <> 'removed') price_to`;
+/** Each option as the page needs it. A picture only when it is another than the work's. */
+/** In the order the artist wrote the choices. */
+const PLACE = (/** @type {number} */ i) => `(select x.i from jsonb_array_elements_text(l.options->${i}->'values') with ordinality x(v, i) where x.v = v.pick[${i + 1}])`;
+const VARIANTS = `(select json_agg(json_build_object('id', v.id, 'pick', v.pick, 'price_satang', v.price_satang, 'shipping_satang', v.shipping_satang, 'shipping_extra_satang', v.shipping_extra_satang, 'weight_g', v.weight_g, 'size', v.size, 'specs', v.specs,
+  'edition_total', v.edition_total, 'edition_size', v.edition_size, 'sold', v.sold, 'reserved', v.reserved, 'image', case when v.image <> l.image then v.image end) order by ${PLACE(0)}, ${PLACE(1)}) from listings v where v.variant_of = l.id and v.status <> 'removed') variants`;
+const LISTING = `l.id, l.shop_id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, ${COUNTS}, l.post,
   l.status, l.for_buyer, s.name shop, s.profile, s.card, on_vacation(s.id) away, s.vacation_from, s.vacation_until, s.vacation_note,
   like_count(l.id) likes, exists (select 1 from likes k where k.listing_id = l.id and k.user_id = uid()) liked, l.number_order, l.number_look,
-  (select json_build_object('n', count(*)::int, 'stars', avg(v.stars)) from reviews v where v.listing_id = l.id and not v.hidden) rating`;
+  (select json_build_object('n', count(*)::int, 'stars', avg(v.stars)) from reviews v where v.listing_id in (select x.id from listings x where x.id = l.id or x.variant_of = l.id) and not v.hidden) rating`;
 /** Lists leave the packing photo out: it is a whole picture. */
 const ORDER = `o.id, o.no, o.checkout_id, o.buyer_id, o.shop_id, o.digital, o.status, o.money, o.goods_satang, o.shipping_satang, o.total_satang, o.commission_satang, o.net_satang, o.back_satang, o.back_ship_satang, o.fee_satang, o.help_satang, o.off_satang, o.code, o.paid_satang, (select c.method from checkouts c where c.id = o.checkout_id) method, o.ship_by,
   o.carrier, o.tracking, o.insured, o.paid_at, o.accepted_at, o.packed_at, (select min(r.created_at) from reviews r join order_items i on i.id = r.order_item_id where i.order_id = o.id) reviewed_at, o.shipped_at, o.delivered_at, o.received_at, o.received_by, o.guard_until, o.completed_at, o.closed_reason, o.created_at`;
@@ -21,12 +31,12 @@ export const QUERIES = {
   notices: "select id, kind, topic, title, body, title_en, body_en, push, path, read, at from notices order by id desc limit 60",
   prefs: "select * from notice_prefs where user_id = $1",
   // Between a buyer and a shop: $1 = me, $2 = as a buyer?
-  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null order by l.created_at limit 1) image
+  threads: `select x.*, case when $2 then s.name else p.name end name, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at limit 1) image
     from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, photo <> '' has_photo, sender, at, id,
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
-  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, w.edition_total - w.sold < 1 gone from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, w.edition_total - w.sold < 1 gone, l.options from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
   translations: "select t.message_id id, t.body from translations t join messages m on m.id = t.message_id where m.buyer_id = $1 and m.shop_id = $2 and t.lang = $3 and t.body <> ''",
   photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
@@ -37,24 +47,25 @@ export const QUERIES = {
   chatReports: "select c.id, c.buyer_id, c.shop_id, c.note, c.at, c.by_id = c.shop_id by_shop, p.name buyer, s.name shop from chat_reports c join people p on p.id = c.buyer_id join shops s on s.id = c.shop_id where c.closed_at is null order by c.at",
 
   // Asked by the main site: is this post for sale, does this person have a shop?
-  forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at`,
-  shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active' and l.for_buyer is null) works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
+  forPost: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.post = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at`,
+  shopOfProfile: "select id, name, (select count(*)::int from listings l where l.shop_id = shops.id and l.status = 'active' and l.for_buyer is null and l.variant_of is null) works from shops where lower(profile) = lower($1) and $1 <> '' and status = 'approved'",
   disputeOf: "select *, business_days_after(opened_at, 2) answer_by, business_days_after(coalesce(team_at, opened_at), 5) decide_by, (select count(*)::int from disputes e join orders x on x.id = e.order_id where x.buyer_id = (select buyer_id from orders where id = $1) and e.id <> disputes.id and e.part_satang > 0) claims from disputes where order_id = $1",
   myDocs: "select * from documents where user_id = $1 and (kind in ('receipt', 'refund')) = ($2 = 'buyer') order by issued_at desc, no desc",
   orderDocs: "select * from documents where order_id = $1 and user_id = $2 order by issued_at",
   certificateFind: "select * from certificate_find($1)",
 
   // Buyer
-  shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null order by l.created_at desc, l.title`,
-  work: `select ${LISTING}, l.photos from listings l join shops s on s.id = l.shop_id where l.id = $1`,
-  worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null order by l.created_at desc`,
-  reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id = $1 and not r.hidden order by r.created_at desc`,
+  shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc, l.title`,
+  // The page of an option is the page of its work.
+  work: `select ${LISTING}, l.photos, ${VARIANTS} from listings l join shops s on s.id = l.shop_id where l.id = (select coalesce(x.variant_of, x.id) from listings x where x.id = $1)`,
+  worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
+  reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id in (select x.id from listings x where $1 in (x.id, x.variant_of)) and not r.hidden order by r.created_at desc`,
   reviewMedia: "select data from review_media where id = $1",
   shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle, (select avatar from people p where p.id = shops.id) avatar,
     follower_count(id, 'shop') followers, follower_count(id, 'artist') fans, array(select what from follows f where f.shop_id = shops.id and f.user_id = uid()) following from shops where id = $1`,
   // What this person likes and follows.
   myLikes: `select ${LISTING} from likes k join listings l on l.id = k.listing_id join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
-  myFollows: `select s.id, s.name, s.profile, p.handle, p.avatar, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null) works
+  myFollows: `select s.id, s.name, s.profile, p.handle, p.avatar, on_vacation(s.id) away, max(f.at) at, array_agg(f.what) following, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null and l.variant_of is null) works
     from follows f join shops s on s.id = f.shop_id join people p on p.id = s.id where f.user_id = $1 and s.status = 'approved' group by s.id, p.handle, p.avatar order by at desc`,
   leavesBy: "select leaves_by() t",
   cart: `select i.qty, l.kind = 'digital' and exists (select 1 from order_items x join orders y on y.id = x.order_id where x.listing_id = l.id and y.buyer_id = uid() and y.money in ('held', 'released')) mine, ${LISTING} from cart_items i join listings l on l.id = i.listing_id join shops s on s.id = l.shop_id where l.status = 'active' order by s.name, l.kind = 'digital', i.added_at`,
@@ -95,7 +106,9 @@ export const QUERIES = {
   labels: "select * from labels($1::uuid[])",
   shipTo: "select * from ship_to($1)",
   workPhotos: "select photos from listings where id = $1",
-  myWorks: "select id, kind, title, story, medium, size, category, specs, pinned_at, cardinality(photos) photo_count, image, ai_use, price_satang, shipping_satang, shipping_extra_satang, weight_g, parcel, edition_total, edition_size, sold, reserved, away, sku, number_order, number_from, number_look, status, post, like_count(id) likes, (select f.file_name from my_files() f where f.listing_id = listings.id) file_name from listings where shop_id = $1 and status <> 'removed' and for_buyer is null order by created_at desc",
+  myWorks: `select l.id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.pinned_at, cardinality(l.photos) photo_count, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, ${COUNTS}, ${ALL("away")}, l.sku, l.number_order, l.number_from, l.number_look, l.status, l.post, like_count(l.id) likes, (select f.file_name from my_files() f where f.listing_id = l.id) file_name, ${VARIANTS} from listings l where l.shop_id = $1 and l.status <> 'removed' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
+  // What lies on the shelf: every option by itself.
+  myStock: `select l.id, l.kind, l.title, l.image, l.price_satang, l.edition_total, l.edition_size, l.sold, l.reserved, l.away, l.sku, l.number_order, l.number_from, l.number_look, l.status from listings l left join listings w on w.id = l.variant_of where l.shop_id = $1 and l.status <> 'removed' and l.for_buyer is null and l.options = '[]' order by coalesce(w.created_at, l.created_at) desc, l.created_at, length(l.sku), l.sku`,
   stockLog: "select * from stock_log($1::uuid)",
   bank: "select * from shop_private where shop_id = $1",
   payouts: "select * from payouts where shop_id = $1 order by requested_at desc",
@@ -116,9 +129,9 @@ export const QUERIES = {
   allDocs: "select * from documents order by issued_at desc, no desc limit 500",
   allOrders: `${ADMIN} order by o.no desc limit 200`,
   adminOrder: `${PHOTO(ADMIN)} where o.id = $1`,
-  allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null and (l.edition_total is null or l.sold < l.edition_total)) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
-  removedWorks: "select id, title, image, kind, price_satang from listings where shop_id = $1 and status = 'removed' and for_buyer is null order by title",
-  allWorks: "select l.id, l.title, l.image, l.status, l.edition_total - l.sold < 1 gone, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null order by s.name, l.title",
+  allShops: "select s.*, on_vacation(s.id) away, (select count(*)::int from listings l where l.shop_id = s.id and l.status = 'active' and l.for_buyer is null and l.variant_of is null and (l.edition_total is null or l.sold < l.edition_total)) works, (select coalesce(sum(goods_satang), 0)::int from orders o where o.shop_id = s.id and o.money in ('held', 'released')) sales from shops s order by s.name",
+  removedWorks: "select id, title, image, kind, price_satang from listings where shop_id = $1 and status = 'removed' and for_buyer is null and variant_of is null order by title",
+  allWorks: "select l.id, l.title, l.image, l.status, case when l.options = '[]' then l.edition_total - l.sold < 1 else not exists (select 1 from listings v where v.variant_of = l.id and v.status <> 'removed' and (v.edition_total is null or v.sold < v.edition_total)) end gone, s.name shop, l.price_satang from listings l join shops s on s.id = l.shop_id where l.status <> 'removed' and l.for_buyer is null and l.variant_of is null order by s.name, l.title",
   balances: "select account, sum(amount_satang)::int n from ledger group by 1",
   booksCheck: "select * from books_check()",
   allEntries: "select l.at, l.kind, l.account, l.amount_satang, o.no, s.name shop, coalesce((select f.reference from refunds f where l.kind = 'refund_sent' and f.order_id = l.order_id), (select p.reference from payouts p where l.kind in ('payout_paid', 'payout_rejected') and p.shop_id = l.shop_id and p.closed_at = l.at limit 1), '') reference from ledger l left join orders o on o.id = l.order_id left join shops s on s.id = l.shop_id order by l.id limit 20000",

@@ -7,7 +7,7 @@ import type { Row } from "./market";
 const OTHER = "\u0000other";
 
 /** The questions of one category. `kept` = facts somebody already bought: they stay as they are. */
-export function SpecForm({ c, value, onChange, tried, kept = {} }: { c: Category; value: Specs; onChange: (s: Specs) => void; tried: boolean; kept?: Specs }) {
+export function SpecForm({ c, value, onChange, tried, kept = {}, sized }: { c: Category; value: Specs; onChange: (s: Specs) => void; tried: boolean; kept?: Specs; /** The size comes from the options. */ sized?: boolean }) {
   const list = asked(c, value);
   const done = list.filter((x) => filled(x, value) && !wrong(x, value, c.deep)).length;
   const set = (more: Specs) => onChange({ ...value, ...more });
@@ -16,7 +16,7 @@ export function SpecForm({ c, value, onChange, tried, kept = {} }: { c: Category
       <div className="spec-head"><span className="lab">Details</span><small>{done} / {list.length}</small></div>
       <div className="meter" role="progressbar" aria-label="Details filled in" aria-valuenow={done} aria-valuemin={0} aria-valuemax={list.length}><i style={{ width: `${(done / list.length) * 100}%` }} /></div>
       <p className="th">{done === list.length ? tx("กรอกครบทุกช่องแล้ว", "Every field is filled in") : tx("ยิ่งครบ ลูกค้ายิ่งกล้าซื้อ มี * ต้องกรอก", "The more you fill in, the surer buyers are. * is needed")}</p>
-      <div className="two-up">{list.map((x) => <One key={x.key} x={x} c={c} value={value} set={set} bad={(tried || (x.type !== "size" && filled(x, value))) && wrong(x, value, c.deep)} locked={x.type === "size" ? "w" in kept : x.key in kept} />)}</div>
+      <div className="two-up">{list.map((x) => sized && x.type === "size" ? <p className="box wide" key={x.key}>{tx("ขนาดมาจากตัวเลือก แต่ละแบบมีเซนติเมตรของตัวเอง", "The size comes from your options, each with its own centimetres")}</p> : <One key={x.key} x={x} c={c} value={value} set={set} bad={(tried || (x.type !== "size" && filled(x, value))) && wrong(x, value, c.deep)} locked={x.type === "size" ? "w" in kept : x.key in kept} />)}</div>
     </div>
   );
 }

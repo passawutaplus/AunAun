@@ -1,3 +1,4 @@
+import { spread } from "./options";
 import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -20,7 +21,7 @@ export function PostForSale({ post, own }: { post: string; own: boolean }) {
   if (!rows.length) return own ? <Link className="mk-buy" to={`${MARKET_LINKS.studio}/works?post=${post}`}><span><b>Sell this work</b><small>{tx("ลงขายใน Marketplace", "In the Marketplace")}</small></span></Link> : null;
   return <>{rows.map((l) => (
     <Link key={l.id} className="mk-buy" to={`${MARKET_LINKS.shop}/work/${l.id}`}>
-      <span><b>{gone(l) ? "Sold" : "Buy this work"}</b><small>{l.title} · {baht(l.price_satang)}</small></span><i aria-hidden="true">→</i>
+      <span><b>{gone(l) ? "Sold" : "Buy this work"}</b><small>{l.title} · {spread(l) && "from "}{baht(l.price_satang)}</small></span><i aria-hidden="true">→</i>
     </Link>
   ))}</>;
 }
@@ -46,7 +47,7 @@ export function ProfileShopTab({ handle, own }: { handle: string; own: boolean }
     <div className="mk-shop">
       {own && <Link className="mk-shop-own" to={MARKET_LINKS.studio}>Manage store</Link>}
       <div className="mk-shop-grid">{rows.slice(0, 12).map((l) => (
-        <Link key={l.id} to={`${MARKET_LINKS.shop}/work/${l.id}`}><span><img src={l.image} alt="" loading="lazy" /></span><b>{l.title}</b><small>{gone(l) ? "Sold" : baht(l.price_satang)}</small></Link>
+        <Link key={l.id} to={`${MARKET_LINKS.shop}/work/${l.id}`}><span><img src={l.image} alt="" loading="lazy" /></span><b>{l.title}</b><small>{gone(l) ? "Sold" : `${spread(l) ? "from " : ""}${baht(l.price_satang)}`}</small></Link>
       ))}</div>
       <Link className="mk-shop-all" to={page}>{rows.length > 1 ? `See all ${rows.length} works` : "View shop"}</Link>
       {!!reviews.length && (

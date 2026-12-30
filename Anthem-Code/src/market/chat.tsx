@@ -189,18 +189,23 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
 function OfferSheet({ buyer, name, rows, onClose }: { buyer: string; name: string; rows: Row[]; onClose: () => void }) {
   const { m, me, act } = useApp();
   const about = rows.find((r) => r.listing_id && !r.offer);
+  // A work with options: the offer is about one of them.
+  const variants = (useRows(about ? "work" : null, [about?.listing_id])?.[0]?.variants ?? []) as Row[];
+  const [which, setWhich] = useState<string>("");
+  const one = variants.find((v) => v.id === (which || about?.listing_id));
   const start = { title: about ? `${about.title}, ` : "", price: about ? String(about.price_satang / 100) : "", ship: about?.shipping_satang ? String(about.shipping_satang / 100) : "" };
   const [f, setF] = useState(start);
   const [tried, setTried] = useState(false);
   const noShip = tried && !(num(f.ship) >= 0) && tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0");
   return (
     <Sheet title={`Offer for ${name}`} sub={tx("เห็นและซื้อได้คนเดียว ในแชทนี้", "Only they can see and buy it, right in this chat")} info="shopChat" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
+      {variants.length > 0 && <Field label="Option"><select value={one?.id ?? ""} onChange={(e) => { const v = variants.find((x) => x.id === e.target.value)!; setWhich(v.id); setF({ title: `${about!.title.split(" · ")[0]} · ${v.pick.join(", ")}, `, price: String(v.price_satang / 100), ship: String(v.shipping_satang / 100) }); }}><option value="" disabled>{tx("เลือก", "Choose")}</option>{variants.map((v) => <option key={v.id} value={v.id}>{v.pick.join(", ")} · {baht(v.price_satang)}</option>)}</select></Field>}
       <Field label="What it is"><input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Seven Suns, oak frame" /></Field>
       <div className="two-up">
         <Field label="Price (THB)" info="commission"><input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
         <Field label="Shipping (THB)" info="shipPrice" bad={noShip}><input inputMode="decimal" value={f.ship} onChange={(e) => setF({ ...f, ship: e.target.value })} /></Field>
       </div>
-      <div className="acts"><BackBtn /><Btn onClick={async () => { setTried(true); if (await act(() => m.call(me, "offer_send", buyer, f.title.replace(/[,\s]+$/, ""), toSatang(f.price), num(f.ship) >= 0 ? toSatang(f.ship) : null, about?.listing_id ?? null), tx("ส่งข้อเสนอแล้ว", "Offer sent"))) onClose(); }}>Send offer</Btn></div>
+      <div className="acts"><BackBtn /><Btn onClick={async () => { setTried(true); if (await act(() => m.call(me, "offer_send", buyer, f.title.replace(/[,\s]+$/, ""), toSatang(f.price), num(f.ship) >= 0 ? toSatang(f.ship) : null, one?.id ?? about?.listing_id ?? null), tx("ส่งข้อเสนอแล้ว", "Offer sent"))) onClose(); }}>Send offer</Btn></div>
     </Sheet>
   );
 }
