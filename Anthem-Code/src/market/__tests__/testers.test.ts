@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Market } from "../../../api/_market/market.js";
 import { gate } from "../../../api/_market/pass.js";
+import { ROUNDS, seedMock } from "../../../api/_market/mock.js";
 import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed, seedTester } from "../../../api/_market/seed.js";
@@ -44,6 +45,16 @@ describe("a tester", () => {
     await buy(m, WHO.buyer, w.id);
     expect(await waiting()).toContain("document");
   });
+
+  it("mock works fill eight shops once, in silence", async () => {
+    await m.q("service", "delete from outbox where sent_at is null");
+    const add = async () => { let n = 0; for (let r = 0; r < ROUNDS; r++) n += await seedMock(m, r); return n; };
+    expect(await add()).toBe(48);
+    expect(await add()).toBe(0);
+    expect(await waiting()).toEqual([]);
+    const all = await m.q(null, "select id from people where handle like 'mock%'").catch(() => []);
+    expect(all.length === 0 || all.length === 8).toBe(true);
+  }, 60000);
 
   it("can't be added by a visitor, nor carry our name", async () => {
     await expect(m.call(t.buyer, "tester_add", "Two")).rejects.toThrow("permission denied");

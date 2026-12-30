@@ -84,6 +84,11 @@ function PreviewBar({ person, become }: { person: Person; become: (id: string) =
               <Btn key={l} kind="line" onClick={() => act(() => m.skip(h as number), tx(`ข้ามเวลา ${l}`, `Moved ${l}`))}>{l}</Btn>
             ))}
           </div>
+          <span className="lab">Mock works</span>
+          <p className="now">{tx("สินค้าจำลอง 48 งาน 8 ร้าน ทุกหมวด กดซ้ำได้ ไม่ลงซ้ำ", "48 made-up works in 8 shops, every kind. Press again safely")}</p>
+          <Btn kind="line" onClick={async () => {
+            if (await act(() => m.mock(), tx("เติมสินค้าจำลองแล้ว", "Mock works added"))) location.assign(MARKET_LINKS.shop);
+          }}>Add mock works</Btn>
           <span className="lab">Start over</span>
           <Btn kind="line" onClick={async () => {
             if (!(await act(() => m.reset()))) return;

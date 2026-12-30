@@ -9,6 +9,7 @@ import { Market } from "./_market/market.js";
 import { QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
 import { seed, seedTester } from "./_market/seed.js";
+import { ROUNDS, seedMock } from "./_market/mock.js";
 import { cookieOf, gate, setCookie, TESTER_OPS } from "./_market/pass.js";
 import { postBelongs, profileOf } from "./_market/samecor.js";
 import { SELLS_FILES } from "../src/market/sells.js";
@@ -110,6 +111,11 @@ async function run(b, site, pass) {
     }
     await m.call("service", "reset_all");
     return seed(m);
+  }
+  // One round a call; says how many rounds are left.
+  if (b.op === "mock") {
+    if (!Number.isInteger(b.round) || b.round < 0 || b.round >= ROUNDS) throw new Error("bad_request");
+    return { added: await seedMock(m, b.round), left: ROUNDS - 1 - b.round };
   }
   if (b.op === "pay" || b.op === "sync") {
     if (!UUID.test(b.id)) throw new Error("bad_request");
