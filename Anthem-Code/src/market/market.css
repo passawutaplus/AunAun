@@ -121,6 +121,7 @@
   .big { font-size: 28px; line-height: 1.2; }
   .plain li { padding: 8px 0; border-top: 1px solid var(--divider); }
   .box { padding: 10px 14px; border-radius: 14px; background: var(--soft); font-size: 14px; }
+  .box .link + .link { margin-left: 12px; }
   .link { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
 
   .btn { min-height: 48px; padding: 0 24px; border-radius: 999px; text-align: center; white-space: nowrap; transition: scale .18s; }

@@ -36,7 +36,8 @@ const SAMPLE = "Use a sample photo (preview)";
   };
   const press = (name, opts = {}) => page.getByRole("button", { name, exact: true, ...opts }).click();
   /** Be someone, somewhere: a buyer's things are in My Shopping, an artist's in My Store. */
-  const at = async (who, path) => { await page.goto(`${url}/market${path && `/${path}`}${path.includes("?") ? "&" : "?"}as=${who}`); await page.locator(".mk-page > *").first().waitFor(); };
+  // A sheet that just closed takes its step out of the history first.
+  const at = async (who, path) => { await page.waitForTimeout(250); await page.goto(`${url}/market${path && `/${path}`}${path.includes("?") ? "&" : "?"}as=${who}`); await page.locator(".mk-page > *").first().waitFor(); };
   const shop = (who = "buyer", path = "") => at(who, path);
   const my = (path = "", who = "buyer") => at(who, `my${path && `/${path}`}`);
   const as = (who, path = "") => at(who, `${who === "admin" ? "admin" : "my-store"}${path && `/${path}`}`);
@@ -158,7 +159,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await press("Withdraw"); await page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click(); await says("On its way");
   await as("admin"); await shot("admin-todo");
   await page.getByRole("button", { name: "Test slip" }).first().click(); await page.getByAltText("Test slip").waitFor(); await shot("test-slip"); await press("Close");
-  await confirm("Mark as sent", "Confirm", "KB20261228"); await as("admin"); await page.getByRole("button", { name: "Mark as sent", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261229"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Mark as sent", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261228"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" }); await as("admin"); await page.getByRole("button", { name: "Mark as sent", exact: true }).first().click(); await page.locator("dialog[open] input").fill("KB20261229"); await press("Confirm"); await page.locator("dialog[open]").waitFor({ state: "detached" });
   await as("admin", "books"); await page.getByText("Balanced").waitFor(); await shot("books");
   await as("admin", "tax"); await page.getByText("Month by month").waitFor(); await shot("tax");
   await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 digits");
@@ -182,7 +183,7 @@ const SAMPLE = "Use a sample photo (preview)";
   const ok = async () => { if (phone) await page.locator(".part-of.open").getByRole("button", { name: "Done" }).click(); };
   await as("ploy", "works"); await add(); await shot("add-empty"); await page.getByLabel("Title", { exact: true }).fill("Clay Moon"); await press("Save"); await says("marked fields"); await press("vessel");
   await part("category"); await page.getByLabel("Category", { exact: true }).selectOption("handmade_print"); await ok();
-  await part("details"); await press("A4"); await page.getByLabel("Print technique", { exact: true }).selectOption("Linocut"); await page.getByLabel("Paper", { exact: true }).selectOption("Japanese paper"); await page.getByLabel("Paper weight", { exact: true }).fill("120"); await shot("add-details"); await ok();
+  await part("details"); await press("A4"); await page.getByLabel("Print technique", { exact: true }).selectOption("Linocut"); await page.getByLabel("Paper", { exact: true }).selectOption("Japanese paper"); await page.locator(".specs summary").click(); await page.getByLabel("Paper weight", { exact: true }).fill("120"); await shot("add-details"); await ok();
   await part("price"); await page.getByLabel("Price (THB)").fill("900"); await ok();
   await part("shipping"); await page.getByLabel("Packed weight (g)").fill("900"); await page.getByLabel("Packed size").fill("30 × 30 × 15 cm"); await page.getByLabel("Shipping (THB)").fill("95"); await page.getByLabel("Each extra piece").fill("40"); await ok();
   await shot("add-work"); await press("Save"); await says("Saved"); await page.locator(".listing").waitFor({ state: "detached" }); await page.waitForTimeout(300);
