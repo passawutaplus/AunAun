@@ -68,9 +68,9 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
 };
 
 /** What we promise, as three things to tap. */
-export const Trust = ({ file }: { file?: boolean }) => {
+export const Trust = ({ file, open }: { file?: boolean; open?: boolean }) => {
   const { explain } = useApp();
-  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : ["badge", "Certificate included", "certificate"]];
+  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : open ? ["undo", "Refund if it goes wrong", "returns"] : ["badge", "Certificate included", "certificate"]];
   return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
 };
 
@@ -227,7 +227,7 @@ function Work({ id }: { id: string }) {
               ...((l.weight_g || l.parcel) && !missing.length ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]}
             foot={l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>} />
-          <Trust file={digital} />
+          <Trust file={digital} open={!l.edition_size && l.kind === "print"} />
           {!!reviews?.length && (
             <Card title="Reviews" >
               <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} mine={own} />

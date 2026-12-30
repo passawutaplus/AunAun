@@ -99,7 +99,7 @@ const bots = [
     await h.ev("ใส่ตะกร้าได้", () => toCart(h, "Seven Suns", "guest"));
     await h.ev("กดไลก์แล้วชวนล็อกอิน", async () => { await h.at("guest"); await p.locator(".heart").first().click(); await p.locator("dialog[open]", { hasText: "Log in" }).waitFor(); await p.keyboard.press("Escape"); });
     await h.ev("ถามศิลปินแล้วชวนล็อกอิน", async () => { await p.locator(".work", { hasText: "Seven Suns" }).click(); await h.press("Ask the artist"); await p.locator("dialog[open]", { hasText: "Log in" }).waitFor(); });
-    await h.ev("ล็อกอินแล้วไปแชทที่ตั้งใจไว้", async () => { await p.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click(); await p.getByLabel("Message").waitFor(); });
+    await h.ev("ล็อกอินแล้วไปแชทที่ตั้งใจไว้", async () => { await p.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click(); await p.getByLabel("Message", { exact: true }).waitFor(); });
     for (const [n, to] of [["Checkout", "checkout"], ["ออเดอร์", "my/orders"], ["My Store", "my-store"]]) await h.ev(`เข้า ${n} ตรง ๆ บอกให้ล็อกอิน`, async () => { await h.at("guest", to); await p.getByRole("button", { name: /Log [Ii]n/ }).first().waitFor(); });
     await h.ev("เข้าหลังบ้านแอดมินไม่ได้", async () => { await h.at("guest", "admin"); await h.sees("for the SAMECOR team"); });
     await h.ev("งานที่ไม่มีจริง มีหน้าบอก ไม่ใช่จอว่าง", async () => { await p.goto(`${h.url}/market/work/00000000-0000-4000-8000-000000000000?as=guest`); await p.waitForTimeout(1500); return (await p.locator(".mk-page").innerText()).trim().length > 5; });
@@ -126,8 +126,8 @@ const bots = [
     await h.ev("ลงงานมีตัวเลือก 2 หัวข้อ", async () => { await f.open(); await p.getByLabel("Title", { exact: true }).fill(`${T} Two Moons`); await h.press("garden"); await p.getByLabel("Category", { exact: true }).selectOption("art_print"); await p.getByLabel("Print technique", { exact: true }).selectOption("Giclée"); await p.getByLabel("Paper", { exact: true }).selectOption("Cotton paper"); await p.getByLabel("This work has options").check(); await p.locator(".opt-head").getByRole("button", { name: "Size", exact: true }).click(); await h.press("+ A4"); await h.press("+ A3"); await h.press("+ Add option"); await p.getByLabel("Name of option 2").fill("Paper"); await p.getByLabel("Option 2, choice 1").fill("Matte"); await p.getByLabel("Option 2, choice 2").fill("Gloss"); });
     await h.ev("หัวข้อที่ 3 เพิ่มไม่ได้", async () => !(await p.getByRole("button", { name: "+ Add option" }).count()));
     await h.ev("ตั้งราคาทุกแบบครั้งเดียว", async () => { await p.getByLabel("Price, all").fill("500"); await p.getByLabel("Edition, all").fill("20"); await p.locator('[data-part="price"]').getByRole("button", { name: "Apply" }).click(); return (await p.getByLabel("Price, A3, Gloss").inputValue()) === "500"; });
-    await h.ev("บันทึกแล้วเห็น 4 แบบในสต๊อก", async () => { await p.getByLabel("Shipping (THB)").fill("60"); await h.press("Save"); await h.says("Saved"); await h.at("nok", "my-store/works"); await h.press("Stock"); await h.sees("Two Moons · A3, Gloss"); });
-    await h.ev("ตัดสต๊อกของที่ขายที่งานแฟร์", async () => { await p.locator(".stock", { hasText: "Seven Suns" }).click(); await p.getByLabel("Where").fill(`${T} Fair`); await p.getByRole("button", { name: /^Take out 1/ }).click(); await p.locator(".stock-log li").first().waitFor(); });
+    await h.ev("บันทึกแล้วเห็น 4 แบบในสต๊อก", async () => { await p.getByLabel("Shipping (THB)").fill("60"); await h.press("Save"); await h.says("Saved"); await h.at("nok", "my-store/works"); await h.press(`Stock of ${T} Two Moons`); await p.locator(".shelf").getByText("A3, Gloss").waitFor(); });
+    await h.ev("ตัดสต๊อกของที่ขายที่งานแฟร์", async () => { await h.press("Stock of Seven Suns"); await h.press("More about Seven Suns"); await h.press("More"); await p.getByLabel("Where").fill(`${T} Fair`); await p.getByRole("button", { name: /^Take out 1/ }).click(); await p.locator(".stock-log li").first().waitFor(); });
     await h.ev("แก้ราคาแล้วหน้าร้านเปลี่ยน", async () => { await h.at("nok", "my-store/works"); await p.locator(".own", { hasText: "Series 19" }).getByRole("button", { name: "Edit" }).click(); await p.getByLabel("Price (THB)").fill("777"); await h.press("Save"); await h.says("Saved"); return (await h.work(`${T} Series 19`)).price_satang === 77700; });
     await h.ev("อัปโหลดหลายรูป", async () => { await f.open(); await p.getByLabel("More pictures").setInputFiles([1, 2, 3].map((i) => ({ name: `${i}.png`, mimeType: "image/webp", buffer: PIC }))); await p.locator(".photo-in .thumbs > span").nth(2).waitFor(); });
     await h.ev("ไฟล์ที่ไม่ใช่รูป บอกว่าใช้ไม่ได้", async () => { await p.getByLabel("More pictures").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await p.locator(".toast span").waitFor(); });
@@ -137,7 +137,7 @@ const bots = [
   { id: "SELLER-03", name: "จัดการออเดอร์", run: async (h) => {
     const p = h.page; await h.at("nok", "my-store"); await h.cookies(); const id = await h.bought("Seven Suns");
     await h.ev("ออเดอร์ใหม่ขึ้นหน้า Overview", async () => { await p.reload(); await h.sees(/Seven Suns/); });
-    await h.ev("รับออเดอร์", async () => { await h.at("nok", `my-store/orders/${id}`); await h.press("Accept order"); await p.getByRole("button", { name: "Ship it" }).waitFor(); });
+    await h.ev("รับออเดอร์", async () => { await h.at("nok", `my-store/orders/${id}`); await h.press("Accept, ship later"); await p.getByRole("button", { name: "Ship it" }).waitFor(); });
     await h.ev("พิมพ์ใบปะหน้า", async () => { await h.press("Print label"); await p.locator(".label-pics img").waitFor(); await h.press("Close"); });
     await h.ev("ไม่ใส่เลขพัสดุ ส่งไม่ได้", async () => { await h.press("Ship it"); await h.press("Mark as shipped"); await p.locator(".field.bad, .toast span, .warn").first().waitFor(); return (await h.read("nok", "sellerOrder", [id]))[0].status !== "shipped"; });
     await h.ev("งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกัน", async () => { await p.getByLabel("Tracking number").fill("TH0000000001"); await h.press("Mark as shipped"); await h.says("Works over"); });
@@ -150,15 +150,15 @@ const bots = [
   } },
   { id: "SELLER-04", name: "ร้านตอบแชท", run: async (h) => {
     const p = h.page; await h.at("buyer", `my/messages/${h.WHO.nok}`); await h.cookies(); const long = `${T} ${"ถามเรื่องกรอบ ".repeat(70)}`.slice(0, 1000);
-    const send = async (t) => { await p.getByLabel("Message").fill(t); await h.press("Send"); };
+    const send = async (t) => { await p.getByLabel("Message", { exact: true }).fill(t); await h.press("Send"); };
     await h.ev("ลูกค้าส่งคำถาม", async () => { await send(`${T} ใส่กรอบได้ไหม`); await p.locator(".talk li.mine").waitFor(); });
     await h.ev("ร้านเห็นกระดิ่งและจำนวนยังไม่อ่าน", async () => { await h.at("nok", "my-store/messages"); await p.locator("[aria-label='1 unread']").first().waitFor(); });
     await h.ev("เปิดอ่านแล้วตัวเลขหาย", async () => { await p.locator(".order").first().click(); await p.locator(".talk li").first().waitFor(); await h.at("nok", "my-store/messages"); await p.waitForTimeout(600); return !(await p.locator("[aria-label='1 unread']").count()); });
     await p.locator(".order").first().click();
     await h.ev("ตอบด้วยอีโมจิและลิงก์", async () => { await send(`${T} ได้ค่ะ 🖼️ https://samecor.com/`); await p.locator(".talk li.mine", { hasText: "🖼️" }).waitFor(); });
     await h.ev("ข้อความยาว 1,000 ตัวไม่ล้นกล่อง", async () => { await send(long); await p.locator(".talk li.mine").nth(1).waitFor(); return (await h.over()) <= 0; });
-    await h.ev("เกิน 1,000 ตัว กดส่งไม่ได้", async () => { await p.getByLabel("Message").fill("ก".repeat(1001)); return p.getByRole("button", { name: "Send", exact: true }).isDisabled(); });
-    await h.ev("ส่งข้อความว่างไม่ได้", async () => { await p.getByLabel("Message").fill("   "); return p.getByRole("button", { name: "Send", exact: true }).isDisabled(); });
+    await h.ev("เกิน 1,000 ตัว กดส่งไม่ได้", async () => { await p.getByLabel("Message", { exact: true }).fill("ก".repeat(1001)); return p.getByRole("button", { name: "Send", exact: true }).isDisabled(); });
+    await h.ev("ส่งข้อความว่างไม่ได้", async () => { await p.getByLabel("Message", { exact: true }).fill("   "); return p.getByRole("button", { name: "Send", exact: true }).isDisabled(); });
     await h.ev("ลิงก์และสคริปต์ในแชทไม่ทำงานเป็นโค้ด", async () => { await send(`${T} <img src=x onerror="window.__x=1">`); await p.locator(".talk li.mine", { hasText: "onerror" }).waitFor(); return !(await p.evaluate(() => window.__x)); });
     await h.ev("เสนอราคาพิเศษ แล้วลูกค้าซื้อจากแชท", async () => { await h.press("Make an offer"); await p.getByLabel("What it is").fill(`${T} oak frame`); await p.getByLabel("Price (THB)").fill("900"); await p.getByLabel("Shipping (THB)").fill("120"); await h.press("Send offer"); await h.says("Offer sent"); await h.at("buyer", `my/messages/${h.WHO.nok}`); await h.press("Buy"); await h.sees("oak frame"); });
     await h.ev("คนอื่นอ่านแชทนี้ไม่ได้", async () => !(await h.read("ton", "thread", [h.WHO.buyer, h.WHO.nok]).catch(() => [])).length);
@@ -173,7 +173,7 @@ const bots = [
     await h.ev("เก็บเป็นร่าง แล้วกลับมาทำต่อ", async () => { const f = form(h); await f.open(); await p.getByLabel("Title", { exact: true }).fill(`${T} Draft`); await h.press("Save draft"); await h.says("Draft kept"); await p.reload(); await h.press("Continue"); const kept = await p.getByLabel("Title", { exact: true }).inputValue(); await p.keyboard.press("Escape"); await p.locator(".listing").waitFor({ state: "detached" }); await h.press("Delete"); return kept === `${T} Draft` && !(await h.work(`${T} Draft`)) && !(await p.getByRole("button", { name: "Continue" }).count()); });
     await h.ev("ลบงานที่ไม่เคยขาย", async () => { await h.at("nok", "my-store/works"); await row("Hills 2").getByRole("button", { name: "Edit" }).click(); const d = await p.getByRole("button", { name: /Delete|Remove work/ }).count(); await p.keyboard.press("Escape"); return d ? true : { warn: "ศิลปินลบงานเองไม่ได้ มีแค่ซ่อน" }; });
     await h.ev("แก้งานของร้านอื่นไม่ได้", async () => { const l = await h.work("Night Garden"); return h.refused(() => h.call("nok", "listing_save", l.id, facts()), "not_found"); });
-    await h.ev("พักร้อนล่วงหน้า", async () => { await h.at("nok", "my-store/settings"); await h.press("Plan vacation"); await h.says("Vacation planned"); });
+    await h.ev("พักร้อนล่วงหน้า", async () => { await h.at("nok", "my-store/settings/vacation"); await h.press("Plan vacation"); await h.says("Vacation planned"); });
   } },
   { id: "CHAOS-01", name: "ข้อความแปลก", run: async (h) => {
     const p = h.page; await h.at("nok"); await h.cookies(); const save = (m) => h.call("nok", "listing_save", null, facts(m));

@@ -263,7 +263,7 @@ export function OrderPage({ id }: { id: string }) {
   const d = useRows("disputeOf", [id])?.[0];
   const refund = useRows("refundOf", [id])?.[0];
   const to = useRows(o && !o.digital ? "shipTo" : null, [id])?.[0];
-  const certs = useRows("certificatesOf", [id]);
+  const certs = useRows("certificatesOf", [id])?.filter((c) => c.edition_size || o?.items.some((i: Row) => i.id === c.order_item_id && i.kind === "original"));
   const reviewed = useRows("reviewedIn", [id]);
   const [report, setReport] = useState(false);
   const [move, setMove] = useState(false);

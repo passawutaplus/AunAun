@@ -213,7 +213,7 @@ function Works({ shop }: { shop: Row }) {
               <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
           <span>{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
         </div>
-        {open === l.id && <ShelfEdit rows={shelfOf(l)} name={(x) => l.variants?.find((v: Row) => v.id === x.id)?.pick.join(" · ")} />}
+        {open === l.id && <ShelfEdit rows={shelfOf(l)} name={(x) => l.variants?.find((v: Row) => v.id === x.id)?.pick.join(", ")} />}
         </Fragment>
       ))}
       {!seen.length && !!rows.length && <p className="th">{tx("ไม่พบงานที่ตรง", "Nothing matches")}</p>}
