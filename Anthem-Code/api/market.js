@@ -130,10 +130,10 @@ const isPreview = (req) =>
 /** Where this page is, to come back to from Stripe. @param {any} req */
 const siteOf = (req) => { const h = String(req.headers.host); return `${/^(127\.0\.0\.1|localhost)(:|$)/.test(h) ? "http" : "https"}://${h}`; };
 
-const NAME = "SAMECOR Shop (trial)";
+const NAME = "SAMECOR (trial)";
 /** The trial app's own card for the home screen. An app added on an iPhone starts without the browser's cookies, so it opens with the pass. @param {string} token */
 const manifest = (token) => ({
-  id: "/market", name: NAME, short_name: "Shop trial", description: "ทดลองซื้อขายงานศิลปะ เงินจำลองทั้งหมด", start_url: token ? `/market?pass=${encodeURIComponent(token)}` : "/market", scope: "/", display: "standalone",
+  id: "/market", name: NAME, short_name: "SAMECOR trial", description: "ทดลองซื้อขายงานศิลปะ เงินจำลองทั้งหมด", start_url: token ? `/?pass=${encodeURIComponent(token)}` : "/", scope: "/", display: "standalone",
   background_color: "#F2F2F0", theme_color: "#F2F2F0", lang: "th", categories: ["shopping", "art"],
   icons: [["192x192", "any", "192"], ["512x512", "any", "512"], ["512x512", "maskable", "maskable-512"]].map(([sizes, purpose, f]) => ({ src: `/icons/market-${f}.png`, sizes, type: "image/png", purpose })),
 });

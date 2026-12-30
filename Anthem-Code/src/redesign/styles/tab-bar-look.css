@@ -162,3 +162,15 @@
     height: 24px;
   }
 }
+
+/* Marketplace preview (owner 2026-12-30): five tabs. Small phones share the width instead of running past the pill. */
+@media (max-width: 400px) {
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill:has(> :is([data-k="market"], [data-k="studio"], [data-k="admin"])) a:not([aria-current="page"]) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .sc-app[data-tab] .sc-tb[data-look] .sc-tb-pill:has(> :is([data-k="market"], [data-k="studio"], [data-k="admin"])) a[aria-current="page"] {
+    padding: 0 12px 0 10px;
+  }
+}

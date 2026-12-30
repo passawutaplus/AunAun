@@ -7,7 +7,7 @@ import { MARKET_LINKS, MARKET_ON } from "@/market/flag";
 import { useNotifications } from "@/core/notifications";
 import { hasCompletedProfileOnboarding } from "@/hooks/useFeedInterests";
 import { getMyOnboarding } from "@/server/queries/account";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { signOutApp } from "@/lib/signOutApp";
 import { loginHref } from "../lib/loginHref";
@@ -510,7 +510,7 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
         </AppBellContext.Provider>
       </ShellPanelsContext.Provider>
 
-      {cfg.footer && !isNativeApp() ? (
+      {cfg.footer && !isAppLook() ? (
         <footer className="sc-ft">
           <div className="sc-ft-in">
             <div>
@@ -554,6 +554,14 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
             </svg>
             <span className="sc-tb-lb" aria-hidden="true">{t("tabEvent")}</span>
           </Link>
+          {/* owner 2026-12-30: the marketplace, right after Event. It has its own bar, so this tab is never the current one. */}
+          {MARKET_ON ? (
+            <Link to={MARKET_LINKS.shop} data-k="market" aria-label="Marketplace">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 8.5h14l1 12H4zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" />
+              </svg>
+            </Link>
+          ) : null}
           <Link
             to={user ? SC_LINKS.chat : loginTo(SC_LINKS.chat)}
             data-k="chat"
@@ -572,9 +580,9 @@ export default function RedesignShell({ children }: { children?: ReactNode }) {
             data-k="me"
             aria-label={t("tabMe")}
             aria-current={tab === "me" ? "page" : undefined}
-            aria-haspopup={user && isNativeApp() ? "menu" : undefined}
+            aria-haspopup={user && isAppLook() ? "menu" : undefined}
             onClick={(e) => {
-              if (!user || !isNativeApp() || !plainClick(e)) return;
+              if (!user || !isAppLook() || !plainClick(e)) return;
               e.preventDefault();
               if (menu.isOpen) {
                 closeMenu();

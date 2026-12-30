@@ -11,7 +11,7 @@ import { usePosterLabel } from "../event/usePosterLabel";
 import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
 import { useShellPanels } from "../shell/panels";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 import { EventQueryBar } from "./EventSearch";
 import ScLoader from "./ScLoader";
 import { EVENT_KIND, dayOf, inView, isoDay, lastDay, monthCaps, shortDate, useHomeEvents, viewDays, weekdayDay, type EventType, type EventView } from "./useHomeEvents";
@@ -54,7 +54,7 @@ export default function Events({ view, type, q, onQuery }: { view: EventView; ty
 
   // Owner 2026-11-28: no search field on the tab — the sentence is typed in the search button (SearchPanel).
   // The website shows what was asked as one line; the app already shows it as a tag over the card.
-  const field = isNativeApp() ? null : <EventQueryBar q={q} onQuery={onQuery} search={search} />;
+  const field = isAppLook() ? null : <EventQueryBar q={q} onQuery={onQuery} search={search} />;
   if (search) {
     return (
       <>

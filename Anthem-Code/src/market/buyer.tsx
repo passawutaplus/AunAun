@@ -229,7 +229,7 @@ function Work({ id }: { id: string }) {
         {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
         <div className="stack">
           <Card>
-            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span><Like l={w} /><Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} what="shop" />}</div>
             {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             <p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
@@ -239,9 +239,14 @@ function Work({ id }: { id: string }) {
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             <div className="acts stick">
-              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={() => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); }}>Choose<span className="not-phone">&nbsp;{missing.join(" and ")}</span><span className="only-phone">&nbsp;{missing.length > 1 ? "options" : missing[0]}</span></Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
+              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={() => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); }}>Choose {missing.length > 1 ? "options" : missing[0]}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
                 : <Btn disabled={l.away || busy} onClick={() => act(() => setCart(l, 1), tx("ใส่ตะกร้าแล้ว", "Added to cart"))}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>}
-              {!own && <Btn kind="line" onClick={() => (me ? go(chat) : login(chat))}>Ask the artist</Btn>}
+              {!own && (
+                <span className="pair">
+                  <button type="button" aria-label="Ask the artist" title="Ask the artist" onClick={() => (me ? go(chat) : login(chat))}><Icon name="chat" /></button>
+                  {!l.for_buyer && <Like l={w} on="bar" />}
+                </span>
+              )}
             </div>
           </Card>
           <Facts l={l} onAsk={own ? undefined : (what) => { const to = `${chat}&ask=${encodeURIComponent(what)}`; if (me) go(to); else login(to); }} />

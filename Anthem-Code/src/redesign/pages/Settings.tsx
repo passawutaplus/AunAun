@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { checkUsernameAvailability } from "@/hooks/useUsernameAvailability";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 import { requestOpenCookiePreferences } from "@/lib/cookieConsent";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { formatDate, useLang } from "@/lib/i18n";
@@ -933,9 +933,9 @@ function PrivacyTab({ handle, say }: { handle: string; say: Say }) {
         </div>
       ) : null}
       {/* Store app: no "cookie" wording (owner 2026-11-28) — same choices, asked once on first open. */}
-      <Row label={isNativeApp() ? t("statsRow") : t("cookies")} info={isNativeApp() ? "stats" : "cookies"}>
+      <Row label={isAppLook() ? t("statsRow") : t("cookies")} info={isAppLook() ? "stats" : "cookies"}>
         <button type="button" className="st-ln" aria-haspopup="dialog" onClick={() => requestOpenCookiePreferences()}>
-          {isNativeApp() ? t("settingsLabel") : t("cookieSettings")}
+          {isAppLook() ? t("settingsLabel") : t("cookieSettings")}
         </button>
       </Row>
 

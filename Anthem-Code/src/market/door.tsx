@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PASS } from "./flag";
 import type { Remote } from "./market";
 import { Btn, errorText, Field, Sheet } from "./ui";
 import { tx } from "./words";
@@ -8,7 +9,11 @@ const KEY = "mk-try";
 export function linkKey(): { key?: string; pass?: string; fresh?: boolean } {
   const q = new URLSearchParams(location.search);
   const key = q.get("key") ?? q.get("try"), pass = q.get("pass");
-  if (key === null && pass === null) { const kept = localStorage.getItem(KEY); return kept ? { key: kept } : {}; }
+  if (key === null && pass === null) {
+    const kept = localStorage.getItem(KEY) ?? undefined, waiting = localStorage.getItem(PASS);
+    localStorage.removeItem(PASS);
+    return waiting ? { key: kept, pass: waiting, fresh: true } : { key: kept };
+  }
   // The owner's key is used once; the testers' one is kept for when everything has been cleared.
   if (q.get("try")) localStorage.setItem(KEY, q.get("try")!);
   for (const k of ["key", "try", "pass"]) q.delete(k);

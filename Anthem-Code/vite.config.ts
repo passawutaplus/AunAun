@@ -72,7 +72,7 @@ function marketTrialApp(): Plugin {
         .replace('href="/manifest.webmanifest"', 'href="/api/market?app="')
         .replace("/icons/apple-touch-icon.png", "/icons/market-180.png")
         .replace(/<meta name="apple-itunes-app"[^>]*>/, "")
-        .replace(/(name="apple-mobile-web-app-title" content=)"[^"]*"/, '$1"Shop trial"')
+        .replace(/(name="apple-mobile-web-app-title" content=)"[^"]*"/, '$1"SAMECOR trial"')
         .replace(/(name="robots" content=)"[^"]*"/, '$1"noindex, nofollow"');
     },
   };

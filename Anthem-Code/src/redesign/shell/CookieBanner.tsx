@@ -11,7 +11,7 @@ import {
   writeCookieConsent,
   type CookieConsentPreferences,
 } from "@/lib/cookieConsent";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 import { APP_INTRO_DONE_EVENT, shouldShowAppIntro } from "./appIntroGate";
 import { onEscape } from "./panels";
 import "../styles/cookie.css";
@@ -29,7 +29,7 @@ export default function CookieBanner() {
   const t = useT(SHELL);
   const [pending, setPending] = useState(() => hasConsentBannerPending());
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const inApp = isNativeApp();
+  const inApp = isAppLook();
   // first open with the intro: wait until Explore has opened the home (owner 2026-12-19)
   const [introOn, setIntroOn] = useState(() => inApp && shouldShowAppIntro());
 

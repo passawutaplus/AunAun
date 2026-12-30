@@ -135,6 +135,12 @@
   .btn:disabled { background: var(--seg); border-color: var(--seg); color: var(--ink-3); cursor: default; }
   .acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .acts .btn { flex: 1 1 auto; }
+  /* Chat and like, one pill beside the buy button. */
+  .stick { flex-wrap: nowrap; } .stick > .btn { min-width: 0; }
+  .pair { display: flex; flex: none; border: 1px solid #d4d4d1; border-radius: 999px; background: var(--card); }
+  .pair button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 56px; min-height: 46px; padding: 0 14px; border-radius: 999px; }
+  .pair button + button { position: relative; } .pair button + button::before { content: ""; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: #d4d4d1; }
+  .pair svg { width: 22px; height: 22px; }
   .acts:empty { display: none; }
 
   .field { position: relative; min-width: 0; }
@@ -239,6 +245,7 @@
   .trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
   .stack > .trust { margin: 0; }
   .trust button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 999px; background: var(--card); font-size: 14px; }
+  .stack > .trust button { flex-direction: column; gap: 4px; min-height: 76px; padding: 12px 6px; border-radius: 18px; font-size: 12px; line-height: 1.3; } .stack > .trust i { display: none; }
 
   .g-art { display: grid; align-items: center; min-height: 170px; padding: 26px 20px; border-radius: 24px; background: var(--soft); }
   .g-lines { display: grid; gap: 10px; margin-top: 18px; }
@@ -674,7 +681,7 @@
     .specs em { display: block; margin: 0; }
     .hero img { border-radius: 0 0 28px 28px; }
     .detail .stick { position: fixed; z-index: 4; left: 12px; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom)); }
-    .detail .stick .btn { min-height: 52px; box-shadow: var(--shadow); }
+    .detail .stick .btn { min-height: 52px; padding: 0 14px; box-shadow: var(--shadow); } .detail .pair { box-shadow: var(--shadow); } .pair button { min-height: 50px; }
     .track li b { font-size: 11px; }
     .saved { flex-direction: column; gap: 8px; }
     .label-maker { grid-template-columns: minmax(0, 1fr); } .label-pics:not(.many) { padding: 16px 48px; }
