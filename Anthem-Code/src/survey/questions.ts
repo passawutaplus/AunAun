@@ -168,4 +168,4 @@ export const SECTIONS: Section[] = [
 ];
 
 export const GOAL = 500;
-export const MINUTES = "ราว 8–10 นาที";
+export const MINUTES = "ราว 4–5 นาที";

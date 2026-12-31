@@ -265,7 +265,7 @@ const EN: Record<string, string> = {
   "ข้อเสนอแนะถึง SAMECOR": "Your suggestions for SAMECOR",
   "แนบรูปประกอบ": "Attach pictures",
   "อีเมล ถ้าอยากให้แจ้งตอน Marketplace เปิด": "Email, if you'd like to hear when the Marketplace opens",
-  "ราว 8–10 นาที": "About 8–10 minutes",
+  "ราว 4–5 นาที": "About 4–5 minutes",
   // Share
   "คัดลอกแล้ว วางลิงก์ในแชตหรือโพสต์ได้เลย": "Copied. Paste the link in a chat or post.",
   "คัดลอกแล้ว วางลิงก์ในแชต Messenger ได้เลย": "Copied. Paste the link in a Messenger chat.",
