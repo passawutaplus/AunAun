@@ -1,4 +1,6 @@
 import { GOAL, NOT_SELLING, OWN_NUMBER, RESULTS, SECTIONS, type IconName, type Question, type Section } from "./questions";
+import { personaByKey, personaOf, type Persona } from "./persona";
+import { SHARE_ICON, closeShare, openShare, shareOpen } from "./share";
 import "./survey.css";
 
 /**
@@ -21,7 +23,7 @@ const DRAFT_KEY = "sc-survey-draft";
 const MAX_PICS = 3;
 
 type Value = string | string[];
-type State = { step: number; a: Record<string, Value>; err: string; busy: boolean; mine: Record<string, Value> };
+type State = { step: number; a: Record<string, Value>; err: string; busy: boolean; mine: Record<string, Value>; persona?: Persona };
 
 let st: State = { step: -1, a: {}, err: "", busy: false, mine: {} };
 const pics: { file: File; url: string }[] = [];
@@ -219,12 +221,18 @@ function closeZoom(fromHistory = false) {
   if (!fromHistory && (history.state as { zoom?: string } | null)?.zoom) history.back();
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeZoom();
+  if (e.key !== "Escape") return;
+  if (shareOpen()) closeShare();
+  else closeZoom();
 });
 
 // The phone's back button steps back through the survey (and closes a picture) instead of leaving the page.
 window.addEventListener("popstate", (e) => {
   const s = (e.state as { step?: number } | null)?.step;
+  if (shareOpen()) {
+    closeShare(true);
+    return;
+  }
   if (document.querySelector(".zoom")) {
     closeZoom(true);
     return;
@@ -234,6 +242,13 @@ window.addEventListener("popstate", (e) => {
 
 const APPLE_BTN = `<a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a>`;
 const PLAY_BTN = `<a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a>`;
+
+/** "คุณเป็นสายไหน": shown above the results once the answers are in. */
+function personaCard(): string {
+  const p = st.persona;
+  if (!p) return "";
+  return `<div class="card persona"><p class="pk">ผลของคุณ</p><span class="pico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p.icon}</svg></span><p class="pyou">คุณคือ</p><h2>${esc(p.name)}</h2><p class="pen" lang="en">${esc(p.en)}</p><p class="pline">${esc(p.line)}</p><p class="hint small">ดูจากคำตอบของคุณ เพื่อความสนุกเท่านั้น</p></div>`;
+}
 
 function draw() {
   if (st.step === -1) {
@@ -246,7 +261,7 @@ function draw() {
   if (st.step >= last) {
     app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน</h1><p class="lead">ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR</p>
 <div class="stores">${ANDROID ? PLAY_BTN + APPLE_BTN : APPLE_BTN + PLAY_BTN}</div>
-<div class="col"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn" id="share">ชวนเพื่อนมาร่วมสร้าง</button></div><p class="hint" id="note" aria-live="polite"></p></div><div id="dash">${results()}</div>`;
+<div class="go-row"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn icon" id="share" aria-label="แชร์ชวนเพื่อนมาร่วมสร้าง" title="แชร์">${SHARE_ICON}</button></div><p class="hint" id="note" aria-live="polite"></p></div>${personaCard()}<div id="dash">${results()}</div>`;
     return;
   }
   const s = SECTIONS[st.step];
@@ -298,6 +313,7 @@ function answers(): Record<string, unknown> {
       if (q.num && v === OWN_NUMBER && typeof n === "string" && n.trim()) out[`${q.id}_n`] = Number(n);
     }
   if (pics.length) out.pics = pics.length;
+  out.type = personaOf(st.a as Record<string, string | string[]>).key;
   if (SOURCE) out.src = SOURCE;
   return out;
 }
@@ -341,7 +357,8 @@ async function submit() {
     const id = await rpc<string>("survey_submit", { _device: device(), _answers: sent, _source: SOURCE, _test: IS_TEST });
     const failed = pics.length ? await upload(id) : 0;
     st.mine = { ...st.a };
-    store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: pick(st.a) }));
+    st.persona = personaOf(st.a as Record<string, string | string[]>);
+    store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: pick(st.a), persona: st.persona.key }));
     store("local")?.removeItem(DRAFT_KEY);
     st.busy = false;
     go(last);
@@ -502,25 +519,15 @@ app.addEventListener("click", (e) => {
   else if (id === "back") go(st.step - 1);
   else if (id === "zoom-close") closeZoom();
   else if (id === "share") {
-    const link = `${location.origin}/survey?src=friend`;
-    const share = (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }).share;
-    const copy = () => {
-      if (!navigator.clipboard) {
-        note(link);
-        return;
-      }
-      void navigator.clipboard
-        .writeText(link)
-        .then(() => note("คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย"))
-        .catch(() => note(link));
-    };
-    if (share && !HOVER) {
-      share
-        .call(navigator, { title: "SAMECOR", text: "มาร่วมสร้างคอมมูนิตี้สายศิลปะและออกแบบไทยกัน", url: link })
-        .catch((err: unknown) => {
-          if ((err as { name?: string })?.name !== "AbortError") copy();
-        });
-    } else copy();
+    const p = st.persona;
+    openShare({
+      url: `${location.origin}/survey?src=friend`,
+      title: "มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน",
+      text: p ? `ฉันเป็น${p.name} แล้วคุณเป็นสายไหน มาตอบแบบสอบถาม SAMECOR กัน` : "มาร่วมสร้างคอมมูนิตี้สายศิลปะและออกแบบไทยกัน",
+      image: `${location.origin}/survey-shots/og.jpg`,
+      from: el.closest("button"),
+      root: app,
+    });
   }
 });
 
@@ -535,7 +542,9 @@ if (IS_TEST && new URLSearchParams(location.search).has("again")) {
 const done = store("local")?.getItem(DONE_KEY);
 if (done) {
   try {
-    st.mine = (JSON.parse(done) as { mine?: Record<string, Value> }).mine ?? {};
+    const d = JSON.parse(done) as { mine?: Record<string, Value>; persona?: string };
+    st.mine = d.mine ?? {};
+    st.persona = personaByKey(d.persona);
   } catch {
     st.mine = {};
   }
