@@ -1,3 +1,4 @@
+import { L, LANG, T } from "./i18n";
 import { ART } from "./art";
 import type { Persona } from "./persona";
 
@@ -56,21 +57,21 @@ export async function resultImage(p: Persona, host: string): Promise<Blob> {
   ctx.fillText("samecor.", W / 2, 150);
   ctx.fillStyle = "#c62f1d";
   ctx.font = font(600, 40);
-  ctx.fillText("ผลแบบสอบถามของฉัน", W / 2, 250);
+  ctx.fillText(L("ผลแบบสอบถามของฉัน", "My survey result"), W / 2, 250);
   const art = await svgImage(ART[p.key] ?? "");
   ctx.drawImage(art, (W - 720) / 2, 320, 720, 720);
   ctx.fillStyle = "#55585a";
   ctx.font = font(400, 46);
-  ctx.fillText("ฉันคือ", W / 2, 1140);
+  ctx.fillText(L("ฉันคือ", "I am"), W / 2, 1140);
   ctx.fillStyle = "#282929";
   ctx.font = font(700, 112);
-  ctx.fillText(p.name, W / 2, 1280);
+  ctx.fillText(T(p.name), W / 2, 1280);
   ctx.fillStyle = "#55585a";
   ctx.font = font(400, 42);
-  ctx.fillText(p.en, W / 2, 1350);
+  if (LANG !== "en") ctx.fillText(p.en, W / 2, 1350);
   ctx.fillStyle = "#282929";
   ctx.font = font(400, 46);
-  wrap(ctx, p.line, 880).forEach((l, i) => ctx.fillText(l, W / 2, 1460 + i * 66));
+  wrap(ctx, T(p.line), 880).forEach((l, i) => ctx.fillText(l, W / 2, 1460 + i * 66));
   ctx.fillStyle = "#ee3d29";
   const bw = 760;
   ctx.beginPath();
@@ -78,7 +79,7 @@ export async function resultImage(p: Persona, host: string): Promise<Blob> {
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.font = font(600, 44);
-  ctx.fillText("คุณเป็นสายไหน มาตอบกัน", W / 2, 1720);
+  ctx.fillText(L("คุณเป็นสายไหน มาตอบกัน", "Which type are you? Find out"), W / 2, 1720);
   ctx.fillStyle = "#55585a";
   ctx.font = font(400, 38);
   ctx.fillText(`${host}/survey`, W / 2, 1840);

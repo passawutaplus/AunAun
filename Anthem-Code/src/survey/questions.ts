@@ -70,7 +70,7 @@ const BUY_SIDE = "ฝั่งคนซื้อ";
 
 export const SECTIONS: Section[] = [
   {
-    name: "ทั่วไป",
+    name: "About You",
     icon: "you",
     desc: "รู้จักคุณสักนิด",
     qs: [
@@ -139,7 +139,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "ฟีเจอร์ในอนาคต",
+    name: "Future Features",
     icon: "future",
     desc: "ไอเดียช่วยสนับสนุนศิลปิน คุณคิดยังไง",
     qs: [
@@ -156,7 +156,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "ข้อเสนอแนะ",
+    name: "Feedback",
     icon: "idea",
     desc: "ไอเดียของคุณอาจเป็นฟีเจอร์ต่อไป",
     qs: [

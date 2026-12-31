@@ -388,3 +388,17 @@ svg.line circle.me { fill: var(--red); stroke: var(--ink); }
 }
 .zoom.imgsave { cursor: default; touch-action: auto; }
 .imgsave .isv .btn { position: static; width: auto; font-size: 1rem; padding: 0 22px; }
+
+/* Language switch (owner 2026-12-31), above every screen. */
+.lang { max-width: 720px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 0; display: flex; justify-content: flex-end; box-sizing: border-box; }
+.lang + .wrap { padding-top: 10px; }
+.lang button { font: inherit; font-size: 0.875rem; font-weight: 600; min-width: 48px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); background: var(--card); color: var(--soft); cursor: pointer; }
+.lang button:first-child { border-radius: 99px 0 0 99px; }
+.lang button:last-child { border-radius: 0 99px 99px 0; border-left: 0; }
+.lang button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lang button:focus-visible { outline: 2px solid var(--red, #ee3d29); outline-offset: 2px; }
+
+/* Cover picture on the first screen (owner 2026-12-31); a tap starts the survey. */
+.cover { display: block; width: 100%; padding: 0; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #fff; cursor: pointer; }
+.cover img { display: block; width: 100%; height: auto; }
+.cover:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
