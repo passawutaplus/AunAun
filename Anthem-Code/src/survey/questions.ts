@@ -1,0 +1,168 @@
+/**
+ * The community survey at /survey (owner 2026-12-31): sections, questions and choices.
+ * Answers are stored under each question's id, so keep ids as they are once answers come in.
+ */
+export type Shot = { pc?: string; phones: string[]; note?: string };
+export type Question = {
+  id: string;
+  q: string;
+  hint?: string;
+  t: "one" | "many" | "text" | "email" | "img" | "info";
+  o?: string[];
+  req?: boolean;
+  /** Most choices that can be ticked. */
+  max?: number;
+  /** A box to type a choice of one's own. */
+  other?: boolean;
+  /** A last choice where a number is typed. */
+  num?: { unit: string; placeholder: string };
+  /** Only for people who may sell. */
+  seller?: boolean;
+  /** Hidden when another answer is one of these. */
+  hideIf?: { id: string; values: string[] };
+  /** Not required when another answer is one of these. */
+  optionalIf?: { id: string; values: string[] };
+  /** A small label over the question: whose side it asks about. */
+  side?: string;
+  /** A looping picture on an info card (demo.ts). */
+  demo?: "fan" | "gift";
+  /** A gift picture beside a choice (key in demo.ts GIFT_ICON). */
+  pics?: Record<string, string>;
+};
+export type Section = { name: string; icon: IconName; desc: string; shot?: Shot; qs: Question[] };
+export type IconName = "you" | "showcase" | "creators" | "events" | "market" | "chat" | "future" | "idea";
+
+export const NOT_SELLING = "ยังไม่คิดจะขาย";
+export const BUYER = "คนชอบดูและซื้องานศิลปะ";
+export const NOT_IN_FIELD = "ไม่ได้ทำงานสายนี้";
+export const OWN_NUMBER = "อื่นๆ ใส่ตัวเลขเอง";
+
+const SELL = [
+  "งานต้นฉบับ 1 of 1",
+  "ภาพพิมพ์ Limited",
+  "โปสเตอร์ การ์ด สติกเกอร์",
+  "อาร์ตทอย ฟิกเกอร์",
+  "เซรามิก งานปั้น",
+  "เสื้อผ้า เครื่องประดับ",
+  "ซีน หนังสือศิลปะ",
+  "งานจ้างวาดตามสั่ง (คอมมิชชัน)",
+  "พรีออเดอร์",
+  "ไฟล์ดิจิทัล แปรง ฟอนต์ เทมเพลต",
+];
+const FEE_OK = ["ไม่เกิน 5%", "6–10%", "11–15%", "16–20%", "มากกว่า 20%", "ไม่แน่ใจ"];
+const FEE_MAX = ["ตั้งแต่ 10%", "ตั้งแต่ 15%", "ตั้งแต่ 20%", "ตั้งแต่ 30%", "กี่ % ก็ขาย ถ้าขายได้จริง", "ไม่แน่ใจ"];
+export const FAN_YES = ["อยากสมัครแน่นอน", "น่าจะสมัคร", "ยังไม่แน่ใจ", "คงไม่สมัคร"];
+export const GIFT_YES = ["อยากส่งแน่นอน", "น่าจะส่ง", "ยังไม่แน่ใจ", "คงไม่ส่ง"];
+export const OPEN_YES = ["อยากเปิดแน่นอน", "น่าจะเปิด", "ยังไม่แน่ใจ", "คงไม่เปิด"];
+const FAN_SIDE = "ฝั่งคนสนับสนุน";
+const ART_SIDE = "ฝั่งศิลปิน";
+
+export const SECTIONS: Section[] = [
+  {
+    name: "ทั่วไป",
+    icon: "you",
+    desc: "รู้จักคุณสักนิด",
+    qs: [
+      { id: "role", q: "ตอนนี้คุณเป็น", t: "one", req: true, o: ["นักศึกษา", "ฟรีแลนซ์", "ศิลปินอาชีพ", "ทำงานประจำสายออกแบบหรือศิลปะ", "เจ้าของสตูดิโอหรือแบรนด์", "ครู อาจารย์ศิลปะ", "ทำงานศิลปะเป็นงานอดิเรก", BUYER] },
+      { id: "field", q: "สายงานของคุณ", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, req: true, other: true, optionalIf: { id: "role", values: [BUYER] }, o: ["จิตรกรรม ภาพวาด ภาพประกอบ", "กราฟิกดีไซน์", "ภาพถ่าย", "ปั้น เซรามิก อาร์ตทอย", "งานผ้า เครื่องประดับ", "ออกแบบผลิตภัณฑ์", "ดิจิทัล 3D โมชัน", NOT_IN_FIELD] },
+      { id: "use", q: "คุณใช้ SAMECOR แค่ไหนแล้ว", t: "one", req: true, o: ["ยังไม่เคยเข้า", "เคยเข้าไปดู", "มีบัญชีแล้ว", "ลงผลงานแล้ว"] },
+    ],
+  },
+  {
+    name: "Marketplace",
+    icon: "market",
+    desc: "ซื้อขายงานตรงจากศิลปิน มาในปี 2027",
+    shot: { phones: ["market1", "market2", "market3"], note: "ภาพตัวอย่างดีไซน์ ยังไม่เปิดใช้จริง" },
+    qs: [
+      { id: "mk_in", q: "สนใจเปิดร้านขายงานบน SAMECOR ไหม", t: "one", req: true, o: ["สนใจมาก", "อาจจะ", NOT_SELLING] },
+      { id: "mk_sell", q: "ประเภทงานที่คุณอยากลงขาย", hint: "เลือกได้หลายข้อ", t: "many", other: true, seller: true, o: SELL },
+      { id: "mk_price", q: "ช่วงราคางานของคุณ", hint: "เลือกได้หลายข้อ ถ้าขายหลายแบบ", t: "many", seller: true, o: ["ต่ำกว่า ฿100", "฿100–299", "฿300–999", "฿1,000–2,999", "฿3,000–9,999", "฿10,000–29,999", "฿30,000 ขึ้นไป", "ยังไม่เคยตั้งราคา"] },
+      { id: "mk_now", q: "ตอนนี้คุณขายงานที่ไหนบ้าง", hint: "เลือกได้หลายข้อ", t: "many", other: true, seller: true, o: ["Instagram หรือ Facebook", "LINE", "Shopee หรือ Lazada", "ตลาดนัดหรืออีเวนต์", "แกลเลอรีหรือร้านฝากขาย", "เว็บของตัวเอง", "ยังไม่เคยขาย"] },
+      { id: "mk_now_fee", q: "ที่ที่ขายอยู่ตอนนี้ โดนหักค่าธรรมเนียมราวกี่ %", hint: "ถ้าขายหลายที่ ตอบที่ขายเยอะสุด", t: "one", seller: true, hideIf: { id: "mk_now", values: ["ยังไม่เคยขาย"] }, o: ["ไม่โดนหัก ขายเอง", "ไม่เกิน 5%", "6–10%", "11–20%", "21–30%", "มากกว่า 30%", "ไม่แน่ใจ"] },
+      { id: "mk_need", q: "อะไรสำคัญที่สุดกับร้านของคุณ", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, seller: true, o: ["ค่าธรรมเนียมต่ำ", "ได้เงินเร็ว", "จ่ายเงินปลอดภัย", "มีคนเข้ามาดูเยอะ", "ระบบส่งของและเลขพัสดุ", "ประกันหรือชดเชยของเสียหาย", "ออกใบเสร็จและช่วยเรื่องภาษี", "ใบรับรองงานแท้", "ระบบรับงานจ้างวาด มัดจำ แก้งาน", "ช่วยโปรโมตร้าน"] },
+      { id: "mk_fee_ok", q: "SAMECOR หักค่าธรรมเนียมจากราคาขายไม่เกินกี่ % ที่คุณโอเค", hint: "รวมค่ารับเงินผ่านบัตรหรือ QR แล้ว ไม่มีค่ารายเดือน", t: "one", req: true, seller: true, o: FEE_OK, num: { unit: "%", placeholder: "เช่น 12" } },
+      { id: "mk_fee_max", q: "ถ้าหักตั้งแต่กี่ % ขึ้นไป คุณจะไม่ขายบน SAMECOR", t: "one", seller: true, o: FEE_MAX, num: { unit: "%", placeholder: "เช่น 25" } },
+      { id: "mk_model", q: "แบบเก็บค่าบริการที่คุณชอบ", t: "one", seller: true, o: ["หัก % ต่อชิ้นที่ขายได้", "จ่ายรายเดือนคงที่ ไม่หัก %", "หัก % ปกติ หรือจ่ายรายเดือนเพื่อหัก % น้อยลง", "ไม่แน่ใจ"] },
+      { id: "mk_buy", q: "ประเภทงานที่คุณมองหาซื้อ", hint: "เลือกได้หลายข้อ ข้ามได้ถ้ายังไม่คิดจะซื้อ", t: "many", other: true, o: SELL },
+      { id: "mk_budget", q: "ถ้าซื้องานศิลปะ 1 ชิ้น คุณตั้งงบไว้ราวเท่าไร", t: "one", o: ["ต่ำกว่า ฿500", "฿500–1,999", "฿2,000–4,999", "฿5,000–19,999", "฿20,000 ขึ้นไป", "ยังไม่คิดจะซื้อ"] },
+    ],
+  },
+  {
+    name: "Showcase",
+    icon: "showcase",
+    desc: "ลงผลงานให้คนเห็น",
+    shot: { pc: "showcase-pc", phones: ["showcase"] },
+    qs: [
+      { id: "sc_want", q: "ถ้าลงผลงานบน SAMECOR อยากได้อะไรมากที่สุด", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, hideIf: { id: "role", values: [BUYER] }, o: ["มีคนเห็นงานมากขึ้น", "ได้คอมเมนต์และฟีดแบ็ก", "ได้งานจ้างหรือลูกค้า", "ใช้เป็นพอร์ตสมัครงานหรือฝึกงาน", "ได้เพื่อนสายเดียวกัน"] },
+      { id: "sc_add", q: "อยากให้ Showcase มีอะไรเพิ่ม", hint: "เลือกได้หลายข้อ", t: "many", other: true, o: ["จัดผลงานเป็นคอลเลกชัน", "โชว์ขั้นตอนการทำงาน", "ลงวิดีโอได้", "ค้นงานตามสายและสไตล์", "ใส่ขนาด เทคนิค ปีที่ทำ", "กันคนเอารูปหรืองานไปก๊อป"] },
+    ],
+  },
+  {
+    name: "Creators",
+    icon: "creators",
+    desc: "ค้นหาและติดตามครีเอเตอร์",
+    shot: { pc: "creators-pc", phones: ["creators"] },
+    qs: [
+      { id: "cr_look", q: "เวลาหาครีเอเตอร์เพื่อจ้างหรือติดตาม คุณดูอะไรก่อน", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, o: ["ผลงาน", "สไตล์งาน", "ราคา", "รีวิว", "ว่างรับงานไหม", "ระยะเวลาส่งงาน", "อยู่จังหวัดไหน"] },
+      { id: "cr_add", q: "อยากให้หน้าโปรไฟล์ครีเอเตอร์มีอะไร", hint: "เลือกได้หลายข้อ", t: "many", o: ["ตารางราคา", "สถานะรับงาน", "CV ออนไลน์", "ลิงก์โซเชียล", "รีวิวจากลูกค้า", "ปุ่มขอใบเสนอราคา"] },
+    ],
+  },
+  {
+    name: "Events",
+    icon: "events",
+    desc: "ประกวด นิทรรศการ เวิร์กช็อป",
+    shot: { pc: "events-pc", phones: ["events"] },
+    qs: [
+      { id: "ev_kind", q: "อีเวนต์แบบไหนที่อยากเห็น", hint: "เลือกได้หลายข้อ", t: "many", o: ["ประกวด Open Call", "เวิร์กช็อป", "นิทรรศการ", "ตลาดนัดศิลปะ", "ทอล์กจากคนในวงการ", "โจทย์จากแบรนด์", "อีเวนต์ออนไลน์"] },
+      { id: "ev_news", q: "อยากรู้ข่าวอีเวนต์ทางไหน", hint: "เลือกได้หลายข้อ", t: "many", o: ["แจ้งเตือนในแอป", "LINE", "อีเมล", "เพจ Facebook", "Instagram", "TikTok"] },
+    ],
+  },
+  {
+    name: "Community",
+    icon: "chat",
+    desc: "แชตและคุยกันในคอมมูนิตี้",
+    qs: [
+      { id: "ch_use", q: "คุณอยากใช้แชตใน SAMECOR ทำอะไร", hint: "เลือกได้หลายข้อ", t: "many", o: ["คุยกับลูกค้า", "คุยกับเพื่อน", "ห้องกลุ่มตามสายงาน", "ถามตอบเรื่องงาน", "ใช้ LINE หรือ IG อยู่แล้ว ไม่ต้องมีก็ได้"] },
+      { id: "ch_add", q: "อยากให้แชตมีอะไรเพิ่ม", hint: "เลือกได้หลายข้อ", t: "many", o: ["ส่งใบเสนอราคาในแชต", "ส่งไฟล์งาน", "ปักหมุดข้อความ", "แจ้งเตือนที่ไม่รบกวน"] },
+    ],
+  },
+  {
+    name: "ฟีเจอร์ในอนาคต",
+    icon: "future",
+    desc: "ไอเดียช่วยสนับสนุนศิลปิน คุณคิดยังไง",
+    qs: [
+      { id: "fan_info", q: "แฟนคลับรายเดือน", t: "info", demo: "fan", hint: "สมัครเป็นแฟนคลับของศิลปินที่ชอบ เริ่มเดือนละ ฿20 คล้ายเป็นสมาชิกช่อง YouTube ยกเลิกได้ทุกเมื่อ ศิลปินได้รายได้ต่อเนื่อง แฟนคลับได้สิทธิ์พิเศษตามที่ศิลปินกำหนด" },
+      { id: "fan_like", side: FAN_SIDE, q: "ถ้ามีฟีเจอร์นี้ คุณอยากเป็นแฟนคลับศิลปินที่ชอบไหม", t: "one", req: true, o: FAN_YES },
+      { id: "fan_price", side: FAN_SIDE, q: "ถ้าสมัคร จ่ายได้เดือนละเท่าไหร่ต่อศิลปิน 1 คน", t: "one", hideIf: { id: "fan_like", values: ["คงไม่สมัคร"] }, o: ["฿20", "฿39", "฿59", "฿99"], num: { unit: "บาท", placeholder: "เช่น 49" } },
+      { id: "fan_perk", side: FAN_SIDE, q: "อยากได้อะไรตอบแทนจากการเป็นแฟนคลับ", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, other: true, hideIf: { id: "fan_like", values: ["คงไม่สมัคร"] }, o: ["ได้ดูงานใหม่ก่อนใคร", "สิทธิ์จองหรือซื้องานก่อนใคร", "เบื้องหลังและขั้นตอนการทำงาน", "วอลเปเปอร์หรือไฟล์พิเศษ", "ป้ายแฟนคลับบนโปรไฟล์", "ห้องแชตแฟนคลับกับศิลปิน", "ส่วนลดในร้านของศิลปิน"] },
+      { id: "fan_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับแฟนคลับรายเดือนไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
+      { id: "gift_info", q: "ส่งของขวัญให้ศิลปิน", t: "info", demo: "gift", hint: "ส่งเงินเล็กๆ เป็นของขวัญให้ศิลปินเป็นครั้งๆ เช่น เลี้ยงกาแฟ ฿20 ใต้ผลงานที่ชอบ ไม่ต้องสมัครรายเดือน" },
+      { id: "gift_like", side: FAN_SIDE, q: "ถ้ามีฟีเจอร์นี้ คุณอยากส่งของขวัญให้ศิลปินไหม", t: "one", req: true, o: GIFT_YES },
+      { id: "gift_amt", side: FAN_SIDE, q: "ส่งครั้งละประมาณเท่าไหร่", t: "one", hideIf: { id: "gift_like", values: ["คงไม่ส่ง"] }, o: ["กาแฟ ฿20", "ขนม ฿50", "ดอกไม้ ฿100", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป"], pics: { "กาแฟ ฿20": "coffee", "ขนม ฿50": "snack", "ดอกไม้ ฿100": "flower", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป": "big" }, num: { unit: "บาท", placeholder: "เช่น 30" } },
+      { id: "gift_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับของขวัญจากคนดูไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
+      { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text" },
+    ],
+  },
+  {
+    name: "ข้อเสนอแนะ",
+    icon: "idea",
+    desc: "ไอเดียของคุณอาจเป็นฟีเจอร์ต่อไป",
+    qs: [
+      { id: "more", q: "ข้อเสนอแนะถึง SAMECOR", hint: "ไม่บังคับ", t: "text" },
+      { id: "pics", q: "แนบรูปประกอบ", hint: "ไม่บังคับ ได้สูงสุด 3 รูป ทีมงาน SAMECOR เท่านั้นที่เห็น อย่าใส่ข้อมูลส่วนตัวในรูป", t: "img" },
+      { id: "mail", q: "อีเมล ถ้าอยากให้แจ้งตอนร้านเปิด", hint: "ไม่บังคับ ใช้แจ้งตอนร้านเปิดเท่านั้น ขอลบได้ที่ info@samecor.com", t: "email" },
+    ],
+  },
+];
+
+/** Results shown on the thank-you page: a few questions only (owner 2026-12-31). */
+export const RESULTS: { id: string; title: string }[] = [
+  { id: "mk_fee_ok", title: "ค่าธรรมเนียมที่ศิลปินโอเค" },
+  { id: "mk_sell", title: "ประเภทงานที่อยากลงขาย" },
+  { id: "mk_need", title: "สิ่งที่สำคัญที่สุดกับร้าน" },
+  { id: "fan_like", title: "อยากเป็นแฟนคลับรายเดือนของศิลปินไหม" },
+  { id: "fan_open", title: "ศิลปินอยากเปิดรับแฟนคลับไหม" },
+  { id: "ev_kind", title: "อีเวนต์ที่อยากเห็น" },
+];
+
+export const GOAL = 500;
