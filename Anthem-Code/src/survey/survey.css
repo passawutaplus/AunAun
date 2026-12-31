@@ -252,7 +252,7 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 @keyframes dm-tg2 { 0%, 36% { opacity: 0; transform: scale(.5); } 38% { opacity: .28; transform: scale(.7); } 43%, 100% { opacity: 0; transform: scale(1.3); } }
 @keyframes dm-sheet { 0%, 17% { transform: translateY(110px); } 23%, 48% { transform: translateY(0); } 54%, 100% { transform: translateY(110px); } }
 @keyframes dm-pick { 0%, 39% { opacity: 0; } 41%, 50% { opacity: 1; } 54%, 100% { opacity: 0; } }
-@keyframes dm-fly { 0%, 49% { opacity: 0; transform: translate(0, 0) scale(1); } 51% { opacity: 1; transform: translate(0, 0) scale(1.1); } 62% { opacity: 1; transform: translate(111px, -117px) scale(.6); } 65%, 100% { opacity: 0; transform: translate(111px, -117px) scale(.4); } }
+@keyframes dm-fly { 0%, 49% { opacity: 0; transform: translate(0, 0) scale(1); } 51% { opacity: 1; transform: translate(0, 0) scale(1.1); } 62% { opacity: 1; transform: translate(111px, -108px) scale(.6); } 65%, 100% { opacity: 0; transform: translate(111px, -108px) scale(.4); } }
 @keyframes dm-ty { 0%, 63% { opacity: 0; transform: scale(.7); } 67% { opacity: 1; transform: scale(1.05); } 70%, 90% { opacity: 1; transform: scale(1); } 95%, 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -263,3 +263,4 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .q .side { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--soft); margin: 0 0 6px; }
 .q .side::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 .q .side.art::before { background: var(--ink); }
+.opt .gi { flex: none; width: 34px; height: 34px; margin: -4px 0; }

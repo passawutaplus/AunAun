@@ -1,6 +1,6 @@
 import { GOAL, NOT_SELLING, OWN_NUMBER, RESULTS, SECTIONS, type IconName, type Question, type Section } from "./questions";
 import { ART } from "./art";
-import { FAN_DEMO, GIFT_DEMO } from "./demo";
+import { FAN_DEMO, GIFT_DEMO, GIFT_ICON } from "./demo";
 import { personaByKey, personaOf, type Persona } from "./persona";
 import { SHARE_ICON, closeShare, openShare, shareOpen } from "./share";
 import "./survey.css";
@@ -135,7 +135,7 @@ function question(q: Question): string {
       .map((o, i) => {
         const on = picked.includes(o);
         const off = full && !on;
-        return `<label class="opt${on ? " on" : ""}${off ? " off" : ""}"><input${i === 0 && required(q) ? ' aria-required="true"' : ""} type="${q.t === "one" ? "radio" : "checkbox"}" name="${q.id}" id="${q.id}-${i}" data-q="${q.id}" value="${esc(o)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(o)}</span></label>`;
+        return `<label class="opt${on ? " on" : ""}${off ? " off" : ""}"><input${i === 0 && required(q) ? ' aria-required="true"' : ""} type="${q.t === "one" ? "radio" : "checkbox"}" name="${q.id}" id="${q.id}-${i}" data-q="${q.id}" value="${esc(o)}"${on ? " checked" : ""}${off ? " disabled" : ""}>${q.pics?.[o] ? `<svg class="gi" viewBox="-14 -14 28 28" aria-hidden="true">${GIFT_ICON[q.pics[o]]}</svg>` : ""}<span>${esc(o)}</span></label>`;
       })
       .join("")}</div>`;
     if (q.num)

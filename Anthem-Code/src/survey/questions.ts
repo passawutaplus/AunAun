@@ -26,6 +26,8 @@ export type Question = {
   side?: string;
   /** A looping picture on an info card (demo.ts). */
   demo?: "fan" | "gift";
+  /** A gift picture beside a choice (key in demo.ts GIFT_ICON). */
+  pics?: Record<string, string>;
 };
 export type Section = { name: string; icon: IconName; desc: string; shot?: Shot; qs: Question[] };
 export type IconName = "you" | "showcase" | "creators" | "events" | "market" | "chat" | "future" | "idea";
@@ -136,7 +138,7 @@ export const SECTIONS: Section[] = [
       { id: "fan_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับแฟนคลับรายเดือนไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
       { id: "gift_info", q: "ส่งของขวัญให้ศิลปิน", t: "info", demo: "gift", hint: "ส่งเงินเล็กๆ เป็นของขวัญให้ศิลปินเป็นครั้งๆ เช่น เลี้ยงกาแฟ ฿20 ใต้ผลงานที่ชอบ ไม่ต้องสมัครรายเดือน" },
       { id: "gift_like", side: FAN_SIDE, q: "ถ้ามีฟีเจอร์นี้ คุณอยากส่งของขวัญให้ศิลปินไหม", t: "one", req: true, o: GIFT_YES },
-      { id: "gift_amt", side: FAN_SIDE, q: "ส่งครั้งละประมาณเท่าไหร่", t: "one", hideIf: { id: "gift_like", values: ["คงไม่ส่ง"] }, o: ["฿20", "฿50", "฿100", "฿200 ขึ้นไป"], num: { unit: "บาท", placeholder: "เช่น 30" } },
+      { id: "gift_amt", side: FAN_SIDE, q: "ส่งครั้งละประมาณเท่าไหร่", t: "one", hideIf: { id: "gift_like", values: ["คงไม่ส่ง"] }, o: ["กาแฟ ฿20", "ขนม ฿50", "ดอกไม้ ฿100", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป"], pics: { "กาแฟ ฿20": "coffee", "ขนม ฿50": "snack", "ดอกไม้ ฿100": "flower", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป": "big" }, num: { unit: "บาท", placeholder: "เช่น 30" } },
       { id: "gift_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับของขวัญจากคนดูไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
       { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text" },
     ],
