@@ -28,7 +28,7 @@ const QS = SECTIONS.flatMap((s) => s.qs);
 const qOf = (id: string): Question | undefined => QS.find((q) => q.id === id);
 const ME_ = () => `<em class="me-tag">${L("คุณ", "You")}</em>`;
 
-type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona };
+type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona; exact?: boolean };
 
 function rows(c: Ctx, id: string, labels?: string[]): { l: string; c: number }[] {
   const q = qOf(id);
@@ -45,6 +45,9 @@ function waiting(c: Ctx, id: string): string {
   return `<div class="wait">${mine.length ? `<p>${L("คำตอบของคุณ", "Your answer")}: <b>${mine.map((m) => esc(T(m))).join(", ")}</b></p>` : ""}<p class="hint small">${L("ผลจะขึ้นเมื่อมีคนเลือกคำตอบเดียวกันครบ 3 คน", "Results show once 3 people pick the same answer")}${n ? ` · ${L(`ตอนนี้ตอบข้อนี้แล้ว ${n} คน`, `${n} answered so far`)}` : ""}</p></div>`;
 }
 
+/** The big line when nobody has picked anything yet. */
+const empty = () => `<p class="take">${L("ยังไม่มีคนเลือก", "No picks yet")}</p>`;
+
 function chart(title: string, sub: string, body: string): string {
   return `<div class="ch-block"><p class="qt">${esc(title)}</p>${sub ? (sub.startsWith("<p") ? sub : `<p class="hint">${sub}</p>`) : ""}${body}</div>`;
 }
@@ -57,7 +60,6 @@ function lead(r: { l: string; c: number }[], n: number, say = L("ส่วนใ
 
 /** The one line to read first: the top answer in big type (dashboard v2, owner 2026-12-31: "บางข้อดูยาก"). */
 const take = (big: string, rest: string) => `<p class="take"><b>${big}</b> ${rest}</p>`;
-const ofN = (n: number) => L(`จาก ${n} คน`, `of ${n} people`);
 
 /** Plain horizontal bars. The most picked bar is dark, the person's own is marked. */
 function barList(r: { l: string; c: number }[], n: number, mine: string[], label = (l: string) => esc(T(l))): string {
@@ -65,19 +67,20 @@ function barList(r: { l: string; c: number }[], n: number, mine: string[], label
   return `<div class="hb">${r
     .map((x) => {
       const me = mine.includes(x.l);
-      return `<div class="hr${x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
+      return `<div class="hr${best > 0 && x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
     })
     .join("")}</div>`;
 }
 
-/** Many-choice questions: the top five, most picked first. */
+/** Many-choice questions, most picked first. With every count (exact), every choice shows, 0 included. */
 function bars(c: Ctx, id: string, title: string, max = 5): string {
   const n = nOf(c, id);
-  const r = rows(c, id).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, max);
+  const r = c.exact ? rows(c, id).sort((a, b) => b.c - a.c) : rows(c, id).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, max);
   if (!r.length) return chart(title, "", waiting(c, id));
+  if (!r[0].c) return chart(title, empty(), barList(r, n, list(c.mine[id])));
   return chart(
     title,
-    take(`${pct(r[0].c, n)}%`, L(`เลือก ${esc(T(r[0].l))} · ${ofN(n)} เลือกได้หลายข้อ`, `picked ${esc(T(r[0].l))} · ${ofN(n)}, pick any`)),
+    take(`${pct(r[0].c, n)}%`, L(`เลือก ${esc(T(r[0].l))} · เลือกได้หลายข้อ`, `picked ${esc(T(r[0].l))} · pick any`)),
     barList(r, n, list(c.mine[id])),
   );
 }
@@ -85,12 +88,13 @@ function bars(c: Ctx, id: string, title: string, max = 5): string {
 /** One-choice questions with an order (a fee): bars in the choices' own order. */
 function ordered(c: Ctx, id: string, title: string): string {
   const n = nOf(c, id);
-  const r = rows(c, id).filter((x) => x.c > 0 && x.l !== OWN_NUMBER);
+  const r = c.exact ? rows(c, id).filter((x) => x.l !== OWN_NUMBER || x.c > 0).sort((a, b) => b.c - a.c) : rows(c, id).filter((x) => x.c > 0 && x.l !== OWN_NUMBER);
   if (!r.length) return chart(title, "", waiting(c, id));
+  if (!r[0].c) return chart(title, empty(), barList(r, n, list(c.mine[id])));
   const top = r.filter((x) => x.l !== "ไม่แน่ใจ").sort((a, b) => b.c - a.c)[0] ?? r[0];
   return chart(
     title,
-    take(esc(T(top.l)), L(`คนเลือกมากที่สุด ${pct(top.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(top.c, n)}% · ${ofN(n)}`)),
+    take(esc(T(top.l)), L(`คนเลือกมากที่สุด ${pct(top.c, n)}%`, `is the top answer, ${pct(top.c, n)}%`)),
     barList(r, n, list(c.mine[id])),
   );
 }
@@ -100,13 +104,15 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
   const q = qOf(id);
   const n = nOf(c, id);
   const r = rows(c, id).filter((x) => x.l !== OWN_NUMBER);
-  if (!r.some((x) => x.c > 0)) return chart(title, "", waiting(c, id));
+  if (!c.exact && !r.some((x) => x.c > 0)) return chart(title, "", waiting(c, id));
   const top = Math.max(...r.map((x) => x.c));
+  if (!top)
+    return chart(title, empty(), `<div class="cols">${r.map((x) => `<div class="col${list(c.mine[id]).includes(x.l) ? " me" : ""}"><b>0%</b><div class="cb"><i style="height:0%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${list(c.mine[id]).includes(x.l) ? ME_() : ""}</div>`).join("")}</div>`);
   const best = r.find((x) => x.c === top) as { l: string; c: number };
   const mine = list(c.mine[id]);
   return chart(
     title,
-    take(esc(short ? short(best.l) : T(best.l)), L(`คนเลือกมากที่สุด ${pct(best.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(best.c, n)}% · ${ofN(n)}`)),
+    take(esc(short ? short(best.l) : T(best.l)), L(`คนเลือกมากที่สุด ${pct(best.c, n)}%`, `is the top answer, ${pct(best.c, n)}%`)),
     `<div class="cols">${r
       .map((x) => {
         const me = mine.includes(x.l);
@@ -124,14 +130,17 @@ function stay(c: Ctx): string {
   const any = counts["กี่ % ก็ขาย ถ้าขายได้จริง"] ?? 0;
   const lines = Object.entries(FEE_MAX_LINE).map(([l, v]) => ({ v, c: counts[l] ?? 0 }));
   const sure = any + lines.reduce((t, x) => t + x.c, 0);
-  if (sure < 3) return chart(title, "", waiting(c, "mk_fee_max"));
+  if (sure < (c.exact ? 1 : 3)) {
+    if (!c.exact) return chart(title, "", waiting(c, "mk_fee_max"));
+    return chart(title, empty(), `<div class="hb">${[10, 15, 20, 30].map((x) => `<div class="hr low"><div class="lab"><span>${L(`หัก ${x}%`, `${x}% fee`)}</span><b>${L("ยังขาย 0%", "0% stay")}</b></div><div class="rb"><i style="width:3%"></i></div></div>`).join("")}</div>`);
+  }
   const at = [10, 15, 20, 30];
   const pts = at.map((x) => ({ x, p: pct(any + lines.filter((l) => l.v >= x).reduce((t, l) => t + l.c, 0), sure) }));
   const mineLine = FEE_MAX_LINE[String(list(c.mine.mk_fee_max)[0] ?? "")];
   const at15 = pts.find((p) => p.x === 15)?.p ?? 0;
   return chart(
     title,
-    take(`${at15}%`, L(`ยังขายต่อ ถ้าหัก 15% · จากศิลปิน ${sure} คน`, `would keep selling at 15% · of ${sure} artists`)),
+    take(`${at15}%`, L(`ของศิลปินยังขายต่อ ถ้าหัก 15%`, `of artists would keep selling at 15%`)),
     `<div class="hb">${pts
       .map((p) => {
         const me = mineLine === p.x;
@@ -149,10 +158,10 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   const rn = Math.max(0, nOf(c, right) - (rc[NO_ART] ?? 0));
   const lYes = (lc[leftYes[0]] ?? 0) + (lc[leftYes[1]] ?? 0);
   const rYes = (rc[OPEN_YES[0]] ?? 0) + (rc[OPEN_YES[1]] ?? 0);
-  if (!lYes && !rYes) return chart(title, "", waiting(c, left));
+  if (!c.exact && !lYes && !rYes) return chart(title, "", waiting(c, left));
   const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
   const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
-    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div><span class="vs-of">${ofN(n)}</span></div>`;
+    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div></div>`;
   return chart(
     title,
     "",
@@ -188,12 +197,12 @@ function overview(c: Ctx): string {
     "Overview",
     L("ทุกคำตอบช่วยกันออกแบบ SAMECOR", "Every answer helps design SAMECOR"),
     `<div class="ov"><svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${L(`ตอบแล้ว ${total} จากเป้าหมาย ${GOAL} คน`, `${total} of ${GOAL} answers so far`)}"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" stroke-dasharray="${(CIRC * p) / 100} ${CIRC}" transform="rotate(-90 60 60)"/><text x="60" y="58" class="big">${total.toLocaleString(LANG === "en" ? "en-US" : "th-TH")}</text><text x="60" y="76" class="sm">${L(`จาก ${GOAL} คน`, `of ${GOAL}`)}</text></svg><div class="ov-t"><p class="qt">${L("คำตอบของคุณนับรวมแล้ว", "Your answer is counted")}</p><p class="hint">${L(`อีก ${Math.max(0, GOAL - total).toLocaleString("th-TH")} คนจะถึงเป้า ชวนเพื่อนมาช่วยกันได้`, `${Math.max(0, GOAL - total).toLocaleString("en-US")} more to reach the goal. Invite your friends!`)}</p>${
-      mineType && same >= 3 ? `<p class="hint">${L(`คุณเป็น${esc(c.persona?.name)} เหมือนอีก <b>${pct(same, tn)}%</b> ของคนตอบ`, `You're ${esc(T(c.persona?.name ?? ""))}, like <b>${pct(same, tn)}%</b> of people`)}</p>` : ""
+      mineType && same >= (c.exact ? 2 : 3) ? `<p class="hint">${L(`คุณเป็น${esc(c.persona?.name)} เหมือนอีก <b>${pct(same, tn)}%</b> ของคนตอบ`, `You're ${esc(T(c.persona?.name ?? ""))}, like <b>${pct(same, tn)}%</b> of people`)}</p>` : ""
     }</div></div><p class="qt">${L("คนตอบเป็นสายไหนบ้าง", "Which types answered")}</p><div class="types">${TYPES.map((t) => {
       const k = types?.choices[t.key] ?? 0;
       const me = t.key === mineType;
-      return `<div class="ty${me ? " me" : ""}"><span class="tart">${ART[t.key]}</span><span class="tn">${esc(T(t.name))}</span><b>${k ? `${pct(k, tn)}%` : "–"}</b>${me ? ME_() : ""}</div>`;
-    }).join("")}</div>${tn && !Object.keys(types?.choices ?? {}).length ? `<p class="hint small">${L("% ของแต่ละสายจะขึ้นเมื่อมีสายนั้นครบ 3 คน", "Each type’s % shows once it has 3 people")}</p>` : ""}`,
+      return `<div class="ty${me ? " me" : ""}"><span class="tart">${ART[t.key]}</span><span class="tn">${esc(T(t.name))}</span><b>${k || c.exact ? `${pct(k, tn)}%` : "–"}</b>${me ? ME_() : ""}</div>`;
+    }).join("")}</div>${!c.exact && tn && !Object.keys(types?.choices ?? {}).length ? `<p class="hint small">${L("% ของแต่ละสายจะขึ้นเมื่อมีสายนั้นครบ 3 คน", "Each type’s % shows once it has 3 people")}</p>` : ""}`,
   );
 }
 
@@ -219,6 +228,6 @@ export function dashboard(c: Ctx, test: boolean): string {
         cols(c, "gift_amt", L("ส่งของขวัญครั้งละ", "Amount per gift"), (l) => l.replace("ของขวัญชิ้นใหญ่ ", "").replace(" ขึ้นไป", "+").split(" ").pop() ?? l),
     ),
     section(IC.ticket, "Events", L("อีเวนต์ที่อยากเห็น และช่องทางที่อยากรู้ข่าว", "Events people want, and how they want to hear"), bars(c, "ev_kind", L("อีเวนต์ที่อยากเห็น", "Events people want to see")) + bars(c, "ev_news", L("อยากรู้ข่าวทางไหน", "How to hear about events"), 6)),
-    `<p class="hint small center">${L("แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป", "Only answers picked by 3 or more people are shown")} · ${L(`คำว่า ${ME_()} คือคำตอบของคุณ`, `${ME_()} marks your answer`)}${test ? L(" · เว็บทดลอง นับเฉพาะคำตอบทดสอบ", " · Test site, test answers only") : ""}</p>`,
+    `<p class="hint small center">${c.exact ? "" : `${L("แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป", "Only answers picked by 3 or more people are shown")} · `}${L(`คำว่า ${ME_()} คือคำตอบของคุณ`, `${ME_()} marks your answer`)}${test ? L(" · เว็บทดลอง นับเฉพาะคำตอบทดสอบ", " · Test site, test answers only") : ""}</p>`,
   ].join("");
 }
