@@ -403,3 +403,27 @@ svg.line circle.me { fill: var(--red); stroke: var(--ink); }
 .cover img { display: block; width: 100%; height: auto; }
 .cover:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 svg.line { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
+
+/* Dashboard v2 (owner 2026-12-31: "บางข้อดูยาก"): one big line to read first, plain bars, two big numbers. */
+#go .arrow { vertical-align: -4px; margin-left: 8px; }
+.take { margin: 2px 0 10px; font-size: 0.9375rem; color: var(--soft); line-height: 1.5; }
+.take b { font-size: 1.5rem; font-weight: 700; color: var(--ink); margin-right: 4px; letter-spacing: -0.01em; }
+.hr .rb i { background: #f6b8ab; }
+.hr.top .rb i { background: #ee3d29; }
+.hr.top .lab span { font-weight: 600; }
+.hr.me:not(.top) .rb i { background: #f6b8ab; }
+.hr.ok .rb i { background: #ee3d29; }
+.hr.low .rb i { background: #c4c4bf; }
+.col .cb i { background: #f6b8ab; }
+.col.top .cb i { background: #ee3d29; }
+.col.me:not(.top) .cb i { background: #f6b8ab; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.vs-t { background: var(--bg); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.vs-who { font-size: 0.8125rem; font-weight: 600; color: var(--soft); }
+.vs-n { font-size: 2rem; line-height: 1.15; color: var(--red-strong); }
+.vs-t.art .vs-n { color: var(--ink); }
+.vs-v { font-size: 0.875rem; }
+.vs-t .rb { height: 8px; margin: 8px 0 4px; background: #fff; border-radius: 99px; overflow: hidden; }
+.vs-t .rb i { display: block; height: 100%; border-radius: 99px; background: var(--red); }
+.vs-t.art .rb i { background: var(--ink); }
+.vs-of { font-size: 0.75rem; color: var(--soft); }

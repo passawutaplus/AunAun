@@ -46,7 +46,7 @@ function waiting(c: Ctx, id: string): string {
 }
 
 function chart(title: string, sub: string, body: string): string {
-  return `<div class="ch-block"><p class="qt">${esc(title)}</p>${sub ? `<p class="hint">${sub}</p>` : ""}${body}</div>`;
+  return `<div class="ch-block"><p class="qt">${esc(title)}</p>${sub ? (sub.startsWith("<p") ? sub : `<p class="hint">${sub}</p>`) : ""}${body}</div>`;
 }
 
 /** The most picked choice, as one plain line. */
@@ -55,45 +55,43 @@ function lead(r: { l: string; c: number }[], n: number, say = L("ส่วนใ
   return top && top.c ? `${say} <b>${esc(T(top.l))}</b> ${pct(top.c, n)}%` : "";
 }
 
-/** Horizontal bars, most picked first (many-choice questions). */
-function bars(c: Ctx, id: string, title: string, max = 5, kind: "rows" | "lolli" = "rows"): string {
+/** The one line to read first: the top answer in big type (dashboard v2, owner 2026-12-31: "บางข้อดูยาก"). */
+const take = (big: string, rest: string) => `<p class="take"><b>${big}</b> ${rest}</p>`;
+const ofN = (n: number) => L(`จาก ${n} คน`, `of ${n} people`);
+
+/** Plain horizontal bars. The most picked bar is dark, the person's own is marked. */
+function barList(r: { l: string; c: number }[], n: number, mine: string[], label = (l: string) => esc(T(l))): string {
+  const best = Math.max(...r.map((x) => x.c));
+  return `<div class="hb">${r
+    .map((x) => {
+      const me = mine.includes(x.l);
+      return `<div class="hr${x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
+    })
+    .join("")}</div>`;
+}
+
+/** Many-choice questions: the top five, most picked first. */
+function bars(c: Ctx, id: string, title: string, max = 5): string {
   const n = nOf(c, id);
   const r = rows(c, id).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, max);
   if (!r.length) return chart(title, "", waiting(c, id));
-  const top = r[0].c;
-  const mine = list(c.mine[id]);
   return chart(
     title,
-    L(`จาก ${n} คน · เลือกได้หลายข้อ`, `Of ${n} people · pick any`),
-    `<div class="hb ${kind}">${r
-      .map((x) => {
-        const me = mine.includes(x.l);
-        return `<div class="hr${me ? " me" : ""}"><div class="lab"><span>${esc(T(x.l))}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(4, Math.round((x.c / top) * 100))}%"></i></div></div>`;
-      })
-      .join("")}</div>`,
+    take(`${pct(r[0].c, n)}%`, L(`เลือก ${esc(T(r[0].l))} · ${ofN(n)} เลือกได้หลายข้อ`, `picked ${esc(T(r[0].l))} · ${ofN(n)}, pick any`)),
+    barList(r, n, list(c.mine[id])),
   );
 }
 
-const STACK = ["#fbd3cc", "#f6a090", "#ee3d29", "#c62f1d", "#8a1f12", "#5b150c"];
-
-/** One bar split by share, in the order of the choices (one-choice questions with an order, like a fee). */
-function stack(c: Ctx, id: string, title: string, grey: string[] = ["ไม่แน่ใจ"]): string {
+/** One-choice questions with an order (a fee): bars in the choices' own order. */
+function ordered(c: Ctx, id: string, title: string): string {
   const n = nOf(c, id);
-  const r = rows(c, id).filter((x) => x.c > 0);
+  const r = rows(c, id).filter((x) => x.c > 0 && x.l !== OWN_NUMBER);
   if (!r.length) return chart(title, "", waiting(c, id));
-  const mine = list(c.mine[id]);
-  let k = 0;
-  const colour = (l: string) => (grey.includes(l) ? "#d6d6d1" : STACK[Math.min(STACK.length - 1, k++)]);
-  const seg = r.map((x) => ({ ...x, col: colour(x.l) }));
-  const rest = n - r.reduce((t, x) => t + x.c, 0);
+  const top = r.filter((x) => x.l !== "ไม่แน่ใจ").sort((a, b) => b.c - a.c)[0] ?? r[0];
   return chart(
     title,
-    `${L(`จาก ${n} คน`, `Of ${n} people`)} · ${lead(r.filter((x) => !grey.includes(x.l)), n)}`,
-    `<div class="stack" role="img" aria-label="${esc(seg.map((x) => `${T(x.l)} ${pct(x.c, n)}%`).join(", "))}">${seg
-      .map((x) => `<i style="flex:${x.c};background:${x.col}"${mine.includes(x.l) ? ' class="me"' : ""}></i>`)
-      .join("")}${rest > 0 ? `<i style="flex:${rest};background:#ecebe7"></i>` : ""}</div><ul class="legend">${seg
-      .map((x) => `<li${mine.includes(x.l) ? ' class="me"' : ""}><span class="dot" style="background:${x.col}"></span>${esc(T(x.l))}${mine.includes(x.l) ? ME_() : ""}<b>${pct(x.c, n)}%</b></li>`)
-      .join("")}</ul>`,
+    take(esc(T(top.l)), L(`คนเลือกมากที่สุด ${pct(top.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(top.c, n)}% · ${ofN(n)}`)),
+    barList(r, n, list(c.mine[id])),
   );
 }
 
@@ -104,74 +102,61 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
   const r = rows(c, id).filter((x) => x.l !== OWN_NUMBER);
   if (!r.some((x) => x.c > 0)) return chart(title, "", waiting(c, id));
   const top = Math.max(...r.map((x) => x.c));
+  const best = r.find((x) => x.c === top) as { l: string; c: number };
   const mine = list(c.mine[id]);
   return chart(
     title,
-    `${L(`จาก ${n} คน`, `Of ${n} people`)} · ${lead(r, n)}`,
+    take(esc(short ? short(best.l) : T(best.l)), L(`คนเลือกมากที่สุด ${pct(best.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(best.c, n)}% · ${ofN(n)}`)),
     `<div class="cols">${r
       .map((x) => {
         const me = mine.includes(x.l);
         const pic = q?.pics?.[x.l];
-        return `<div class="col${me ? " me" : ""}"><b>${x.c ? `${pct(x.c, n)}%` : ""}</b><div class="cb">${pic ? `<svg class="cpic" viewBox="-14 -14 28 28" aria-hidden="true">${GIFT_ICON[pic]}</svg>` : ""}<i style="height:${x.c ? Math.max(6, Math.round((x.c / top) * 100)) : 0}%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${me ? ME_() : ""}</div>`;
+        return `<div class="col${x.c === top ? " top" : ""}${me ? " me" : ""}"><b>${x.c ? `${pct(x.c, n)}%` : "0%"}</b><div class="cb">${pic ? `<svg class="cpic" viewBox="-14 -14 28 28" aria-hidden="true">${GIFT_ICON[pic]}</svg>` : ""}<i style="height:${x.c ? Math.max(6, Math.round((x.c / top) * 100)) : 0}%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${me ? ME_() : ""}</div>`;
       })
       .join("")}</div>`,
   );
 }
 
-/** "If SAMECOR took X%, how many sellers would stay": a line, from where each seller says they would stop. */
-function stayLine(c: Ctx): string {
-  const title = L("ถ้า SAMECOR หัก X% ศิลปินกี่ % ยังขายต่อ", "If SAMECOR took X%, how many artists would keep selling");
-  const data = c.stats.questions.mk_fee_max;
-  const counts = data?.choices ?? {};
+/** "If SAMECOR took X%, how many artists would keep selling": one bar per fee, from where each says they would stop. */
+function stay(c: Ctx): string {
+  const title = L("ถ้า SAMECOR หักเท่านี้ ศิลปินยังขายต่อกี่ %", "If SAMECOR took this much, how many artists would keep selling");
+  const counts = c.stats.questions.mk_fee_max?.choices ?? {};
   const any = counts["กี่ % ก็ขาย ถ้าขายได้จริง"] ?? 0;
   const lines = Object.entries(FEE_MAX_LINE).map(([l, v]) => ({ v, c: counts[l] ?? 0 }));
   const sure = any + lines.reduce((t, x) => t + x.c, 0);
   if (sure < 3) return chart(title, "", waiting(c, "mk_fee_max"));
-  const at = [5, 10, 15, 20, 30, 40];
+  const at = [10, 15, 20, 30];
   const pts = at.map((x) => ({ x, p: pct(any + lines.filter((l) => l.v >= x).reduce((t, l) => t + l.c, 0), sure) }));
-  const W = 300;
-  const H = 150;
-  const px = (i: number) => 28 + (i * (W - 44)) / (at.length - 1);
-  const py = (p: number) => 14 + ((100 - p) * (H - 40)) / 100;
   const mineLine = FEE_MAX_LINE[String(list(c.mine.mk_fee_max)[0] ?? "")];
+  const at15 = pts.find((p) => p.x === 15)?.p ?? 0;
   return chart(
     title,
-    L(`จากศิลปิน ${sure} คนที่ตอบเป็นตัวเลข`, `Of ${sure} artists who gave a number`),
-    `<svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(pts.map((p) => L(`หัก ${p.x}% ยังขาย ${p.p}%`, `${p.x}% fee: ${p.p}% keep selling`)).join(", "))}"><g class="grid">${[0, 50, 100]
-      .map((g) => `<line x1="24" x2="${W - 12}" y1="${py(g)}" y2="${py(g)}"/><text x="2" y="${py(g) + 4}">${g}%</text>`)
-      .join("")}</g><path class="area" d="M${px(0)} ${py(0)} ${pts.map((p, i) => `L${px(i)} ${py(p.p)}`).join(" ")} L${px(at.length - 1)} ${py(0)} Z"/><polyline points="${pts
-      .map((p, i) => `${px(i)},${py(p.p)}`)
-      .join(" ")}"/>${pts
-      .map(
-        (p, i) =>
-          `<circle cx="${px(i)}" cy="${py(p.p)}" r="${mineLine === p.x ? 6 : 4}"${mineLine === p.x ? ' class="me"' : ""}/><text class="v" x="${px(i)}" y="${py(p.p) - 10}">${p.p}%</text><text class="x" x="${px(i)}" y="${H - 6}">${p.x}%</text>`,
-      )
-      .join("")}</svg>${mineLine ? `<p class="hint small">${L(`จุดใหญ่คือที่คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `The big dot is where you said you'd stop: above ${mineLine}%`)}</p>` : ""}`,
+    take(`${at15}%`, L(`ยังขายต่อ ถ้าหัก 15% · จากศิลปิน ${sure} คน`, `would keep selling at 15% · of ${sure} artists`)),
+    `<div class="hb">${pts
+      .map((p) => {
+        const me = mineLine === p.x;
+        return `<div class="hr${p.p >= 50 ? " ok" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
+      })
+      .join("")}</div>${mineLine ? `<p class="hint small">${L(`คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `You said you'd stop above ${mineLine}%`)}</p>` : ""}`,
   );
 }
 
-const LEVELS = () => (LANG === "en" ? ["Definitely", "Probably", "Not sure", "Probably not"] : ["อยากแน่นอน", "น่าจะ", "ยังไม่แน่ใจ", "คงไม่"]);
-
-/** Supporters on the left, artists on the right, level by level (fan club, gifts). */
-function butterfly(c: Ctx, left: string, right: string, leftLabels: string[], title: string): string {
+/** Supporters and artists side by side: two big numbers, who would use it and who would offer it. */
+function versus(c: Ctx, left: string, right: string, leftYes: string[], title: string): string {
   const ln = nOf(c, left);
-  const rr = rows(c, right, OPEN_YES.filter((l) => l !== NO_ART));
-  const rn = Math.max(0, nOf(c, right) - (c.stats.questions[right]?.choices[NO_ART] ?? 0));
-  const lr = rows(c, left, leftLabels);
-  if (!lr.some((x) => x.c > 0) && !rr.some((x) => x.c > 0)) return chart(title, "", waiting(c, left));
-  const mineL = list(c.mine[left]);
-  const mineR = list(c.mine[right]);
-  const yes = (r: { c: number }[], n: number) => pct(r[0].c + r[1].c, n);
+  const lc = c.stats.questions[left]?.choices ?? {};
+  const rc = c.stats.questions[right]?.choices ?? {};
+  const rn = Math.max(0, nOf(c, right) - (rc[NO_ART] ?? 0));
+  const lYes = (lc[leftYes[0]] ?? 0) + (lc[leftYes[1]] ?? 0);
+  const rYes = (rc[OPEN_YES[0]] ?? 0) + (rc[OPEN_YES[1]] ?? 0);
+  if (!lYes && !rYes) return chart(title, "", waiting(c, left));
+  const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
+  const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
+    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div><span class="vs-of">${ofN(n)}</span></div>`;
   return chart(
     title,
-    L(`คนสนับสนุนอยากใช้ ${yes(lr, ln)}% · ศิลปินอยากเปิดรับ ${yes(rr, rn)}%`, `${yes(lr, ln)}% of supporters want it · ${yes(rr, rn)}% of artists would open it`),
-    `<div class="fly"><div class="fly-h"><span>${L(`คนสนับสนุน ${ln} คน`, `${ln} supporters`)}</span><span></span><span>${L(`ศิลปิน ${rn} คน`, `${rn} artists`)}</span></div>${LEVELS().map((lv, i) => {
-      const a = lr[i];
-      const b = rr[i];
-      const ma = mineL.includes(a.l);
-      const mb = mineR.includes(b.l);
-      return `<div class="fly-r"><div class="side l${ma ? " me" : ""}"><b>${pct(a.c, ln)}%</b><i style="width:${pct(a.c, ln)}%"></i></div><span class="mid">${lv}${ma || mb ? ME_() : ""}</span><div class="side r${mb ? " me" : ""}"><i style="width:${pct(b.c, rn)}%"></i><b>${pct(b.c, rn)}%</b></div></div>`;
-    }).join("")}</div>`,
+    "",
+    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("นับคนที่ตอบ อยากแน่นอน กับ น่าจะ", "Counts Definitely and Probably")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
   );
 }
 
@@ -221,16 +206,16 @@ export function dashboard(c: Ctx, test: boolean): string {
       IC.shop,
       L("Marketplace ฝั่งศิลปิน", "Marketplace for artists"),
       L("ค่าธรรมเนียมที่รับได้ และสิ่งที่ร้านต้องการ", "Fees artists accept, and what shops need"),
-      stack(c, "mk_fee_ok", L("ค่าธรรมเนียมที่ศิลปินสบายใจ", "Fees artists are comfortable with")) + stayLine(c) + bars(c, "mk_sell", L("งานที่อยากลงขาย", "What artists want to sell")) + bars(c, "mk_need", L("สิ่งที่สำคัญที่สุดกับร้าน", "What matters most for a shop"), 5, "lolli"),
+      ordered(c, "mk_fee_ok", L("ค่าธรรมเนียมที่ศิลปินสบายใจ", "Fees artists are comfortable with")) + stay(c) + bars(c, "mk_sell", L("งานที่อยากลงขาย", "What artists want to sell")) + bars(c, "mk_need", L("สิ่งที่สำคัญที่สุดกับร้าน", "What matters most for a shop")),
     ),
     section(IC.bag, L("Marketplace ฝั่งคนซื้อ", "Marketplace for buyers"), L("งบต่อชิ้น และสิ่งที่คนซื้อมองหา", "Budget per piece, and what buyers look for"), cols(c, "mk_budget", L("งบซื้องานศิลปะต่อชิ้น", "Budget for one piece of art"), priceShort) + bars(c, "mk_buy_need", L("ตอนซื้อ อะไรสำคัญ", "What matters when buying"))),
     section(
       IC.heart,
       "Future Features",
       L("แฟนคลับและของขวัญ คนสนับสนุนกับศิลปินอยากได้ตรงกันไหม", "Fan club and gifts: do supporters and artists want the same?"),
-      butterfly(c, "fan_like", "fan_open", FAN_YES, L("แฟนคลับรายเดือน", "Monthly fan club")) +
+      versus(c, "fan_like", "fan_open", FAN_YES, L("แฟนคลับรายเดือน", "Monthly fan club")) +
         cols(c, "fan_price", L("แฟนคลับจ่ายได้เดือนละ", "What fans would pay a month"), (l) => l.replace(" ขึ้นไป", "+")) +
-        butterfly(c, "gift_like", "gift_open", GIFT_YES, L("ส่งของขวัญให้ศิลปิน", "Gifts to artists")) +
+        versus(c, "gift_like", "gift_open", GIFT_YES, L("ส่งของขวัญให้ศิลปิน", "Gifts to artists")) +
         cols(c, "gift_amt", L("ส่งของขวัญครั้งละ", "Amount per gift"), (l) => l.replace("ของขวัญชิ้นใหญ่ ", "").replace(" ขึ้นไป", "+").split(" ").pop() ?? l),
     ),
     section(IC.ticket, "Events", L("อีเวนต์ที่อยากเห็น และช่องทางที่อยากรู้ข่าว", "Events people want, and how they want to hear"), bars(c, "ev_kind", L("อีเวนต์ที่อยากเห็น", "Events people want to see")) + bars(c, "ev_news", L("อยากรู้ข่าวทางไหน", "How to hear about events"), 6)),
