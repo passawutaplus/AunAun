@@ -43,7 +43,12 @@ function device(): string {
   const ls = store("local");
   let id = ls?.getItem(DEVICE_KEY) ?? "";
   if (!/^[0-9a-f-]{36}$/.test(id)) {
-    id = crypto.randomUUID();
+    id =
+      typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+            (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16),
+          );
     ls?.setItem(DEVICE_KEY, id);
   }
   return id;
@@ -76,7 +81,7 @@ const ICONS: Record<IconName, string> = {
   // About you: a name badge
   you: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10.8" r="2"/><path d="M5.8 16.2c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3M14.5 10h3.5M14.5 13.5h3.5"/>',
   // Showcase: a framed picture hung on a wall
-  showcase: '<path d="M9 6.5l3-3 3 3"/><rect x="4" y="6.5" width="16" height="13.5" rx="1.5"/><circle cx="9.5" cy="11" r="1.2"/><path d="M7 17l3.2-3.2 2 2 1.8-1.8L17 17"/>',
+  showcase: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><rect x="7" y="8" width="10" height="8" rx=".5"/><path d="M7 15l3-3 2.5 2.5L14 13l3 3"/>',
   // Creators: a paintbrush
   creators: '<path d="M18.4 3.6a2 2 0 012.8 2.8l-8.3 8.3-2.8-2.8z"/><path d="M10 12c-2.3 0-4 1.7-4 4 0 1.2-.8 2.3-2.2 2.8 4.8 1.5 9-.6 9-4z"/>',
   // Events: a ticket
@@ -84,11 +89,11 @@ const ICONS: Record<IconName, string> = {
   // Marketplace: a shop front with an awning
   market: '<path d="M3.5 9.5L5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.1 2.1 0 004.2 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.2 0"/><path d="M5 11.8v7.7h14v-7.7M10 19.5V15h4v4.5"/>',
   // Community: two speech bubbles
-  chat: '<path d="M4 5.5h11a2 2 0 012 2v5a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2v-5a2 2 0 012-2z"/><path d="M19 9.5h1a2 2 0 012 2v4.5a2 2 0 01-2 2h-1v2.5L16 18"/>',
+  chat: '<g transform="translate(1.2 1.2) scale(.9)"><path d="M4 5.5h11a2 2 0 012 2v5a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2v-5a2 2 0 012-2z"/><path d="M19 9.5h1a2 2 0 012 2v4.5a2 2 0 01-2 2h-1v2.5L16 18"/></g>',
   // Future features (fan club, gifts): a heart with a spark
-  future: '<path d="M12 19.5s-7-4.3-7-9.2A3.8 3.8 0 0112 8a3.8 3.8 0 017 2.3c0 4.9-7 9.2-7 9.2z"/><path d="M19.5 2.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>',
+  future: '<path d="M12 18s-7-4.3-7-9.2A3.8 3.8 0 0112 6.5a3.8 3.8 0 017 2.3c0 4.9-7 9.2-7 9.2z"/><path d="M19.5 1.5v4.5M17.25 3.75h4.5"/>',
   // Suggestions: a light bulb
-  idea: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 00-3.3 9.9c.6.5 1 1.2 1.1 2h4.4c.1-.8.5-1.5 1.1-2A5.5 5.5 0 0012 3.5z"/>',
+  idea: '<path d="M9 19h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 00-3.9 11.7c.7.5 1.1 1.3 1.2 2.3h5.4c.1-1 .5-1.8 1.2-2.3A6.5 6.5 0 0012 2.5z"/>',
 };
 const icon = (name: IconName) =>
   `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg></span>`;
@@ -99,12 +104,12 @@ function devices(s: Section): string {
   if (!s.shot) return "";
   const { pc, phones, note } = s.shot;
   const phone = (f: string) =>
-    `<button type="button" class="phone" data-zoom="${f}" aria-label="ดูภาพหน้า ${esc(s.name)} บนมือถือให้ใหญ่ขึ้น"><img src="/survey-shots/${f}.jpg" alt="" loading="lazy"></button>`;
+    `<button type="button" class="phone" data-zoom="${f}" aria-label="ดูภาพหน้า ${esc(s.name)} บนมือถือให้ใหญ่ขึ้น"><img src="/survey-shots/${f}.jpg" alt="" width="360" height="${pc ? 740 : 572}" loading="lazy"></button>`;
   return `<figure class="devices${pc ? "" : " row"}">${
     pc
-      ? `<div class="laptop"><button type="button" class="scr" data-zoom="${pc}" aria-label="ดูภาพหน้า ${esc(s.name)} บนคอมพิวเตอร์ให้ใหญ่ขึ้น"><img src="/survey-shots/${pc}.jpg" alt="" loading="lazy"></button><div class="base"></div></div>`
+      ? `<div class="laptop"><button type="button" class="scr" data-zoom="${pc}" aria-label="ดูภาพหน้า ${esc(s.name)} บนคอมพิวเตอร์ให้ใหญ่ขึ้น"><img src="/survey-shots/${pc}.jpg" alt="" width="880" height="550"></button><div class="base"></div></div>`
       : ""
-  }<div class="phones">${phones.map(phone).join("")}</div></figure><p class="hint center">${note ? `${esc(note)} · ` : ""}แตะภาพเพื่อดูใหญ่</p>`;
+  }<div class="phones">${phones.map(phone).join("")}</div></figure><p class="hint center">${note ? `${esc(note)} · ` : ""}${HOVER ? "คลิก" : "แตะ"}ภาพเพื่อดูใหญ่</p>`;
 }
 
 function progress(): string {
@@ -122,11 +127,11 @@ function question(q: Question): string {
     const picked = list(v);
     const full = !!q.max && q.t === "many" && picked.length >= q.max;
     const opts = [...(q.o ?? []), ...(q.num ? [OWN_NUMBER] : [])];
-    body = `<div class="opts" role="${q.t === "one" ? "radiogroup" : "group"}" aria-labelledby="l-${q.id}">${opts
+    body = `<div class="opts" role="${q.t === "one" ? "radiogroup" : "group"}" aria-labelledby="l-${q.id}"${q.hint ? ` aria-describedby="h-${q.id}"` : ""}${required(q) ? ' aria-required="true"' : ""}>${opts
       .map((o, i) => {
         const on = picked.includes(o);
         const off = full && !on;
-        return `<label class="opt${on ? " on" : ""}${off ? " off" : ""}"><input type="${q.t === "one" ? "radio" : "checkbox"}" name="${q.id}" id="${q.id}-${i}" data-q="${q.id}" value="${esc(o)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(o)}</span></label>`;
+        return `<label class="opt${on ? " on" : ""}${off ? " off" : ""}"><input${i === 0 && required(q) ? ' aria-required="true"' : ""} type="${q.t === "one" ? "radio" : "checkbox"}" name="${q.id}" id="${q.id}-${i}" data-q="${q.id}" value="${esc(o)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(o)}</span></label>`;
       })
       .join("")}</div>`;
     if (q.num)
@@ -134,20 +139,20 @@ function question(q: Question): string {
     if (q.other)
       body += `<input type="text" class="line" id="${q.id}-other" data-other="${q.id}" maxlength="120" placeholder="อื่นๆ พิมพ์ได้เลย" value="${esc(st.a[`${q.id}_other`] ?? "")}" aria-label="${esc(q.q)} อื่นๆ">`;
   } else if (q.t === "text") {
-    body = `<textarea id="${q.id}" data-t="${q.id}" rows="3" maxlength="2000" placeholder="คำตอบของคุณ">${esc(v ?? "")}</textarea>`;
+    body = `<textarea id="${q.id}" data-t="${q.id}" aria-labelledby="l-${q.id}" rows="3" maxlength="2000" placeholder="คำตอบของคุณ">${esc(v ?? "")}</textarea>`;
   } else if (q.t === "email") {
-    body = `<input type="email" class="line" id="${q.id}" data-t="${q.id}" maxlength="254" autocomplete="email" placeholder="you@email.com" value="${esc(v ?? "")}">`;
+    body = `<input type="email" class="line" id="${q.id}" data-t="${q.id}" aria-labelledby="l-${q.id}" maxlength="254" autocomplete="email" placeholder="you@email.com" value="${esc(v ?? "")}">`;
   } else if (q.t === "img") {
     body = `<div class="pics">${pics
       .map((p, k) => `<div class="pic"><img src="${p.url}" alt="รูปที่ ${k + 1}"><button type="button" class="x" data-x="${k}" aria-label="เอารูปที่ ${k + 1} ออก">×</button></div>`)
       .join("")}${
       pics.length < MAX_PICS
-        ? `<label class="add"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="pics-in"><span>+ เพิ่มรูป</span></label>`
+        ? `<label class="add"><input type="file" accept="image/*" multiple id="pics-in"><span>+ เพิ่มรูป</span></label>`
         : ""
     }</div>`;
   }
   const count = q.max && q.t === "many" ? ` · เลือกแล้ว ${list(v).length}/${q.max}` : "";
-  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-label="ต้องตอบ">*</span>' : ""}</p>${q.hint ? `<p class="hint">${esc(q.hint)}${count}</p>` : ""}${body}</div>`;
+  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-hidden="true">*</span><span class="sr">(ต้องตอบ)</span>' : ""}</p>${q.hint ? `<p class="hint" id="h-${q.id}">${esc(q.hint)}<span class="cnt">${count}</span></p>` : ""}${body}</div>`;
 }
 
 function results(): string {
@@ -180,29 +185,55 @@ function results(): string {
 
 /* ── Pages ────────────────────────────────────────────────────────────────── */
 
-const ANDROID = /android/i.test(navigator.userAgent);
+// Large Android tablets send a desktop user agent ("Linux", no "Android"), so touch tells them apart.
+const ANDROID = /android/i.test(navigator.userAgent) || (/Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;
+const smooth = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+let zoomFrom: HTMLElement | null = null;
 
 /** A picture of the site, full screen; a tap anywhere or Esc closes it. */
-function openZoom(name: string) {
+function openZoom(name: string, from: HTMLElement | null, push = true) {
   if (!/^[a-z0-9-]+$/.test(name)) return;
+  zoomFrom = from;
+  if (push) history.pushState({ step: st.step, zoom: name }, "");
   const box = document.createElement("div");
   box.className = "zoom";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", "ภาพหน้าเว็บ");
-  box.innerHTML = `<img src="/survey-shots/${name}.jpg" alt=""><button type="button" id="zoom-close" aria-label="ปิด">×</button>`;
-  box.addEventListener("click", closeZoom);
+  box.innerHTML = `<img src="/survey-shots/${name}.jpg" alt="ภาพตัวอย่างหน้าเว็บ SAMECOR"><button type="button" id="zoom-close" aria-label="ปิด">×</button>`;
+  box.addEventListener("click", () => closeZoom());
   document.body.appendChild(box);
   document.body.style.overflow = "hidden";
+  app.inert = true;
   (box.querySelector("#zoom-close") as HTMLButtonElement | null)?.focus();
 }
-function closeZoom() {
-  document.querySelector(".zoom")?.remove();
+function closeZoom(fromHistory = false) {
+  const box = document.querySelector(".zoom");
+  if (!box) return;
+  box.remove();
   document.body.style.overflow = "";
+  app.inert = false;
+  zoomFrom?.focus({ preventScroll: true });
+  zoomFrom = null;
+  if (!fromHistory && (history.state as { zoom?: string } | null)?.zoom) history.back();
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeZoom();
 });
+
+// The phone's back button steps back through the survey (and closes a picture) instead of leaving the page.
+window.addEventListener("popstate", (e) => {
+  const s = (e.state as { step?: number } | null)?.step;
+  if (document.querySelector(".zoom")) {
+    closeZoom(true);
+    return;
+  }
+  if (typeof s === "number" && s !== st.step && st.step < last) go(s, false);
+});
+
+const APPLE_BTN = `<a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a>`;
+const PLAY_BTN = `<a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a>`;
 
 function draw() {
   if (st.step === -1) {
@@ -214,22 +245,25 @@ function draw() {
   }
   if (st.step >= last) {
     app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน</h1><p class="lead">ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR</p>
-<div class="stores${ANDROID ? " android" : ""}"><a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a><a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a></div>
-<div class="col"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn" id="share">ชวนเพื่อนมาร่วมสร้าง</button></div><p class="hint" id="note" aria-live="polite"></p></div>${results()}`;
+<div class="stores">${ANDROID ? PLAY_BTN + APPLE_BTN : APPLE_BTN + PLAY_BTN}</div>
+<div class="col"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn" id="share">ชวนเพื่อนมาร่วมสร้าง</button></div><p class="hint" id="note" aria-live="polite"></p></div><div id="dash">${results()}</div>`;
     return;
   }
   const s = SECTIONS[st.step];
-  app.innerHTML = `${progress()}<div class="card sec"><div class="sh">${icon(s.icon)}<div><h2>${esc(s.name)}</h2><p class="lead">${esc(s.desc)}</p></div></div>${devices(s)}</div>${s.qs
+  app.innerHTML = `${progress()}<div class="card sec"><div class="sh">${icon(s.icon)}<div><h2 tabindex="-1" id="sec-title">${esc(s.name)}</h2><p class="lead">${esc(s.desc)}</p></div></div>${devices(s)}</div>${s.qs
     .filter(shown)
     .map(question)
     .join("")}${st.err ? `<p class="err" role="alert">${esc(st.err)}</p>` : ""}<div class="nav"><button type="button" id="back" aria-label="ย้อนกลับ">←</button><button type="button" class="main wide" id="next"${st.busy ? " disabled" : ""}>${st.busy ? "กำลังส่ง…" : st.step === last - 1 ? "ส่งคำตอบ" : "ถัดไป"}</button></div>`;
 }
 
-function go(step: number) {
+function go(step: number, push = true) {
   st.step = step;
   st.err = "";
   draw();
   window.scrollTo(0, 0);
+  if (push && step >= 0 && step < last) history.pushState({ step }, "");
+  if (step >= last) history.replaceState({ step }, "");
+  document.getElementById("sec-title")?.focus({ preventScroll: true });
   saveDraft();
   if (step >= last) loadStats();
 }
@@ -268,15 +302,15 @@ function answers(): Record<string, unknown> {
   return out;
 }
 
-/** Shrinks a picture to at most 1600 px a side as JPEG, so it fits the bucket's 3 MB limit. */
+/** Shrinks a picture to at most 1280 px a side as JPEG, so it fits the bucket's 3 MB limit. */
 async function shrink(file: File): Promise<Blob> {
   const img = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * k);
   c.height = Math.round(img.height * k);
   c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-  return await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("picture"))), "image/jpeg", 0.85));
+  return await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("picture"))), "image/jpeg", 0.8));
 }
 
 async function upload(id: string): Promise<number> {
@@ -284,7 +318,9 @@ async function upload(id: string): Promise<number> {
   for (let i = 0; i < pics.length; i++) {
     try {
       const blob = await shrink(pics[i].file);
+      note(`กำลังส่งรูป ${i + 1}/${pics.length}…`);
       const res = await fetch(`${SB_URL}/storage/v1/object/survey-uploads/${id}/${i + 1}.jpg`, {
+        signal: AbortSignal.timeout?.(30000),
         method: "POST",
         headers: { apikey: SB_KEY ?? "", Authorization: `Bearer ${SB_KEY}`, "Content-Type": "image/jpeg", "x-upsert": "false" },
         body: blob,
@@ -338,11 +374,8 @@ async function loadStats() {
   } catch {
     statsFailed = true;
   }
-  if (st.step >= last) {
-    const n = document.getElementById("note")?.textContent ?? "";
-    draw();
-    if (n) note(n);
-  }
+  const dash = document.getElementById("dash");
+  if (st.step >= last && dash) dash.innerHTML = results();
 }
 
 function note(text: string) {
@@ -360,9 +393,16 @@ function next() {
   if (bad) {
     st.err = miss ? "ยังมีข้อที่ต้องตอบ (มีเครื่องหมาย *)" : "ใส่ตัวเลขในช่องอื่นๆ ด้วย";
     draw();
+    const missing = s.qs.filter(shown).filter((q) => (required(q) && !filled(q)) || q === numMiss);
+    for (const q of missing) {
+      const c = document.getElementById(`c-${q.id}`);
+      c?.classList.add("bad");
+      c?.querySelector(".opts,textarea,input.line")?.setAttribute("aria-invalid", "true");
+      c?.insertAdjacentHTML("beforeend", `<p class="cerr">${q === numMiss && !(required(q) && !filled(q)) ? "ใส่ตัวเลขด้วย" : "ข้อนี้ต้องตอบ"}</p>`);
+    }
     const c = document.getElementById(`c-${bad.id}`);
-    c?.classList.add("bad");
-    c?.scrollIntoView({ block: "center", behavior: "smooth" });
+    c?.scrollIntoView({ block: "center", behavior: smooth() });
+    c?.querySelector<HTMLElement>(bad === numMiss ? ".num input" : "input,textarea")?.focus({ preventScroll: true });
     return;
   }
   const mail = String(st.a.mail ?? "").trim();
@@ -378,17 +418,29 @@ function next() {
 app.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === "pics-in") {
+    let skipped = 0;
     for (const f of Array.from(t.files ?? []).slice(0, MAX_PICS - pics.length)) {
-      if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 20 * 1024 * 1024) continue;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 20 * 1024 * 1024) {
+        skipped++;
+        continue;
+      }
       pics.push({ file: f, url: URL.createObjectURL(f) });
     }
+    const y = window.scrollY;
     draw();
+    window.scrollTo(0, y);
+    if (skipped) {
+      st.err = `ใช้รูปนี้ไม่ได้ ${skipped} รูป ลองเลือกรูป JPG หรือ PNG ที่ไม่เกิน 20 MB`;
+      document.getElementById("c-pics")?.insertAdjacentHTML("beforeend", `<p class="cerr">${esc(st.err)}</p>`);
+      st.err = "";
+    }
     return;
   }
   const id = t.dataset.q;
   if (!id) return;
   const q = SECTIONS.flatMap((s) => s.qs).find((x) => x.id === id);
   if (!q) return;
+  const before = SECTIONS[st.step]?.qs.filter(shown).map((x) => x.id).join() ?? "";
   if (q.t === "one") st.a[id] = t.value;
   else {
     const set = new Set(list(st.a[id]));
@@ -397,10 +449,20 @@ app.addEventListener("change", (e) => {
     st.a[id] = [...set];
   }
   st.err = "";
-  const y = window.scrollY;
-  draw();
-  window.scrollTo(0, y);
+  const after = SECTIONS[st.step]?.qs.filter(shown).map((x) => x.id).join() ?? "";
+  const focusId = t.id;
+  if (before === after) {
+    // Only this question changed: redraw its card alone, so the page does not jump and focus stays put.
+    const card = document.getElementById(`c-${id}`);
+    if (card) card.outerHTML = question(q);
+    app.querySelector(".err")?.remove();
+  } else {
+    const y = window.scrollY;
+    draw();
+    window.scrollTo(0, y);
+  }
   if (q.num && st.a[id] === OWN_NUMBER) document.getElementById(`${id}-n`)?.focus();
+  else document.getElementById(focusId)?.focus({ preventScroll: true });
   saveDraft();
 });
 
@@ -431,7 +493,7 @@ app.addEventListener("click", (e) => {
   }
   const z = el.closest<HTMLElement>("[data-zoom]");
   if (z) {
-    openZoom(z.dataset.zoom ?? "");
+    openZoom(z.dataset.zoom ?? "", z);
     return;
   }
   const id = el.closest("button")?.id;
@@ -442,14 +504,23 @@ app.addEventListener("click", (e) => {
   else if (id === "share") {
     const link = `${location.origin}/survey?src=friend`;
     const share = (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }).share;
-    if (share) {
-      void share.call(navigator, { title: "SAMECOR", text: "มาร่วมสร้างคอมมูนิตี้สายศิลปะและออกแบบไทยกัน", url: link }).catch(() => undefined);
-    } else {
+    const copy = () => {
+      if (!navigator.clipboard) {
+        note(link);
+        return;
+      }
       void navigator.clipboard
-        ?.writeText(link)
+        .writeText(link)
         .then(() => note("คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย"))
         .catch(() => note(link));
-    }
+    };
+    if (share && !HOVER) {
+      share
+        .call(navigator, { title: "SAMECOR", text: "มาร่วมสร้างคอมมูนิตี้สายศิลปะและออกแบบไทยกัน", url: link })
+        .catch((err: unknown) => {
+          if ((err as { name?: string })?.name !== "AbortError") copy();
+        });
+    } else copy();
   }
 });
 
@@ -481,3 +552,4 @@ if (done) {
   }
   draw();
 }
+history.replaceState({ step: st.step }, "");
