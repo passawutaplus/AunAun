@@ -1,4 +1,6 @@
 import { GOAL, NOT_SELLING, OWN_NUMBER, RESULTS, SECTIONS, type IconName, type Question, type Section } from "./questions";
+import { ART } from "./art";
+import { FAN_DEMO, GIFT_DEMO } from "./demo";
 import { personaByKey, personaOf, type Persona } from "./persona";
 import { SHARE_ICON, closeShare, openShare, shareOpen } from "./share";
 import "./survey.css";
@@ -122,7 +124,7 @@ function progress(): string {
 
 function question(q: Question): string {
   if (q.t === "info")
-    return `<div class="card info"><p class="tag">ไอเดียฟีเจอร์</p><h3>${esc(q.q)}</h3><p>${esc(q.hint)}</p></div>`;
+    return `<div class="card info"><p class="tag">ไอเดียฟีเจอร์</p><h3>${esc(q.q)}</h3><p>${esc(q.hint)}</p>${q.demo === "fan" ? FAN_DEMO : q.demo === "gift" ? GIFT_DEMO : ""}</div>`;
   const v = st.a[q.id];
   let body = "";
   if (q.t === "one" || q.t === "many") {
@@ -154,7 +156,7 @@ function question(q: Question): string {
     }</div>`;
   }
   const count = q.max && q.t === "many" ? ` · เลือกแล้ว ${list(v).length}/${q.max}` : "";
-  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-hidden="true">*</span><span class="sr">(ต้องตอบ)</span>' : ""}</p>${q.hint ? `<p class="hint" id="h-${q.id}">${esc(q.hint)}<span class="cnt">${count}</span></p>` : ""}${body}</div>`;
+  return `<div class="card q" id="c-${q.id}">${q.side ? `<p class="side${q.side === "ฝั่งศิลปิน" ? " art" : ""}">${esc(q.side)}</p>` : ""}<p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-hidden="true">*</span><span class="sr">(ต้องตอบ)</span>' : ""}</p>${q.hint ? `<p class="hint" id="h-${q.id}">${esc(q.hint)}<span class="cnt">${count}</span></p>` : ""}${body}</div>`;
 }
 
 function results(): string {
@@ -248,7 +250,7 @@ const PLAY_BTN = `<a class="badge" href="${PLAY_STORE}" target="_blank" rel="noo
 function personaCard(): string {
   const p = st.persona;
   if (!p) return "";
-  return `<div class="card persona"><p class="pk">ผลของคุณ</p><span class="pico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p.icon}</svg></span><p class="pyou">คุณคือ</p><h2>${esc(p.name)}</h2><p class="pen" lang="en">${esc(p.en)}</p><p class="pline">${esc(p.line)}</p><p class="hint small">ดูจากคำตอบของคุณ เพื่อความสนุกเท่านั้น</p></div>`;
+  return `<div class="card persona"><p class="pk">ผลของคุณ</p><span class="pico">${ART[p.key] ?? ""}</span><p class="pyou">คุณคือ</p><h2>${esc(p.name)}</h2><p class="pen" lang="en">${esc(p.en)}</p><p class="pline">${esc(p.line)}</p><p class="hint small">ดูจากคำตอบของคุณ เพื่อความสนุกเท่านั้น</p></div>`;
 }
 
 function draw() {

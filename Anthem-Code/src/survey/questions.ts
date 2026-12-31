@@ -22,6 +22,10 @@ export type Question = {
   hideIf?: { id: string; values: string[] };
   /** Not required when another answer is one of these. */
   optionalIf?: { id: string; values: string[] };
+  /** A small label over the question: whose side it asks about. */
+  side?: string;
+  /** A looping picture on an info card (demo.ts). */
+  demo?: "fan" | "gift";
 };
 export type Section = { name: string; icon: IconName; desc: string; shot?: Shot; qs: Question[] };
 export type IconName = "you" | "showcase" | "creators" | "events" | "market" | "chat" | "future" | "idea";
@@ -45,8 +49,11 @@ const SELL = [
 ];
 const FEE_OK = ["ไม่เกิน 5%", "6–10%", "11–15%", "16–20%", "มากกว่า 20%", "ไม่แน่ใจ"];
 const FEE_MAX = ["ตั้งแต่ 10%", "ตั้งแต่ 15%", "ตั้งแต่ 20%", "ตั้งแต่ 30%", "กี่ % ก็ขาย ถ้าขายได้จริง", "ไม่แน่ใจ"];
-const LIKE = ["ชอบมาก อยากให้มี", "ก็ดีนะ", "เฉยๆ ไม่แน่ใจ", "ไม่ค่อยชอบ", "ไม่ชอบเลย"];
-const DISLIKE = ["ไม่ค่อยชอบ", "ไม่ชอบเลย"];
+export const FAN_YES = ["อยากสมัครแน่นอน", "น่าจะสมัคร", "ยังไม่แน่ใจ", "คงไม่สมัคร"];
+export const GIFT_YES = ["อยากส่งแน่นอน", "น่าจะส่ง", "ยังไม่แน่ใจ", "คงไม่ส่ง"];
+export const OPEN_YES = ["อยากเปิดแน่นอน", "น่าจะเปิด", "ยังไม่แน่ใจ", "คงไม่เปิด"];
+const FAN_SIDE = "ฝั่งคนสนับสนุน";
+const ART_SIDE = "ฝั่งศิลปิน";
 
 export const SECTIONS: Section[] = [
   {
@@ -122,13 +129,16 @@ export const SECTIONS: Section[] = [
     icon: "future",
     desc: "ไอเดียช่วยสนับสนุนศิลปิน คุณคิดยังไง",
     qs: [
-      { id: "fan_info", q: "แฟนคลับรายเดือน", t: "info", hint: "สมัครเป็นแฟนคลับของศิลปินที่ชอบ เริ่มเดือนละ ฿20 คล้ายเป็นสมาชิกช่อง YouTube ยกเลิกได้ทุกเมื่อ ช่วยให้ศิลปินทำงานต่อได้ และได้สิทธิ์พิเศษตามที่ศิลปินกำหนด" },
-      { id: "fan_like", q: "คุณคิดยังไงกับแฟนคลับรายเดือน", t: "one", req: true, o: LIKE },
-      { id: "fan_price", q: "ถ้าสมัคร จ่ายได้เดือนละเท่าไหร่ต่อศิลปิน 1 คน", t: "one", hideIf: { id: "fan_like", values: DISLIKE }, o: ["฿20", "฿39", "฿59", "฿99", "ไม่สมัคร"], num: { unit: "บาท", placeholder: "เช่น 49" } },
-      { id: "fan_perk", q: "อยากได้อะไรตอบแทนจากการเป็นแฟนคลับ", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, other: true, hideIf: { id: "fan_like", values: DISLIKE }, o: ["ได้ดูงานใหม่ก่อนใคร", "สิทธิ์จองหรือซื้องานก่อนใคร", "เบื้องหลังและขั้นตอนการทำงาน", "วอลเปเปอร์หรือไฟล์พิเศษ", "ป้ายแฟนคลับบนโปรไฟล์", "ห้องแชตแฟนคลับกับศิลปิน", "ส่วนลดในร้านของศิลปิน"] },
-      { id: "gift_info", q: "ส่งของขวัญให้ศิลปิน", t: "info", hint: "ส่งเงินเล็กๆ เป็นของขวัญให้ศิลปินเป็นครั้งๆ เช่น เลี้ยงกาแฟ ฿20–100 ใต้ผลงานที่ชอบ ไม่ต้องสมัครรายเดือน" },
-      { id: "gift_like", q: "คุณคิดยังไงกับการส่งของขวัญให้ศิลปิน", t: "one", req: true, o: LIKE },
-      { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ ถ้าคุณเป็นศิลปิน บอกได้ว่าอยากเปิดรับไหม", t: "text" },
+      { id: "fan_info", q: "แฟนคลับรายเดือน", t: "info", demo: "fan", hint: "สมัครเป็นแฟนคลับของศิลปินที่ชอบ เริ่มเดือนละ ฿20 คล้ายเป็นสมาชิกช่อง YouTube ยกเลิกได้ทุกเมื่อ ศิลปินได้รายได้ต่อเนื่อง แฟนคลับได้สิทธิ์พิเศษตามที่ศิลปินกำหนด" },
+      { id: "fan_like", side: FAN_SIDE, q: "ถ้ามีฟีเจอร์นี้ คุณอยากเป็นแฟนคลับศิลปินที่ชอบไหม", t: "one", req: true, o: FAN_YES },
+      { id: "fan_price", side: FAN_SIDE, q: "ถ้าสมัคร จ่ายได้เดือนละเท่าไหร่ต่อศิลปิน 1 คน", t: "one", hideIf: { id: "fan_like", values: ["คงไม่สมัคร"] }, o: ["฿20", "฿39", "฿59", "฿99"], num: { unit: "บาท", placeholder: "เช่น 49" } },
+      { id: "fan_perk", side: FAN_SIDE, q: "อยากได้อะไรตอบแทนจากการเป็นแฟนคลับ", hint: "เลือกได้สูงสุด 3 ข้อ", t: "many", max: 3, other: true, hideIf: { id: "fan_like", values: ["คงไม่สมัคร"] }, o: ["ได้ดูงานใหม่ก่อนใคร", "สิทธิ์จองหรือซื้องานก่อนใคร", "เบื้องหลังและขั้นตอนการทำงาน", "วอลเปเปอร์หรือไฟล์พิเศษ", "ป้ายแฟนคลับบนโปรไฟล์", "ห้องแชตแฟนคลับกับศิลปิน", "ส่วนลดในร้านของศิลปิน"] },
+      { id: "fan_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับแฟนคลับรายเดือนไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
+      { id: "gift_info", q: "ส่งของขวัญให้ศิลปิน", t: "info", demo: "gift", hint: "ส่งเงินเล็กๆ เป็นของขวัญให้ศิลปินเป็นครั้งๆ เช่น เลี้ยงกาแฟ ฿20 ใต้ผลงานที่ชอบ ไม่ต้องสมัครรายเดือน" },
+      { id: "gift_like", side: FAN_SIDE, q: "ถ้ามีฟีเจอร์นี้ คุณอยากส่งของขวัญให้ศิลปินไหม", t: "one", req: true, o: GIFT_YES },
+      { id: "gift_amt", side: FAN_SIDE, q: "ส่งครั้งละประมาณเท่าไหร่", t: "one", hideIf: { id: "gift_like", values: ["คงไม่ส่ง"] }, o: ["฿20", "฿50", "฿100", "฿200 ขึ้นไป"], num: { unit: "บาท", placeholder: "เช่น 30" } },
+      { id: "gift_open", side: ART_SIDE, q: "ถ้าคุณเป็นศิลปิน อยากเปิดรับของขวัญจากคนดูไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
+      { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text" },
     ],
   },
   {
@@ -148,7 +158,8 @@ export const RESULTS: { id: string; title: string }[] = [
   { id: "mk_fee_ok", title: "ค่าธรรมเนียมที่ศิลปินโอเค" },
   { id: "mk_sell", title: "ประเภทงานที่อยากลงขาย" },
   { id: "mk_need", title: "สิ่งที่สำคัญที่สุดกับร้าน" },
-  { id: "fan_like", title: "แฟนคลับรายเดือน ฟีเจอร์ในอนาคต" },
+  { id: "fan_like", title: "อยากเป็นแฟนคลับรายเดือนของศิลปินไหม" },
+  { id: "fan_open", title: "ศิลปินอยากเปิดรับแฟนคลับไหม" },
   { id: "ev_kind", title: "อีเวนต์ที่อยากเห็น" },
 ];
 
