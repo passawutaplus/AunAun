@@ -136,7 +136,10 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .thanks { text-align: center; padding: 30px 22px; }
 .thanks .logo { margin: 0 auto 22px; }
 .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--redsoft); color: var(--red); display: grid; place-items: center; margin: 0 auto 10px; }
-.stores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px 0 10px; }
+.stores { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 22px 0 14px; flex-wrap: wrap; }
+.badge { display: block; border-radius: 10px; line-height: 0; }
+.badge img { height: 48px; width: auto; display: block; }
+.badge:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
 .btn.dark span { text-align: left; line-height: 1.15; }
 .btn.dark small { display: block; font-size: 13px; font-weight: 400; opacity: 0.8; }
@@ -156,7 +159,7 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .pline { max-width: 30em; margin: 10px auto 0; text-wrap: balance; }
 .persona .small { margin-top: 14px; }
 .thanks #note { margin-top: 12px; }
-@media (max-width: 380px) { .stores { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 360px) { .badge img { height: 42px; } }
 
 .dash h2 { margin-bottom: 4px; }
 .goal { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 12px; }

@@ -240,8 +240,9 @@ window.addEventListener("popstate", (e) => {
   if (typeof s === "number" && s !== st.step && st.step < last) go(s, false);
 });
 
-const APPLE_BTN = `<a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a>`;
-const PLAY_BTN = `<a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a>`;
+// The stores' own badges (the same files as /go), so the logos are exactly Apple's and Google's.
+const APPLE_BTN = `<a class="badge" href="${APP_STORE}" target="_blank" rel="noopener"><img src="/go/badges/app-store.png" alt="ดาวน์โหลดบน App Store" width="317" height="108"></a>`;
+const PLAY_BTN = `<a class="badge" href="${PLAY_STORE}" target="_blank" rel="noopener"><img src="/go/badges/google-play.png" alt="ดาวน์โหลดบน Google Play" width="416" height="144"></a>`;
 
 /** "คุณเป็นสายไหน": shown above the results once the answers are in. */
 function personaCard(): string {
