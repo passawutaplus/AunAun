@@ -303,6 +303,15 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .wait .hint { margin-top: 4px; }
 /* horizontal bars */
 .hb { margin-top: 8px; }
+/* Folded rows past the top 3 (owner 2027-01-01). */
+.fold { margin-top: 2px; }
+.fold > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--red-strong); background: var(--card); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.fold > summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.fold .f-close, .fold[open] .f-open { display: none; }
+.fold[open] .f-close { display: inline; }
 .hr { margin: 10px 0; }
 .hr .lab { display: flex; justify-content: space-between; gap: 10px; font-size: 0.9375rem; margin-bottom: 4px; }
 .hr .lab b { flex: none; }
