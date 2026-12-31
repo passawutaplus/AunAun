@@ -34,6 +34,8 @@ let st: State = { step: -1, a: {}, err: "", busy: false, mine: {} };
 const pics: { file: File; url: string }[] = [];
 let stats: Stats | null = null;
 let statsFailed = false;
+/** True once survey_stats answers with every count (_min 1); the old function only shows counts of 3 or more. */
+let exact = false;
 
 const app = document.getElementById("app") as HTMLElement;
 const last = SECTIONS.length;
@@ -169,7 +171,7 @@ const DASH_TITLE = () => L("คนในคอมมูนิตี้คิด�
 function results(): string {
   if (statsFailed) return `<div class="card dash"><h2>${DASH_TITLE()}</h2><p class="hint">${L("ยังโหลดผลไม่ได้ ลองเปิดหน้านี้ใหม่อีกครั้ง", "Couldn't load the results. Try opening this page again.")}</p></div>`;
   if (!stats) return `<div class="card dash"><h2>${DASH_TITLE()}</h2><p class="hint">${L("กำลังโหลดผล…", "Loading results…")}</p></div>`;
-  return `<h2 class="dtitle">${DASH_TITLE()}</h2>${dashboard({ stats, mine: st.mine, persona: st.persona }, IS_TEST)}`;
+  return `<h2 class="dtitle">${DASH_TITLE()}</h2>${dashboard({ stats, mine: st.mine, persona: st.persona, exact }, IS_TEST)}`;
 }
 
 /* ── Pages ────────────────────────────────────────────────────────────────── */
@@ -235,11 +237,9 @@ const IN_APP = navigator.userAgent.includes("SamecorApp");
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const DESKTOP = HOVER && !ANDROID && !IOS;
 
-/** One way to get the app, picked for the device (AI review 2026-12-31: four buttons competed). */
+/** Both store badges on every device (owner 2026-12-31: "ขึ้นปุ่มแอปให้ครบเลยไม่ว่าใช้อะไร"); a desktop also gets the QR. */
 function getApp(): string {
   if (IN_APP) return "";
-  if (IOS) return `<div class="stores">${APPLE_BTN()}</div>`;
-  if (ANDROID) return `<div class="stores">${PLAY_BTN()}</div>`;
   if (DESKTOP)
     return `<div class="qr"><img src="/survey-shots/app-qr.svg" alt="${L("QR โหลดแอป SAMECOR", "QR code for the SAMECOR app")}" width="112" height="112"><div><p class="qt">${L("โหลดแอปลงมือถือ", "Get the app on your phone")}</p><p class="hint">${L("สแกน QR ด้วยกล้องมือถือ หรือกดป้ายด้านล่าง", "Scan the QR code with your phone camera, or use a badge below")}</p><div class="stores">${APPLE_BTN()}${PLAY_BTN()}</div></div></div>`;
   return `<div class="stores">${APPLE_BTN()}${PLAY_BTN()}</div>`;
@@ -387,7 +387,14 @@ function pick(a: Record<string, Value>): Record<string, Value> {
 
 async function loadStats() {
   try {
-    const parts = await Promise.all(DASH_KEYS.map((keys) => rpc<Stats>("survey_stats", { _keys: keys, _test: IS_TEST })));
+    let parts: Stats[];
+    try {
+      parts = await Promise.all(DASH_KEYS.map((keys) => rpc<Stats>("survey_stats", { _keys: keys, _test: IS_TEST, _min: 1 })));
+      exact = true;
+    } catch {
+      parts = await Promise.all(DASH_KEYS.map((keys) => rpc<Stats>("survey_stats", { _keys: keys, _test: IS_TEST })));
+      exact = false;
+    }
     stats = { total: parts[0].total, questions: Object.assign({}, ...parts.map((x) => x.questions)) };
     statsFailed = false;
   } catch {
