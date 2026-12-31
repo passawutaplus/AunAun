@@ -402,3 +402,4 @@ svg.line circle.me { fill: var(--red); stroke: var(--ink); }
 .cover { display: block; width: 100%; padding: 0; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #fff; cursor: pointer; }
 .cover img { display: block; width: 100%; height: auto; }
 .cover:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+svg.line { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
