@@ -15,6 +15,8 @@ const disc = (bg: string, mark: string) =>
 
 const X_MARK =
   '<path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" transform="translate(2 2) scale(.84)"/>';
+const TIKTOK_MARK =
+  '<path d="M14.6 2h3.1c.3 2.3 1.8 3.9 4.1 4.1v3.2c-1.5.1-2.9-.4-4.1-1.2v6.6c0 3.6-2.9 6.3-6.4 6.3S5 18.2 5 14.8s2.9-6.3 6.4-6.3c.3 0 .7 0 1 .1v3.3c-.3-.1-.6-.2-1-.2-1.7 0-3.1 1.3-3.1 3s1.4 3 3.1 3 3.2-1.3 3.2-3z" transform="translate(-1 0)"/>';
 const TELEGRAM_MARK =
   '<path d="M2.2 11.4l17.6-6.8c.8-.3 1.6.2 1.3 1.5l-3 14c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.5.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L6.6 14.3l-4.5-1.4c-1-.3-1-1 .1-1.5z"/>';
 const IG_STORY =
@@ -39,6 +41,7 @@ const TARGETS: Target[] = [
   { key: "lemon8", label: "Lemon8", icon: file("lemon8", "png"), href: () => "https://www.lemon8-app.com/", hint: "คัดลอกแล้ว วางลิงก์ในโพสต์ Lemon8 ได้เลย" },
   { key: "whatsapp", label: "WhatsApp", icon: file("whatsapp"), href: (u, t) => `https://api.whatsapp.com/send?text=${enc(`${t} ${u}`)}` },
   { key: "telegram", label: "Telegram", icon: disc("#26A5E4", TELEGRAM_MARK), href: (u, t) => `https://t.me/share/url?url=${enc(u)}&text=${enc(t)}` },
+  { key: "tiktok", label: "TikTok", icon: disc("#000000", TIKTOK_MARK), href: () => "https://www.tiktok.com/", hint: "คัดลอกแล้ว วางลิงก์ในแคปชันหรือแชต TikTok ได้เลย" },
   { key: "email", label: "อีเมล", icon: MAIL, href: (u, t) => `mailto:?subject=${enc("SAMECOR")}&body=${enc(`${t} ${u}`)}` },
 ];
 const MAIN = 4;

@@ -1,4 +1,6 @@
-import { GOAL, NOT_SELLING, OWN_NUMBER, RESULTS, SECTIONS, type IconName, type Question, type Section } from "./questions";
+import { BUYER, FEE_MAX_LINE, FEE_OK_TOP, MINUTES, NOT_SELLING, OWN_NUMBER, SECTIONS, type IconName, type Question, type Section } from "./questions";
+import { DASH_KEYS, dashboard, type Stats } from "./dash";
+import { resultImage } from "./resultimage";
 import { ART } from "./art";
 import { FAN_DEMO, GIFT_DEMO, GIFT_ICON } from "./demo";
 import { personaByKey, personaOf, type Persona } from "./persona";
@@ -29,7 +31,7 @@ type State = { step: number; a: Record<string, Value>; err: string; busy: boolea
 
 let st: State = { step: -1, a: {}, err: "", busy: false, mine: {} };
 const pics: { file: File; url: string }[] = [];
-let stats: { total: number; questions: Record<string, { n: number; choices: Record<string, number> }> } | null = null;
+let stats: Stats | null = null;
 let statsFailed = false;
 
 const app = document.getElementById("app") as HTMLElement;
@@ -61,7 +63,7 @@ function device(): string {
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
-const notSeller = () => st.a.mk_in === NOT_SELLING;
+const notSeller = () => st.a.mk_in === NOT_SELLING || st.a.role === BUYER;
 const list = (v: Value | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : []);
 const answeredWith = (rule: { id: string; values: string[] } | undefined) => !!rule && list(st.a[rule.id]).some((v) => rule.values.includes(v));
 const shown = (q: Question) => !(q.seller && notSeller()) && !answeredWith(q.hideIf);
@@ -124,7 +126,9 @@ function progress(): string {
 
 function question(q: Question): string {
   if (q.t === "info")
-    return `<div class="card info"><p class="tag">ไอเดียฟีเจอร์</p><h3>${esc(q.q)}</h3><p>${esc(q.hint)}</p>${q.demo === "fan" ? FAN_DEMO : q.demo === "gift" ? GIFT_DEMO : ""}</div>`;
+    return `<div class="card info${paused ? " paused" : ""}"><p class="tag">ไอเดียฟีเจอร์</p><h3>${esc(q.q)}</h3><p>${esc(q.hint)}</p>${
+      q.demo ? `${q.demo === "fan" ? FAN_DEMO : GIFT_DEMO}<button type="button" class="pause" data-pause aria-pressed="${paused}">${paused ? "เล่นภาพต่อ" : "หยุดภาพ"}</button>` : ""
+    }</div>`;
   const v = st.a[q.id];
   let body = "";
   if (q.t === "one" || q.t === "many") {
@@ -156,35 +160,13 @@ function question(q: Question): string {
     }</div>`;
   }
   const count = q.max && q.t === "many" ? ` · เลือกแล้ว ${list(v).length}/${q.max}` : "";
-  return `<div class="card q" id="c-${q.id}">${q.side ? `<p class="side${q.side === "ฝั่งศิลปิน" ? " art" : ""}">${esc(q.side)}</p>` : ""}<p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-hidden="true">*</span><span class="sr">(ต้องตอบ)</span>' : ""}</p>${q.hint ? `<p class="hint" id="h-${q.id}">${esc(q.hint)}<span class="cnt">${count}</span></p>` : ""}${body}</div>`;
+  return `<div class="card q" id="c-${q.id}">${q.side ? `<p class="side${q.side === "ฝั่งศิลปิน" || q.side === "ฝั่งคนขาย" ? " art" : ""}">${esc(q.side)}</p>` : ""}<p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-hidden="true">*</span><span class="sr">(ต้องตอบ)</span>' : ""}</p>${q.hint ? `<p class="hint" id="h-${q.id}">${esc(q.hint)}<span class="cnt">${count}</span></p>` : ""}${body}</div>`;
 }
 
 function results(): string {
   if (statsFailed) return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><p class="hint">ยังโหลดผลไม่ได้ ลองเปิดหน้านี้ใหม่อีกครั้ง</p></div>`;
   if (!stats) return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><p class="hint">กำลังโหลดผล…</p></div>`;
-  const total = stats.total;
-  const pct = Math.min(100, Math.round((total / GOAL) * 100));
-  const blocks = RESULTS.map(({ id, title }) => {
-    const q = SECTIONS.flatMap((s) => s.qs).find((x) => x.id === id);
-    const data = stats?.questions[id];
-    if (!q || !data || !data.n) return "";
-    const labels = [...(q.o ?? []), ...(q.num ? [OWN_NUMBER] : [])];
-    const rows = labels.map((l) => [l, data.choices[l] ?? 0] as const).filter(([, c]) => c > 0);
-    if (!rows.length) return "";
-    if (q.t === "many") rows.sort((x, y) => y[1] - x[1]);
-    const shownRows = q.t === "many" ? rows.slice(0, 5) : rows;
-    const top = Math.max(...shownRows.map(([, c]) => c));
-    const mine = list(st.mine[id]);
-    return `<div class="dq"><p class="qt">${esc(title)}</p><p class="hint">จาก ${data.n} คน${q.t === "many" ? " · เลือกได้หลายข้อ" : ""}</p>${shownRows
-      .map(([l, c]) => {
-        const me = mine.includes(l);
-        return `<div class="row${me ? " me" : ""}"><div class="lab"><span>${esc(l)}${me ? " <em>คุณ</em>" : ""}</span><b>${Math.round((c / data.n) * 100)}%</b></div><div class="rb"><i style="width:${Math.round((c / top) * 100)}%"></i></div><small>${c} คน</small></div>`;
-      })
-      .join("")}</div>`;
-  }).join("");
-  return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><div class="goal"><div><b>${total.toLocaleString("th-TH")}</b> คนตอบแล้ว</div><span>เป้าหมาย ${GOAL} คน</span></div><div class="track"><i style="width:${pct}%"></i></div>${
-    blocks || '<p class="hint">ยังมีคนตอบไม่มากพอจะแสดงผล กลับมาดูใหม่เร็วๆ นี้</p>'
-  }<p class="hint small">แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป${IS_TEST ? " · เว็บทดลอง นับเฉพาะคำตอบทดสอบ" : ""}</p></div>`;
+  return `<h2 class="dtitle">คนในคอมมูนิตี้คิดยังไง</h2>${dashboard({ stats, mine: st.mine, persona: st.persona }, IS_TEST)}`;
 }
 
 /* ── Pages ────────────────────────────────────────────────────────────────── */
@@ -194,6 +176,7 @@ const ANDROID = /android/i.test(navigator.userAgent) || (/Linux/.test(navigator.
 const HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const smooth = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 let zoomFrom: HTMLElement | null = null;
+let paused = false;
 
 /** A picture of the site, full screen; a tap anywhere or Esc closes it. */
 function openZoom(name: string, from: HTMLElement | null, push = true) {
@@ -245,17 +228,30 @@ window.addEventListener("popstate", (e) => {
 // The stores' own badges (the same files as /go), so the logos are exactly Apple's and Google's.
 const APPLE_BTN = `<a class="badge" href="${APP_STORE}" target="_blank" rel="noopener"><img src="/go/badges/app-store.png" alt="ดาวน์โหลดบน App Store" width="317" height="108"></a>`;
 const PLAY_BTN = `<a class="badge" href="${PLAY_STORE}" target="_blank" rel="noopener"><img src="/go/badges/google-play.png" alt="ดาวน์โหลดบน Google Play" width="416" height="144"></a>`;
+const IN_APP = navigator.userAgent.includes("SamecorApp");
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const DESKTOP = HOVER && !ANDROID && !IOS;
+
+/** One way to get the app, picked for the device (AI review 2026-12-31: four buttons competed). */
+function getApp(): string {
+  if (IN_APP) return "";
+  if (IOS) return `<div class="stores">${APPLE_BTN}</div>`;
+  if (ANDROID) return `<div class="stores">${PLAY_BTN}</div>`;
+  if (DESKTOP)
+    return `<div class="qr"><img src="/survey-shots/app-qr.svg" alt="QR โหลดแอป SAMECOR" width="112" height="112"><div><p class="qt">โหลดแอปลงมือถือ</p><p class="hint">สแกน QR ด้วยกล้องมือถือ หรือกดป้ายด้านล่าง</p><div class="stores">${APPLE_BTN}${PLAY_BTN}</div></div></div>`;
+  return `<div class="stores">${APPLE_BTN}${PLAY_BTN}</div>`;
+}
 
 /** "คุณเป็นสายไหน": shown above the results once the answers are in. */
 function personaCard(): string {
   const p = st.persona;
   if (!p) return "";
-  return `<div class="card persona"><p class="pk">ผลของคุณ</p><span class="pico">${ART[p.key] ?? ""}</span><p class="pyou">คุณคือ</p><h2>${esc(p.name)}</h2><p class="pen" lang="en">${esc(p.en)}</p><p class="pline">${esc(p.line)}</p><p class="hint small">ดูจากคำตอบของคุณ เพื่อความสนุกเท่านั้น</p></div>`;
+  return `<div class="card persona"><p class="pk">ผลของคุณ</p><span class="pico">${ART[p.key] ?? ""}</span><p class="pyou">คุณคือ</p><h2>${esc(p.name)}</h2><p class="pen" lang="en">${esc(p.en)}</p><p class="pline">${esc(p.line)}</p><p class="hint small">ดูจากคำตอบของคุณ เพื่อความสนุกเท่านั้น</p><button type="button" class="btn ghost" id="save-img">${SAVE_ICON}บันทึกภาพผลไว้แชร์</button></div>`;
 }
 
 function draw() {
   if (st.step === -1) {
-    app.innerHTML = `<div class="card head"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><p class="tag">สำหรับคนสายศิลปะ ออกแบบ และคนที่รักงานศิลปะ</p><h1>มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน</h1><p class="lead">SAMECOR คือพื้นที่ของคนทำงานศิลปะและออกแบบไทย ลงผลงาน หาครีเอเตอร์ และดูอีเวนต์ได้ในที่เดียว บอกเราหน่อยว่าคุณอยากเห็นอะไร ทุกคำตอบจะถูกนำไปออกแบบฟีเจอร์จริง ไม่มีถูกหรือผิด</p><div class="meta"><span>ราว 6–8 นาที</span><span>ไม่ต้องสมัคร</span><span>ไม่ถามชื่อ</span><span>ตอบได้ 1 ครั้ง</span></div><p class="hint"><span class="req">*</span> คือข้อที่ต้องตอบ ข้อที่เหลือข้ามได้</p></div>
+    app.innerHTML = `<div class="card head"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><p class="tag">สำหรับคนสายศิลปะ ออกแบบ และคนที่รักงานศิลปะ</p><h1>มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน</h1><p class="lead">SAMECOR คือพื้นที่ของคนทำงานศิลปะและออกแบบไทย ลงผลงาน หาครีเอเตอร์ และดูอีเวนต์ได้ในที่เดียว บอกเราหน่อยว่าคุณอยากเห็นอะไร ทุกคำตอบจะถูกนำไปออกแบบฟีเจอร์จริง ไม่มีถูกหรือผิด</p><div class="meta"><span>${MINUTES}</span><span>ไม่ต้องสมัคร</span><span>ไม่ถามชื่อ</span><span>ตอบได้ 1 ครั้ง</span></div><p class="hint"><span class="req">*</span> คือข้อที่ต้องตอบ ข้อที่เหลือข้ามได้</p></div>
 <div class="card"><p class="qt">ในแบบสอบถามมี ${last} หมวด</p><div class="sections">${SECTIONS.map((s) => `<div class="si">${icon(s.icon)}<span>${esc(s.name)}</span></div>`).join("")}</div></div>
 <div class="nav"><button class="main wide" id="go" type="button">ร่วมสร้างด้วยกัน</button></div>
 <p class="foot">คำตอบใช้เพื่อพัฒนา SAMECOR เท่านั้น<br>ติดต่อ info@samecor.com · <a href="/legal/privacy">นโยบายความเป็นส่วนตัว</a></p>`;
@@ -263,8 +259,8 @@ function draw() {
   }
   if (st.step >= last) {
     app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน</h1><p class="lead">ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR</p>
-<div class="stores">${ANDROID ? PLAY_BTN + APPLE_BTN : APPLE_BTN + PLAY_BTN}</div>
-<div class="go-row"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn icon" id="share" aria-label="แชร์ชวนเพื่อนมาร่วมสร้าง" title="แชร์">${SHARE_ICON}</button></div><p class="hint" id="note" aria-live="polite"></p></div>${personaCard()}<div id="dash">${results()}</div>`;
+${getApp()}
+<div class="go-row"><a class="btn main" href="/">${IN_APP ? "กลับไปหน้าแรก SAMECOR" : "ไปที่เว็บ SAMECOR"}</a><button type="button" class="btn icon" id="share" aria-label="แชร์ชวนเพื่อนมาร่วมสร้าง" title="แชร์">${SHARE_ICON}</button></div><p class="hint" id="note" aria-live="polite"></p></div>${personaCard()}<div id="dash">${results()}</div>`;
     return;
   }
   const s = SECTIONS[st.step];
@@ -383,13 +379,14 @@ async function submit() {
 /** The answers the results mark as "คุณ". */
 function pick(a: Record<string, Value>): Record<string, Value> {
   const out: Record<string, Value> = {};
-  for (const r of RESULTS) if (a[r.id]) out[r.id] = a[r.id];
+  for (const k of DASH_KEYS.flat()) if (a[k]) out[k] = a[k];
   return out;
 }
 
 async function loadStats() {
   try {
-    stats = await rpc("survey_stats", { _keys: RESULTS.map((r) => r.id), _test: IS_TEST });
+    const parts = await Promise.all(DASH_KEYS.map((keys) => rpc<Stats>("survey_stats", { _keys: keys, _test: IS_TEST })));
+    stats = { total: parts[0].total, questions: Object.assign({}, ...parts.map((x) => x.questions)) };
     statsFailed = false;
   } catch {
     statsFailed = true;
@@ -423,6 +420,18 @@ function next() {
     const c = document.getElementById(`c-${bad.id}`);
     c?.scrollIntoView({ block: "center", behavior: smooth() });
     c?.querySelector<HTMLElement>(bad === numMiss ? ".num input" : "input,textarea")?.focus({ preventScroll: true });
+    return;
+  }
+  // The fee where a seller would stop should not be below the fee they said is fine.
+  const okTop = FEE_OK_TOP[String(st.a.mk_fee_ok ?? "")];
+  const stopAt = FEE_MAX_LINE[String(st.a.mk_fee_max ?? "")];
+  if (s.qs.some((q) => q.id === "mk_fee_max") && shown(s.qs.find((q) => q.id === "mk_fee_max") as Question) && okTop && stopAt && stopAt < okTop) {
+    st.err = "สองข้อเรื่องค่าธรรมเนียมยังไม่ตรงกัน ลองเช็กอีกครั้ง";
+    draw();
+    const c = document.getElementById("c-mk_fee_max");
+    c?.classList.add("bad");
+    c?.insertAdjacentHTML("beforeend", `<p class="cerr">คุณบอกว่าโอเคถึง ${okTop}% แต่จะเลิกขายเมื่อเกิน ${stopAt}% เลือกใหม่ได้</p>`);
+    c?.scrollIntoView({ block: "center", behavior: smooth() });
     return;
   }
   const mail = String(st.a.mail ?? "").trim();
@@ -463,9 +472,13 @@ app.addEventListener("change", (e) => {
   const before = SECTIONS[st.step]?.qs.filter(shown).map((x) => x.id).join() ?? "";
   if (q.t === "one") st.a[id] = t.value;
   else {
-    const set = new Set(list(st.a[id]));
-    if (t.checked) set.add(t.value);
-    else set.delete(t.value);
+    let set = new Set(list(st.a[id]));
+    if (t.checked) {
+      // A choice that stands alone ("ยังไม่เคยขาย") clears the others, and the others clear it.
+      if (q.only?.includes(t.value)) set = new Set();
+      else for (const o of q.only ?? []) set.delete(o);
+      set.add(t.value);
+    } else set.delete(t.value);
     st.a[id] = [...set];
   }
   st.err = "";
@@ -516,7 +529,20 @@ app.addEventListener("click", (e) => {
     openZoom(z.dataset.zoom ?? "", z);
     return;
   }
+  if (el.closest("[data-pause]")) {
+    paused = !paused;
+    app.querySelectorAll(".card.info").forEach((c) => c.classList.toggle("paused", paused));
+    app.querySelectorAll<HTMLButtonElement>("[data-pause]").forEach((b) => {
+      b.textContent = paused ? "เล่นภาพต่อ" : "หยุดภาพ";
+      b.setAttribute("aria-pressed", String(paused));
+    });
+    return;
+  }
   const id = el.closest("button")?.id;
+  if (id === "save-img" && st.persona) {
+    void saveImage(st.persona, el.closest("button"));
+    return;
+  }
   if (id === "go") go(0);
   else if (id === "next") next();
   else if (id === "back") go(st.step - 1);
@@ -533,6 +559,50 @@ app.addEventListener("click", (e) => {
     });
   }
 });
+
+const SAVE_ICON =
+  '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
+
+/** Makes the result picture, then shares it as a file where the phone allows, or shows it to save by a long press. */
+async function saveImage(p: Persona, from: HTMLButtonElement | null) {
+  if (from) from.disabled = true;
+  try {
+    const blob = await resultImage(p, location.host);
+    const file = new File([blob], `samecor-${p.key}.png`, { type: "image/png" });
+    const text = `ฉันเป็น${p.name} แล้วคุณเป็นสายไหน ${location.origin}/survey?src=card`;
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const box = document.createElement("div");
+    box.className = "zoom imgsave";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "ภาพผลของคุณ");
+    box.innerHTML = `<div class="isv"><img src="${url}" alt="ภาพผล ${esc(p.name)}"><p>${HOVER ? "กดปุ่มด้านล่างเพื่อดาวน์โหลด" : "กดค้างที่รูปเพื่อบันทึก หรือกดปุ่มด้านล่าง"}</p><a class="btn main" href="${url}" download="samecor-${p.key}.png">ดาวน์โหลดภาพ</a><button type="button" class="btn" id="isv-close">ปิด</button></div>`;
+    box.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (t === box || t.id === "isv-close") {
+        box.remove();
+        URL.revokeObjectURL(url);
+        app.inert = false;
+        from?.focus();
+      }
+    });
+    document.body.appendChild(box);
+    app.inert = true;
+    (box.querySelector("#isv-close") as HTMLButtonElement | null)?.focus();
+  } catch {
+    note("ทำภาพไม่สำเร็จ ลองแคปหน้าจอแทนได้");
+  } finally {
+    if (from) from.disabled = false;
+  }
+}
 
 /* ── Start ────────────────────────────────────────────────────────────────── */
 
