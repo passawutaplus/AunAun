@@ -61,15 +61,20 @@ function lead(r: { l: string; c: number }[], n: number, say = L("ส่วนใ
 /** The one line to read first: the top answer in big type (dashboard v2, owner 2026-12-31: "บางข้อดูยาก"). */
 const take = (big: string, rest: string) => `<p class="take"><b>${big}</b> ${rest}</p>`;
 
-/** Plain horizontal bars. The most picked bar is dark, the person's own is marked. */
+/** How many bars a list shows before "see all" (owner 2027-01-01: folded by default, top 3 showing). */
+const FOLD = 3;
+
+/** Plain horizontal bars. The most picked bar is dark, the person's own is marked. Past FOLD bars the rest fold away. */
 function barList(r: { l: string; c: number }[], n: number, mine: string[], label = (l: string) => esc(T(l))): string {
   const best = Math.max(...r.map((x) => x.c));
-  return `<div class="hb">${r
-    .map((x) => {
-      const me = mine.includes(x.l);
-      return `<div class="hr${best > 0 && x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
-    })
-    .join("")}</div>`;
+  const row = (x: { l: string; c: number }) => {
+    const me = mine.includes(x.l);
+    return `<div class="hr${best > 0 && x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
+  };
+  const head = r.slice(0, FOLD).map(row).join("");
+  const rest = r.slice(FOLD);
+  if (!rest.length) return `<div class="hb">${head}</div>`;
+  return `<div class="hb">${head}<details class="fold"><summary><span class="f-open">${L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`)}</span><span class="f-close">${L("ย่อ", "Show less")}</span></summary>${rest.map(row).join("")}</details></div>`;
 }
 
 /** Many-choice questions, most picked first. With every count (exact), every choice shows, 0 included. */
@@ -156,8 +161,8 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   const lc = c.stats.questions[left]?.choices ?? {};
   const rc = c.stats.questions[right]?.choices ?? {};
   const rn = Math.max(0, nOf(c, right) - (rc[NO_ART] ?? 0));
-  const lYes = (lc[leftYes[0]] ?? 0) + (lc[leftYes[1]] ?? 0);
-  const rYes = (rc[OPEN_YES[0]] ?? 0) + (rc[OPEN_YES[1]] ?? 0);
+  const lYes = lc[leftYes[0]] ?? 0;
+  const rYes = rc[OPEN_YES[0]] ?? 0;
   if (!c.exact && !lYes && !rYes) return chart(title, "", waiting(c, left));
   const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
   const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
@@ -165,7 +170,7 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   return chart(
     title,
     "",
-    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("นับคนที่ตอบ อยากแน่นอน กับ น่าจะ", "Counts Definitely and Probably")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
+    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("นับคนที่ตอบ สนใจ", "Counts Interested")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
   );
 }
 
@@ -207,7 +212,7 @@ function overview(c: Ctx): string {
 }
 
 export function dashboard(c: Ctx, test: boolean): string {
-  const SHORT: Record<string, string> = { "ต่ำกว่า ฿500": "<฿500", "฿500–1,999": "฿500–2k", "฿2,000–4,999": "฿2k–5k", "฿5,000–19,999": "฿5k–20k", "฿20,000–49,999": "฿20k–50k", "฿50,000 ขึ้นไป": "฿50k+" };
+  const SHORT: Record<string, string> = { "ต่ำกว่า ฿500": "<฿500", "฿500–1,999": "฿500–2k", "฿2,000–9,999": "฿2k–10k", "฿10,000 ขึ้นไป": "฿10k+" };
   const priceShort = (l: string) => SHORT[l] ?? (l === "ยังไม่คิดจะซื้อ" ? L("ยังไม่ซื้อ", "Not yet") : T(l));
   return [
     overview(c),
