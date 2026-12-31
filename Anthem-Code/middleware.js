@@ -89,8 +89,8 @@ export function wantsMetaShell(pathname) {
     pathname.startsWith("/.well-known/") ||
     pathname === "/robots.txt" ||
     pathname.startsWith("/sitemap") ||
-    // /go (NFC card / QR landing) is its own static page with its own meta (go.html): bots read it as is.
-    /^\/go\/?$/.test(pathname)
+    // /go (NFC card / QR landing) and /survey are static pages with their own meta (go.html, survey.html): bots read them as is.
+    /^\/(go|survey)\/?$/.test(pathname)
   ) {
     return false;
   }

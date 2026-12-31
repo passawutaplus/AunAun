@@ -1,0 +1,446 @@
+import { GOAL, NOT_SELLING, OWN_NUMBER, RESULTS, SECTIONS, type IconName, type Question, type Section } from "./questions";
+import "./survey.css";
+
+/**
+ * /survey — the community survey (owner 2026-12-31). A small page of its own, like /go: no account needed,
+ * one answer per device (a random id kept in localStorage; only its hash reaches the database). Answers go
+ * through public.survey_submit, pictures to the private bucket survey-uploads, results come from
+ * public.survey_stats. Anything sent from a host other than samecor.com is marked as a test.
+ */
+
+const APP_STORE = "https://apps.apple.com/th/app/samecor/id6836398087";
+const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.samecor.app";
+const SB_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const IS_TEST = !/^(www\.)?samecor\.com$/.test(location.hostname);
+const SOURCE = (new URLSearchParams(location.search).get("src") ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || null;
+
+const DEVICE_KEY = "sc-survey-device";
+const DONE_KEY = "sc-survey-done";
+const DRAFT_KEY = "sc-survey-draft";
+const MAX_PICS = 3;
+
+type Value = string | string[];
+type State = { step: number; a: Record<string, Value>; err: string; busy: boolean; mine: Record<string, Value> };
+
+let st: State = { step: -1, a: {}, err: "", busy: false, mine: {} };
+const pics: { file: File; url: string }[] = [];
+let stats: { total: number; questions: Record<string, { n: number; choices: Record<string, number> }> } | null = null;
+let statsFailed = false;
+
+const app = document.getElementById("app") as HTMLElement;
+const last = SECTIONS.length;
+
+function store(kind: "local" | "session"): Storage | null {
+  try {
+    return kind === "local" ? window.localStorage : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function device(): string {
+  const ls = store("local");
+  let id = ls?.getItem(DEVICE_KEY) ?? "";
+  if (!/^[0-9a-f-]{36}$/.test(id)) {
+    id = crypto.randomUUID();
+    ls?.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+const esc = (s: unknown) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+
+const notSeller = () => st.a.mk_in === NOT_SELLING;
+const shown = (q: Question) => !q.seller || !notSeller();
+const list = (v: Value | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : []);
+const filled = (q: Question) => {
+  const v = st.a[q.id];
+  return Array.isArray(v) ? v.length > 0 : !!v;
+};
+
+function saveDraft() {
+  if (st.step < 0 || st.step >= last) return;
+  store("session")?.setItem(DRAFT_KEY, JSON.stringify({ step: st.step, a: st.a }));
+}
+
+/* ── Icons: flat, one per section ─────────────────────────────────────────── */
+
+const ICONS: Record<IconName, string> = {
+  you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/>',
+  showcase: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M5 18l4.5-4.5 3 3 2.5-2.5 4 4"/>',
+  creators: '<circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.3"/><path d="M3.5 19c.9-2.8 3-4.3 5.5-4.3s4.6 1.5 5.5 4.3M14.5 15.2c2.6-.5 4.8.8 5.8 3.6"/>',
+  events: '<rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/><circle cx="12" cy="14.8" r="1.4"/>',
+  market: '<path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 10V7a3 3 0 016 0v3"/>',
+  chat: '<path d="M4 5.5h11a2 2 0 012 2v5a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2v-5a2 2 0 012-2z"/><path d="M19 9.5h1a2 2 0 012 2v4.5a2 2 0 01-2 2h-1v2.5L16 18"/>',
+  future: '<path d="M12 3.5l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8L12 14l-4.2 2.5 1.1-4.8-3.7-3.2 4.9-.4z"/><path d="M18.5 16.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>',
+  idea: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 00-3.3 9.9c.6.5 1 1.2 1.1 2h4.4c.1-.8.5-1.5 1.1-2A5.5 5.5 0 0012 3.5z"/>',
+};
+const icon = (name: IconName) =>
+  `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg></span>`;
+
+/* ── Pieces ───────────────────────────────────────────────────────────────── */
+
+function devices(s: Section): string {
+  if (!s.shot) return "";
+  const { pc, phones, note } = s.shot;
+  const phone = (f: string) => `<div class="phone"><img src="/survey-shots/${f}.jpg" alt="หน้า ${esc(s.name)} บนมือถือ" loading="lazy"></div>`;
+  return `<figure class="devices${pc ? "" : " row"}">${
+    pc ? `<div class="laptop"><div class="scr"><img src="/survey-shots/${pc}.jpg" alt="หน้า ${esc(s.name)} บนคอมพิวเตอร์" loading="lazy"></div><div class="base"></div></div>` : ""
+  }<div class="phones">${phones.map(phone).join("")}</div></figure>${note ? `<p class="hint center">${esc(note)}</p>` : ""}`;
+}
+
+function tabs(): string {
+  const pct = Math.round(((st.step + 1) / last) * 100);
+  return `<nav class="tabs" aria-label="หมวด">${SECTIONS.map(
+    (s, i) => `<span class="${i === st.step ? "on" : i < st.step ? "done" : ""}"${i === st.step ? ' aria-current="step"' : ""}>${esc(s.name)}</span>`,
+  ).join("")}</nav><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="ความคืบหน้า"><i style="width:${pct}%"></i></div>`;
+}
+
+function question(q: Question): string {
+  if (q.t === "info")
+    return `<div class="card info"><p class="tag">ไอเดียฟีเจอร์</p><h3>${esc(q.q)}</h3><p>${esc(q.hint)}</p></div>`;
+  const v = st.a[q.id];
+  let body = "";
+  if (q.t === "one" || q.t === "many") {
+    const picked = list(v);
+    const full = !!q.max && q.t === "many" && picked.length >= q.max;
+    const opts = [...(q.o ?? []), ...(q.num ? [OWN_NUMBER] : [])];
+    body = `<div class="opts" role="${q.t === "one" ? "radiogroup" : "group"}" aria-labelledby="l-${q.id}">${opts
+      .map((o, i) => {
+        const on = picked.includes(o);
+        const off = full && !on;
+        return `<label class="opt${on ? " on" : ""}${off ? " off" : ""}"><input type="${q.t === "one" ? "radio" : "checkbox"}" name="${q.id}" id="${q.id}-${i}" data-q="${q.id}" value="${esc(o)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span>${esc(o)}</span></label>`;
+      })
+      .join("")}</div>`;
+    if (q.num)
+      body += `<div class="num${v === OWN_NUMBER ? " show" : ""}"><input type="number" inputmode="decimal" min="0" max="${q.num.unit === "%" ? 100 : 100000}" step="any" id="${q.id}-n" data-n="${q.id}" placeholder="${esc(q.num.placeholder)}" value="${esc(st.a[`${q.id}_n`] ?? "")}" aria-label="ตัวเลขที่ใส่เอง (${esc(q.num.unit)})"><span>${esc(q.num.unit)}</span></div>`;
+    if (q.other)
+      body += `<input type="text" class="line" id="${q.id}-other" data-other="${q.id}" maxlength="120" placeholder="อื่นๆ พิมพ์ได้เลย" value="${esc(st.a[`${q.id}_other`] ?? "")}" aria-label="${esc(q.q)} อื่นๆ">`;
+  } else if (q.t === "text") {
+    body = `<textarea id="${q.id}" data-t="${q.id}" rows="3" maxlength="2000" placeholder="คำตอบของคุณ">${esc(v ?? "")}</textarea>`;
+  } else if (q.t === "email") {
+    body = `<input type="email" class="line" id="${q.id}" data-t="${q.id}" maxlength="254" autocomplete="email" placeholder="you@email.com" value="${esc(v ?? "")}">`;
+  } else if (q.t === "img") {
+    body = `<div class="pics">${pics
+      .map((p, k) => `<div class="pic"><img src="${p.url}" alt="รูปที่ ${k + 1}"><button type="button" class="x" data-x="${k}" aria-label="เอารูปที่ ${k + 1} ออก">×</button></div>`)
+      .join("")}${
+      pics.length < MAX_PICS
+        ? `<label class="add"><input type="file" accept="image/jpeg,image/png,image/webp" multiple id="pics-in"><span>+ เพิ่มรูป</span></label>`
+        : ""
+    }</div>`;
+  }
+  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${q.req ? ' <span class="req" aria-label="ต้องตอบ">*</span>' : ""}</p>${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}${body}</div>`;
+}
+
+function results(): string {
+  if (statsFailed) return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><p class="hint">ยังโหลดผลไม่ได้ ลองเปิดหน้านี้ใหม่อีกครั้ง</p></div>`;
+  if (!stats) return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><p class="hint">กำลังโหลดผล…</p></div>`;
+  const total = stats.total;
+  const pct = Math.min(100, Math.round((total / GOAL) * 100));
+  const blocks = RESULTS.map(({ id, title }) => {
+    const q = SECTIONS.flatMap((s) => s.qs).find((x) => x.id === id);
+    const data = stats?.questions[id];
+    if (!q || !data || !data.n) return "";
+    const labels = [...(q.o ?? []), ...(q.num ? [OWN_NUMBER] : [])];
+    const rows = labels.map((l) => [l, data.choices[l] ?? 0] as const).filter(([, c]) => c > 0);
+    if (!rows.length) return "";
+    if (q.t === "many") rows.sort((x, y) => y[1] - x[1]);
+    const shownRows = q.t === "many" ? rows.slice(0, 5) : rows;
+    const top = Math.max(...shownRows.map(([, c]) => c));
+    const mine = list(st.mine[id]);
+    return `<div class="dq"><p class="qt">${esc(title)}</p><p class="hint">จาก ${data.n} คน${q.t === "many" ? " · เลือกได้หลายข้อ" : ""}</p>${shownRows
+      .map(([l, c]) => {
+        const me = mine.includes(l);
+        return `<div class="row${me ? " me" : ""}"><div class="lab"><span>${esc(l)}${me ? " <em>คุณ</em>" : ""}</span><b>${Math.round((c / data.n) * 100)}%</b></div><div class="rb"><i style="width:${Math.round((c / top) * 100)}%"></i></div><small>${c} คน</small></div>`;
+      })
+      .join("")}</div>`;
+  }).join("");
+  return `<div class="card dash"><h2>คนในคอมมูนิตี้คิดยังไง</h2><div class="goal"><div><b>${total.toLocaleString("th-TH")}</b> คนตอบแล้ว</div><span>เป้าหมาย ${GOAL} คน</span></div><div class="track"><i style="width:${pct}%"></i></div>${
+    blocks || '<p class="hint">ยังมีคนตอบไม่มากพอจะแสดงผล กลับมาดูใหม่เร็วๆ นี้</p>'
+  }<p class="hint small">แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป${IS_TEST ? " · เว็บทดลอง นับเฉพาะคำตอบทดสอบ" : ""}</p></div>`;
+}
+
+/* ── Pages ────────────────────────────────────────────────────────────────── */
+
+function draw() {
+  if (st.step === -1) {
+    app.innerHTML = `<div class="card head"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><p class="tag">สำหรับคนสายศิลปะและออกแบบไทย</p><h1>มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน</h1><p class="lead">บอกเราหน่อยว่าคุณอยากเห็นอะไรใน SAMECOR ทุกคำตอบจะถูกนำไปออกแบบฟีเจอร์จริง ไม่มีถูกหรือผิด</p><div class="meta"><span>ราว 6 นาที</span><span>ไม่ต้องสมัคร</span><span>ไม่เก็บชื่อ</span><span>ตอบได้ 1 ครั้ง</span></div><p class="hint"><span class="req">*</span> คือข้อที่ต้องตอบ ข้อที่เหลือข้ามได้</p></div>
+<div class="sections card">${SECTIONS.map((s) => `<div class="si">${icon(s.icon)}<span>${esc(s.name)}</span></div>`).join("")}</div>
+<div class="nav end"><button class="main" id="go" type="button">ร่วมสร้างด้วยกัน</button></div>
+<p class="foot">คำตอบใช้เพื่อพัฒนา SAMECOR เท่านั้น · ติดต่อ info@samecor.com · <a href="/legal/privacy">ความเป็นส่วนตัว</a></p>`;
+    return;
+  }
+  if (st.step >= last) {
+    app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน</h1><p class="lead">ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR</p>
+<div class="stores"><a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a><a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a></div>
+<div class="col"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn" id="share">ชวนเพื่อนมาร่วมสร้าง</button></div><p class="hint" id="note" aria-live="polite"></p></div>${results()}`;
+    return;
+  }
+  const s = SECTIONS[st.step];
+  app.innerHTML = `${tabs()}<div class="card sec"><div class="sh">${icon(s.icon)}<div><p class="hint">หมวด ${st.step + 1} จาก ${last}</p><h2>${esc(s.name)}</h2></div></div><p class="lead">${esc(s.desc)}</p>${devices(s)}</div>${s.qs
+    .filter(shown)
+    .map(question)
+    .join("")}${st.err ? `<p class="err" role="alert">${esc(st.err)}</p>` : ""}<div class="nav"><button type="button" id="back">ย้อนกลับ</button><button type="button" class="main" id="next"${st.busy ? " disabled" : ""}>${st.busy ? "กำลังส่ง…" : st.step === last - 1 ? "ส่งคำตอบ" : "ถัดไป"}</button></div>`;
+}
+
+function go(step: number) {
+  st.step = step;
+  st.err = "";
+  draw();
+  window.scrollTo(0, 0);
+  saveDraft();
+  if (step >= last) loadStats();
+}
+
+/* ── Server ───────────────────────────────────────────────────────────────── */
+
+/** A signed-in visitor's session from the main site, so one account answers once too. */
+function bearer(): string {
+  try {
+    const ls = window.localStorage;
+    for (let i = 0; i < ls.length; i++) {
+      const k = ls.key(i) ?? "";
+      if (!/^sb-.+-auth-token$/.test(k)) continue;
+      const s = JSON.parse(ls.getItem(k) ?? "null") as { access_token?: string; expires_at?: number } | null;
+      if (s?.access_token && (s.expires_at ?? 0) * 1000 > Date.now() + 60_000) return s.access_token;
+    }
+  } catch {
+    // no session
+  }
+  return SB_KEY ?? "";
+}
+
+async function rpc<T>(fn: string, body: unknown, auth = SB_KEY ?? ""): Promise<T> {
+  if (!SB_URL || !SB_KEY) throw new Error("ตอนนี้ส่งคำตอบไม่ได้ ลองใหม่อีกครั้ง");
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: `Bearer ${auth}` },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => null)) as unknown;
+  if (!res.ok) {
+    const msg = String((data as { message?: string } | null)?.message ?? "");
+    throw new Error(msg || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง");
+  }
+  return data as T;
+}
+
+function answers(): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const s of SECTIONS)
+    for (const q of s.qs) {
+      if (!shown(q) || q.t === "info" || q.t === "img") continue;
+      const v = st.a[q.id];
+      if (Array.isArray(v) ? v.length : typeof v === "string" && v.trim()) out[q.id] = Array.isArray(v) ? v : v.trim();
+      const other = st.a[`${q.id}_other`];
+      if (q.other && typeof other === "string" && other.trim()) out[`${q.id}_other`] = other.trim().slice(0, 120);
+      const n = st.a[`${q.id}_n`];
+      if (q.num && v === OWN_NUMBER && typeof n === "string" && n.trim()) out[`${q.id}_n`] = Number(n);
+    }
+  if (pics.length) out.pics = pics.length;
+  if (SOURCE) out.src = SOURCE;
+  return out;
+}
+
+/** Shrinks a picture to at most 1600 px a side as JPEG, so it fits the bucket's 3 MB limit. */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("picture"))), "image/jpeg", 0.85));
+}
+
+async function upload(id: string): Promise<number> {
+  let failed = 0;
+  for (let i = 0; i < pics.length; i++) {
+    try {
+      const blob = await shrink(pics[i].file);
+      const res = await fetch(`${SB_URL}/storage/v1/object/survey-uploads/${id}/${i + 1}.jpg`, {
+        method: "POST",
+        headers: { apikey: SB_KEY ?? "", Authorization: `Bearer ${SB_KEY}`, "Content-Type": "image/jpeg", "x-upsert": "false" },
+        body: blob,
+      });
+      if (!res.ok) failed++;
+    } catch {
+      failed++;
+    }
+  }
+  return failed;
+}
+
+async function submit() {
+  st.busy = true;
+  draw();
+  try {
+    const sent = answers();
+    const id = await rpc<string>("survey_submit", { _device: device(), _answers: sent, _source: SOURCE, _test: IS_TEST }, bearer());
+    const failed = pics.length ? await upload(id) : 0;
+    st.mine = { ...st.a };
+    store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: pick(st.a) }));
+    store("session")?.removeItem(DRAFT_KEY);
+    st.busy = false;
+    go(last);
+    if (failed) note(`ส่งคำตอบแล้ว แต่ส่งรูปไม่สำเร็จ ${failed} รูป`);
+  } catch (e) {
+    st.busy = false;
+    const msg = e instanceof Error ? e.message : "";
+    if (msg.startsWith("DONE:")) {
+      store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: {} }));
+      go(last);
+      note("คุณตอบแบบสอบถามนี้ไปแล้ว ขอบคุณมากครับ");
+      return;
+    }
+    st.err = msg.replace(/^(INVALID|RATE_LIMIT):\s*/, "") || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง";
+    draw();
+  }
+}
+
+/** The answers the results mark as "คุณ". */
+function pick(a: Record<string, Value>): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const r of RESULTS) if (a[r.id]) out[r.id] = a[r.id];
+  return out;
+}
+
+async function loadStats() {
+  try {
+    stats = await rpc("survey_stats", { _keys: RESULTS.map((r) => r.id), _test: IS_TEST });
+    statsFailed = false;
+  } catch {
+    statsFailed = true;
+  }
+  if (st.step >= last) {
+    const n = document.getElementById("note")?.textContent ?? "";
+    draw();
+    if (n) note(n);
+  }
+}
+
+function note(text: string) {
+  const el = document.getElementById("note");
+  if (el) el.textContent = text;
+}
+
+/* ── Events ───────────────────────────────────────────────────────────────── */
+
+function next() {
+  const s = SECTIONS[st.step];
+  const miss = s.qs.filter(shown).find((q) => q.req && !filled(q));
+  const numMiss = s.qs.filter(shown).find((q) => q.num && st.a[q.id] === OWN_NUMBER && !String(st.a[`${q.id}_n`] ?? "").trim());
+  const bad = miss ?? numMiss;
+  if (bad) {
+    st.err = miss ? "ยังมีข้อที่ต้องตอบ (มีเครื่องหมาย *)" : "ใส่ตัวเลขในช่องอื่นๆ ด้วยครับ";
+    draw();
+    const c = document.getElementById(`c-${bad.id}`);
+    c?.classList.add("bad");
+    c?.scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
+  const mail = String(st.a.mail ?? "").trim();
+  if (s.qs.some((q) => q.id === "mail") && mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) {
+    st.err = "อีเมลดูไม่ถูกต้อง แก้หรือเว้นว่างไว้ก็ได้";
+    draw();
+    return;
+  }
+  if (st.step === last - 1) void submit();
+  else go(st.step + 1);
+}
+
+app.addEventListener("change", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.id === "pics-in") {
+    for (const f of Array.from(t.files ?? []).slice(0, MAX_PICS - pics.length)) {
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 20 * 1024 * 1024) continue;
+      pics.push({ file: f, url: URL.createObjectURL(f) });
+    }
+    draw();
+    return;
+  }
+  const id = t.dataset.q;
+  if (!id) return;
+  const q = SECTIONS.flatMap((s) => s.qs).find((x) => x.id === id);
+  if (!q) return;
+  if (q.t === "one") st.a[id] = t.value;
+  else {
+    const set = new Set(list(st.a[id]));
+    if (t.checked) set.add(t.value);
+    else set.delete(t.value);
+    st.a[id] = [...set];
+  }
+  st.err = "";
+  const y = window.scrollY;
+  draw();
+  window.scrollTo(0, y);
+  if (q.num && st.a[id] === OWN_NUMBER) document.getElementById(`${id}-n`)?.focus();
+  saveDraft();
+});
+
+app.addEventListener("input", (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.dataset.n) {
+    st.a[`${t.dataset.n}_n`] = t.value;
+    if (t.value && st.a[t.dataset.n] !== OWN_NUMBER) {
+      st.a[t.dataset.n] = OWN_NUMBER;
+      app.querySelectorAll<HTMLInputElement>(`input[name="${t.dataset.n}"]`).forEach((r) => {
+        r.checked = r.value === OWN_NUMBER;
+        r.closest(".opt")?.classList.toggle("on", r.checked);
+      });
+    }
+  } else if (t.dataset.other) st.a[`${t.dataset.other}_other`] = t.value;
+  else if (t.dataset.t) st.a[t.dataset.t] = t.value;
+  saveDraft();
+});
+
+app.addEventListener("click", (e) => {
+  const el = e.target as HTMLElement;
+  const x = el.closest<HTMLElement>("[data-x]");
+  if (x) {
+    const [gone] = pics.splice(Number(x.dataset.x), 1);
+    if (gone) URL.revokeObjectURL(gone.url);
+    draw();
+    return;
+  }
+  const id = el.closest("button")?.id;
+  if (id === "go") go(0);
+  else if (id === "next") next();
+  else if (id === "back") go(st.step - 1);
+  else if (id === "share") {
+    const link = `${location.origin}/survey?src=friend`;
+    const share = (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }).share;
+    if (share) {
+      void share.call(navigator, { title: "SAMECOR", text: "มาร่วมสร้างคอมมูนิตี้สายศิลปะและออกแบบไทยกัน", url: link }).catch(() => undefined);
+    } else {
+      void navigator.clipboard
+        ?.writeText(link)
+        .then(() => note("คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย"))
+        .catch(() => note(link));
+    }
+  }
+});
+
+/* ── Start ────────────────────────────────────────────────────────────────── */
+
+const done = store("local")?.getItem(DONE_KEY);
+if (done) {
+  try {
+    st.mine = (JSON.parse(done) as { mine?: Record<string, Value> }).mine ?? {};
+  } catch {
+    st.mine = {};
+  }
+  st.step = last;
+  draw();
+  loadStats();
+} else {
+  try {
+    const d = JSON.parse(store("session")?.getItem(DRAFT_KEY) ?? "null") as { step?: number; a?: Record<string, Value> } | null;
+    if (d && typeof d.step === "number" && d.step >= 0 && d.step < last) st = { ...st, step: d.step, a: d.a ?? {} };
+  } catch {
+    // start fresh
+  }
+  draw();
+}

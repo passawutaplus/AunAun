@@ -252,6 +252,8 @@ export default defineConfig({
       input: {
         main: path.join(projectRoot, "index.html"),
         go: path.join(projectRoot, "go.html"),
+        // /survey — the community survey (owner 2026-12-31), also its own tiny entry.
+        survey: path.join(projectRoot, "survey.html"),
       },
       output: {
         manualChunks(id, { getModuleInfo, getModuleIds }) {
