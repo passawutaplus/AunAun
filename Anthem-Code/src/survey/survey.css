@@ -411,7 +411,7 @@ svg.line { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
 .hr .rb i { background: #f6b8ab; }
 .hr.top .rb i { background: #ee3d29; }
 .hr.top .lab span { font-weight: 600; }
-.hr.me:not(.top) .rb i { background: #f6b8ab; }
+.hr.me:not(.top):not(.low) .rb i { background: #f6b8ab; }
 .hr.ok .rb i { background: #ee3d29; }
 .hr.low .rb i { background: #c4c4bf; }
 .col .cb i { background: #f6b8ab; }

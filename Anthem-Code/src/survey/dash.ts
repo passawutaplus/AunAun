@@ -135,7 +135,7 @@ function stay(c: Ctx): string {
     `<div class="hb">${pts
       .map((p) => {
         const me = mineLine === p.x;
-        return `<div class="hr${p.p >= 50 ? " ok" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
+        return `<div class="hr${p.p >= 50 ? " top" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
       })
       .join("")}</div>${mineLine ? `<p class="hint small">${L(`คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `You said you'd stop above ${mineLine}%`)}</p>` : ""}`,
   );
