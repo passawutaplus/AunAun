@@ -53,16 +53,20 @@ const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 const notSeller = () => st.a.mk_in === NOT_SELLING;
-const shown = (q: Question) => !q.seller || !notSeller();
 const list = (v: Value | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : []);
+const answeredWith = (rule: { id: string; values: string[] } | undefined) => !!rule && list(st.a[rule.id]).some((v) => rule.values.includes(v));
+const shown = (q: Question) => !(q.seller && notSeller()) && !answeredWith(q.hideIf);
+const required = (q: Question) => !!q.req && !answeredWith(q.optionalIf);
 const filled = (q: Question) => {
   const v = st.a[q.id];
-  return Array.isArray(v) ? v.length > 0 : !!v;
+  const other = String(st.a[`${q.id}_other`] ?? "").trim();
+  return (Array.isArray(v) ? v.length > 0 : !!v) || (!!q.other && !!other);
 };
 
+/** Kept on the device (not just the tab), so closing an in-app browser half way loses nothing. */
 function saveDraft() {
   if (st.step < 0 || st.step >= last) return;
-  store("session")?.setItem(DRAFT_KEY, JSON.stringify({ step: st.step, a: st.a }));
+  store("local")?.setItem(DRAFT_KEY, JSON.stringify({ step: st.step, a: st.a, at: Date.now() }));
 }
 
 /* ── Icons: flat, one per section ─────────────────────────────────────────── */
@@ -85,17 +89,19 @@ const icon = (name: IconName) =>
 function devices(s: Section): string {
   if (!s.shot) return "";
   const { pc, phones, note } = s.shot;
-  const phone = (f: string) => `<div class="phone"><img src="/survey-shots/${f}.jpg" alt="หน้า ${esc(s.name)} บนมือถือ" loading="lazy"></div>`;
+  const phone = (f: string) =>
+    `<button type="button" class="phone" data-zoom="${f}" aria-label="ดูภาพหน้า ${esc(s.name)} บนมือถือให้ใหญ่ขึ้น"><img src="/survey-shots/${f}.jpg" alt="" loading="lazy"></button>`;
   return `<figure class="devices${pc ? "" : " row"}">${
-    pc ? `<div class="laptop"><div class="scr"><img src="/survey-shots/${pc}.jpg" alt="หน้า ${esc(s.name)} บนคอมพิวเตอร์" loading="lazy"></div><div class="base"></div></div>` : ""
-  }<div class="phones">${phones.map(phone).join("")}</div></figure>${note ? `<p class="hint center">${esc(note)}</p>` : ""}`;
+    pc
+      ? `<div class="laptop"><button type="button" class="scr" data-zoom="${pc}" aria-label="ดูภาพหน้า ${esc(s.name)} บนคอมพิวเตอร์ให้ใหญ่ขึ้น"><img src="/survey-shots/${pc}.jpg" alt="" loading="lazy"></button><div class="base"></div></div>`
+      : ""
+  }<div class="phones">${phones.map(phone).join("")}</div></figure><p class="hint center">${note ? `${esc(note)} · ` : ""}แตะภาพเพื่อดูใหญ่</p>`;
 }
 
-function tabs(): string {
+function progress(): string {
   const pct = Math.round(((st.step + 1) / last) * 100);
-  return `<nav class="tabs" aria-label="หมวด">${SECTIONS.map(
-    (s, i) => `<span class="${i === st.step ? "on" : i < st.step ? "done" : ""}"${i === st.step ? ' aria-current="step"' : ""}>${esc(s.name)}</span>`,
-  ).join("")}</nav><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="ความคืบหน้า"><i style="width:${pct}%"></i></div>`;
+  const nextName = SECTIONS[st.step + 1]?.name;
+  return `<div class="prog"><span>หมวด ${st.step + 1} จาก ${last}</span><span>${nextName ? `ต่อไป: ${esc(nextName)}` : "หมวดสุดท้าย"}</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="ความคืบหน้า"><i style="width:${pct}%"></i></div>`;
 }
 
 function question(q: Question): string {
@@ -131,7 +137,8 @@ function question(q: Question): string {
         : ""
     }</div>`;
   }
-  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${q.req ? ' <span class="req" aria-label="ต้องตอบ">*</span>' : ""}</p>${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : ""}${body}</div>`;
+  const count = q.max && q.t === "many" ? ` · เลือกแล้ว ${list(v).length}/${q.max}` : "";
+  return `<div class="card q" id="c-${q.id}"><p class="qt" id="l-${q.id}">${esc(q.q)}${required(q) ? ' <span class="req" aria-label="ต้องตอบ">*</span>' : ""}</p>${q.hint ? `<p class="hint">${esc(q.hint)}${count}</p>` : ""}${body}</div>`;
 }
 
 function results(): string {
@@ -164,25 +171,49 @@ function results(): string {
 
 /* ── Pages ────────────────────────────────────────────────────────────────── */
 
+const ANDROID = /android/i.test(navigator.userAgent);
+
+/** A picture of the site, full screen; a tap anywhere or Esc closes it. */
+function openZoom(name: string) {
+  if (!/^[a-z0-9-]+$/.test(name)) return;
+  const box = document.createElement("div");
+  box.className = "zoom";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "ภาพหน้าเว็บ");
+  box.innerHTML = `<img src="/survey-shots/${name}.jpg" alt=""><button type="button" id="zoom-close" aria-label="ปิด">×</button>`;
+  box.addEventListener("click", closeZoom);
+  document.body.appendChild(box);
+  document.body.style.overflow = "hidden";
+  (box.querySelector("#zoom-close") as HTMLButtonElement | null)?.focus();
+}
+function closeZoom() {
+  document.querySelector(".zoom")?.remove();
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeZoom();
+});
+
 function draw() {
   if (st.step === -1) {
-    app.innerHTML = `<div class="card head"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><p class="tag">สำหรับคนสายศิลปะและออกแบบไทย</p><h1>มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน</h1><p class="lead">บอกเราหน่อยว่าคุณอยากเห็นอะไรใน SAMECOR ทุกคำตอบจะถูกนำไปออกแบบฟีเจอร์จริง ไม่มีถูกหรือผิด</p><div class="meta"><span>ราว 6 นาที</span><span>ไม่ต้องสมัคร</span><span>ไม่เก็บชื่อ</span><span>ตอบได้ 1 ครั้ง</span></div><p class="hint"><span class="req">*</span> คือข้อที่ต้องตอบ ข้อที่เหลือข้ามได้</p></div>
-<div class="sections card">${SECTIONS.map((s) => `<div class="si">${icon(s.icon)}<span>${esc(s.name)}</span></div>`).join("")}</div>
-<div class="nav end"><button class="main" id="go" type="button">ร่วมสร้างด้วยกัน</button></div>
-<p class="foot">คำตอบใช้เพื่อพัฒนา SAMECOR เท่านั้น · ติดต่อ info@samecor.com · <a href="/legal/privacy">ความเป็นส่วนตัว</a></p>`;
+    app.innerHTML = `<div class="card head"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><p class="tag">สำหรับคนสายศิลปะ ออกแบบ และคนที่รักงานศิลปะ</p><h1>มาร่วมสร้างคอมมูนิตี้ที่เราอยากได้ด้วยกัน</h1><p class="lead">SAMECOR คือพื้นที่ของคนทำงานศิลปะและออกแบบไทย ลงผลงาน หาครีเอเตอร์ และดูอีเวนต์ได้ในที่เดียว บอกเราหน่อยว่าคุณอยากเห็นอะไร ทุกคำตอบจะถูกนำไปออกแบบฟีเจอร์จริง ไม่มีถูกหรือผิด</p><div class="meta"><span>ราว 6–8 นาที</span><span>ไม่ต้องสมัคร</span><span>ไม่ถามชื่อ</span><span>ตอบได้ 1 ครั้ง</span></div><p class="hint"><span class="req">*</span> คือข้อที่ต้องตอบ ข้อที่เหลือข้ามได้</p></div>
+<div class="card"><p class="qt">ในแบบสอบถามมี ${last} หมวด</p><div class="sections">${SECTIONS.map((s) => `<div class="si">${icon(s.icon)}<span>${esc(s.name)}</span></div>`).join("")}</div></div>
+<div class="nav"><button class="main wide" id="go" type="button">ร่วมสร้างด้วยกัน</button></div>
+<p class="foot">คำตอบใช้เพื่อพัฒนา SAMECOR เท่านั้น<br>ติดต่อ info@samecor.com · <a href="/legal/privacy">นโยบายความเป็นส่วนตัว</a></p>`;
     return;
   }
   if (st.step >= last) {
     app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน</h1><p class="lead">ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR</p>
-<div class="stores"><a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a><a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a></div>
+<div class="stores${ANDROID ? " android" : ""}"><a class="btn dark" href="${APP_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8C7 7.2 5.6 8.1 4.8 9.5c-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.4zM14.2 5.5c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/></svg><span><small>ดาวน์โหลดบน</small>App Store</span></a><a class="btn dark" href="${PLAY_STORE}" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.2v17.6c0 .4.4.6.7.4l10-8.8L4.7 2.8c-.3-.2-.7 0-.7.4zm12.1 7.9l2.8-2.4-11.6-6.2 8.8 8.6zm0 1.8L7.3 21.5l11.6-6.2-2.8-2.4zm4.4-2.5l-2.4-1.3-2.7 2.4 2.7 2.4 2.4-1.3c.7-.4.7-1.8 0-2.2z"/></svg><span><small>ดาวน์โหลดบน</small>Google Play</span></a></div>
 <div class="col"><a class="btn main" href="/">ไปที่เว็บ SAMECOR</a><button type="button" class="btn" id="share">ชวนเพื่อนมาร่วมสร้าง</button></div><p class="hint" id="note" aria-live="polite"></p></div>${results()}`;
     return;
   }
   const s = SECTIONS[st.step];
-  app.innerHTML = `${tabs()}<div class="card sec"><div class="sh">${icon(s.icon)}<div><p class="hint">หมวด ${st.step + 1} จาก ${last}</p><h2>${esc(s.name)}</h2></div></div><p class="lead">${esc(s.desc)}</p>${devices(s)}</div>${s.qs
+  app.innerHTML = `${progress()}<div class="card sec"><div class="sh">${icon(s.icon)}<div><h2>${esc(s.name)}</h2><p class="lead">${esc(s.desc)}</p></div></div>${devices(s)}</div>${s.qs
     .filter(shown)
     .map(question)
-    .join("")}${st.err ? `<p class="err" role="alert">${esc(st.err)}</p>` : ""}<div class="nav"><button type="button" id="back">ย้อนกลับ</button><button type="button" class="main" id="next"${st.busy ? " disabled" : ""}>${st.busy ? "กำลังส่ง…" : st.step === last - 1 ? "ส่งคำตอบ" : "ถัดไป"}</button></div>`;
+    .join("")}${st.err ? `<p class="err" role="alert">${esc(st.err)}</p>` : ""}<div class="nav"><button type="button" id="back" aria-label="ย้อนกลับ">←</button><button type="button" class="main wide" id="next"${st.busy ? " disabled" : ""}>${st.busy ? "กำลังส่ง…" : st.step === last - 1 ? "ส่งคำตอบ" : "ถัดไป"}</button></div>`;
 }
 
 function go(step: number) {
@@ -196,27 +227,11 @@ function go(step: number) {
 
 /* ── Server ───────────────────────────────────────────────────────────────── */
 
-/** A signed-in visitor's session from the main site, so one account answers once too. */
-function bearer(): string {
-  try {
-    const ls = window.localStorage;
-    for (let i = 0; i < ls.length; i++) {
-      const k = ls.key(i) ?? "";
-      if (!/^sb-.+-auth-token$/.test(k)) continue;
-      const s = JSON.parse(ls.getItem(k) ?? "null") as { access_token?: string; expires_at?: number } | null;
-      if (s?.access_token && (s.expires_at ?? 0) * 1000 > Date.now() + 60_000) return s.access_token;
-    }
-  } catch {
-    // no session
-  }
-  return SB_KEY ?? "";
-}
-
-async function rpc<T>(fn: string, body: unknown, auth = SB_KEY ?? ""): Promise<T> {
+async function rpc<T>(fn: string, body: unknown): Promise<T> {
   if (!SB_URL || !SB_KEY) throw new Error("ตอนนี้ส่งคำตอบไม่ได้ ลองใหม่อีกครั้ง");
   const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: `Bearer ${auth}` },
+    headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
     body: JSON.stringify(body),
   });
   const data = (await res.json().catch(() => null)) as unknown;
@@ -278,11 +293,11 @@ async function submit() {
   draw();
   try {
     const sent = answers();
-    const id = await rpc<string>("survey_submit", { _device: device(), _answers: sent, _source: SOURCE, _test: IS_TEST }, bearer());
+    const id = await rpc<string>("survey_submit", { _device: device(), _answers: sent, _source: SOURCE, _test: IS_TEST });
     const failed = pics.length ? await upload(id) : 0;
     st.mine = { ...st.a };
     store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: pick(st.a) }));
-    store("session")?.removeItem(DRAFT_KEY);
+    store("local")?.removeItem(DRAFT_KEY);
     st.busy = false;
     go(last);
     if (failed) note(`ส่งคำตอบแล้ว แต่ส่งรูปไม่สำเร็จ ${failed} รูป`);
@@ -292,7 +307,7 @@ async function submit() {
     if (msg.startsWith("DONE:")) {
       store("local")?.setItem(DONE_KEY, JSON.stringify({ at: Date.now(), mine: {} }));
       go(last);
-      note("คุณตอบแบบสอบถามนี้ไปแล้ว ขอบคุณมากครับ");
+      note("คุณตอบแบบสอบถามนี้ไปแล้ว ขอบคุณมาก");
       return;
     }
     st.err = msg.replace(/^(INVALID|RATE_LIMIT):\s*/, "") || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง";
@@ -330,11 +345,11 @@ function note(text: string) {
 
 function next() {
   const s = SECTIONS[st.step];
-  const miss = s.qs.filter(shown).find((q) => q.req && !filled(q));
+  const miss = s.qs.filter(shown).find((q) => required(q) && !filled(q));
   const numMiss = s.qs.filter(shown).find((q) => q.num && st.a[q.id] === OWN_NUMBER && !String(st.a[`${q.id}_n`] ?? "").trim());
   const bad = miss ?? numMiss;
   if (bad) {
-    st.err = miss ? "ยังมีข้อที่ต้องตอบ (มีเครื่องหมาย *)" : "ใส่ตัวเลขในช่องอื่นๆ ด้วยครับ";
+    st.err = miss ? "ยังมีข้อที่ต้องตอบ (มีเครื่องหมาย *)" : "ใส่ตัวเลขในช่องอื่นๆ ด้วย";
     draw();
     const c = document.getElementById(`c-${bad.id}`);
     c?.classList.add("bad");
@@ -405,10 +420,16 @@ app.addEventListener("click", (e) => {
     draw();
     return;
   }
+  const z = el.closest<HTMLElement>("[data-zoom]");
+  if (z) {
+    openZoom(z.dataset.zoom ?? "");
+    return;
+  }
   const id = el.closest("button")?.id;
   if (id === "go") go(0);
   else if (id === "next") next();
   else if (id === "back") go(st.step - 1);
+  else if (id === "zoom-close") closeZoom();
   else if (id === "share") {
     const link = `${location.origin}/survey?src=friend`;
     const share = (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }).share;
@@ -437,8 +458,9 @@ if (done) {
   loadStats();
 } else {
   try {
-    const d = JSON.parse(store("session")?.getItem(DRAFT_KEY) ?? "null") as { step?: number; a?: Record<string, Value> } | null;
-    if (d && typeof d.step === "number" && d.step >= 0 && d.step < last) st = { ...st, step: d.step, a: d.a ?? {} };
+    const d = JSON.parse(store("local")?.getItem(DRAFT_KEY) ?? "null") as { step?: number; a?: Record<string, Value>; at?: number } | null;
+    const fresh = (d?.at ?? 0) > Date.now() - 7 * 24 * 3600 * 1000;
+    if (d && fresh && typeof d.step === "number" && d.step >= 0 && d.step < last) st = { ...st, step: d.step, a: d.a ?? {} };
   } catch {
     // start fresh
   }
