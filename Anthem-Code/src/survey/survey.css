@@ -39,11 +39,12 @@ p { margin: 0; }
 .sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
 .sections { margin-top: 12px; }
 .si { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.8125rem; text-align: center; color: var(--soft); }
-.si .ico { width: 40px; height: 40px; background: transparent; border: 1px solid var(--redsoft); }
+.si .ico { width: 32px; height: 32px; }
+.si .ico svg { width: 28px; height: 28px; }
 @media (max-width: 420px) { .sections { grid-template-columns: repeat(4, minmax(0, 1fr)); } .si { font-size: 12px; } }
 
-.ico { width: 44px; height: 44px; border-radius: 14px; background: var(--redsoft); color: var(--red); display: grid; place-items: center; flex: none; }
-.ico svg { width: 24px; height: 24px; }
+.ico { width: 36px; height: 36px; color: var(--red); display: grid; place-items: center; flex: none; }
+.ico svg { width: 32px; height: 32px; }
 
 /* Progress: plain text, nothing that looks like a button */
 .prog { display: flex; justify-content: space-between; gap: 10px; font-size: 0.875rem; color: var(--soft); margin: 2px 2px 6px; }

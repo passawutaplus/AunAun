@@ -71,14 +71,23 @@ function saveDraft() {
 
 /* ── Icons: flat, one per section ─────────────────────────────────────────── */
 
+/** Flat line icons, one per section, drawn on a 24px grid with no background. */
 const ICONS: Record<IconName, string> = {
-  you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/>',
-  showcase: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M5 18l4.5-4.5 3 3 2.5-2.5 4 4"/>',
-  creators: '<circle cx="9" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.3"/><path d="M3.5 19c.9-2.8 3-4.3 5.5-4.3s4.6 1.5 5.5 4.3M14.5 15.2c2.6-.5 4.8.8 5.8 3.6"/>',
-  events: '<rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/><circle cx="12" cy="14.8" r="1.4"/>',
-  market: '<path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 10V7a3 3 0 016 0v3"/>',
+  // About you: a name badge
+  you: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10.8" r="2"/><path d="M5.8 16.2c.6-1.5 1.8-2.3 3.2-2.3s2.6.8 3.2 2.3M14.5 10h3.5M14.5 13.5h3.5"/>',
+  // Showcase: a framed picture hung on a wall
+  showcase: '<path d="M9 6.5l3-3 3 3"/><rect x="4" y="6.5" width="16" height="13.5" rx="1.5"/><circle cx="9.5" cy="11" r="1.2"/><path d="M7 17l3.2-3.2 2 2 1.8-1.8L17 17"/>',
+  // Creators: a paintbrush
+  creators: '<path d="M18.4 3.6a2 2 0 012.8 2.8l-8.3 8.3-2.8-2.8z"/><path d="M10 12c-2.3 0-4 1.7-4 4 0 1.2-.8 2.3-2.2 2.8 4.8 1.5 9-.6 9-4z"/>',
+  // Events: a ticket
+  events: '<path d="M3.5 8.5A1.5 1.5 0 015 7h14a1.5 1.5 0 011.5 1.5v2a2 2 0 000 4v2A1.5 1.5 0 0119 18H5a1.5 1.5 0 01-1.5-1.5v-2a2 2 0 000-4z"/><path d="M15 7v1.6M15 11.7v1.6M15 16.4V18"/>',
+  // Marketplace: a shop front with an awning
+  market: '<path d="M3.5 9.5L5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.1 2.1 0 004.2 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.2 0"/><path d="M5 11.8v7.7h14v-7.7M10 19.5V15h4v4.5"/>',
+  // Community: two speech bubbles
   chat: '<path d="M4 5.5h11a2 2 0 012 2v5a2 2 0 01-2 2H9l-3.5 3v-3H4a2 2 0 01-2-2v-5a2 2 0 012-2z"/><path d="M19 9.5h1a2 2 0 012 2v4.5a2 2 0 01-2 2h-1v2.5L16 18"/>',
-  future: '<path d="M12 3.5l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8L12 14l-4.2 2.5 1.1-4.8-3.7-3.2 4.9-.4z"/><path d="M18.5 16.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>',
+  // Future features (fan club, gifts): a heart with a spark
+  future: '<path d="M12 19.5s-7-4.3-7-9.2A3.8 3.8 0 0112 8a3.8 3.8 0 017 2.3c0 4.9-7 9.2-7 9.2z"/><path d="M19.5 2.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/>',
+  // Suggestions: a light bulb
   idea: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 00-3.3 9.9c.6.5 1 1.2 1.1 2h4.4c.1-.8.5-1.5 1.1-2A5.5 5.5 0 0012 3.5z"/>',
 };
 const icon = (name: IconName) =>
@@ -446,6 +455,12 @@ app.addEventListener("click", (e) => {
 
 /* ── Start ────────────────────────────────────────────────────────────────── */
 
+// Test sites only: ?again starts over on this device, so the page can be checked more than once.
+if (IS_TEST && new URLSearchParams(location.search).has("again")) {
+  store("local")?.removeItem(DONE_KEY);
+  store("local")?.removeItem(DRAFT_KEY);
+  store("local")?.removeItem(DEVICE_KEY);
+}
 const done = store("local")?.getItem(DONE_KEY);
 if (done) {
   try {
