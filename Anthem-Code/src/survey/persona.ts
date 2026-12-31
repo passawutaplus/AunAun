@@ -53,13 +53,13 @@ type Answers = Record<string, string | string[] | undefined>;
 const list = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
 const LIKE_POINTS: Record<string, number> = { "อยากสมัครแน่นอน": 2, "น่าจะสมัคร": 1, "อยากส่งแน่นอน": 2, "น่าจะส่ง": 1 };
 const OPENS = (v: unknown) => v === "อยากเปิดแน่นอน" || v === "น่าจะเปิด";
-const BUDGET_POINTS: Record<string, number> = { "฿500–1,999": 1, "฿2,000–4,999": 2, "฿5,000–19,999": 3, "฿20,000 ขึ้นไป": 3 };
+const BUDGET_POINTS: Record<string, number> = { "฿500–1,999": 1, "฿2,000–4,999": 2, "฿5,000–19,999": 3, "฿20,000–49,999": 3, "฿50,000 ขึ้นไป": 3 };
 
 export function personaOf(a: Answers): Persona {
   const role = String(a.role ?? "");
   const buyer = role === BUYER;
   const sells = a.mk_in === "สนใจมาก" ? 4 : a.mk_in === "อาจจะ" ? 2 : 0;
-  const buys = list(a.mk_buy).length;
+  const buys = list(a.mk_buy).length + (list(a.mk_buy_need).length ? 1 : 0);
   const budget = String(a.mk_budget ?? "");
   const score: Record<PersonaKey, number> = {
     seller: sells + Math.min(2, list(a.mk_sell).length * 0.5) + (list(a.mk_now).some((x) => x !== "ยังไม่เคยขาย") ? 1 : 0),

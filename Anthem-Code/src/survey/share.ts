@@ -1,3 +1,4 @@
+import { L, T } from "./i18n";
 /**
  * The share sheet of the thank-you page (owner 2026-12-31: one share icon that opens the same popup as the
  * website's share panel, redesign/work/SharePanel.tsx): a preview of the link, the link with Copy, then the
@@ -15,6 +16,8 @@ const disc = (bg: string, mark: string) =>
 
 const X_MARK =
   '<path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" transform="translate(2 2) scale(.84)"/>';
+const TIKTOK_MARK =
+  '<path d="M14.6 2h3.1c.3 2.3 1.8 3.9 4.1 4.1v3.2c-1.5.1-2.9-.4-4.1-1.2v6.6c0 3.6-2.9 6.3-6.4 6.3S5 18.2 5 14.8s2.9-6.3 6.4-6.3c.3 0 .7 0 1 .1v3.3c-.3-.1-.6-.2-1-.2-1.7 0-3.1 1.3-3.1 3s1.4 3 3.1 3 3.2-1.3 3.2-3z" transform="translate(-1 0)"/>';
 const TELEGRAM_MARK =
   '<path d="M2.2 11.4l17.6-6.8c.8-.3 1.6.2 1.3 1.5l-3 14c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.5.4-.9.4l.3-4.6 8.4-7.6c.4-.3-.1-.5-.6-.2L6.6 14.3l-4.5-1.4c-1-.3-1-1 .1-1.5z"/>';
 const IG_STORY =
@@ -39,6 +42,7 @@ const TARGETS: Target[] = [
   { key: "lemon8", label: "Lemon8", icon: file("lemon8", "png"), href: () => "https://www.lemon8-app.com/", hint: "คัดลอกแล้ว วางลิงก์ในโพสต์ Lemon8 ได้เลย" },
   { key: "whatsapp", label: "WhatsApp", icon: file("whatsapp"), href: (u, t) => `https://api.whatsapp.com/send?text=${enc(`${t} ${u}`)}` },
   { key: "telegram", label: "Telegram", icon: disc("#26A5E4", TELEGRAM_MARK), href: (u, t) => `https://t.me/share/url?url=${enc(u)}&text=${enc(t)}` },
+  { key: "tiktok", label: "TikTok", icon: disc("#000000", TIKTOK_MARK), href: () => "https://www.tiktok.com/", hint: "คัดลอกแล้ว วางลิงก์ในแคปชันหรือแชต TikTok ได้เลย" },
   { key: "email", label: "อีเมล", icon: MAIL, href: (u, t) => `mailto:?subject=${enc("SAMECOR")}&body=${enc(`${t} ${u}`)}` },
 ];
 const MAIN = 4;
@@ -79,19 +83,19 @@ export function openShare(opts: { url: string; title: string; text: string; imag
   const draw = (more: boolean) => {
     const shown = more ? TARGETS : TARGETS.slice(0, MAIN);
     veil.innerHTML = `<div class="sv-hit" data-sv="close"></div><div class="sv-box" role="dialog" aria-modal="true" aria-labelledby="sv-h">
-<button type="button" class="sv-x" data-sv="close" aria-label="ปิด"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-<h2 id="sv-h">แชร์</h2>
+<button type="button" class="sv-x" data-sv="close" aria-label="${L("ปิด", "Close")}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#282929" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<h2 id="sv-h">${L("แชร์", "Share")}</h2>
 <div class="sv-card"><span class="sv-pic"><img src="${esc(image)}" alt=""></span><span class="sv-meta"><span class="sv-title">${esc(title)}</span><span class="sv-host">${esc(host)}</span></span></div>
-<div class="sv-link"><label class="sr" for="sv-url">ลิงก์</label><input id="sv-url" readonly value="${esc(url)}"><button type="button" data-sv="copy">คัดลอก</button></div>
+<div class="sv-link"><label class="sr" for="sv-url">${L("ลิงก์", "Link")}</label><input id="sv-url" readonly value="${esc(url)}"><button type="button" data-sv="copy">${L("คัดลอก", "Copy")}</button></div>
 <p class="sv-note" id="sv-note" aria-live="polite"></p>
-<section class="sv-sec" aria-labelledby="sv-to"><h3 id="sv-to">แชร์ไปยัง</h3><div class="sv-targets">${shown
+<section class="sv-sec" aria-labelledby="sv-to"><h3 id="sv-to">${L("แชร์ไปยัง", "Share to")}</h3><div class="sv-targets">${shown
       .map(
         (t) =>
-          `<a class="sv-t" href="${esc(t.href(url, text))}" target="_blank" rel="noopener noreferrer" data-key="${t.key}"><span class="sv-ic">${t.icon}</span><span class="sv-tl">${esc(t.label)}</span></a>`,
+          `<a class="sv-t" href="${esc(t.href(url, text))}" target="_blank" rel="noopener noreferrer" data-key="${t.key}"><span class="sv-ic">${t.icon}</span><span class="sv-tl">${esc(T(t.label))}</span></a>`,
       )
       .join("")}${
-      more && native ? `<button type="button" class="sv-t" data-sv="native"><span class="sv-ic">${DOTS}</span><span class="sv-tl">แอปอื่น</span></button>` : ""
-    }<button type="button" class="sv-t" data-sv="more" aria-expanded="${more}"><span class="sv-ic">${chevron(more)}</span><span class="sv-tl">${more ? "ย่อ" : "เพิ่มเติม"}</span></button></div></section></div>`;
+      more && native ? `<button type="button" class="sv-t" data-sv="native"><span class="sv-ic">${DOTS}</span><span class="sv-tl">${L("แอปอื่น", "Other apps")}</span></button>` : ""
+    }<button type="button" class="sv-t" data-sv="more" aria-expanded="${more}"><span class="sv-ic">${chevron(more)}</span><span class="sv-tl">${more ? L("ย่อ", "Less") : L("เพิ่มเติม", "More")}</span></button></div></section></div>`;
   };
   draw(false);
   const say = (s: string) => {
@@ -103,12 +107,12 @@ export function openShare(opts: { url: string; title: string; text: string; imag
     const a = el.closest<HTMLAnchorElement>("a.sv-t");
     if (a) {
       const t = TARGETS.find((x) => x.key === a.dataset.key);
-      if (t?.hint) void copyLink(url).then((ok) => say(ok ? t.hint ?? "" : "กดคัดลอกลิงก์ก่อน แล้วไปวางในแอป"));
+      if (t?.hint) void copyLink(url).then((ok) => say(ok ? T(t.hint ?? "") : L("กดคัดลอกลิงก์ก่อน แล้วไปวางในแอป", "Copy the link first, then paste it in the app")));
       return;
     }
     const act = el.closest<HTMLElement>("[data-sv]")?.dataset.sv;
     if (act === "close") closeShare();
-    else if (act === "copy") void copyLink(url).then((ok) => say(ok ? "คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย" : "กดค้างที่ลิงก์เพื่อคัดลอก"));
+    else if (act === "copy") void copyLink(url).then((ok) => say(ok ? L("คัดลอกลิงก์แล้ว ส่งให้เพื่อนได้เลย", "Link copied. Send it to your friends!") : L("กดค้างที่ลิงก์เพื่อคัดลอก", "Press and hold the link to copy it")));
     else if (act === "native") void navigator.share({ title, text, url }).catch(() => undefined);
     else if (act === "more") {
       const more = el.closest("[data-sv]")?.getAttribute("aria-expanded") !== "true";
