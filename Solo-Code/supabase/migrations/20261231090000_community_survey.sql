@@ -55,7 +55,7 @@ begin
   _hash := encode(sha256(convert_to('samecor-survey:' || _device, 'UTF8')), 'hex');
   if exists (select 1 from anthem.survey_responses r where r.survey = 'community-2027' and r.device_hash = _hash)
      or (_uid is not null and exists (select 1 from anthem.survey_responses r where r.survey = 'community-2027' and r.user_id = _uid)) then
-    raise exception 'DONE: คุณตอบแบบสอบถามนี้แล้ว ขอบคุณมากครับ';
+    raise exception 'DONE: คุณตอบแบบสอบถามนี้แล้ว ขอบคุณมาก';
   end if;
 
   -- Many people may share one network (a university, a café), so the limit per network is loose.
