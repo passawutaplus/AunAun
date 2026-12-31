@@ -56,7 +56,7 @@ function lead(r: { l: string; c: number }[], n: number, say = L("ส่วนใ
 }
 
 /** Horizontal bars, most picked first (many-choice questions). */
-function bars(c: Ctx, id: string, title: string, max = 5, kind: "bar" | "lolli" = "bar"): string {
+function bars(c: Ctx, id: string, title: string, max = 5, kind: "rows" | "lolli" = "rows"): string {
   const n = nOf(c, id);
   const r = rows(c, id).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, max);
   if (!r.length) return chart(title, "", waiting(c, id));
@@ -202,7 +202,7 @@ function overview(c: Ctx): string {
     IC.all,
     "Overview",
     L("ทุกคำตอบช่วยกันออกแบบ SAMECOR", "Every answer helps design SAMECOR"),
-    `<div class="ov"><svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${L(`ตอบแล้ว ${total} จากเป้าหมาย ${GOAL} คน`, `${total} answers of a ${GOAL} goal`)}"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" stroke-dasharray="${(CIRC * p) / 100} ${CIRC}" transform="rotate(-90 60 60)"/><text x="60" y="58" class="big">${total.toLocaleString(LANG === "en" ? "en-US" : "th-TH")}</text><text x="60" y="76" class="sm">${L(`จาก ${GOAL} คน`, `of ${GOAL}`)}</text></svg><div class="ov-t"><p class="qt">${L("คำตอบของคุณนับรวมแล้ว", "Your answer is counted")}</p><p class="hint">${L(`อีก ${Math.max(0, GOAL - total).toLocaleString("th-TH")} คนจะถึงเป้า ชวนเพื่อนมาช่วยกันได้`, `${Math.max(0, GOAL - total).toLocaleString("en-US")} more to reach the goal. Invite your friends!`)}</p>${
+    `<div class="ov"><svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${L(`ตอบแล้ว ${total} จากเป้าหมาย ${GOAL} คน`, `${total} of ${GOAL} answers so far`)}"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" stroke-dasharray="${(CIRC * p) / 100} ${CIRC}" transform="rotate(-90 60 60)"/><text x="60" y="58" class="big">${total.toLocaleString(LANG === "en" ? "en-US" : "th-TH")}</text><text x="60" y="76" class="sm">${L(`จาก ${GOAL} คน`, `of ${GOAL}`)}</text></svg><div class="ov-t"><p class="qt">${L("คำตอบของคุณนับรวมแล้ว", "Your answer is counted")}</p><p class="hint">${L(`อีก ${Math.max(0, GOAL - total).toLocaleString("th-TH")} คนจะถึงเป้า ชวนเพื่อนมาช่วยกันได้`, `${Math.max(0, GOAL - total).toLocaleString("en-US")} more to reach the goal. Invite your friends!`)}</p>${
       mineType && same >= 3 ? `<p class="hint">${L(`คุณเป็น${esc(c.persona?.name)} เหมือนอีก <b>${pct(same, tn)}%</b> ของคนตอบ`, `You're ${esc(T(c.persona?.name ?? ""))}, like <b>${pct(same, tn)}%</b> of people`)}</p>` : ""
     }</div></div><p class="qt">${L("คนตอบเป็นสายไหนบ้าง", "Which types answered")}</p><div class="types">${TYPES.map((t) => {
       const k = types?.choices[t.key] ?? 0;
@@ -213,7 +213,8 @@ function overview(c: Ctx): string {
 }
 
 export function dashboard(c: Ctx, test: boolean): string {
-  const priceShort = (l: string) => l.replace("ต่ำกว่า ", "<").replace(" ขึ้นไป", "+").replace("ยังไม่คิดจะซื้อ", L("ยังไม่ซื้อ", "Not yet"));
+  const SHORT: Record<string, string> = { "ต่ำกว่า ฿500": "<฿500", "฿500–1,999": "฿500–2k", "฿2,000–4,999": "฿2k–5k", "฿5,000–19,999": "฿5k–20k", "฿20,000–49,999": "฿20k–50k", "฿50,000 ขึ้นไป": "฿50k+" };
+  const priceShort = (l: string) => SHORT[l] ?? (l === "ยังไม่คิดจะซื้อ" ? L("ยังไม่ซื้อ", "Not yet") : T(l));
   return [
     overview(c),
     section(

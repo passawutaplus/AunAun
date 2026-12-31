@@ -156,7 +156,7 @@ function question(q: Question): string {
       .map((p, k) => `<div class="pic"><img src="${p.url}" alt="${L("รูปที่", "Picture")} ${k + 1}"><button type="button" class="x" data-x="${k}" aria-label="${L(`เอารูปที่ ${k + 1} ออก`, `Remove picture ${k + 1}`)}">×</button></div>`)
       .join("")}${
       pics.length < MAX_PICS
-        ? `<label class="add"><input type="file" accept="image/*" multiple id="pics-in"><span>${L("+ เพิ่มรูป", "+ Add pictures")}</span></label>`
+        ? `<label class="add"><input type="file" accept="image/*" multiple id="pics-in"><span>${L("+ เพิ่มรูป", "+ Add")}</span></label>`
         : ""
     }</div>`;
   }
@@ -472,7 +472,7 @@ app.addEventListener("change", (e) => {
   if (!id) return;
   const q = SECTIONS.flatMap((s) => s.qs).find((x) => x.id === id);
   if (!q) return;
-  const before = SECTIONS[st.step]?.qs.filter(shown).map((x) => x.id).join() ?? "";
+  const before = SECTIONS[st.step]?.qs.filter(shown).map((x) => `${x.id}${required(x) ? "*" : ""}`).join() ?? "";
   if (q.t === "one") st.a[id] = t.value;
   else {
     let set = new Set(list(st.a[id]));
@@ -485,7 +485,7 @@ app.addEventListener("change", (e) => {
     st.a[id] = [...set];
   }
   st.err = "";
-  const after = SECTIONS[st.step]?.qs.filter(shown).map((x) => x.id).join() ?? "";
+  const after = SECTIONS[st.step]?.qs.filter(shown).map((x) => `${x.id}${required(x) ? "*" : ""}`).join() ?? "";
   const focusId = t.id;
   if (before === after) {
     // Only this question changed: redraw its card alone, so the page does not jump and focus stays put.
