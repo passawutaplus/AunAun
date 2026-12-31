@@ -60,7 +60,6 @@ function lead(r: { l: string; c: number }[], n: number, say = L("ส่วนใ
 
 /** The one line to read first: the top answer in big type (dashboard v2, owner 2026-12-31: "บางข้อดูยาก"). */
 const take = (big: string, rest: string) => `<p class="take"><b>${big}</b> ${rest}</p>`;
-const ofN = (n: number) => L(`จาก ${n} คน`, `of ${n} people`);
 
 /** Plain horizontal bars. The most picked bar is dark, the person's own is marked. */
 function barList(r: { l: string; c: number }[], n: number, mine: string[], label = (l: string) => esc(T(l))): string {
@@ -81,7 +80,7 @@ function bars(c: Ctx, id: string, title: string, max = 5): string {
   if (!r[0].c) return chart(title, empty(), barList(r, n, list(c.mine[id])));
   return chart(
     title,
-    take(`${pct(r[0].c, n)}%`, L(`เลือก ${esc(T(r[0].l))} · ${ofN(n)} เลือกได้หลายข้อ`, `picked ${esc(T(r[0].l))} · ${ofN(n)}, pick any`)),
+    take(`${pct(r[0].c, n)}%`, L(`เลือก ${esc(T(r[0].l))} · เลือกได้หลายข้อ`, `picked ${esc(T(r[0].l))} · pick any`)),
     barList(r, n, list(c.mine[id])),
   );
 }
@@ -95,7 +94,7 @@ function ordered(c: Ctx, id: string, title: string): string {
   const top = r.filter((x) => x.l !== "ไม่แน่ใจ").sort((a, b) => b.c - a.c)[0] ?? r[0];
   return chart(
     title,
-    take(esc(T(top.l)), L(`คนเลือกมากที่สุด ${pct(top.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(top.c, n)}% · ${ofN(n)}`)),
+    take(esc(T(top.l)), L(`คนเลือกมากที่สุด ${pct(top.c, n)}%`, `is the top answer, ${pct(top.c, n)}%`)),
     barList(r, n, list(c.mine[id])),
   );
 }
@@ -113,7 +112,7 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
   const mine = list(c.mine[id]);
   return chart(
     title,
-    take(esc(short ? short(best.l) : T(best.l)), L(`คนเลือกมากที่สุด ${pct(best.c, n)}% · ${ofN(n)}`, `is the top answer, ${pct(best.c, n)}% · ${ofN(n)}`)),
+    take(esc(short ? short(best.l) : T(best.l)), L(`คนเลือกมากที่สุด ${pct(best.c, n)}%`, `is the top answer, ${pct(best.c, n)}%`)),
     `<div class="cols">${r
       .map((x) => {
         const me = mine.includes(x.l);
@@ -141,7 +140,7 @@ function stay(c: Ctx): string {
   const at15 = pts.find((p) => p.x === 15)?.p ?? 0;
   return chart(
     title,
-    take(`${at15}%`, L(`ยังขายต่อ ถ้าหัก 15% · จากศิลปิน ${sure} คน`, `would keep selling at 15% · of ${sure} artists`)),
+    take(`${at15}%`, L(`ของศิลปินยังขายต่อ ถ้าหัก 15%`, `of artists would keep selling at 15%`)),
     `<div class="hb">${pts
       .map((p) => {
         const me = mineLine === p.x;
@@ -162,7 +161,7 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   if (!c.exact && !lYes && !rYes) return chart(title, "", waiting(c, left));
   const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
   const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
-    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div><span class="vs-of">${ofN(n)}</span></div>`;
+    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div></div>`;
   return chart(
     title,
     "",
