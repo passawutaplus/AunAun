@@ -1,6 +1,7 @@
 -- survey_stats: optional _min (smallest count shown per choice). Default 3 keeps the old behaviour.
+-- Named after the version that recorded it in production (20261231153012), and safe to run again.
 drop function if exists public.survey_stats(text[], boolean);
-create function public.survey_stats(_keys text[], _test boolean default false, _min integer default 3)
+create or replace function public.survey_stats(_keys text[], _test boolean default false, _min integer default 3)
  returns jsonb
  language sql
  stable security definer
