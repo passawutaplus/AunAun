@@ -165,7 +165,7 @@ export async function uploadAnthemMedia(opts: UploadAnthemMediaOptions): Promise
 
 /**
  * Keep an artist's clean (un-watermarked) picture in the PRIVATE bucket: `originals/<user id>/<uuid>.<ext>`,
- * readable only by its owner (storage policy: Solo-Code/supabase/migrations/20270101180000_private_originals.sql).
+ * readable only by its owner (storage policy: Solo-Code/supabase/migrations/20270101143505_private_originals.sql).
  * Returns the path inside private-media.
  */
 export async function uploadPrivateOriginal(file: Blob | File, userId: string, ext: string, contentType: string): Promise<string> {

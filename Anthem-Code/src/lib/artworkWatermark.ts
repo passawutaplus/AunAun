@@ -13,7 +13,7 @@ export function watermarkLabel(artistName: string): string {
 }
 
 /** Tile geometry as fractions of the picture width (matches the approved sample). */
-export const WATERMARK_STYLE = { font: 0.04, stepX: 0.42, stepY: 0.22, rowShift: 0.2, angleDeg: 25, alpha: 0.27 } as const;
+export const WATERMARK_STYLE = { font: 0.04, stepX: 0.42, stepY: 0.22, rowShift: 0.2, gap: 0.12, angleDeg: 25, alpha: 0.27 } as const;
 
 /** Draw the mark over `ctx` (already holding the picture of size w x h). */
 export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number, label: string): void {
@@ -29,7 +29,8 @@ export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: numbe
   ctx.translate(w / 2, h / 2);
   ctx.rotate((-s.angleDeg * Math.PI) / 180);
   const reach = Math.hypot(w, h);
-  const stepX = w * s.stepX;
+  // A long artist name pushes the next one along, so two marks never run into each other.
+  const stepX = Math.max(w * s.stepX, ctx.measureText(label).width + w * s.gap);
   const stepY = w * s.stepY;
   let row = 0;
   for (let y = -reach; y < reach; y += stepY, row++) {
