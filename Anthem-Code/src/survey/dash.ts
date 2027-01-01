@@ -145,7 +145,7 @@ function stay(c: Ctx): string {
   const sure = any + lines.reduce((t, x) => t + x.c, 0);
   if (sure < (c.exact ? 1 : 3)) {
     if (!c.exact) return chart(title, "", waiting(c, "mk_fee_max"));
-    return chart(title, empty(), `<div class="hb">${[10, 15, 20, 30].map((x) => `<div class="hr low"><div class="lab"><span>${L(`หัก ${x}%`, `${x}% fee`)}</span><b>${L("ยังขาย 0%", "0% stay")}${cnt(0)}</b></div><div class="rb"><i style="width:3%"></i></div></div>`).join("")}</div>`);
+    return chart(title, empty(), `<div class="hb">${[10, 15, 20, 30].map((x) => `<div class="hr low"><div class="lab"><span>${L(`หัก ${x}%`, `${x}% fee`)}</span><b>${SHOW_N ? L("0 คนยังขาย", "0 stay") : L("ยังขาย 0%", "0% stay")}</b></div><div class="rb"><i style="width:3%"></i></div></div>`).join("")}</div>`);
   }
   const at = [10, 15, 20, 30];
   const pts = at.map((x) => {
@@ -156,13 +156,15 @@ function stay(c: Ctx): string {
   const at15 = pts.find((p) => p.x === 15)?.p ?? 0;
   return chart(
     title,
-    take(`${at15}%`, L(`ของศิลปินยังขายต่อ ถ้าหัก 15%`, `of artists would keep selling at 15%`)),
+    SHOW_N
+      ? take(L(`${pts.find((p) => p.x === 15)?.k ?? 0} จาก ${sure} คน`, `${pts.find((p) => p.x === 15)?.k ?? 0} of ${sure}`), L("ยังขายต่อ ถ้าหัก 15%", "would keep selling at 15%"))
+      : take(`${at15}%`, L(`ของศิลปินยังขายต่อ ถ้าหัก 15%`, `of artists would keep selling at 15%`)),
     `<div class="hb">${pts
       .map((p) => {
         const me = mineLine === p.x;
-        return `<div class="hr${p.p >= 50 ? " top" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}${cnt(p.k)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
+        return `<div class="hr${p.p >= 50 ? " top" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${SHOW_N ? L(`${p.k} จาก ${sure} คนยังขาย`, `${p.k} of ${sure} stay`) : L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
       })
-      .join("")}</div>${mineLine ? `<p class="hint small">${L(`คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `You said you'd stop above ${mineLine}%`)}</p>` : ""}`,
+      .join("")}</div>${SHOW_N ? `<p class="hint small">${L(`นับจากศิลปิน ${sure} คนที่ตอบข้อ "ถ้าหักเกินกี่ % จะไม่ขาย"`, `Out of the ${sure} artists who said when they'd stop selling`)}</p>` : ""}${mineLine ? `<p class="hint small">${L(`คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `You said you'd stop above ${mineLine}%`)}</p>` : ""}`,
   );
 }
 

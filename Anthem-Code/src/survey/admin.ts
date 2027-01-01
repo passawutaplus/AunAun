@@ -15,7 +15,7 @@ const SB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefin
 const IS_TEST = !/^(www\.)?samecor\.com$/.test(location.hostname);
 const app = document.getElementById("app") as HTMLElement;
 
-type Admin = { total: number; last_at: string | null; by_day: { d: string; n: number }[]; by_source: { s: string; n: number }[]; texts: { k: string; t: string; at: string }[] };
+type Admin = { total: number; last_at: string | null; by_day: { d: string; n: number }[]; by_source: { s: string; n: number }[]; texts: { r?: string; k: string; t: string; at: string }[]; pics?: { r: string; at: string; f: string[] }[]; emails?: { e: string; at: string }[] };
 
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -57,11 +57,20 @@ function card(title: string, body: string) {
 function page(a: Admin, stats: Stats) {
   const maxDay = Math.max(1, ...a.by_day.map((x) => x.n));
   const days = a.by_day.slice(-14);
-  const groups = new Map<string, { t: string; at: string }[]>();
+  const groups = new Map<string, { r?: string; t: string; at: string }[]>();
   for (const x of a.texts) groups.set(x.k, [...(groups.get(x.k) ?? []), x]);
-  const texts = [...groups.entries()]
-    .map(([k, xs]) => `<div class="ad-q"><p class="qt">${esc(labelOf(k))} <span class="hint">${xs.length}</span></p><ul class="ad-t">${xs.map((x) => `<li><p>${esc(x.t)}</p><span>${esc(when(x.at))}</span></li>`).join("")}</ul></div>`)
-    .join("");
+  // Pictures people attached go under their feedback; pictures with no feedback text get their own list.
+  const picsOf = new Map((a.pics ?? []).map((p) => [p.r, p.f]));
+  const thumbs = (f: string[] | undefined) =>
+    f?.length ? `<div class="ad-pics">${f.map((n) => `<a class="ad-pic" data-path="${esc(n)}" target="_blank" rel="noopener" aria-label="${L("เปิดรูปเต็ม", "Open full picture")}"><img alt="" loading="lazy"></a>`).join("")}</div>` : "";
+  const withText = new Set(a.texts.filter((x) => x.k === "more" && x.r).map((x) => x.r));
+  const loose = (a.pics ?? []).filter((p) => !withText.has(p.r));
+  const texts =
+    [...groups.entries()]
+      .map(([k, xs]) => `<div class="ad-q"><p class="qt">${esc(labelOf(k))} <span class="hint">${xs.length}</span></p><ul class="ad-t">${xs.map((x) => `<li><p>${esc(x.t)}</p>${k === "more" && x.r ? thumbs(picsOf.get(x.r)) : ""}<span>${esc(when(x.at))}</span></li>`).join("")}</ul></div>`)
+      .join("") +
+    (loose.length ? `<div class="ad-q"><p class="qt">${L("รูปที่แนบมา ไม่มีข้อความ", "Pictures sent without text")} <span class="hint">${loose.length}</span></p><ul class="ad-t">${loose.map((p) => `<li>${thumbs(p.f)}<span>${esc(when(p.at))}</span></li>`).join("")}</ul></div>` : "");
+  const emails = a.emails ?? [];
   app.innerHTML =
     `<div class="card ad-head"><div class="ad-top"><div><p class="tag">${L("ดูได้เฉพาะแอดมิน", "Admins only")}${IS_TEST ? ` · ${L("เว็บทดลอง คำตอบทดสอบ", "Test site, test answers")}` : ""}</p><h1>${L("ผลแบบสอบถาม SAMECOR", "SAMECOR survey results")}</h1></div><button type="button" class="btn" id="ad-refresh">${L("อัปเดต", "Refresh")}</button></div>` +
     `<div class="ad-nums"><div><b>${a.total}</b><span>${L("คนตอบแล้ว", "answers")}</span></div><div><b>${a.last_at ? esc(when(a.last_at)) : "–"}</b><span>${L("ตอบล่าสุด", "latest")}</span></div></div>` +
@@ -69,7 +78,27 @@ function page(a: Admin, stats: Stats) {
     (a.by_source.length ? `<p class="qt">${L("มาจากลิงก์ไหน", "Where they came from")}</p><p class="hint">${a.by_source.map((x) => `${esc(x.s || L("เปิดลิงก์ตรง", "direct"))} ${x.n}`).join(" · ")}</p>` : "") +
     `<p class="hint small">${L("อัปเดตเองทุก 1 นาที", "Updates itself every minute")}</p></div>` +
     `<div id="dash">${dashboard({ stats, mine: {}, exact: true, counts: true }, IS_TEST)}</div>` +
-    `<section class="card dsec"><div class="dh"><div><h2>${L("ข้อความที่คนพิมพ์", "What people typed")}</h2><p class="hint">${L("ช่องอื่นๆ และข้อเสนอแนะ ใหม่สุดอยู่บน", "Other boxes and feedback, newest first")}</p></div></div>${texts || `<p class="hint">${L("ยังไม่มีคนพิมพ์ข้อความ", "Nobody has typed anything yet")}</p>`}</section>`;
+    `<section class="card dsec"><div class="dh"><div><h2>${L("ข้อความที่คนพิมพ์", "What people typed")}</h2><p class="hint">${L("ช่องอื่นๆ และข้อเสนอแนะ ใหม่สุดอยู่บน", "Other boxes and feedback, newest first")}</p></div></div>${texts || `<p class="hint">${L("ยังไม่มีคนพิมพ์ข้อความ", "Nobody has typed anything yet")}</p>`}</section>` +
+    `<section class="card dsec"><div class="dh"><div><h2>${L("อีเมลที่ขอให้แจ้งตอน Marketplace เปิด", "Emails for the Marketplace launch")} <span class="hint">${emails.length}</span></h2><p class="hint">${L("ใช้แจ้งตอน Marketplace เปิดเท่านั้น ตามที่บอกคนตอบไว้", "Only for the Marketplace launch note, as the survey promised")}</p></div></div>${
+      emails.length
+        ? `<ul class="ad-mail">${emails.map((x) => `<li><span>${esc(x.e)}</span><span class="hint small">${esc(when(x.at))}</span></li>`).join("")}</ul><button type="button" class="btn ghost" id="ad-copy" data-all="${esc(emails.map((x) => x.e).join(", "))}">${L("คัดลอกอีเมลทั้งหมด", "Copy all emails")}</button>`
+        : `<p class="hint">${L("ยังไม่มีใครใส่อีเมล", "No emails yet")}</p>`
+    }</section>`;
+  void signPics();
+}
+
+/** Private pictures open through short-lived signed links (admins only, storage policy "survey-uploads admin read"). */
+async function signPics() {
+  const els = [...app.querySelectorAll<HTMLAnchorElement>(".ad-pic[data-path]")];
+  if (!sb || !els.length) return;
+  const { data } = await sb.storage.from("survey-uploads").createSignedUrls(els.map((e) => e.dataset.path ?? ""), 3600);
+  els.forEach((e, i) => {
+    const url = data?.[i]?.signedUrl;
+    if (!url) return e.classList.add("ad-miss");
+    e.href = url;
+    const img = e.querySelector("img");
+    if (img) img.src = url;
+  });
 }
 
 async function load() {
@@ -104,6 +133,11 @@ async function load() {
 app.addEventListener("click", (e) => {
   const el = e.target as HTMLElement;
   if (el.closest("#ad-refresh")) return void load();
+  const copy = el.closest<HTMLButtonElement>("#ad-copy");
+  if (copy) {
+    void navigator.clipboard?.writeText(copy.dataset.all ?? "").then(() => (copy.textContent = L("คัดลอกแล้ว", "Copied")));
+    return;
+  }
   const tg = el.closest<HTMLButtonElement>(".f-tg");
   if (!tg) return;
   const rows = tg.previousElementSibling as HTMLElement | null;
