@@ -65,7 +65,6 @@ export async function uploadProjectVideoWithPoster(
   try {
     const posterUrl = await uploadProjectImage(posterFile, userId, folder, tier, {
       skipCompression: true,
-      fastQuotaCheck: true,
     });
     return { url, posterUrl };
   } catch {

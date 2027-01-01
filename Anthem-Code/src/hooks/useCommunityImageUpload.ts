@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { uploadProjectImage } from "@/lib/uploadImage";
-import { prefetchAnthemStorageUsage } from "@/lib/anthemStorageUsage";
 import {
   canAddCommunityImage,
   communityMediaLimitMessage,
@@ -67,7 +66,6 @@ export function useCommunityImageUpload({
       if (!userId) return;
       const url = await uploadProjectImage(file, userId, folder, tier, {
         skipCompression: true,
-        fastQuotaCheck: true,
       });
       if (replaceUrl) {
         setMediaItems((items) =>
@@ -97,13 +95,11 @@ export function useCommunityImageUpload({
       cropOpenRef.current = true;
       replaceUrlRef.current = next.replaceUrl ?? null;
       if (next.file) {
-        prefetchAnthemStorageUsage(userId);
         setCropFile(next.file);
         setUploadingGallery(false);
         return;
       }
       if (next.sourceUrl) {
-        prefetchAnthemStorageUsage(userId);
         const file = await urlToImageFile(next.sourceUrl);
         setCropFile(file);
         setUploadingGallery(false);

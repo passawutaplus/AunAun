@@ -211,7 +211,6 @@ const CommunityCommentSection = ({ postId }: Props) => {
     setUploadingImage(true);
     try {
       const url = await uploadProjectImage(file, user.id, `community-comments/${postId}`, tier, {
-        fastQuotaCheck: true,
       });
       setImageUrls((prev) => [...prev, url].slice(0, 1));
     } catch (err) {

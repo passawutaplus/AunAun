@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ANTHEM_MEDIA_BUCKET } from "@/lib/storageQuotas";
 import { PROJECT_ASSETS_BUCKET } from "@/lib/projectAssetStorage";
-import { invalidateAnthemStorageCache } from "@/lib/anthemStorageUsage";
 
 const UUID = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
 const UUID_RE = new RegExp(`^${UUID}$`, "i");
@@ -114,7 +113,6 @@ export async function removeUnreferencedProjectFiles(snapshot: ProjectFileSnapsh
 
     await removeInChunks(ANTHEM_MEDIA_BUCKET, media);
     await removeInChunks(PROJECT_ASSETS_BUCKET, assets);
-    if (media.length || assets.length) invalidateAnthemStorageCache(userId);
   } catch (e) {
     console.warn("[project-media] cleanup skipped", e);
   }

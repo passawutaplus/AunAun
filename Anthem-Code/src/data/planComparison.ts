@@ -87,10 +87,10 @@ export const PLAN_COMPARISON_ROWS: PlanComparisonRow[] = [
   {
     label: "SAMECOR Storage",
     values: {
-      free: ANTHEM_STORAGE_LABEL.free,
-      pro: ANTHEM_STORAGE_LABEL.pro,
-      pro_plus: ANTHEM_STORAGE_LABEL.pro_plus,
-      inhouse: ANTHEM_STORAGE_LABEL.inhouse,
+      free: ANTHEM_STORAGE_LABEL,
+      pro: ANTHEM_STORAGE_LABEL,
+      pro_plus: ANTHEM_STORAGE_LABEL,
+      inhouse: ANTHEM_STORAGE_LABEL,
     },
   },
   {

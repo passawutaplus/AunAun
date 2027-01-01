@@ -450,7 +450,6 @@ const CollabDialog = ({
       const added: string[] = [];
       for (const file of Array.from(files).slice(0, slots)) {
         const url = await uploadProjectImage(file, user.id, "collab-brief", "free", {
-          fastQuotaCheck: true,
         });
         added.push(url);
       }

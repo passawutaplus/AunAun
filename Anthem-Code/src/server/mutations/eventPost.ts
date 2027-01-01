@@ -55,7 +55,7 @@ export async function uploadEventPicture(
     return { kind: "image", url: g.url };
   }
   if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) throw new Error("ไฟล์ไม่ใช่รูปภาพ");
-  const url = await uploadProjectImage(file, userId, EVENT_FOLDER, tier, { reporter, signal, fastQuotaCheck: true });
+  const url = await uploadProjectImage(file, userId, EVENT_FOLDER, tier, { reporter, signal });
   return { kind: "image", url };
 }
 
@@ -69,6 +69,5 @@ export async function uploadEventPdf(file: File, userId: string, tier: Tier): Pr
     folder: EVENT_FOLDER,
     tier,
     stage: UPLOAD_STAGE.uploadingImage,
-    fastQuotaCheck: true,
   });
 }

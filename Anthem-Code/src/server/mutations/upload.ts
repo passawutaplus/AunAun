@@ -21,7 +21,7 @@ import { setCatalogWork } from "./studio";
 
 /**
  * Mock Upload: "≤ 20 MB" per file — the file that is stored, after compression (owner rule), so an
- * iPhone MOV that shrinks under it goes up. The storage quota of the plan still applies.
+ * iPhone MOV that shrinks under it goes up. There is no total storage cap.
  */
 export const WORK_FILE_MAX_BYTES = 20 * 1024 * 1024;
 const VIDEO_TOO_BIG = "ย่อแล้วยังเกิน 20 MB ลองตัดคลิปให้สั้นลงนะ";
@@ -32,7 +32,7 @@ export type UploadedWorkFile = { kind: "image" | "video"; url: string; poster?: 
 
 /**
  * One picture or video of a work into `project-media` (the old editor's pipeline: HEIC → JPEG,
- * compression, quota check). Large GIFs come back as a looping video.
+ * compression). Large GIFs come back as a looping video.
  */
 export async function uploadWorkFile(
   file: File,
@@ -48,7 +48,7 @@ export async function uploadWorkFile(
     const g = await uploadProjectGif(file, userId, folder, tier, reporter, signal);
     return { kind: g.isVideo ? "video" : "image", url: g.url };
   }
-  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, fastQuotaCheck: true, workQuality: true, watermark });
+  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, workQuality: true, watermark });
   return { kind: "image", url };
 }
 
@@ -82,7 +82,7 @@ async function uploadWorkVideo(
   const poster = (await posterFile) ?? (signal.aborted ? null : await extractVideoPosterWithFfmpeg(prepared).catch(() => null));
   if (!poster || signal.aborted) return { kind: "video", url };
   try {
-    const posterUrl = await uploadProjectImage(poster, userId, folder, tier, { skipCompression: true, fastQuotaCheck: true, signal });
+    const posterUrl = await uploadProjectImage(poster, userId, folder, tier, { skipCompression: true, signal });
     return { kind: "video", url, poster: posterUrl };
   } catch {
     return { kind: "video", url };

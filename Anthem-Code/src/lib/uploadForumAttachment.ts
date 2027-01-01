@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { sharedStorage } from "@/integrations/supabase/sharedStorageClient";
 import type { Tier } from "@/core/subscription/useSubscription";
-import { assertAnthemStorageAvailable, bumpAnthemStorageCache } from "@/lib/anthemStorageUsage";
 import {
   assertForumAttachmentAllowed,
   FORUM_ATTACH_STAGING_BUCKET,
@@ -68,7 +67,6 @@ export async function uploadAndScanForumAttachment(
   }
 
   onProgress?.("กำลังอัปโหลดไฟล์…");
-  await assertAnthemStorageAvailable(userId, tier, uploadFile.size);
 
   const safeName = uploadFile.name.replace(/[^\w.\-()\u0E00-\u0E7F]+/g, "_").slice(0, 120);
   const path = `${userId}/${crypto.randomUUID()}-${safeName}`;
@@ -81,8 +79,6 @@ export async function uploadAndScanForumAttachment(
       upsert: false,
     });
   if (upErr) throw upErr;
-
-  bumpAnthemStorageCache(userId, uploadFile.size);
 
   const { data: row, error: insErr } = await forumDb
     .from("forum_attachments")
