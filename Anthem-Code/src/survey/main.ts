@@ -245,6 +245,11 @@ function getApp(): string {
   return `<div class="stores">${APPLE_BTN()}${PLAY_BTN()}</div>`;
 }
 
+/** The web button and share, at the top of the thank-you page and again at its end (owner 2027-01-01: no scrolling back up). */
+function goRow(id: string): string {
+  return `<div class="go-row"><a class="btn main" href="/">${IN_APP ? L("กลับไปหน้าแรก SAMECOR", "Back to SAMECOR home") : L("ไปที่เว็บ SAMECOR", "Go to SAMECOR")}</a><button type="button" class="btn icon" id="${id}" aria-label="${L("แชร์ชวนเพื่อนมาร่วมสร้าง", "Share with friends")}" title="${L("แชร์", "Share")}">${SHARE_ICON}</button></div>`;
+}
+
 /** "คุณเป็นสายไหน": shown above the results once the answers are in. */
 function personaCard(): string {
   const p = st.persona;
@@ -262,7 +267,7 @@ function draw() {
   if (st.step >= last) {
     app.innerHTML = `<div class="card head thanks"><img class="logo" src="/brand/logo-horizontal-black.svg" alt="SAMECOR" width="150" height="30"><div class="ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${L("ขอบคุณที่มาร่วมสร้าง SAMECOR ด้วยกัน", "Thank you for helping build SAMECOR")}</h1><p class="lead">${L("ดูด้านล่างว่าคนอื่นคิดเหมือนคุณไหม แล้วมาเจอกันใน SAMECOR", "See below whether others think like you, then come and join us on SAMECOR")}</p>
 ${getApp()}
-<div class="go-row"><a class="btn main" href="/">${IN_APP ? L("กลับไปหน้าแรก SAMECOR", "Back to SAMECOR home") : L("ไปที่เว็บ SAMECOR", "Go to SAMECOR")}</a><button type="button" class="btn icon" id="share" aria-label="${L("แชร์ชวนเพื่อนมาร่วมสร้าง", "Share with friends")}" title="${L("แชร์", "Share")}">${SHARE_ICON}</button></div><p class="hint" id="note" aria-live="polite"></p></div>${personaCard()}<div id="dash">${results()}</div>`;
+${goRow("share")}<p class="hint" id="note" aria-live="polite"></p></div>${personaCard()}<div id="dash">${results()}</div><div class="card end">${getApp()}${goRow("share-end")}</div>`;
     return;
   }
   const s = SECTIONS[st.step];
@@ -526,6 +531,17 @@ app.addEventListener("input", (e) => {
 
 app.addEventListener("click", (e) => {
   const el = e.target as HTMLElement;
+  const tg = el.closest<HTMLButtonElement>(".f-tg");
+  if (tg) {
+    const rows = tg.previousElementSibling as HTMLElement | null;
+    const open = tg.getAttribute("aria-expanded") !== "true";
+    if (rows) rows.hidden = !open;
+    tg.setAttribute("aria-expanded", String(open));
+    tg.textContent = (open ? tg.dataset.less : tg.dataset.more) ?? "";
+    // Closing from the bottom: keep the button where the eye is.
+    if (!open && tg.getBoundingClientRect().top < 0) tg.scrollIntoView({ block: "center" });
+    return;
+  }
   const x = el.closest<HTMLElement>("[data-x]");
   if (x) {
     const [gone] = pics.splice(Number(x.dataset.x), 1);
@@ -556,7 +572,7 @@ app.addEventListener("click", (e) => {
   else if (id === "next") next();
   else if (id === "back") go(st.step - 1);
   else if (id === "zoom-close") closeZoom();
-  else if (id === "share") {
+  else if (id === "share" || id === "share-end") {
     const p = st.persona;
     openShare({
       url: `${location.origin}/survey?src=friend`,

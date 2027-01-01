@@ -84,7 +84,6 @@ h2:focus { outline: none; }
 .devices.row .phone { width: min(31%, 170px); aspect-ratio: 360 / 600; padding-top: 14px; background: #f7f7f5; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
 .devices.row .phone img { height: 100%; -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
 @media (hover: hover) { .laptop .scr:hover, .phone:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22); } }
-@media (min-width: 1024px) { .sec .devices { margin-inline: -40px; } }
 @media (orientation: landscape) and (max-height: 820px) and (min-width: 700px) { .devices { max-width: 540px; margin-inline: auto; } }
 
 /* Questions */
@@ -158,6 +157,9 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .pline { max-width: 30em; margin: 10px auto 0; text-wrap: balance; }
 .persona .small { margin-top: 14px; }
 .thanks #note { margin-top: 12px; }
+.card.end { padding: 18px 22px 22px; margin-top: 12px; }
+.card.end .stores { margin: 4px 0 16px; }
+.card.end .qr { margin: 0 0 14px; }
 @media (max-width: 360px) { .badge img { height: 42px; } }
 
 .dash h2 { margin-bottom: 4px; }
@@ -292,8 +294,8 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .dh { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
 .dh h2 { font-size: 19px; margin: 0; }
 .dh .hint { margin: 0; }
-.dico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--redsoft); color: var(--red-strong); display: grid; place-items: center; }
-.dico svg { width: 22px; height: 22px; }
+.dico { flex: none; width: 26px; height: 26px; color: var(--red-strong); display: grid; place-items: center; }
+.dico svg { width: 24px; height: 24px; }
 .ch-block { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .ch-block .qt { margin-bottom: 2px; }
 .ch-block .hint b { color: var(--ink); }
@@ -305,13 +307,10 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .hb { margin-top: 8px; }
 /* Folded rows past the top 3 (owner 2027-01-01). */
 .fold { margin-top: 2px; }
-.fold > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--red-strong); background: var(--card); }
-.fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
-.fold[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
-.fold > summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-.fold .f-close, .fold[open] .f-open { display: none; }
-.fold[open] .f-close { display: inline; }
+.f-tg { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 14px; color: var(--red-strong); background: var(--card); }
+.f-tg::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.f-tg[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-2px); }
+.f-tg:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 .hr { margin: 10px 0; }
 .hr .lab { display: flex; justify-content: space-between; gap: 10px; font-size: 0.9375rem; margin-bottom: 4px; }
 .hr .lab b { flex: none; }

@@ -74,7 +74,8 @@ function barList(r: { l: string; c: number }[], n: number, mine: string[], label
   const head = r.slice(0, FOLD).map(row).join("");
   const rest = r.slice(FOLD);
   if (!rest.length) return `<div class="hb">${head}</div>`;
-  return `<div class="hb">${head}<details class="fold"><summary><span class="f-open">${L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`)}</span><span class="f-close">${L("ย่อ", "Show less")}</span></summary>${rest.map(row).join("")}</details></div>`;
+  // The button sits under the rows, so once open "ย่อ" is at the bottom of the question (owner 2027-01-01).
+  return `<div class="hb">${head}<div class="fold"><div class="f-rows" hidden>${rest.map(row).join("")}</div><button type="button" class="f-tg" aria-expanded="false" data-more="${esc(L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`))}" data-less="${esc(L("ย่อ", "Show less"))}">${L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`)}</button></div></div>`;
 }
 
 /** Many-choice questions, most picked first. With every count (exact), every choice shows, 0 included. */
@@ -161,8 +162,9 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   const lc = c.stats.questions[left]?.choices ?? {};
   const rc = c.stats.questions[right]?.choices ?? {};
   const rn = Math.max(0, nOf(c, right) - (rc[NO_ART] ?? 0));
-  const lYes = lc[leftYes[0]] ?? 0;
-  const rYes = rc[OPEN_YES[0]] ?? 0;
+  // Interested counts 1, "see first" half, not interested 0 (owner 2027-01-01).
+  const lYes = (lc[leftYes[0]] ?? 0) + (lc[leftYes[1]] ?? 0) / 2;
+  const rYes = (rc[OPEN_YES[0]] ?? 0) + (rc[OPEN_YES[1]] ?? 0) / 2;
   if (!c.exact && !lYes && !rYes) return chart(title, "", waiting(c, left));
   const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
   const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
@@ -170,7 +172,7 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   return chart(
     title,
     "",
-    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("นับคนที่ตอบ สนใจ", "Counts Interested")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
+    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("สนใจ นับเต็ม · ขอดูก่อน นับครึ่ง", "Interested counts in full, Wait and see counts half")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
   );
 }
 
