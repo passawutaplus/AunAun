@@ -941,8 +941,8 @@
   .paints.many button { width: 44px; height: 44px; } .paints.many i { width: 32px; height: 32px; }
   .set-head { margin: 4px 4px 16px; } .set-head h2 { font-size: 26px; } .set-head p { color: var(--ink-3); }
 
-  .hero-pic { position: relative; }
-  .on-wall { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255, 255, 255, .92); font-size: 14px; box-shadow: 0 2px 14px rgba(40, 41, 41, .14); } .on-wall svg { width: 18px; height: 18px; }
+  .on-wall { font-size: 14px; } .on-wall > span { display: none; }
+  @media (min-width: 1000px) { .on-wall { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 18px 0 14px; border-radius: 999px; } .on-wall > span { display: inline; } }
 
   /* A work's page: the picture, one card to buy from, then the words straight on the page. */
   .art { grid-template-columns: 1.35fr 1fr; grid-template-areas: "pic buy" "about buy"; grid-template-rows: auto 1fr; gap: 48px 48px; }
@@ -1003,7 +1003,7 @@
   }
   @media (max-width: 600px) {
     .art { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pic" "buy" "about"; grid-template-rows: none; gap: 20px; } .art > .about { gap: 40px; padding: 24px 6px 0; }
-    .card.buy { padding: 24px 22px; } .more-works { margin: 56px 6px 0; } .on-wall { right: 2px; }
+    .card.buy { padding: 24px 22px; } .more-works { margin: 56px 6px 0; }
     .wall > svg { max-height: none; } .wall-pick { display: grid; gap: 12px; } .set-head h2 { font-size: 22px; }
     .tiles.five { grid-template-columns: repeat(3, 1fr); row-gap: 12px; } .tiles.five > :nth-child(4) { border-left: 0; }
     .numbers, .numbers tbody, .numbers tr, .numbers th { display: block; } .numbers thead { display: none; } .numbers tr { display: grid; grid-template-columns: repeat(5, 1fr); padding: 12px 0; border-top: 1px solid var(--divider); }
