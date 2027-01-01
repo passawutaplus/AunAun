@@ -76,7 +76,11 @@ export async function makeCoverClip(source: Blob, signal?: AbortSignal): Promise
 
 /** Makes the card clip of a cover video and stores it beside the work's files. Returns its public URL. */
 export async function uploadCoverClip(source: Blob, userId: string, folder: string, tier: Tier, signal?: AbortSignal): Promise<string> {
-  const clip = await makeCoverClip(source, signal);
+  return storeCoverClip(await makeCoverClip(source, signal), userId, folder, tier, signal);
+}
+
+/** Stores a clip made by makeCoverClip beside the work's files. Returns its public URL. */
+export async function storeCoverClip(clip: File, userId: string, folder: string, tier: Tier, signal?: AbortSignal): Promise<string> {
   return uploadAnthemMedia({
     file: clip,
     ext: "mp4",

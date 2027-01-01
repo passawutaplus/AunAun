@@ -173,15 +173,23 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
       const ac = new AbortController();
       aborts.current.set(key, ac);
       patch(id, { clipState: "making" });
+      let step = "wait";
       const job = (async () => {
         // One transcoder for the page: let the uploads still running finish first.
         const others = [...jobs.current.entries()].filter(([k]) => !k.startsWith("clip:")).map(([, j]) => j);
         await Promise.allSettled(others);
         if (ac.signal.aborted) return;
         const local = files.current.get(id);
-        const source = local ?? (await fetch(m.url, { signal: ac.signal }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))));
-        const { uploadCoverClip } = await import("@/lib/videoCoverClip");
-        const url = await uploadCoverClip(source, uid, folderRef.current, tier, ac.signal);
+        step = "download";
+        // no-store: the page's <video> already fetched this file without CORS, and a cached copy of that
+        // answer (no Access-Control-Allow-Origin) makes this fetch fail in Chrome.
+        const source =
+          local ?? (await fetch(m.url, { signal: ac.signal, cache: "no-store" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`)))));
+        step = "encode";
+        const { makeCoverClip, storeCoverClip } = await import("@/lib/videoCoverClip");
+        const clip = await makeCoverClip(source, ac.signal);
+        step = "upload";
+        const url = await storeCoverClip(clip, uid, folderRef.current, tier, ac.signal);
         if (ac.signal.aborted) return;
         // Still the same video (not replaced meanwhile).
         if (now.current[id]?.url === m.url) patch(id, { clip: url, clipState: undefined });
@@ -190,7 +198,10 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
           if (ac.signal.aborted) return;
           // The card keeps its picture; the editor says so and offers to try again (owner 2027-01-01).
           if (now.current[id]?.url === m.url) patch(id, { clipState: "failed" });
-          captureException(e, { where: "cover-clip" });
+          // The reason goes in the context: a "Failed to fetch" message would be dropped as a network failure.
+          const reason = e instanceof Error ? e.message : String(e);
+          console.warn("[cover-clip]", step, reason);
+          captureException(new Error(`Cover clip failed at ${step}`), { where: "cover-clip", step, reason: reason.slice(0, 300) });
         })
         .finally(() => {
           if (ac.signal.aborted && now.current[id]?.clipState === "making") patch(id, { clipState: undefined });
