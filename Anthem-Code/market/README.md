@@ -92,7 +92,7 @@ npx vite preview --host 127.0.0.1 --port 4179                      # a build mad
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
 node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
-node market/tools.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide]   # the wall, notify me, gifts, filters and sets, numbers, shop codes, text on a work
+node market/tools.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide]   # the wall and other places, notify me, gifts, filters and sets, numbers, shop codes, text on a work
 node tests/bot-simulation/run.cjs http://127.0.0.1:8788 <folder> [bot ids]   # 20 made-up people + a crawl, 200 events; several addresses, comma between them, run side by side. Clears that copy. Writes results.json and a picture of everything odd
 ```
 
@@ -121,7 +121,8 @@ After the review of 30 Dec 2026 (`sql/018_after_review.sql`): bills above ฿130
 
 All in `sql/019_decide_and_tools.sql`. Until it is installed these parts stay hidden and the rest works as before (`LATER` in `api/_market/queries.js`).
 
-- **On a wall** (`wall.tsx`): drawn rooms in centimetres, so the work has its real size. Only for flat works with a width and height. Or on a photo of the buyer's own wall, moved and sized by hand: the photo never leaves the page.
+- **See it in place** (`place.tsx`): every parcel with a width and height, at its real size in a drawn room in centimetres. `placeOf` picks the place by kind: wall, table or shelf, floor, laptop/bottle/phone (several stickers), bag, rail, stand. Or on a photo of the buyer's own, which never leaves the page; "Real size" draws a line over something known and sets the photo's scale.
+  - The picture is the cover with its background taken away (`cutout.ts`, U²-Netp through onnxruntime in the browser, 15 MB once, loaded on the first try). Flat works with four corners are turned level; sticker sheets come apart. The artist can give up to three pictures of their own (`extras.views`) or switch it off (`extras.place_off`), SQL 021.
 - **Notify me** (`waits`): one notice when a work can be bought again, then the wait ends. Whoever pays first has it.
 - **Gift** (`orders.gift`): a message the artist prints as a card, and a request to leave prices out of the box.
 - **Finding** (`find.tsx`): size, colour, shape, room and sets. Colours are read from the picture in the browser (`colours.ts`), and the artist can change them. Sets are made in Back office › Slides. Nothing is added to the front page.

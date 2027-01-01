@@ -6,7 +6,7 @@ import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
-import { boxOf, piecesOf } from "../cutout";
+import { boxOf, cornersOf, piecesOf } from "../cutout";
 import { placeOf } from "../place";
 
 const dir = resolve(__dirname, "../../../market/sql"), files = readdirSync(dir).sort();
@@ -44,7 +44,7 @@ describe("the artist's pictures for it", () => {
 it("every kind of work has its place, and one without a size has none", () => {
   const at = (category: string, specs: object = {}) => placeOf({ category, specs: { w: 10, h: 10, ...specs } });
   expect([at("painting"), at("art_toy"), at("sculpture", { h: 120 }), at("sticker"), at("accessory", { what: "Keyring" }), at("accessory", { what: "Earrings" }), at("accessory", { what: "Bag" }), at("clothing"), at("object", { what: "Mirror" })])
-    .toEqual(["wall", "table", "floor", "thing", "bag", "table", "rail", "rail", "wall"]);
+    .toEqual(["wall", "table", "floor", "thing", "bag", "stand", "rail", "rail", "wall"]);
   expect(placeOf({ category: "art_toy", specs: { w: 10 } })).toBe("");
 });
 
@@ -57,10 +57,20 @@ describe("cutting out", () => {
     draw(d, 20, 30, 40, 50);
     expect(boxOf(d, W, H)).toMatchObject({ x: 20, y: 30, w: 40, h: 50, fill: 1 });
   });
+  it("finds the corners of a turned print, and none on a round or open shape", () => {
+    const shape = (on: (x: number, y: number) => boolean) => { const d = paper([0, 0, 0, 0]); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) draw(d, x, y, 1, 1); return d; };
+    const a = (8 * Math.PI) / 180, turned = shape((x, y) => { const X = x - 60, Y = y - 80; return Math.abs(X * Math.cos(a) + Y * Math.sin(a)) < 30 && Math.abs(Y * Math.cos(a) - X * Math.sin(a)) < 45; });
+    const c = cornersOf(turned, W, H)!;
+    expect(Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) / 60).toBeCloseTo(1, 1);
+    expect(Math.hypot(c[3][0] - c[0][0], c[3][1] - c[0][1]) / 90).toBeCloseTo(1, 1);
+    expect(cornersOf(shape((x, y) => Math.hypot(x - 60, y - 80) < 40), W, H)).toBeNull();
+  });
   it("takes a sheet of stickers apart, and leaves a picture printed to the edge whole", () => {
     const d = paper([250, 250, 248, 255]);
     draw(d, 15, 20, 30, 30); draw(d, 70, 20, 30, 30); draw(d, 15, 90, 30, 40);
     expect(piecesOf(d, W, H).map((p) => p.box.slice(0, 2).map((n) => Math.round(n / 10)))).toEqual([[1, 2], [7, 2], [1, 9]]);
+    // The artist says two: the nearest two are one.
+    expect(piecesOf(d, W, H, 2)).toHaveLength(2);
     const full = paper([250, 250, 248, 255]); draw(full, 0, 0, W, 60);
     expect(piecesOf(full, W, H)).toEqual([]);
   });

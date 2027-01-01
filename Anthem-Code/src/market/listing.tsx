@@ -59,7 +59,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   // "See it in place": the cover by itself, or pictures made for it.
   const madeViews = useRows(l ? "viewsOf" : null, [l?.id])?.[0]?.views as string[] | undefined;
   const views = f.views ?? madeViews ?? [], placeOff = f.placeOff ?? !!was?.place_off;
-  const [tryIt, setTryIt] = useState(false);
+  const [tryIt, setTryIt] = useState(false), [cutting, setCutting] = useState(false);
   const cat = categoryOf(f.category);
   /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
   const fromPost = async (link: string) => {
@@ -181,11 +181,11 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
         {f.apart && table(["ship", "more", "weight"], null)}
       </>}
     </> },
-    !!place && { key: "place", label: "See it in place", needs: [], info: "wall", say: placeOff ? tx("ปิดอยู่", "Off") : views.length ? `${views.length} ${tx("ภาพ", views.length > 1 ? "pictures" : "picture")}` : tx("ใช้ภาพปก", "Uses the cover"), body: <>
+    !digital && (place || placeOf({ category: f.category, specs: { ...specs, w: 10, h: 10 } })) && { key: "place", label: "See it in place", needs: [], info: "wall", say: !place ? tx("ใส่ขนาดก่อน", "Needs a size") : placeOff ? tx("ปิดอยู่", "Off") : views.length ? `${views.length} ${tx("ภาพ", views.length > 1 ? "pictures" : "picture")}` : tx("ใช้ภาพปก", "Uses the cover"), body: !place ? <p className="th">{tx("ใส่ความกว้างและความสูงในหัวข้อ Details ก่อน ลูกค้าจะได้ลองวางงานในห้องด้วยขนาดจริง", "Add its width and height under Details first. Buyers can then see it in a room at its real size")}</p> : <>
       <label className="check"><input type="checkbox" checked={!placeOff} onChange={(e) => setF({ ...f, placeOff: !e.target.checked })} />Buyers can try it {PLACES[place].button.toLowerCase()}</label>
       {!placeOff && <>
-        <PlacePics place={place} value={views} onChange={(v) => setF((x) => ({ ...x, views: v }))} />
-        {f.image && <Btn kind="line" onClick={() => setTryIt(true)}><span className="with-icon"><Icon name="room" />Try it</span></Btn>}
+        <PlacePics place={place} flat={f.category === "book" || f.category === "card"} value={views} onCutting={setCutting} onChange={(change) => setF((x) => ({ ...x, views: change(x.views ?? madeViews ?? []) }))} />
+        {f.image && <Btn kind="line" disabled={cutting} onClick={() => setTryIt(true)}><span className="with-icon"><Icon name="room" />Try it</span></Btn>}
         {tryIt && <InPlace l={{ ...l, id: l?.id ?? "new", title: f.title || tx("งานของคุณ", "Your work"), image: f.image, category: f.category, specs } as Row} variants={[]} views={views} onClose={() => setTryIt(false)} />}
       </>}
     </> },
@@ -288,7 +288,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
           {tried && done < needed.length && <p className="warn" role="alert">{tx("ยังขาด", "Still needed")}: {(Object.keys(bad) as Need[]).filter((k) => bad[k]).flatMap((k) => (k === "specs" ? which : [NEEDS[k]])).join(", ")}</p>}
         </div>
       </div>
-      <div className="acts end hold" {...(open ? { inert: "" } : {})}>{l ? <BackBtn /> : <Btn kind="line" onClick={draft}>Save draft</Btn>}<Btn onClick={save}>Save</Btn></div>
+      <div className="acts end hold" {...(open ? { inert: "" } : {})}>{l ? <BackBtn /> : <Btn kind="line" disabled={cutting} onClick={draft}>Save draft</Btn>}<Btn disabled={cutting} onClick={save}>{cutting ? "Cutting it out" : "Save"}</Btn></div>
     </Sheet>
   );
 }
@@ -296,39 +296,44 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
 const SIDES: Record<Place, [string, string][]> = {
   wall: [["Straight on", "ถ่ายตรง ๆ"]], thing: [["Sticker 1", "ลายที่ 1"], ["Sticker 2", "ลายที่ 2"], ["Sticker 3", "ลายที่ 3"]],
   table: [["Front", "ด้านหน้า"], ["Angle", "เฉียง"], ["Side", "ด้านข้าง"]], floor: [["Front", "ด้านหน้า"], ["Angle", "เฉียง"], ["Side", "ด้านข้าง"]],
-  bag: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]], rail: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]],
+  bag: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]], stand: [["Front", "ด้านหน้า"], ["Side", "ด้านข้าง"]], rail: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]],
 };
+/** As a picture came and as it was cut, until the page is closed. */
+const both = new Map<string, string>();
 /** Pictures for "See it in place". The background goes by itself; one tap brings it back. */
-function PlacePics({ place, value, onChange }: { place: Place; value: string[]; onChange: (v: string[]) => void }) {
+function PlacePics({ place, flat, value, onChange, onCutting }: { place: Place; flat: boolean; value: string[]; onChange: (change: (was: string[]) => string[]) => void; onCutting: (on: boolean) => void }) {
   const { act } = useApp();
-  const [busy, setBusy] = useState(-1);
-  /** As it came and as it was cut, for as long as this page is open. */
-  const [both, setBoth] = useState<Record<string, string>>({});
-  const put = (i: number, src: string) => onChange(i < value.length ? value.map((v, j) => (j === i ? src : v)) : [...value, src]);
-  const load = (i: number, file?: File) => file && void (async () => {
-    setBusy(i);
+  const [busy, setBusy] = useState(false), [note, setNote] = useState("");
+  const names = SIDES[place], most = PLACES[place].most;
+  const load = (file?: File) => file && void (async () => {
+    setBusy(true); onCutting(true); setNote("");
     await act(async () => {
       const whole = await shrink(file, 1000, 0.85), cut = await cutOut(whole).catch(() => null);
-      if (!cut) return put(i, whole);
-      setBoth((b) => ({ ...b, [cut.src]: whole, [whole]: cut.src }));
-      put(i, cut.doubtful ? whole : cut.src);
+      if (!cut || cut.doubtful) { setNote(tx("แยกงานออกจากพื้นหลังไม่ได้ ลองถ่ายใหม่บนพื้นสีเดียว ให้เห็นทั้งชิ้น", "We couldn't tell the work from what is behind it. Try again on one plain colour, with the whole work in the picture")); if (!cut) return; }
+      const level = cut.flat && (flat || place === "wall" || place === "thing" || place === "rail") ? cut.flat.src : cut.src;
+      both.set(level, whole); both.set(whole, level);
+      onChange((was) => [...was, level]);
     });
-    setBusy(-1);
+    setBusy(false); onCutting(false);
   })();
   return (
     <>
-      <p className="th">{tx("ไม่ใส่ก็ได้ เราใช้ภาพปก ใส่แล้วสวยกว่า: ถ่ายบนพื้นเรียบสีเดียว เห็นทั้งชิ้น", "Optional: without them we use the cover. Best on one plain colour, with the whole work in the picture")}</p>
-      <div className="side-pics">{SIDES[place].slice(0, Math.min(SIDES[place].length, value.length + 1)).map(([name, th], i) => {
-        const src = value[i], other = src && both[src];
-        return (
-          <div key={name} className="side-pic">
-            {src ? <><span className="clear"><img src={src} alt={name} /></span><button type="button" className="off" aria-label={`Remove ${name}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><Icon name="close" /></button></>
-              : <label className="add">{busy === i ? <small role="status">{tx("กำลังตัดพื้นหลัง", "Cutting it out")}</small> : <><Icon name="camera" /><small>{name}</small></>}<input type="file" accept="image/*" aria-label={`Picture: ${name}`} disabled={busy >= 0} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(i, file); }} /></label>}
-            <small>{tx(th, name)}</small>
-            {other && <button type="button" className="link" onClick={() => put(i, other)}>{src.startsWith("data:image/jpeg") ? "Cut out" : "Keep background"}</button>}
-          </div>
-        );
-      })}</div>
+      <p className="th">{tx("ใส่ภาพสำหรับส่วนนี้ได้ ไม่ใส่ก็ใช้ภาพปก ถ่ายบนพื้นสีเดียว เห็นทั้งชิ้น เราตัดพื้นหลังให้", "Add pictures just for this, or leave it and we use the cover. Shoot the whole work on one plain colour: we cut the background away")}</p>
+      <div className="side-pics">
+        {value.map((src, i) => {
+          const other = both.get(src);
+          return (
+            <div key={`${i} ${src.length}`} className="side-pic">
+              <span className="clear"><img src={src} alt={`Picture ${i + 1}`} /></span><button type="button" className="off" aria-label={`Remove picture ${i + 1}`} onClick={() => onChange((was) => was.filter((_, j) => j !== i))}><Icon name="close" /></button>
+              <small>{i < most ? `${i + 1}` : tx("ไม่ได้ใช้กับงานชนิดนี้", "Not used for this kind")}</small>
+              {/* A whole photo has no edge to measure by, so only flat works and stickers may keep theirs. */}
+              {other && (place === "wall" || place === "thing" || src.startsWith("data:image/jpeg")) && <button type="button" className="link" onClick={() => onChange((was) => was.map((v, j) => (j === i ? other : v)))}>{src.startsWith("data:image/jpeg") ? "Cut out" : "Keep background"}</button>}
+            </div>
+          );
+        })}
+        {value.length < most && <div className="side-pic"><label className="add">{busy ? <small role="status">{tx("กำลังตัดพื้นหลัง", "Cutting it out")}</small> : <><Icon name="camera" /><small>{tx(names[value.length][1], names[value.length][0])}</small></>}<input type="file" accept="image/*" aria-label={`Picture: ${names[value.length][0]}`} disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(file); }} /></label></div>}
+      </div>
+      {note && <p className="warn" role="alert">{note}</p>}
     </>
   );
 }
