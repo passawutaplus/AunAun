@@ -1,24 +1,96 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Row } from "./market";
-import { Ask, BackBtn, Btn, Card, Field, Icon, Sheet, useApp, useRows } from "./ui";
+import { Ask, BackBtn, Btn, Card, Field, Icon, Sheet, errorText, useApp, useRows } from "./ui";
 import { baht, day, num, toSatang, tx } from "./words";
+import { MARKET_LINKS } from "./flag";
 
 /** What a code makes of a price: cut_price() in the database counts the same. */
 export const cutPrice = (satang: number, pct: number) => Math.min(satang, Math.max(Math.round((satang * (100 - pct)) / 10000) * 100, 1000));
 
-/** The shop's own codes a buyer can use here. `work` = on the page of a work, whose price is `price`. */
+/** A shop's coupon: a percentage, an amount, or the shipping (`off_satang` empty = all of it). Before 020_coupons.sql every one is a percentage. */
+const kindOf = (c: Row): "pct" | "amount" | "ship" => c.kind ?? "pct";
+export const couponName = (c: Row) => (kindOf(c) === "pct" ? `${c.pct}% off` : kindOf(c) === "amount" ? `${baht(c.off_satang)} off` : c.off_satang ? `${baht(c.off_satang)} off shipping` : "Free shipping");
+const rules = (c: Row) => [
+  c.min_satang > 0 ? tx(`ซื้อครบ ${baht(c.min_satang)}`, `From ${baht(c.min_satang)}`) : tx("ไม่มีขั้นต่ำ", "Any total"),
+  c.max_satang && tx(`ลดสูงสุด ${baht(c.max_satang)}`, `Up to ${baht(c.max_satang)}`), c.title,
+].filter(Boolean).join(" · ");
+
+const Stub = ({ c }: { c: Row }) => (
+  <span className="stub" aria-hidden="true">{kindOf(c) === "ship" ? <><Icon name="truck" /><small>{c.off_satang ? `−${baht(c.off_satang)}` : "Free"}</small></> : <><b>{kindOf(c) === "pct" ? `${c.pct}%` : baht(c.off_satang)}</b><small>off</small></>}</span>
+);
+/** One coupon as a ticket. `more` = a line of its own under the rules; children = what can be done with it. */
+export function Ticket({ c, more, tag, off, code, children }: { code?: boolean; c: Row; more?: ReactNode; tag?: string; off?: boolean; children?: ReactNode }) {
+  return (
+    <li className="ticket" data-kind={kindOf(c)} data-off={off ? "" : undefined}>
+      <Stub c={c} />
+      <div><b>{couponName(c)}</b><small>{rules(c)}</small>{more && <small className="more">{more}{tag && <span className="tag">{tag}</span>}</small>}
+        {c.ends_at && <small>{code ? `${c.code} · ` : ""}{tx("ถึง", "Until")} {day(c.ends_at)}</small>}</div>
+      {children}
+    </li>
+  );
+}
+
+/** The shop's own coupons: one quiet line, the tickets behind it. `work` = on the page of a work, whose price is `price`. */
 export function Codes({ shop, work, price }: { shop: string; work?: string; price?: number }) {
   const { m, me, act, login } = useApp();
   const rows = useRows("codesFor", [shop, work ?? null]);
+  const [open, setOpen] = useState(false);
   if (!rows?.length) return null;
+  const keep = (c: Row) => (me ? act(() => m.call(me, c.kind ? "shop_code_keep" : "shop_code_use", c.code), tx("เก็บแล้ว ใช้ให้ในตะกร้า", "Collected. It works in your cart")) : login(location.pathname));
   return (
-    <ul className="codes">{rows.slice(0, 3).map((c) => (
-      <li key={c.code}><Icon name="tag" />
-        <span><b>−{c.pct}%{price && price >= c.min_satang ? ` · ${baht(cutPrice(price, c.pct))}` : ""}</b><small>{[c.likers ? tx("ส่งให้คุณ เพราะคุณถูกใจงานนี้", "For you, because you like this work") : c.code, c.min_satang > (price ?? 0) && tx(`ครบ ${baht(c.min_satang)}`, `from ${baht(c.min_satang)}`), `${tx("ถึง", "until")} ${day(c.ends_at)}`].filter(Boolean).join(" · ")}</small></span>
-        {c.used ? <span className="tag">In your cart</span> : <button type="button" className="link" aria-label={`Use ${c.code}`} onClick={() => (me ? act(() => m.call(me, "shop_code_use", c.code), tx("ใช้โค้ดแล้ว ลดให้ในตะกร้า", "Done. The cart shows the new price")) : login(location.pathname))}>Use</button>}
-      </li>
-    ))}</ul>
+    <>
+      <button type="button" className="codes" onClick={() => setOpen(true)}>
+        <span className="lab">Coupons</span><span className="minis">{rows.slice(0, 3).map((c) => <span key={c.code}>{couponName(c)}</span>)}</span><Icon name="right" />
+      </button>
+      {open && (
+        <Sheet title="Coupons" info="coupons" onClose={() => setOpen(false)}>
+          <ul className="tickets">{rows.map((c) => (
+            <Ticket key={c.code} c={c} more={c.likers ? tx("ส่งให้คุณ เพราะคุณถูกใจงานนี้", "For you, because you like this work") : kindOf(c) === "pct" && price && price >= c.min_satang ? tx(`งานนี้เหลือ ${baht(Math.max(cutPrice(price, c.pct), price - (c.max_satang ?? price)))}`, `This work: ${baht(Math.max(cutPrice(price, c.pct), price - (c.max_satang ?? price)))}`) : undefined}>
+              {c.used ? <span className="got"><Icon name="check" />Collected</span> : <Btn onClick={() => keep(c)} label={`Collect ${c.code}`}>Collect</Btn>}
+            </Ticket>
+          ))}</ul>
+        </Sheet>
+      )}
+    </>
   );
+}
+
+/** In the cart and at the checkout: what the shop's coupons take off, and the others to choose from. */
+export function ShopCoupons({ shop, used, offers }: { shop: string; used: Row[]; offers: Row[] }) {
+  const { m, me, act } = useApp();
+  const [open, setOpen] = useState(false);
+  if (!offers.length) return <>{used.map((c) => <p key={c.code} className={c.wrong ? "code-on off" : "code-on"}><span><Icon name="tag" /><span>{c.code}{c.wrong ? <small>{short(c)}</small> : ` · −${baht(c.off)}`}</span></span><button type="button" className="link" aria-label={`Remove ${c.code}`} onClick={() => act(() => m.call(me, "shop_code_drop", shop))}>Remove</button></p>)}</>;
+  const on = used.filter((c) => !c.wrong && c.off > 0), near = offers.filter((c) => c.wrong === "code_minimum").sort((a, b) => a.min_satang - b.min_satang)[0];
+  return (
+    <>
+      <button type="button" className={on.length ? "code-on" : "code-on off"} onClick={() => setOpen(true)}>
+        <span><Icon name="tag" /><span>{on.length ? on.map((c) => `${c.code} −${baht(c.off)}`).join(" · ") : "Shop coupons"}{!!near && <small>{tx(`เพิ่มอีก ${baht(near.min_satang - near.goods)} ได้ ${couponName(near)}`, `Add ${baht(near.min_satang - near.goods)} more: ${couponName(near)}`)}</small>}</span></span><Icon name="right" />
+      </button>
+      {open && (
+        <Sheet title="Shop coupons" sub={tx("ใช้ได้พร้อมกัน: งาน 1 ใบ + ค่าส่ง 1 ใบ", "One for the works and one for the shipping, together")} info="coupons" onClose={() => setOpen(false)}>
+          {([["works", "Works"], ["ship", "Shipping"]] as const).map(([slot, name]) => {
+            const mine = offers.filter((c) => (kindOf(c) === "ship") === (slot === "ship"));
+            const best = Math.max(...mine.map((c) => c.off));
+            return !!mine.length && <section key={slot}><span className="lab">{name}</span><ul className="tickets">{mine.map((c) => (
+              <Ticket key={c.code} c={c} off={!!c.wrong} tag={mine.length > 1 && best > 0 && c.off === best ? "Best" : undefined} more={c.wrong ? short(c) : tx(`ลด ${baht(c.off)}`, `−${baht(c.off)}`)}>
+                {c.used ? <Btn kind="line" label={`Remove ${c.code}`} onClick={() => act(() => m.call(me, "shop_code_drop", shop, slot))}>Remove</Btn> : <Btn disabled={!!c.wrong} label={`Use ${c.code}`} onClick={() => act(() => m.call(me, "shop_code_use", c.code))}>Use</Btn>}
+              </Ticket>
+            ))}</ul></section>;
+          })}
+        </Sheet>
+      )}
+    </>
+  );
+}
+/** Why it takes nothing off yet. */
+const short = (c: Row) => (c.wrong === "code_minimum" ? tx(`เพิ่มอีก ${baht((c.need ?? c.min_satang) - c.goods)}`, `Add ${baht((c.need ?? c.min_satang) - c.goods)} more`) : errorText(new Error(c.wrong)));
+
+/** My Shopping: the coupons I collected and have not used. */
+export function MyCoupons() {
+  const { me, go } = useApp();
+  const rows = useRows(me ? "myCodes" : null);
+  if (!rows?.length) return null;
+  return <Card title="My coupons" info="coupons"><ul className="tickets cols">{rows.map((c) => <Ticket key={c.code} c={c} more={c.shop}><Btn kind="line" label={`Shop ${c.code}`} onClick={() => go(`${MARKET_LINKS.shop}/shop/${c.shop_id}`)}>Shop</Btn></Ticket>)}</ul></Card>;
 }
 
 /** My Store › Discounts. */
@@ -33,17 +105,17 @@ export function Discounts() {
   const liked = works.filter((l) => l.likes > 0 && l.status === "active").sort((a, b) => b.likes - a.likes);
   return (
     <div className="stack">
-      <Card title="Codes" info="discounts" side={<Btn onClick={() => setEdit({})}>New code</Btn>}>
+      <Card title="Coupons" info="discounts" side={<Btn onClick={() => setEdit({})}>New coupon</Btn>}>
         {rows.map((c) => (
           <div className="line code-row" key={c.code} data-off={on(c) ? undefined : ""}>
-            <div><b className="num">{c.code}</b><small>{[c.likers ? tx("คนที่ถูกใจงานนี้", "People who liked it") : c.shown ? tx("แสดงหน้าร้าน", "On your shop's page") : tx("เฉพาะคนที่คุณบอก", "Only who you tell"), c.title ?? tx("ทุกงาน", "Every work"), c.min_satang > 0 && tx(`ครบ ${baht(c.min_satang)}`, `from ${baht(c.min_satang)}`)].filter(Boolean).join(" · ")}</small></div>
-            <b className="pct">−{c.pct}%</b>
+            <Stub c={c} />
+            <div><b>{couponName(c)}</b><small className="num">{c.code}</small><small>{[c.likers ? tx("คนที่ถูกใจงานนี้", "People who liked it") : c.shown ? tx("แสดงหน้าร้าน", "On your shop's page") : tx("เฉพาะคนที่คุณบอก", "Only who you tell"), c.title ?? tx("ทุกงาน", "Every work"), c.min_satang > 0 && tx(`ครบ ${baht(c.min_satang)}`, `from ${baht(c.min_satang)}`), c.max_satang && tx(`ลดสูงสุด ${baht(c.max_satang)}`, `up to ${baht(c.max_satang)}`)].filter(Boolean).join(" · ")}</small></div>
             <small>{tx("ใช้แล้ว", "Used")} {c.used}{c.uses ? ` / ${c.uses}` : ""}{c.given > 0 && <><br />{tx("ลดไป", "Given")} {baht(c.given)}</>}</small>
             <small>{on(c) ? `${tx("ถึง", "Until")} ${day(c.ends_at)}` : !c.active ? "Stopped" : c.ended ? "Ended" : "Used up"}</small>
             <span className="qty">{!c.likers && <button type="button" className="link" onClick={() => setEdit(c)}>{on(c) ? "Edit" : "Use again"}</button>}{on(c) && <Ask link label="Stop" title={`Stop ${c.code}?`} sub={tx("ใครใช้ไปแล้วไม่เปลี่ยน", "Orders already paid stay as they are")} ok="Stop it" run={() => m.call(me, "shop_code_stop", c.code)} done={tx("หยุดแล้ว", "Stopped")} />}</span>
           </div>
         ))}
-        {!rows.length && <p className="th">{tx("ยังไม่มีโค้ด ลูกค้าจ่ายราคาเต็ม", "No codes. Everyone pays the full price")}</p>}
+        {!rows.length && <p className="th">{tx("ยังไม่มีคูปอง ลูกค้าจ่ายราคาเต็ม", "No coupons. Everyone pays the full price")}</p>}
       </Card>
       <Card title="Send to people who liked a work" info="discounts">
         {liked.map((l) => {
@@ -65,33 +137,55 @@ const Pct = ({ value, onChange }: { value: string; onChange: (v: string) => void
 );
 const okPct = (v: string) => num(v) >= 5 && num(v) <= 70;
 /** Who pays for it, in baht. */
-const Sum = ({ price, pct }: { price: number; pct: string }) => {
+const Sum = ({ price, pct, max }: { price: number; pct: string; max?: number | null }) => {
   if (!okPct(pct)) return <p className="box">{tx("ลดได้ 5 ถึง 70%", "From 5 to 70%")}</p>;
-  const now = cutPrice(price, num(pct));
+  const now = Math.max(cutPrice(price, num(pct)), price - (max ?? price));
   return <p className="box">{tx(`งาน ${baht(price)} ลูกค้าจ่าย ${baht(now)} คุณได้ ${baht(now - Math.round(now / 10))}`, `A work of ${baht(price)}: the buyer pays ${baht(now)}, you get ${baht(now - Math.round(now / 10))}`)}</p>;
 };
 
+/** What the artist picks first. The two for shipping are one kind in the database. */
+const KINDS = [["pct", "% off", "ลดเป็น %", "A percentage"], ["amount", "฿ off", "ซื้อครบ ลดเป็นบาท", "An amount, from a total"], ["free", "Free shipping", "คุณออกค่าส่งให้", "You pay the shipping"], ["ship", "Shipping discount", "ช่วยออกค่าส่งบางส่วน", "You pay a part of it"]] as const;
+type Kind = (typeof KINDS)[number][0];
+
 function CodeForm({ c, works, onClose }: { c: Row; works: Row[]; onClose: () => void }) {
   const { m, me, act } = useApp();
-  const start = { code: c.code ?? "", pct: String(c.pct ?? 10), min: c.min_satang ? String(c.min_satang / 100) : "", work: c.listing_id ?? "", shown: c.shown ?? true, uses: c.uses ? String(c.uses) : "", days: "30" };
+  const money = (n?: number) => (n ? String(n / 100) : "");
+  const start = { kind: (c.code && kindOf(c) === "ship" && !c.off_satang ? "free" : c.code ? kindOf(c) : "pct") as Kind, code: c.code ?? "", pct: String(c.pct ?? 10), off: money(c.off_satang), max: money(c.max_satang), min: money(c.min_satang), work: c.listing_id ?? "", shown: c.shown ?? true, uses: c.uses ? String(c.uses) : "", days: "30" };
   const [f, setF] = useState(start);
-  const on = (k: "code" | "min" | "work" | "uses" | "days") => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const code = f.code.replace(/\s/g, "").toUpperCase();
+  const [tried, setTried] = useState(false);
+  const on = (k: "code" | "off" | "max" | "min" | "work" | "uses" | "days") => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const ship = f.kind === "free" || f.kind === "ship";
+  const sum = (v: string) => (v.trim() ? toSatang(v) : 0);
+  const off = sum(f.off), min = sum(f.min), least = Math.ceil(off / 700) * 1000;
+  // A name to start with: the shop's, then what it does.
+  const shop = String(works[0]?.shop ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const idea = `${shop}${f.kind === "pct" ? f.pct : f.kind === "free" ? "FREE" : f.kind === "ship" ? `SHIP${Math.round(off / 100) || ""}` : `OFF${Math.round(off / 100) || ""}`}`;
+  const code = f.code.replace(/\s/g, "").toUpperCase() || idea;
   const price = works.find((l) => l.id === f.work)?.price_satang ?? 100000;
+  const row = { kind: ship ? "ship" : f.kind, pct: num(f.pct), off_satang: f.kind === "amount" || f.kind === "ship" ? off : null, max_satang: f.kind === "pct" && sum(f.max) ? sum(f.max) : null, min_satang: min, title: ship ? undefined : works.find((l) => l.id === f.work)?.title, code, ends_at: new Date(Date.now() + num(f.days) * 864e5).toISOString() } as unknown as Row;
+  const bad = { code: !/^[A-Z0-9]{3,20}$/.test(code), pct: f.kind === "pct" && !okPct(f.pct), off: (f.kind === "amount" || f.kind === "ship") && !(off > 0), min: f.kind === "amount" && off > 0 && min < least };
   return (
-    <Sheet title={c.code ? `Edit ${c.code}` : "New code"} info="discounts" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
-      {!c.code && <Field label="Code" bad={!!f.code && !/^[A-Z0-9]{3,20}$/.test(code) && tx("อังกฤษหรือตัวเลข 3–20 ตัว", "3 to 20 letters or numbers")}><input value={f.code} maxLength={20} onChange={on("code")} placeholder="NEWYEAR10" autoComplete="off" autoCapitalize="characters" /></Field>}
-      <Pct value={f.pct} onChange={(pct) => setF({ ...f, pct })} />
-      <Sum price={price} pct={f.pct} />
-      <Field label="For"><select value={f.work} onChange={on("work")}><option value="">Every work</option>{works.filter((l) => l.status !== "removed").map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></Field>
+    <Sheet title={c.code ? `Edit ${c.code}` : "New coupon"} info="discounts" dirty={JSON.stringify(f) !== JSON.stringify(start)} onClose={onClose}>
+      {!c.code && <div className="roles two-up kinds" role="group" aria-label="Kind">{KINDS.map(([k, name, th, en]) => <button type="button" key={k} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}><b>{name}</b><small>{tx(th, en)}</small></button>)}</div>}
+      <ul className="tickets">{bad.pct || bad.off ? <li className="ticket blank"><span className="stub" aria-hidden="true"><Icon name="tag" /></span><div><small>{tx("ใส่ส่วนลด แล้วดูตัวอย่างตรงนี้", "Say how much, and it shows here")}</small></div></li> : <Ticket c={row} code />}</ul>
+      {f.kind === "pct" && <Pct value={f.pct} onChange={(pct) => setF({ ...f, pct })} />}
+      {(f.kind === "amount" || f.kind === "ship") && <Field label={f.kind === "ship" ? "Off the shipping (THB)" : "Discount (THB)"} bad={tried && bad.off && tx("ใส่จำนวนเงิน", "Add an amount")}><input inputMode="numeric" value={f.off} placeholder={f.kind === "ship" ? "40" : "100"} onChange={on("off")} /></Field>}
       <div className="form-2">
-        <Field label="From (THB)" hint={tx("ว่าง = ไม่มีขั้นต่ำ", "Empty = any total")}><input inputMode="decimal" value={f.min} onChange={on("min")} /></Field>
+        <Field label="From (THB)" hint={f.kind === "amount" ? (off > 0 ? tx(`อย่างน้อย ${baht(least)}`, `At least ${baht(least)}`) : undefined) : tx("ว่าง = ไม่มีขั้นต่ำ", "Empty = any total")} bad={(tried || !!f.min) && bad.min && tx(`อย่างน้อย ${baht(least)} คุณจะได้ไม่ขาดทุน`, `At least ${baht(least)}, so you don't lose`)}><input inputMode="decimal" value={f.min} onChange={on("min")} /></Field>
+        {f.kind === "pct" && <Field label="At most (THB)" hint={tx("ว่าง = ไม่จำกัด", "Empty = no limit")}><input inputMode="numeric" value={f.max} onChange={on("max")} /></Field>}
         <Field label="How many people" hint={tx("ว่าง = ไม่จำกัด คนละครั้ง", "Empty = no limit. Once each")}><input inputMode="numeric" value={f.uses} onChange={on("uses")} /></Field>
+        <Field label="Ends in"><select value={f.days} onChange={on("days")}>{[["3", "3 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"], ["90", "90 days"], ["365", "1 year"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       </div>
-      <Field label="Ends in"><select value={f.days} onChange={on("days")}>{[["3", "3 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"], ["90", "90 days"], ["365", "1 year"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      {!ship && <Field label="For"><select value={f.work} onChange={on("work")}><option value="">Every work</option>{works.filter((l) => l.status !== "removed").map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></Field>}
+      {!c.code && <Field label="Code" hint={tx("ว่าง = ใช้ชื่อที่เราตั้งให้", "Empty = our suggestion")} bad={!!f.code && bad.code && tx("อังกฤษหรือตัวเลข 3–20 ตัว", "3 to 20 letters or numbers")}><input value={f.code} maxLength={20} onChange={on("code")} placeholder={idea} autoComplete="off" autoCapitalize="characters" /></Field>}
       <label className="check"><input type="checkbox" checked={f.shown} onChange={(e) => setF({ ...f, shown: e.target.checked })} />Show it on my shop and works</label>
-      <div className="acts"><BackBtn /><Btn disabled={!okPct(f.pct) || !/^[A-Z0-9]{3,20}$/.test(code)} onClick={async () => {
-        if (await act(() => m.call(me, "shop_code_save", { code, pct: num(f.pct), min_satang: f.min.trim() ? toSatang(f.min) : 0, listing_id: f.work || null, shown: f.shown, uses: f.uses.trim() ? num(f.uses) : null, days: num(f.days) }, !!c.code), tx("บันทึกแล้ว", "Saved"))) onClose();
+      {f.kind === "pct" ? <Sum price={price} pct={f.pct} max={row.max_satang} /> : <p className="box">{f.kind === "free" ? tx("ค่าส่งของออเดอร์นี้คุณเป็นคนออก เช่น ค่าส่ง ฿80 ลูกค้าจ่าย ฿0", "You pay the shipping: ฿80 of shipping costs the buyer ฿0")
+        : f.kind === "ship" ? tx("คุณออกส่วนที่ลด ที่เหลือลูกค้าจ่าย", "You pay what comes off, the buyer pays the rest")
+        : !bad.off && !bad.min ? tx(`ซื้อ ${baht(min)} ลูกค้าจ่าย ${baht(min - off)} คุณได้ ${baht((min - off) * 0.9)}`, `An order of ${baht(min)}: the buyer pays ${baht(min - off)}, you get ${baht((min - off) * 0.9)}`) : tx("คุณเป็นคนออกส่วนลด", "The discount is yours to pay")}</p>}
+      <div className="acts"><BackBtn /><Btn onClick={async () => {
+        setTried(true);
+        if (Object.values(bad).some(Boolean)) return act(async () => { throw new Error(bad.pct ? "code_pct" : bad.min ? "code_low_minimum" : "missing_fields"); });
+        if (await act(() => m.call(me, "shop_code_save", { code, kind: row.kind, pct: row.kind === "pct" ? row.pct : null, off_satang: row.off_satang, max_satang: row.max_satang, min_satang: min, listing_id: ship ? null : f.work || null, shown: f.shown, uses: f.uses.trim() ? num(f.uses) : null, days: num(f.days) }, !!c.code), tx("บันทึกแล้ว", "Saved"))) onClose();
       }}>Save</Btn></div>
     </Sheet>
   );

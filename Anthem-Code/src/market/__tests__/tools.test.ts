@@ -76,7 +76,7 @@ describe("shop codes", () => {
     await expect(m.call(ton, "shop_code_use", "TON25")).rejects.toThrow("code_unknown");
     expect(await m.q(buyer, QUERIES.shopCodes, [ton])).toEqual([]);
     expect(await m.q(nok, QUERIES.shopCodes, [ton])).toEqual([]);
-    expect((await m.q(null, QUERIES.codesFor, [nok, null])).map((c) => c.code)).toEqual(["NOK10"]);
+    expect((await m.q(null, QUERIES.codesFor, [nok, null])).map((c) => c.code)).toEqual(["NOK10", "NOK200", "NOKSHIP"]);
     expect(await m.q(buyer, QUERIES.codesFor, [ton, null])).toEqual([]);
     await m.call(ton, "shop_code_stop", "TON25");
     await expect(m.call(buyer, "shop_code_use", "TON25")).rejects.toThrow("code_unknown");

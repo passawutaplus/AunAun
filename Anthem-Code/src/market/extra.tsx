@@ -7,7 +7,7 @@ import { tx } from "./words";
 /** An order with what 019_decide_and_tools.sql adds: the gift card, the shop's code, the buyer's texts, prices before the code. */
 export function useExtra(o?: Row): Row | undefined {
   const x = useRows(o ? "orderExtra" : null, [o?.id])?.[0]?.v;
-  return useMemo(() => (o && x ? ({ ...o, gift: x.gift, sale: x.sale, sale_code: x.sale_code, items: o.items.map((i: Row) => ({ ...i, ...x.items?.[i.id] })) } as Row) : o), [o, x]);
+  return useMemo(() => (o && x ? ({ ...o, gift: x.gift, sale: x.sale, sale_code: x.sale_code, ship_sale: x.ship_sale, ship_code: x.ship_code, items: o.items.map((i: Row) => ({ ...i, ...x.items?.[i.id] })) } as Row) : o), [o, x]);
 }
 
 /** Sold, out of stock or being paid for: one press and we say when it is free again. */

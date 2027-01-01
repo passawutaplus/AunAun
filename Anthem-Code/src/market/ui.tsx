@@ -92,6 +92,7 @@ const PATHS: Record<string, string> = {
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   phone: "M8 3h8v18H8zM11 18h2",
   bank: "M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16",
+  turn: "M19 5v5h-5M19 10a7.500 7.500 0 1 0 .5 4.500",
   undo: "M9 7L5 11l4 4M5 11h9a5 5 0 0 1 0 10h-2",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   star: "M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z",
@@ -111,13 +112,14 @@ export const Icon = ({ name }: { name: string }) => (
   </svg>
 );
 
-export function Btn({ children, onClick, kind = "main", disabled, type }: { children: ReactNode; onClick?: () => unknown; kind?: "main" | "line"; disabled?: boolean; type?: "submit" }) {
+export function Btn({ children, onClick, kind = "main", disabled, type, label }: { label?: string; children: ReactNode; onClick?: () => unknown; kind?: "main" | "line"; disabled?: boolean; type?: "submit" }) {
   const [busy, setBusy] = useState(false);
   // The state shows a moment later; a second tap can come before that.
   const running = useRef(false);
   return (
     <button
       type={type ?? "button"}
+      aria-label={label}
       className={kind === "line" ? "btn ghost" : "btn main"}
       disabled={disabled || busy}
       onClick={onClick && (async () => {

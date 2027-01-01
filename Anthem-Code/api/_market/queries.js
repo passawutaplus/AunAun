@@ -66,14 +66,19 @@ export const QUERIES = {
   waiting: "select listing_id id from waits where user_id = $1",
   myWaits: `select ${LISTING}, k.listing_id waits_for from waits k join listings x on x.id = k.listing_id join listings l on l.id = coalesce(x.variant_of, x.id) join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
   cartSale: "select * from cart_sale()",
-  cartCodes: "select c.code, c.shop_id, s.name shop from cart_codes c join shops s on s.id = c.shop_id where c.buyer_id = $1",
+  // The next two need 020_coupons.sql.
+  cartOffers: "select * from cart_offers() order by off desc, min_satang",
+  myCodes: "select * from my_codes()",
+  cartCodes: "select c.code, c.shop_id, coalesce(to_jsonb(c)->>'slot', 'works') slot, s.name shop from cart_codes c join shops s on s.id = c.shop_id where c.buyer_id = $1",
   // What may be written on each of these, and what this buyer wrote.
   asks: "select l.id, e.ask, e.ask_max max, e.ask_must must, e.ask <> '' asks from listings l join extras e on e.listing_id = coalesce(l.variant_of, l.id) where l.id = any($1::uuid[]) and e.ask <> ''",
   notesOfCart: "select listing_id id, text from cart_notes where buyer_id = $1",
   orderExtra: "select order_extra($1::uuid) v",
   numbers: "select * from shop_numbers($1::int)",
-  shopCodes: `select c.*, c.ends_at <= clock() ended, l.title, (select count(distinct o.checkout_id)::int from orders o where o.sale_code = c.code and o.money in ('held', 'released')) used,
-    (select coalesce(sum(o.sale_satang), 0)::int from orders o where o.sale_code = c.code and o.money in ('held', 'released')) given from shop_codes c left join listings l on l.id = c.listing_id where c.shop_id = $1 order by c.created_at desc`,
+  // to_jsonb: the columns of 020_coupons.sql may not be there yet.
+  shopCodes: `select c.*, c.ends_at <= clock() ended, l.title, u.used, u.given from shop_codes c left join listings l on l.id = c.listing_id cross join lateral
+    (select count(distinct o.checkout_id)::int used, coalesce(sum(case when o.sale_code = c.code then o.sale_satang else (to_jsonb(o)->>'ship_sale_satang')::int end), 0)::int given from orders o
+      where c.code in (o.sale_code, to_jsonb(o)->>'ship_code') and o.shop_id = c.shop_id and o.money in ('held', 'released')) u where c.shop_id = $1 order by c.created_at desc`,
   // The page of an option is the page of its work.
   work: `select ${LISTING}, l.photos, ${VARIANTS} from listings l join shops s on s.id = l.shop_id where l.id = (select coalesce(x.variant_of, x.id) from listings x where x.id = $1)`,
   worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
@@ -159,4 +164,4 @@ export const QUERIES = {
 };
 
 /** Read from tables 019_decide_and_tools.sql makes: until it is installed there is nothing, and the rest of the shop goes on as before. */
-export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes"]);
+export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes"]);

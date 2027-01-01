@@ -19,6 +19,8 @@ const WORKS = [
 
 /** Nothing to fill where 019_decide_and_tools.sql isn't installed yet. @param {Promise<any>} p */
 const soft = (p) => p.catch((e) => { if (e.code !== "42883") throw e; });
+/** Coupons of a kind that 020_coupons.sql adds: before it, a code without a percentage is refused. @param {Promise<any>} p */
+const kinds = (p) => soft(p).catch((e) => { if (e.message !== "missing_fields") throw e; });
 
 /** @param {import("./market.js").Market} m */
 export async function seed(m, files = SELLS_FILES) {
@@ -49,6 +51,8 @@ export async function seed(m, files = SELLS_FILES) {
   await m.call(WHO.admin, "code_save", "SHIP20", 2000, 30000, null, 90);
   await m.call(WHO.admin, "code_save", "SHIP30", 3000, 50000, null, 90);
   await soft(m.call(WHO.nok, "shop_code_save", { code: "NOK10", pct: 10, min_satang: 100000, shown: true, days: 90 }));
+  await kinds(m.call(WHO.nok, "shop_code_save", { code: "NOK200", kind: "amount", off_satang: 20000, min_satang: 200000, shown: true, days: 90 }));
+  await kinds(m.call(WHO.nok, "shop_code_save", { code: "NOKSHIP", kind: "ship", min_satang: 150000, shown: true, days: 90 }));
   const on = await m.q(null, "select id, title, category, specs from listings where status = 'active' and for_buyer is null and variant_of is null order by created_at");
   for (const [title, line, pick] of /** @type {[string, string, (l: any) => boolean][]} */ ([
     ["Small walls", "งานแขวนผนัง ด้านยาวไม่เกิน 42 ซม.", (l) => l.specs.w <= 42 && l.specs.h <= 42],

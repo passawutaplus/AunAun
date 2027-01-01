@@ -10,6 +10,7 @@ import { NotifySettings } from "./notify";
 import { SettingsPage } from "./settings";
 import { OrderPage, OrderRow, OrderTable } from "./order";
 import { Unpaid } from "./pay";
+import { MyCoupons } from "./deals";
 import { Likes } from "./social";
 import { Btn, Card, Elsewhere, Empty, LoginFirst, useApp, useRows } from "./ui";
 import type { Row } from "./market";
@@ -21,7 +22,7 @@ export function MyApp() {
   if (!me) return <LoginFirst title="Log in first" text={tx("ดูออเดอร์ ข้อความ และใบเสร็จของคุณ", "To see your orders, messages and receipts")} />;
   switch (path[0]) {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
-    case "likes": return <div className="stack"><Waits grid={(rows) => <Grid rows={rows} />} /><Likes grid={(rows) => <Grid rows={rows} />} /></div>;
+    case "likes": return <div className="stack"><MyCoupons /><Waits grid={(rows) => <Grid rows={rows} />} /><Likes grid={(rows) => <Grid rows={rows} />} /></div>;
     case "messages": return <Messages side="buyer" />;
     case "settings": return <Settings />;
     // Pages of their own until 30 Dec 2026; mails sent before that still point there.

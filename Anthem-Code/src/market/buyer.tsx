@@ -5,7 +5,7 @@ import { needsText, stops, useCart, useCartCount, useSetCart, useSetText } from 
 import { Bill, feeGroup, saleGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { Facts } from "./details";
-import { Codes } from "./deals";
+import { Codes, ShopCoupons } from "./deals";
 import { ALL, find, Filters, left, Picked, picked, setFind, setOf, SORTS, useFind, useWindow, WALL, type Find } from "./find";
 import { AskText, CartText, Notify } from "./extra";
 import { Slides } from "./home";
@@ -324,7 +324,7 @@ function ShopPage({ id }: { id: string }) {
 function Cart() {
   const { m, me, act, go, login } = useApp();
   const setCart = useSetCart();
-  const { rows, aside, list, goods, ship, full, codes } = useCart();
+  const { rows, aside, list, goods, ship, fullShip, full, codes, offers } = useCart();
   const { gone } = useCartCount();
   const [asked, setAsked] = useState(false);
   if (!rows) return null;
@@ -366,26 +366,19 @@ function Cart() {
                 <span>{l.now < l.price_satang && <s>{baht(l.price_satang * l.qty)}</s>}{baht(l.now * l.qty)}</span>
               </div>
             ))}
-            <UsedCode c={codes.find((c) => c.shop_id === g.items[0].shop_id)} />
+            {!g.digital && <ShopCoupons shop={g.items[0].shop_id} used={codes.filter((c) => c.shop_id === g.items[0].shop_id)} offers={offers.filter((c) => c.shop_id === g.items[0].shop_id)} />}
           </Card>
         ))}
         {later}
       </div>
       <Card title="Total" info="protection">
-        <KV rows={[["Works", baht(full)], ...(full > goods ? [["Discount", `−${baht(full - goods)}`] as [string, string]] : []), ["Shipping", ship ? baht(ship) : "–", "shipping"]]} />
+        <KV rows={[["Works", baht(full)], ...(full > goods ? [["Discount", `−${baht(full - goods)}`] as [string, string]] : []), ["Shipping", fullShip ? baht(fullShip) : "–", "shipping"], ...(fullShip > ship ? [["Shipping coupon", `−${baht(fullShip - ship)}`] as [string, string]] : [])]} />
         <p className="big">{baht(goods + ship)}</p>
         <div className="acts stick pay-bar"><span className="only-phone"><small>Total</small><b>{baht(goods + ship)}</b></span><Btn onClick={() => { if (rows.some(needsText)) { setAsked(true); document.querySelector(".ask-line.bad, .ask-line[data-needed]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return act(async () => { throw new Error("text_needed"); }); } return me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`); }}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
         <p className="note-i">{tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
       </Card>
     </div>
   );
-}
-
-/** The shop's code on this parcel: what it takes off, or what is still missing. */
-function UsedCode({ c }: { c?: Row }) {
-  const { m, me, act } = useApp();
-  if (!c) return null;
-  return <p className={c.wrong ? "code-on off" : "code-on"}><span><Icon name="tag" /><span>{c.code}{c.wrong ? <small>{c.wrong === "code_minimum" ? tx(`ใช้ได้เมื่อครบ ${baht(c.need)} เพิ่มอีก ${baht(c.need - c.goods)}`, `Works from ${baht(c.need)}. Add ${baht(c.need - c.goods)} more`) : errorText(new Error(c.wrong))}</small> : ` · −${baht(c.off)}`}</span></span><button type="button" className="link" aria-label={`Remove ${c.code}`} onClick={() => act(() => m.call(me, "shop_code_drop", c.shop_id))}>Remove</button></p>;
 }
 
 function Checkout() {
@@ -407,7 +400,7 @@ export const payChoice = {
 
 function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
   const { m, me, act, go } = useApp();
-  const { rows, list, goods, ship, codes } = useCart();
+  const { rows, list, goods, ship, fullShip, codes, offers } = useCart();
   // Kept for this tab, so coming back from a payment page finds the same choices.
   const kept = payChoice.read();
   const [wantsCard, setCard] = useState(kept.card);
@@ -457,7 +450,7 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
           </div>
           {wantsCard && !!noCard.length && <p className="box">{tx(`${noCard[0]} ไม่รับบัตร เปลี่ยนเป็น PromptPay ให้แล้ว`, `${noCard[0]} takes no cards, so this is PromptPay now`)}</p>}
           {moved.map((l) => <p className="box warn" role="status" key={l.id}>{tx(`${l.title} เปลี่ยนราคาจาก ${baht(first[l.id])} เป็น ${baht(l.price_satang)}`, `${l.title} went from ${baht(first[l.id])} to ${baht(l.price_satang)}`)}</p>)}
-          {codes.map((c) => <UsedCode key={c.code} c={c} />)}
+          {list.filter((g) => !g.digital).map(({ items: [{ shop_id: shop }] }) => <ShopCoupons key={shop} shop={shop} used={codes.filter((c) => c.shop_id === shop)} offers={offers.filter((c) => c.shop_id === shop)} />)}
           {(code && !bill?.wrong
             ? <p className="code-on"><span><Icon name="check" />{code}</span><button type="button" className="link" onClick={() => { setCode(""); setTyped(""); }}>Remove</button></p>
             : <form className="code" onSubmit={async (e) => {
@@ -473,8 +466,8 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
               </form>)}
           <Bill total={total} groups={[
             ...list.map((g) => ({ title: `${g.shop}${g.digital ? " · files" : ""}`, sum: g.full, open: true, lines: g.items.map((l) => [`${l.title}${l.qty > 1 ? ` × ${l.qty}` : ""}`, l.price_satang * l.qty] as [string, number]) })),
-            ...codes.filter((c) => !c.wrong).flatMap((c) => saleGroup(c.code, c.off)),
-            ...shippingGroup(rows.map((l) => ({ ...l, ship: list.flatMap((g) => g.items).find((x) => x.id === l.id)?.ship })), ship, bill?.off, code),
+            ...codes.filter((c) => !c.wrong && c.slot !== "ship").flatMap((c) => saleGroup(c.code, c.off)),
+            ...shippingGroup(rows.map((l) => ({ ...l, ship: list.flatMap((g) => g.items).find((x) => x.id === l.id)?.ship })), fullShip, bill?.off, code, fullShip - ship, codes.filter((c) => c.slot === "ship" && c.off).map((c) => c.code).join(" ")),
             ...(bill ? feeGroup(bill.fee, bill.help, card) : []),
           ]} />
           <div className="acts stick">
