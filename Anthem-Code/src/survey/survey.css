@@ -459,3 +459,6 @@ svg.line { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
 .cnt { font-weight: 500; font-size: 0.8125rem; color: var(--soft); white-space: nowrap; }
 .cnt.c { display: block; margin-top: 2px; font-size: 0.75rem; text-align: center; }
 .cnt.vs-c { display: block; margin-top: 4px; font-size: 0.75rem; white-space: normal; line-height: 1.4; }
+
+/* "* Only the SAMECOR team reads this" under a text box (owner 2027-01-01). */
+.hint.priv { margin-top: 6px; }

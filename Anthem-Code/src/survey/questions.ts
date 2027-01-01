@@ -7,6 +7,8 @@ export type Question = {
   id: string;
   q: string;
   hint?: string;
+  /** Small "*" line under a text box (owner 2027-01-01: say who can read it). */
+  note?: string;
   t: "one" | "many" | "text" | "email" | "img" | "info";
   o?: string[];
   req?: boolean;
@@ -35,6 +37,8 @@ export type Section = { name: string; icon: IconName; desc: string; shot?: Shot;
 export type IconName = "you" | "showcase" | "creators" | "events" | "market" | "chat" | "future" | "idea";
 
 /** Three plain answers for "would you use this" (owner 2027-01-01: "สนใจ ดูก่อน ไม่สนใจ ก็พอ"). */
+/** Typed answers are read by the SAMECOR team only, never shown in the public results (owner 2027-01-01). */
+export const PRIVATE_NOTE = "ข้อความนี้ส่งถึงทีม SAMECOR โดยตรง คนอื่นไม่เห็น";
 export const INTEREST = ["สนใจ", "ขอดูก่อน", "ไม่สนใจ"];
 export const NOT_SELLING = INTEREST[2];
 export const BUYER = "คนชอบดูและซื้องานศิลปะ";
@@ -152,7 +156,7 @@ export const SECTIONS: Section[] = [
       { id: "gift_amt", side: FAN_SIDE, q: "ส่งครั้งละประมาณเท่าไหร่", t: "one", hideIf: { id: "gift_like", values: [INTEREST[2]] }, o: ["กาแฟ ฿20", "ขนม ฿50", "ดอกไม้ ฿100", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป"], pics: { "กาแฟ ฿20": "coffee", "ขนม ฿50": "snack", "ดอกไม้ ฿100": "flower", "ของขวัญชิ้นใหญ่ ฿200 ขึ้นไป": "big" }, num: { unit: "บาท", placeholder: "เช่น 30" } },
       { id: "fan_open", side: ART_SIDE, q: "ถ้าคุณทำงานศิลปะ อยากเปิดรับแฟนคลับรายเดือนไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
       { id: "gift_open", side: ART_SIDE, q: "ถ้าคุณทำงานศิลปะ อยากเปิดรับของขวัญจากคนดูไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
-      { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text" },
+      { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text", note: PRIVATE_NOTE },
     ],
   },
   {
@@ -160,7 +164,7 @@ export const SECTIONS: Section[] = [
     icon: "idea",
     desc: "ไอเดียของคุณอาจเป็นฟีเจอร์ต่อไป",
     qs: [
-      { id: "more", q: "ข้อเสนอแนะถึง SAMECOR", hint: "ไม่บังคับ", t: "text" },
+      { id: "more", q: "ข้อเสนอแนะถึง SAMECOR", hint: "ไม่บังคับ", t: "text", note: PRIVATE_NOTE },
       { id: "pics", q: "แนบรูปประกอบ", hint: "ไม่บังคับ ได้สูงสุด 3 รูป ทีมงาน SAMECOR เท่านั้นที่เห็น อย่าใส่ข้อมูลส่วนตัวในรูป", t: "img" },
       { id: "mail", q: "อีเมล ถ้าอยากให้แจ้งตอน Marketplace เปิด", hint: "ไม่บังคับ ใช้แจ้งตอน Marketplace ของ SAMECOR เปิดเท่านั้น ขอลบได้ที่ info@samecor.com", t: "email" },
     ],

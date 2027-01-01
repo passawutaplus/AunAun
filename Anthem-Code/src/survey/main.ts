@@ -150,7 +150,7 @@ function question(q: Question): string {
     if (q.other)
       body += `<input type="text" class="line" id="${q.id}-other" data-other="${q.id}" maxlength="120" placeholder="${L("อื่นๆ พิมพ์ได้เลย", "Other, type here")}" value="${esc(st.a[`${q.id}_other`] ?? "")}" aria-label="${esc(T(q.q))} ${L("อื่นๆ", "other")}">`;
   } else if (q.t === "text") {
-    body = `<textarea id="${q.id}" data-t="${q.id}" aria-labelledby="l-${q.id}" rows="3" maxlength="2000" placeholder="${L("คำตอบของคุณ", "Your answer")}">${esc(v ?? "")}</textarea>`;
+    body = `<textarea id="${q.id}" data-t="${q.id}" aria-labelledby="l-${q.id}" rows="3" maxlength="2000" placeholder="${L("คำตอบของคุณ", "Your answer")}">${esc(v ?? "")}</textarea>${q.note ? `<p class="hint small priv"><span class="req" aria-hidden="true">*</span> ${esc(T(q.note))}</p>` : ""}`;
   } else if (q.t === "email") {
     body = `<input type="email" class="line" id="${q.id}" data-t="${q.id}" aria-labelledby="l-${q.id}" maxlength="254" autocomplete="email" placeholder="you@email.com" value="${esc(v ?? "")}">`;
   } else if (q.t === "img") {
