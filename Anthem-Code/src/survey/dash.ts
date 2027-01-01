@@ -172,7 +172,7 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   return chart(
     title,
     "",
-    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("สนใจ นับเต็ม · ขอดูก่อน นับครึ่ง", "Interested counts in full, Maybe counts half")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
+    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("สนใจ นับเต็ม · ขอดูก่อน นับครึ่ง", "Interested counts in full, Wait and see counts half")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
   );
 }
 
