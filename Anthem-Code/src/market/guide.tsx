@@ -325,9 +325,19 @@ const G = {
     art: () => <Split parts={[[8, "฿900", ["ลูกค้าจ่าย", "Buyer pays"]], [2, "฿100", ["คุณลดให้", "You take off"]]]} />,
     lines: [
       ["คุณเป็นคนออกส่วนลด ราคางานลดลง และเราคิด 10% จากราคาที่ลดแล้ว", "The discount is yours: the price goes down, and our 10 % counts from the lower price."],
-      ["ลดเฉพาะค่างานของร้านคุณ ค่าส่งเท่าเดิม ใช้ได้คนละครั้ง", "It is for your works only, not the shipping. Once for each person."],
+      ["คูปองส่งฟรีหรือลดค่าส่ง คุณออกค่าส่งส่วนนั้นเอง เราไม่คิด 10% จากค่าส่ง", "With free or cheaper shipping, you pay that part. We take no 10 % of shipping."],
+      ["ลูกค้าใช้ได้ทีละ 2 ใบ: ของงาน 1 ใบ ของค่าส่ง 1 ใบ ใบละครั้งต่อคน", "A buyer can use two together: one for the works, one for the shipping. Each once per person."],
       ["คืนเงินเมื่อไร ลูกค้าได้คืนเท่าที่จ่ายจริง", "A refund is what the buyer really paid."],
       ["ส่งให้คนที่ถูกใจงานได้สัปดาห์ละครั้ง คุณเห็นแค่จำนวนคน", "You can send one to people who liked a work once a week. You see how many, never who."],
+    ],
+  },
+  coupons: {
+    title: "Shop coupons",
+    art: () => <Split parts={[[5, "1", ["ใบของงาน", "For the works"]], [5, "1", ["ใบของค่าส่ง", "For the shipping"]]]} />,
+    lines: [
+      ["กด Collect เก็บไว้ ใบที่คุ้มกว่าใช้ให้เองในตะกร้า เปลี่ยนเองได้", "Collect it and the better one goes to work in your cart. You can change it there."],
+      ["ใช้พร้อมกันได้ร้านละ 2 ใบ: ของงาน 1 ใบ ของค่าส่ง 1 ใบ ใบละครั้งต่อคน", "Two for each shop together: one for the works, one for the shipping. Each once per person."],
+      ["คูปองใช้ได้เฉพาะร้านที่ออก ถ้าคืนเงิน คุณได้คืนเท่าที่จ่ายจริง", "A coupon is only for its own shop. A refund is what you really paid."],
     ],
   },
   codes: {

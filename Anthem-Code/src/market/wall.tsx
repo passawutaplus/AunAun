@@ -32,6 +32,30 @@ type Spot = [number, number];
 type Photo = { src: string; wide: number; high: number };
 const apart = (a: Spot, b: Spot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+const asData = async (url: string) => {
+  if (url.startsWith("data:")) return url;
+  const blob = await (await fetch(url)).blob();
+  return new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = no; r.readAsDataURL(blob); });
+};
+/** What is on the screen as a picture file, made in the browser: nothing is sent or kept. */
+async function savePicture(from: SVGSVGElement, title: string) {
+  const copy = from.cloneNode(true) as SVGSVGElement, { width, height } = from.viewBox.baseVal, k = 1800 / Math.max(width, height);
+  copy.querySelector(".wall-grip")?.remove();
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg"); copy.setAttribute("width", String(width * k)); copy.setAttribute("height", String(height * k));
+  // A picture drawn from a file can't fetch others: they go in as they are.
+  await Promise.all([...copy.querySelectorAll("image")].map(async (i) => i.setAttribute("href", await asData(i.getAttribute("href")!))));
+  const pic = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" }));
+  try {
+    pic.src = url; await pic.decode();
+    const c = document.createElement("canvas"); c.width = Math.round(width * k); c.height = Math.round(height * k);
+    c.getContext("2d")!.drawImage(pic, 0, 0, c.width, c.height);
+    const file = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+    if (!file) throw new Error("server_error");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = `${title.replace(/[\\/:*?"<>|]/g, "").trim() || "work"} at home.jpg`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /** The work at its real size in a drawn room, or on a photo of the person's own wall. The photo stays in this page: nothing is sent, and closing forgets it. */
 export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClose: () => void }) {
   const { act } = useApp();
@@ -41,9 +65,14 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
   const [room, setRoom] = useState(Math.max(...real) <= 32 ? "desk" : "sofa");
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [zoom, setZoom] = useState(1);
+  /** The size it came onto the photo with. */
+  const [first, setFirst] = useState(1);
   const [at, setAt] = useState<Spot | null>(null);
   const own = room === "photo" ? photo : null, r = ROOMS[room] ?? ROOMS.sofa;
-  const [w, h] = own ? [real[0] * zoom, real[1] * zoom] : real;
+  /** Quarter turns to the right. */
+  const [turn, setTurn] = useState(0);
+  const [flatW, flatH] = own ? [real[0] * zoom, real[1] * zoom] : real;
+  const [w, h] = turn % 2 ? [flatH, flatW] : [flatW, flatH];
   // A work bigger than the room makes the room bigger, never the work smaller.
   const wide = own?.wide ?? Math.max(r.wide, w + 60), high = own?.high ?? Math.max(r.high, h + r.eye - h / 2 + 20, h + 40);
   const between = (least: number, v: number, most: number) => Math.max(least, Math.min(most, v));
@@ -52,6 +81,7 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
   // Hung with its middle where people look, but never behind the furniture.
   const [x, y] = clamp(at ?? [0, own ? high * 0.6 : Math.max(r.eye, (room === "bed" ? 118 : room === "sofa" ? 90 : 84) + h / 2 + 8)]);
   const svg = useRef<SVGSVGElement>(null);
+  const [saving, setSaving] = useState(false);
   const fingers = useRef(new Map<number, Spot>());
   const hold = useRef<{ how: "move"; dx: number; dy: number } | { how: "size"; from: number; zoom: number } | null>(null);
   const resize = (z: number) => setZoom(between(LEAST, z, MOST));
@@ -89,16 +119,17 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
   useEffect(() => {
     const el = svg.current;
     if (!own || !el) return;
-    const turn = (e: WheelEvent) => { e.preventDefault(); setZoom((z) => Math.max(LEAST, Math.min(MOST, z * Math.exp(-e.deltaY / 600)))); };
-    el.addEventListener("wheel", turn, { passive: false });
-    return () => el.removeEventListener("wheel", turn);
+    const roll = (e: WheelEvent) => { e.preventDefault(); setZoom((z) => Math.max(LEAST, Math.min(MOST, z * Math.exp(-e.deltaY / 600)))); };
+    el.addEventListener("wheel", roll, { passive: false });
+    return () => el.removeEventListener("wheel", roll);
   }, [own]);
   const pick = (k: string) => { setRoom(k); setAt(null); };
   const load = (file?: File) => file && void act(async () => {
     const src = await shrink(file, 1800, 0.88), pic = new Image();
     pic.src = src; await pic.decode();
     const k = LONG / Math.max(pic.naturalWidth, pic.naturalHeight), p = { src, wide: pic.naturalWidth * k, high: pic.naturalHeight * k };
-    setPhoto(p); setZoom(Math.min(1, (p.wide * 0.7) / real[0], (p.high * 0.7) / real[1])); pick("photo");
+    const z = Math.min(1, (p.wide * 0.7) / real[0], (p.high * 0.7) / real[1]);
+    setPhoto(p); setFirst(z); setZoom(z); pick("photo");
   });
   const add = (label: string, icon: "camera" | "image", camera: boolean) => (
     <label className={`btn ghost file-btn${camera ? " by-touch" : ""}`}><span><Icon name={icon} />{label}</span><input type="file" accept="image/*" capture={camera ? "environment" : undefined} aria-label={label} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(file); }} /></label>
@@ -107,6 +138,7 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
   return (
     <Sheet title="On your wall" sub={own ? `${size} ${tx("ซม. ย่อขยายให้พอดีกับห้อง", "cm, sized by you")}` : `${size} ${tx("ซม. ขนาดจริงเทียบกับห้อง", "cm, true to the room")}`} info="wall" look="wide" onClose={onClose}>
       <div className="wall">
+        <button type="button" className="wall-save" disabled={saving} onClick={async () => { setSaving(true); await act(() => savePicture(svg.current!, l.title), tx("เซฟลงเครื่องแล้ว", "Saved to your device")); setSaving(false); }}><Icon name="save" />Save</button>
         <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + (own ? 0 : FLOOR)}`} role="img" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, above a ${r.name.toLowerCase()}`}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
           {own ? <image className="wall-photo" href={own.src} x={-wide / 2} y={-high} width={wide} height={high} /> : <>
@@ -115,11 +147,15 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
             {r.draw}
           </>}
           <g className="wall-work" tabIndex={0} role="button" aria-label={own ? tx("ลากเพื่อย้าย ปุ่มลูกศรก็ได้ + และ - ปรับขนาด", "Drag to move it, or use the arrow keys. + and - change the size") : tx("ลากเพื่อย้าย หรือใช้ปุ่มลูกศร", "Drag to move it, or use the arrow keys")} transform={`translate(${x - w / 2} ${-y - h / 2})`} onKeyDown={keys}>
-            <rect x={w * 0.02} y={w * 0.03} width={w} height={h} fill="#000" opacity=".22" /><image href={l.image} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
+            <rect x={w * 0.02} y={w * 0.03} width={w} height={h} fill="#000" opacity=".22" /><image href={l.image} x={-flatW / 2} y={-flatH / 2} width={flatW} height={flatH} transform={`translate(${w / 2} ${h / 2}) rotate(${turn * 90})`} preserveAspectRatio="xMidYMid slice" />
           </g>
           {own && <g className="wall-grip" transform={`translate(${x + w / 2 + grip * 0.5} ${-y + h / 2 + grip * 0.5})`}><circle r={Math.min(grip * 2, Math.min(w, h) / 3 + grip * 0.8)} fill="transparent" /><circle r={grip * 0.8} fill="#fff" stroke="#282929" strokeWidth={grip * 0.16} /></g>}
         </svg>
-        {own && <label className="wall-size"><span>Size</span><input type="range" min={Math.log(LEAST)} max={Math.log(MOST)} step="0.01" value={Math.log(zoom)} aria-label="Size of the work" onChange={(e) => resize(Math.exp(Number(e.target.value)))} /></label>}
+        <div className="wall-size">
+          {own && <button type="button" className="round soft" aria-label="Back to the first size" title="Back to the first size" disabled={Math.abs(zoom - first) < 0.005} onClick={() => resize(first)}><Icon name="undo" /></button>}
+          {own && <label><span>Size</span><input type="range" min={Math.log(LEAST)} max={Math.log(MOST)} step="0.01" value={Math.log(zoom)} aria-label="Size of the work" onChange={(e) => resize(Math.exp(Number(e.target.value)))} /></label>}
+          <button type="button" className="round soft" aria-label="Turn 90°" title="Turn 90°" onClick={() => setTurn((turn + 1) % 4)}><Icon name="turn" /></button>
+        </div>
         <div className="wall-pick">
           <div className="wall-add">{add("Take a photo", "camera", true)}{add("Upload", "image", false)}</div>
           {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => { setSize(k); if (!own) setAt(null); }}>{k} cm</button>)}</div>}
