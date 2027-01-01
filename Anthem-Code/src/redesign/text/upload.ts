@@ -42,7 +42,8 @@ export const UP = {
   upPubCancelled: { th: "ยกเลิก Publish แล้ว", en: "Publish cancelled", zh: "已取消发布" },
   upSaveEdits: { th: "บันทึกการแก้ไข", en: "Save changes", zh: "保存修改" },
   upPublish: { th: "Publish", en: "Publish", zh: "发布" },
-  upChkImage: { th: "Image", en: "Image", zh: "图片" },
+  // A work of videos only can be posted too, the video as its cover (owner 2027-01-01, tyni.friends' ask).
+  upChkImage: { th: "ภาพหรือวิดีโอ", en: "Picture or video", zh: "图片或视频" },
   upChkTitle: { th: "Title", en: "Title", zh: "标题" },
   upChkCategory: { th: "Category", en: "Category", zh: "分类" },
   upEditWork: { th: "Edit Work", en: "Edit Work", zh: "编辑作品" },

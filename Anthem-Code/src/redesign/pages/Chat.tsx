@@ -15,8 +15,10 @@ import GroupSheet from "../chat/GroupSheet";
 import { InviteSheet, JoinSheet, NotifySwitch, PinBar, PollCard, PollSheet, useGroupPins, useNotifyMode, usePolls } from "../chat/GroupExtras";
 import { POLL_PREFIX } from "../chat/chatFormat";
 import ReportPicker from "../chat/ReportPicker";
+import QuoteThumb from "../chat/QuoteThumb";
 import {
   chatMsgQuote,
+  chatMsgThumb,
   useChatActions,
   useChatRoom,
   useChatRooms,
@@ -25,6 +27,7 @@ import {
   useRoomMessages,
   type ChatMsg,
   type ChatPerson,
+  type ChatQuote,
   type ChatRoom,
   type ChatWork,
 } from "../chat/useChatStore";
@@ -202,7 +205,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   /** A chat tool opened from outside the "+" menu (the collab bar → the plan). */
   const [tool, setTool] = useState<ChatTool | null>(null);
   /** Reply: the message the next text answers (bar above the text box). */
-  const [replyTo, setReplyTo] = useState<{ id: string; mine: boolean; text: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatQuote | null>(null);
   /** Message whose Reply / Unsend buttons show (a tap on phones; hover / focus on PC). */
   const [sel, setSel] = useState<string | null>(null);
   const [hl, setHl] = useState<string | null>(null);
@@ -460,7 +463,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     );
   };
   const startReply = (m: ChatMsg) => {
-    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m) });
+    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m), thumb: chatMsgThumb(m) });
     setSel(null);
     inRef.current?.focus();
   };
@@ -886,9 +889,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       m.text || q ? (
         <span className="ch-bub" data-me={m.me || undefined}>
           {q ? (
-            <button type="button" className="ch-quote" aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
-              <span>{q.mine ? t("you") : cur?.other.name}</span>
-              <span>{q.text}</span>
+            <button type="button" className="ch-quote" data-thumb={q.thumb ? "" : undefined} aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
+              <QuoteThumb thumb={q.thumb} />
+              <span className="ch-quote-t">
+                <span>{q.mine ? t("you") : cur?.other.name}</span>
+                <span>{q.text}</span>
+              </span>
             </button>
           ) : null}
           {m.auto ? (
@@ -1328,6 +1334,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
               </svg>
             </span>
+            <QuoteThumb thumb={replyTo.thumb} />
             <span className="ch-replybar-t">
               <span>{replyTo.mine ? t("replyToYours") : t("replyToName", { name: cur.other.name })}</span>
               <span>{replyTo.text}</span>

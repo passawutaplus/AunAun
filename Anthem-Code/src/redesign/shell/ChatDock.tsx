@@ -22,8 +22,10 @@ import UnsendConfirm from "../chat/UnsendConfirm";
 import { PlanCard } from "../chat/CollabCards";
 import DocCardView, { OfferCardView } from "../chat/DocCard";
 import ReportPicker from "../chat/ReportPicker";
+import QuoteThumb from "../chat/QuoteThumb";
 import {
   chatMsgQuote,
+  chatMsgThumb,
   useChatActions,
   useChatRoom,
   useChatRooms,
@@ -31,6 +33,7 @@ import {
   useRoomMessages,
   useUnreadRooms,
   type ChatMsg,
+  type ChatQuote,
   type ChatRoom,
   type ChatWork,
 } from "../chat/useChatStore";
@@ -129,7 +132,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
   const [big, setBig] = useState<{ room: string | null; work: ChatWork | null } | null>(null);
   const [reporting, setReporting] = useState(false);
   /** Reply: the message the next text answers (bar above the text box). */
-  const [replyTo, setReplyTo] = useState<{ id: string; mine: boolean; text: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatQuote | null>(null);
   const [filter, setFilter] = useState<"all" | "req">("all");
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
@@ -324,7 +327,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
   };
 
   const startReply = (m: ChatMsg) => {
-    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m) });
+    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m), thumb: chatMsgThumb(m) });
     inRef.current?.focus();
   };
 
@@ -568,9 +571,12 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                       </Link>
                     ) : q ? (
                       <span className="cd-bub">
-                        <button type="button" className="cd-quote" aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
-                          <span>{q.mine ? t("you") : cur.other.name}</span>
-                          <span>{q.text}</span>
+                        <button type="button" className="cd-quote" data-thumb={q.thumb ? "" : undefined} aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
+                          <QuoteThumb thumb={q.thumb} size={30} />
+                          <span className="cd-quote-t">
+                            <span>{q.mine ? t("you") : cur.other.name}</span>
+                            <span>{q.text}</span>
+                          </span>
                         </button>
                         {words}
                       </span>
@@ -661,6 +667,7 @@ const ChatDock = forwardRef<ChatDockHandle>(function ChatDock(_props, ref) {
                     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
                   </svg>
                 </span>
+                <QuoteThumb thumb={replyTo.thumb} size={30} />
                 <span className="cd-replybar-t">
                   <span>{replyTo.mine ? t("replyingYou") : t("replyingTo", { name: cur.other.name })}</span>
                   <span>{replyTo.text}</span>

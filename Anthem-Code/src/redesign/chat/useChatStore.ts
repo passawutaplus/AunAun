@@ -93,6 +93,11 @@ export type ChatRoom = {
 };
 
 export type ChatWork = { id: string; title: string; cover: string };
+/**
+ * The message a reply answers. `thumb` (owner 2027-01-01: "โชว์ thumbnail ภาพขนาดย่อใน reply"): a small picture of it,
+ * `path` for a chat picture (signed on screen), `url` for a shared work's cover.
+ */
+export type ChatQuote = { id: string; mine: boolean; text: string; thumb?: { path?: string; url?: string } | null };
 
 export type ChatEvent = { id: string; title: string; cover: string; when: string; startsOn?: string | null; endsOn?: string | null; place?: string | null };
 
@@ -119,7 +124,7 @@ export type ChatMsg = {
   /** Picture still uploading: a preview from this device (null when the browser cannot show it, e.g. HEIC). */
   localUrl: string | null;
   /** The message this one answers: shown as a quote on top of the bubble (tap → that message). */
-  replyTo: { id: string; mine: boolean; text: string } | null;
+  replyTo: ChatQuote | null;
   /** Who sent it, in a group room (null for mine and in 1:1 rooms). */
   from: ChatPerson | null;
   /** Mine, stored and younger than 24 hours (old chat rule). */
@@ -464,7 +469,12 @@ export function useRoomMessages(roomId: string | null, group = false) {
         localUrl: m.local_url ?? null,
         replyTo: (() => {
           const q = m.reply_to_id && kind !== "gone" ? quoted.get(m.reply_to_id) : undefined;
-          return q ? { id: q.id, mine: q.sender_id === uid, text: quoteText(q, now) } : null;
+          if (!q) return null;
+          const qKind = msgKind(q, now);
+          const qWork = qKind === "work" && q.project_id ? byId.get(q.project_id) : undefined;
+          const thumb =
+            qKind === "img" && q.attachment_url ? { path: q.attachment_url } : qWork && (qWork.cover_url || qWork.gallery_urls?.[0]) ? { url: workCover(qWork, 120) } : null;
+          return { id: q.id, mine: q.sender_id === uid, text: quoteText(q, now), thumb };
         })(),
         canUnsend:
           m.sender_id === uid && !m.pending && kind !== "gone" && now.getTime() - new Date(m.created_at).getTime() < UNSEND_HOURS * 3_600_000,
@@ -491,6 +501,13 @@ export function useRoomMessages(roomId: string | null, group = false) {
 }
 
 /** Short words of a message on screen, for the reply bar above the text box (old chat replyPreviewText). */
+/** The small picture of a message, for the reply bar while writing (same as ChatQuote.thumb). */
+export function chatMsgThumb(m: ChatMsg): ChatQuote["thumb"] {
+  if (m.kind === "img" && m.path) return { path: m.path };
+  if (m.kind === "work" && m.work?.cover) return { url: m.work.cover };
+  return null;
+}
+
 export function chatMsgQuote(m: ChatMsg): string {
   if (m.kind === "img" || m.kind === "exp") return tr(CHX.photo);
   if (m.kind === "work") return tr(CHX.workTitle, { title: m.work?.title ?? m.text }).trim();

@@ -16,7 +16,7 @@ import { isGifFile, uploadProjectGif } from "@/lib/uploadProjectGif";
 import { uploadProjectImage } from "@/lib/uploadImage";
 import { UPLOAD_STAGE, type UploadStageReporter } from "@/lib/uploadProgress";
 import { isVideoFile } from "@/lib/videoAccept";
-import { extractVideoPosterFile } from "@/lib/videoPoster";
+import { extractVideoPosterFile, extractVideoPosterWithFfmpeg } from "@/lib/videoPoster";
 import { setCatalogWork } from "./studio";
 
 /**
@@ -77,7 +77,8 @@ async function uploadWorkVideo(
     reporter,
     signal,
   });
-  const poster = await posterFile;
+  // The browser's player gave no first frame: take it with ffmpeg (after the compression, one job at a time).
+  const poster = (await posterFile) ?? (signal.aborted ? null : await extractVideoPosterWithFfmpeg(prepared).catch(() => null));
   if (!poster || signal.aborted) return { kind: "video", url };
   try {
     const posterUrl = await uploadProjectImage(poster, userId, folder, tier, { skipCompression: true, fastQuotaCheck: true, signal });
