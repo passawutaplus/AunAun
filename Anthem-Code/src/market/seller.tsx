@@ -6,6 +6,9 @@ import { AddressBook } from "./address";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { LabelSheet } from "./label";
+import { Discounts } from "./deals";
+import { GiftNote, TheirText, useExtra } from "./extra";
+import { Numbers } from "./numbers";
 import { draftOf, dropDraft, ListingForm } from "./listing";
 import type { Row } from "./market";
 import { spread } from "./options";
@@ -41,7 +44,7 @@ export function SellerApp() {
         </div>
       )}
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
-        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
+        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
     </>
   );
 }
@@ -109,7 +112,7 @@ function SellerOrders() {
 
 function SellerOrder({ id }: { id: string }) {
   const { m, me, act, go, now } = useApp();
-  const found = useRows("sellerOrder", [id]), o = found?.[0];
+  const found = useRows("sellerOrder", [id]), o = useExtra(found?.[0]);
   const to = useRows("shipTo", [id])?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const certs = useRows("certificatesOf", [id]);
@@ -144,8 +147,9 @@ function SellerOrder({ id }: { id: string }) {
           </Card>
           {!!d?.outcome && <Problem d={d} o={o} as="shop" />}
           <Parcel o={o} mine />
+          <GiftNote o={o} shop />
           <Card title="Works" info={certs?.length ? "certificate" : undefined}>
-            <Lines items={o.items} extra={(i) => { return certs?.filter((c) => c.order_item_id === i.id && c.status !== "void").map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />); }} />
+            <Lines items={o.items} extra={(i) => { return <><TheirText i={i} />{certs?.filter((c) => c.order_item_id === i.id && c.status !== "void").map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />)}</>; }} />
           </Card>
         </div>
         <div className="stack">

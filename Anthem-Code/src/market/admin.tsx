@@ -10,6 +10,7 @@ import { OrderRow, OrderTable, Problem, Track } from "./order";
 import { Lines, Parcel } from "./parcel";
 import { Pics } from "./photos";
 import { ReviewList } from "./reviews";
+import { SetsAdmin } from "./sets";
 import { SlidesAdmin } from "./slides";
 import { Ask, Back, BackBtn, Btn, Card, Copy, Field, Gone, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
 import { ACCOUNTS, baht, day, dayTime, KIND, pick, REASONS, statusLine, toSatang, tx } from "./words";
@@ -18,7 +19,7 @@ export function AdminApp() {
   const { path } = useApp();
   if (path[0] === "orders") return path[1] ? <AdminOrder id={path[1]} /> : <AdminOrders />;
   if (path[0] === "shops") return path[1] ? <ShopDetail id={path[1]} /> : <Shops />;
-  if (path[0] === "slides") return <SlidesAdmin />;
+  if (path[0] === "slides") return <div className="stack"><SlidesAdmin /><SetsAdmin /></div>;
   // Three menus until 30 Dec 2026; mails and LINE cards sent before that still point at the old names.
   if (path[0] === "money" || path[0] in MONEY) return <Money />;
   return <Todo />;

@@ -57,6 +57,23 @@ export const QUERIES = {
   // Buyer
   slides: "select id, title, line, image, link, shown from slides order by place",
   shopWindow: `select ${LISTING} from listings l join shops s on s.id = l.shop_id where l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc, l.title`,
+  // Help with choosing. All of these need 019_decide_and_tools.sql (see LATER).
+  extras: `select e.listing_id id, e.colours, e.rooms, e.ask <> '' asks, (select json_agg(json_build_object('w', v.specs->'w', 'h', v.specs->'h')) from listings v where v.variant_of = l.id and v.status <> 'removed') sizes
+    from listings l left join extras e on e.listing_id = l.id where l.status = 'active' and l.for_buyer is null and l.variant_of is null and e.listing_id is not null`,
+  extraOf: "select e.* from extras e where e.listing_id = (select coalesce(l.variant_of, l.id) from listings l where l.id = $1)",
+  sets: "select id, title, line, works, shown from sets order by place",
+  codesFor: "select * from codes_for($1::uuid, $2::uuid)",
+  waiting: "select listing_id id from waits where user_id = $1",
+  myWaits: `select ${LISTING}, k.listing_id waits_for from waits k join listings x on x.id = k.listing_id join listings l on l.id = coalesce(x.variant_of, x.id) join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
+  cartSale: "select * from cart_sale()",
+  cartCodes: "select c.code, c.shop_id, s.name shop from cart_codes c join shops s on s.id = c.shop_id where c.buyer_id = $1",
+  // What may be written on each of these, and what this buyer wrote.
+  asks: "select l.id, e.ask, e.ask_max max, e.ask_must must, e.ask <> '' asks from listings l join extras e on e.listing_id = coalesce(l.variant_of, l.id) where l.id = any($1::uuid[]) and e.ask <> ''",
+  notesOfCart: "select listing_id id, text from cart_notes where buyer_id = $1",
+  orderExtra: "select order_extra($1::uuid) v",
+  numbers: "select * from shop_numbers($1::int)",
+  shopCodes: `select c.*, c.ends_at <= clock() ended, l.title, (select count(distinct o.checkout_id)::int from orders o where o.sale_code = c.code and o.money in ('held', 'released')) used,
+    (select coalesce(sum(o.sale_satang), 0)::int from orders o where o.sale_code = c.code and o.money in ('held', 'released')) given from shop_codes c left join listings l on l.id = c.listing_id where c.shop_id = $1 order by c.created_at desc`,
   // The page of an option is the page of its work.
   work: `select ${LISTING}, l.photos, ${VARIANTS} from listings l join shops s on s.id = l.shop_id where l.id = (select coalesce(x.variant_of, x.id) from listings x where x.id = $1)`,
   worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
@@ -140,3 +157,6 @@ export const QUERIES = {
   allEntries: "select l.at, l.kind, l.account, l.amount_satang, o.no, s.name shop, coalesce((select f.reference from refunds f where l.kind = 'refund_sent' and f.order_id = l.order_id), (select p.reference from payouts p where l.kind in ('payout_paid', 'payout_rejected') and p.shop_id = l.shop_id and p.closed_at = l.at limit 1), '') reference from ledger l left join orders o on o.id = l.order_id left join shops s on s.id = l.shop_id order by l.id limit 20000",
   lastEntries: "select txn, kind, min(at) at, (select no from orders where id = (array_agg(order_id) filter (where order_id is not null))[1]) no, (select name from shops where id = (array_agg(shop_id) filter (where shop_id is not null))[1]) shop, json_agg(json_build_array(account, amount_satang) order by id) lines from ledger group by txn, kind order by max(id) desc limit 25",
 };
+
+/** Read from tables 019_decide_and_tools.sql makes: until it is installed there is nothing, and the rest of the shop goes on as before. */
+export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes"]);

@@ -1,0 +1,119 @@
+/** Clicks through what 019_decide_and_tools.sql adds: wall, notify me, gift, filters and sets, numbers, shop codes, text on a work. Clears that copy first. Usage: node market/tools.cjs <url> [folder for pictures] [--phone | --tablet | --tablet-wide] */
+const { chromium } = require("playwright");
+const [url, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const phone = process.argv.includes("--phone"), wide = process.argv.includes("--tablet-wide"), tablet = wide || process.argv.includes("--tablet"), touch = phone || tablet;
+const viewport = phone ? { width: 390, height: 844 } : wide ? { width: 1180, height: 820 } : tablet ? { width: 820, height: 1180 } : { width: 1440, height: 900 };
+const problems = [];
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !/Failed to load resource|Failed to fetch|supabase/i.test(m.text()) && problems.push(`console: ${m.text().slice(0, 300)}`));
+  const api = (body) => page.evaluate(async (b) => (await fetch("/api/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })).json(), body);
+  let n = 0;
+  const shot = async (name) => {
+    await page.waitForTimeout(out ? 700 : 250);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) problems.push(`${name}: ${over}px wider than the screen`);
+    if (touch) for (const s of await page.evaluate(() => [...document.querySelectorAll(".wall-pick button, .codes button, .pick.row button, .paints button, .ask-line button, .numbers button, .code-row button")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 43).map((b) => `${b.textContent || b.ariaLabel} ${Math.round(b.getBoundingClientRect().height)}px`))) problems.push(`${name}: small to touch: ${s}`);
+    if (out) await page.screenshot({ path: `${out}/${phone ? "m" : wide ? "l" : tablet ? "t" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
+  };
+  const sheet = page.locator("dialog[open]");
+  const press = (name, at = page) => at.getByRole("button", { name, exact: true }).click();
+  const at = async (who, path = "") => { await page.waitForTimeout(150); await page.goto(`${url}/market${path && `/${path}`}${path.includes("?") ? "&" : "?"}as=${who}`); await page.locator(".mk-page > *").first().waitFor(); };
+  const works = () => page.locator(".grid .work").count();
+  const open = async (who, title) => { await at(who); await page.locator(".work", { hasText: title }).first().click(); await page.locator(".hero").waitFor(); };
+  const want = (what, is, should) => { if (is !== should) problems.push(`${what}: ${is}, should be ${should}`); };
+  const step = async (name, run) => { const t = Date.now(); try { await run(); console.log(`ok   ${name} ${Date.now() - t} ms`); } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`); if (out) await page.screenshot({ path: `${out}/FAIL-${name.replace(/\W+/g, "-")}.png` }); console.log(`FAIL ${name}`); } };
+
+  await page.goto(`${url}/market?as=buyer`);
+  await api({ op: "reset" });
+  await api({ op: "mock", round: 2 }); await api({ op: "mock", round: 5 });
+  await page.reload();
+  await page.getByRole("button", { name: /Essential only|เฉพาะที่จำเป็น/ }).click({ timeout: 4000 }).catch(() => undefined);
+
+  // Nothing loads: no use in trying the rest.
+  await page.locator(".grid .work").first().waitFor().catch(() => { console.log(`The shop doesn't open\n- ${problems.join("\n- ")}`); process.exit(1); });
+  await step("filters", async () => {
+    const all = await works();
+    const from = touch ? sheet : page.locator(".filter-side");
+    const show = async () => { if (touch) { await page.getByRole("button", { name: /^Filters/ }).click(); await sheet.waitFor(); } };
+    const done = async () => { if (touch) await sheet.getByRole("button", { name: /^Show \d+ works/ }).click(); };
+    await show(); await from.getByRole("button", { name: "Blue", exact: true }).click(); await from.getByRole("button", { name: "Upright", exact: true }).click(); await shot("filters"); await done();
+    const some = await works();
+    if (!(some > 0 && some < all)) problems.push(`colour and shape: ${some} of ${all}`);
+    await shot("filtered");
+    await show(); await from.getByRole("button", { name: "Blue", exact: true }).click(); await from.getByRole("button", { name: "Upright", exact: true }).click(); await from.getByRole("button", { name: "Small walls", exact: true }).click(); await done();
+    await page.locator(".set-head h2", { hasText: "Small walls" }).waitFor(); await shot("set");
+    await show(); await from.getByRole("button", { name: "Small walls", exact: true }).click(); await done(); want("all works again", await works(), all);
+  });
+  await step("wall", async () => {
+    await open("buyer", "Low Tide, Morning"); await press("See it on a wall"); await sheet.locator("image").waitFor(); await shot("wall");
+    const place = () => sheet.locator(".wall-work").getAttribute("transform");
+    const was = await place(), box = await sheet.locator(".wall-work").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 10, { steps: 4 }); await page.mouse.up();
+    if (await place() === was) problems.push("the work on the wall didn't move");
+    // 60 cm of a 320 cm wall.
+    const svg = await sheet.locator(".wall svg").boundingBox(), vb = (await sheet.locator(".wall svg").getAttribute("viewBox")).split(" ").map(Number), per = Math.min(svg.width / vb[2], svg.height / vb[3]);
+    if (Math.abs(box.width / per - 60) > 3) problems.push(`60 cm shows as ${box.width / per}`);
+    await press("Navy", sheet); await press("Bed", sheet); await shot("wall-bed"); await press("Close", sheet);
+    await open("buyer", "Loop"); await press("See it on a wall"); await sheet.getByRole("button", { name: "42 × 59.4 cm" }).click(); await shot("wall-sizes"); await press("Close", sheet);
+  });
+  await step("code on a work and in the cart", async () => {
+    await open("buyer", "Seven Suns"); await shot("work-code"); await page.getByRole("button", { name: "Use NOK10" }).click(); await page.locator(".codes .tag").waitFor();
+    await page.getByRole("button", { name: /^Add to cart/ }).click(); await press("In your cart · View"); await page.locator(".code-on", { hasText: "NOK10" }).waitFor();
+    await page.locator(".line", { hasText: "฿1,161" }).waitFor(); await shot("cart-code");
+  });
+  await step("text on a work", async () => {
+    await open("buyer", "แก้วกาแฟ"); await page.locator(".options button", { hasText: "Ocean" }).click(); await page.locator(".ask-text input").fill("มีนา"); await shot("work-text"); await page.getByRole("button", { name: /^Add to cart/ }).click(); await page.getByRole("button", { name: "In your cart · View" }).waitFor();
+    await open("buyer", "Moji Keychain"); await page.getByRole("button", { name: /^Add to cart/ }).click(); await page.getByText(/Write something first|พิมพ์ข้อความก่อน/).waitFor(); await page.locator(".ask-text input").fill("Mina"); await page.getByRole("button", { name: /^Add to cart/ }).click(); await press("In your cart · View");
+    await page.locator(".ask-line", { hasText: "มีนา" }).getByRole("button", { name: "Edit" }).click(); await sheet.locator("input").fill("มีนา ♥"); await press("Save", sheet); await page.locator(".ask-line", { hasText: "มีนา ♥" }).waitFor(); await shot("cart-text");
+  });
+  await step("gift and paying", async () => {
+    await page.getByRole("button", { name: "Checkout" }).click(); await page.getByText("This is a gift").click(); await page.getByLabel("Message on the card").fill("สุขสันต์วันเกิดนะ\nจากมีนา");
+    await page.getByLabel("Discount code").fill("SHIP30"); await press("Use"); await page.locator(".bill-row", { hasText: "Code SHIP30" }).waitFor(); await page.locator(".bill-row", { hasText: "Shop code NOK10" }).waitFor(); await shot("checkout");
+    await page.getByRole("button", { name: /^Pay ฿/ }).click(); await press("Simulate payment"); await page.getByText("Payment received").waitFor(); await shot("paid");
+  });
+  await step("the artist sees the gift, the code and the text", async () => {
+    await at("nok", "my-store/orders"); await page.locator(".order", { hasText: "Seven Suns" }).click(); await page.locator(".gift-words", { hasText: "สุขสันต์วันเกิดนะ" }).waitFor(); await page.locator(".bill-row", { hasText: "Shop code NOK10" }).waitFor(); await shot("seller-gift");
+    await at("buyer", "my/orders"); await page.locator(".order", { hasText: "แก้วกาแฟ" }).first().click(); await page.locator(".their-text", { hasText: "มีนา ♥" }).waitFor(); await shot("buyer-order-text");
+  });
+  await step("notify me", async () => {
+    await open("buyer", "Low Tide, Morning"); await page.getByRole("button", { name: /^Add to cart/ }).click(); await press("In your cart · View"); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByRole("button", { name: "Simulate payment" }).waitFor();
+    await open("ton", "Low Tide, Morning"); await page.getByRole("button", { name: /Notify me$/ }).click(); await page.getByRole("button", { name: /Stop$/ }).waitFor(); await shot("notify");
+    await at("ton", "my/likes"); await page.locator(".card", { hasText: "Waiting for" }).locator(".work").waitFor(); await shot("waiting");
+    await at("nok", "my-store/numbers"); await page.locator(".numbers tr", { hasText: "Low Tide" }).waitFor(); want("waiting", (await page.locator(".numbers tr", { hasText: "Low Tide" }).locator("td").nth(4).textContent()).trim(), "1"); await shot("numbers");
+    await api({ op: "skip", hours: 1 });
+    await open("ton", "Low Tide, Morning"); await page.getByRole("button", { name: /^Add to cart/ }).waitFor();
+    await page.getByRole("button", { name: /^Notifications, \d+ new/ }).click(); await page.locator(".bells button", { hasText: "Low Tide, Morning" }).first().waitFor(); await shot("notice");
+  });
+  await step("shop discounts", async () => {
+    await at("nok", "my-store/discounts"); await press("New code"); await page.getByLabel("Code", { exact: true }).fill("sea20"); await press("20%", sheet); await shot("new-code"); await press("Save", sheet); await page.locator(".code-row", { hasText: "SEA20" }).waitFor();
+    await open("buyer", "Quiet Hills"); await page.locator(".heart, .counted").first().waitFor(); await page.locator(".acts.stick").getByRole("button", { name: /^Like Quiet Hills/ }).click(); await page.locator(".counted[aria-pressed=true]").waitFor();
+    await at("nok", "my-store/discounts"); await page.locator(".line", { hasText: "Quiet Hills" }).getByRole("button", { name: "Send" }).click(); await press("15%", sheet); await shot("send-code"); await press("Send", sheet); await page.locator(".code-row", { hasText: "LIKE" }).waitFor(); await shot("discounts");
+    await open("buyer", "Quiet Hills"); await page.locator(".codes li", { hasText: "−15%" }).getByRole("button").click(); await page.locator(".codes .tag").waitFor(); await shot("like-code");
+    await at("nok", "my-store/discounts"); await page.locator(".code-row", { hasText: "SEA20" }).getByRole("button", { name: "Stop" }).click(); await press("Stop it"); await page.locator(".code-row", { hasText: "Stopped" }).waitFor();
+  });
+  await step("listing a work", async () => {
+    await at("nok", "my-store/works"); await page.locator(".own", { hasText: "Quiet Hills" }).getByRole("button", { name: "Edit" }).click(); await sheet.waitFor();
+    const part = async (key, row) => { const p = sheet.locator(`[data-part="${key}"]`); if (phone) await p.locator(".part-row").click(); await p.locator(row).first().scrollIntoViewIfNeeded(); return p; };
+    let p = await part("finds", ".paints"); want("colours read", await p.locator('.paints [aria-pressed="true"]').count(), 3); await press("Hallway", p); await shot("listing-finds"); if (phone) await press("Done", p);
+    p = await part("ask", "input"); await p.getByText("The buyer writes something on it").click(); await p.getByPlaceholder("Name on the cup").fill("Name on the back"); await shot("listing-text"); if (phone) await press("Done", p);
+    await press("Save", sheet); await sheet.waitFor({ state: "detached" });
+    await open("buyer", "Quiet Hills"); await page.getByLabel(/Name on the back/).waitFor();
+  });
+  await step("sets", async () => {
+    await at("admin", "admin/slides"); await press("Add a set"); await page.getByLabel("Title").fill("Blue rooms"); for (const i of [0, 1, 2]) await sheet.locator(".set-pick button").nth(i).click(); await shot("set-edit"); await press("Save · 3 works", sheet); await page.locator(".set-own", { hasText: "Blue rooms" }).waitFor(); await shot("sets");
+    await page.locator(".set-own", { hasText: "Blue rooms" }).getByRole("button", { name: "View" }).click(); await page.locator(".set-head", { hasText: "Blue rooms" }).waitFor(); want("works in the set", await works(), 3);
+  });
+  await step("a guest", async () => {
+    // The set from the step before is still on.
+    await at("guest"); await page.getByRole("button", { name: /Blue rooms/ }).first().click(); await page.locator(".set-head").waitFor({ state: "detached" });
+    await open("guest", "Moji Keychain"); await page.locator(".ask-text input").fill("Guest"); await page.getByRole("button", { name: /^Add to cart/ }).click(); await press("In your cart · View"); await page.locator(".ask-line", { hasText: "Guest" }).waitFor(); await press("Log in to pay"); await sheet.getByRole("button", { name: /^Mina/ }).click();
+    await page.getByRole("button", { name: /^Pay ฿/ }).waitFor(); await at("buyer", "cart"); await page.locator(".ask-line", { hasText: "Guest" }).waitFor();
+  });
+  await browser.close();
+  console.log(problems.length ? `\n${problems.length} problems\n- ${problems.join("\n- ")}` : "\nNo problems");
+  process.exit(problems.length ? 1 : 0);
+})();

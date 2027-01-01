@@ -11,10 +11,10 @@ const MOST = 8;
 export function SlidesAdmin() {
   const { m, me, act } = useApp();
   const rows = useRows("slides");
-  const works = useRows("shopWindow");
+  const works = useRows("shopWindow"), sets = useRows("sets");
   const [edit, setEdit] = useState<Row | null>(null);
-  if (!rows || !works) return null;
-  const leads = (link: string) => (link ? targets(works).find(([k]) => k === link)?.[1] ?? tx("ไม่มีแล้ว เลือกใหม่", "Gone. Pick another") : tx("ไม่ไปไหน", "Nowhere"));
+  if (!rows || !works || !sets) return null;
+  const leads = (link: string) => (link ? targets(works, sets).find(([k]) => k === link)?.[1] ?? tx("ไม่มีแล้ว เลือกใหม่", "Gone. Pick another") : tx("ไม่ไปไหน", "Nowhere"));
   return (
     <Card title="Slides" side={<Btn disabled={rows.length >= MOST} onClick={() => setEdit({})}>Add a slide</Btn>}>
       <p className="th">{tx(`แสดงบนสุดของหน้า Marketplace เรียงตามนี้ ได้ถึง ${MOST} ภาพ`, `At the top of the Marketplace, in this order. ${MOST} at most`)}</p>
@@ -31,18 +31,19 @@ export function SlidesAdmin() {
         </div>
       ))}
       {!rows.length && <p className="th">{tx("ยังไม่มีสไลด์ หน้าร้านจะเริ่มที่รายการสินค้า", "No slides. The shop starts with the works")}</p>}
-      {edit && <Editor s={edit} works={works} onClose={() => setEdit(null)} />}
+      {edit && <Editor s={edit} leads={targets(works, sets)} onClose={() => setEdit(null)} />}
     </Card>
   );
 }
 
-const targets = (works: Row[]): [string, string][] => [
+const targets = (works: Row[], sets: Row[]): [string, string][] => [
+  ...sets.map((s) => [`/market?set=${s.id}`, `Set · ${s.title}`] as [string, string]),
   ...CATEGORIES.filter((c) => works.some((l) => l.category === c.key)).map((c) => [`/market?cat=${c.key}`, `Category · ${c.label}`] as [string, string]),
   ...[...new Map(works.map((l) => [l.shop_id, l.shop])).entries()].map(([id, name]) => [`/market/shop/${id}`, `Shop · ${name}`] as [string, string]),
   ...works.map((l) => [`/market/work/${l.id}`, `Work · ${l.title}`] as [string, string]),
 ];
 
-function Editor({ s, works, onClose }: { s: Row; works: Row[]; onClose: () => void }) {
+function Editor({ s, leads, onClose }: { s: Row; leads: [string, string][]; onClose: () => void }) {
   const { m, me, act } = useApp();
   const [title, setTitle] = useState<string>(s.title ?? "");
   const [line, setLine] = useState<string>(s.line ?? "");
@@ -57,8 +58,8 @@ function Editor({ s, works, onClose }: { s: Row; works: Row[]; onClose: () => vo
       <Field label="Title"><input value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} /></Field>
       <Field label="Small line"><input value={line} maxLength={80} onChange={(e) => setLine(e.target.value)} /></Field>
       <Field label="Leads to"><select value={link} onChange={(e) => setLink(e.target.value)}>
-        <option value="">Nowhere</option>{link && !targets(works).some(([k]) => k === link) && <option value={link}>Gone. Pick another</option>}
-        {targets(works).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        <option value="">Nowhere</option>{link && !leads.some(([k]) => k === link) && <option value={link}>Gone. Pick another</option>}
+        {leads.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select></Field>
       <div className="acts"><Btn disabled={!title.trim() || !pic[0]} onClick={async () => { if (await act(() => m.call(me, "slide_save", s.id ?? null, title, line, pic[0], link), tx("บันทึกแล้ว", "Saved"))) onClose(); }}>Save</Btn></div>
     </Sheet>

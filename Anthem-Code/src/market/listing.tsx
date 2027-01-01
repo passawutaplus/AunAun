@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getWork } from "@/server/queries/work";
+import { COLOURS, coloursOf, ROOMS } from "./colours";
 import { SpecForm } from "./details";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
@@ -15,7 +16,7 @@ const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop
 const money = (satang: number | null | undefined) => (satang == null ? "" : String(satang / 100));
 const count = (n: number | null | undefined) => (n == null ? "" : String(n));
 
-const NEEDS = { title: "Title", category: "Category", specs: "Details", file: "File", image: "Picture", options: "Options", table: "Price and stock of every option", parcels: "Shipping of every option", of: "Edition size", stock: "Ready now", weight: "Packed weight", price: "Price", ship: "Shipping", more: "Each extra piece" };
+const NEEDS = { title: "Title", category: "Category", specs: "Details", file: "File", image: "Picture", options: "Options", table: "Price and stock of every option", parcels: "Shipping of every option", of: "Edition size", stock: "Ready now", weight: "Packed weight", price: "Price", ship: "Shipping", more: "Each extra piece", ask: "Text on the work" };
 type Need = keyof typeof NEEDS;
 type Part = { key: string; label: string; needs: Need[]; say: string; info?: Topic; body: ReactNode };
 
@@ -34,6 +35,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     category: (l?.category ?? "") as string, specs: (l?.specs ?? {}) as Specs, photos: null as string[] | null,
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
     ai: l?.ai_use ?? "none", price: money(l?.price_satang), ship: money(l?.shipping_satang), more: money(l?.shipping_extra_satang), weight: count(l?.weight_g), parcel: l?.parcel ?? "", of: count(l?.edition_size), stock: count(l?.edition_total), file: "", link: "", post: l?.post ? postLink(l.post) : "",
+    colours: null as string[] | null, rooms: null as string[] | null, asks: null as { on: boolean; ask: string; max: string; must: boolean } | null,
     ...startHeads(l),
   };
   const [first] = useState<typeof start>(() => (l || post ? start : { ...start, ...draftOf(me) }));
@@ -43,6 +45,14 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   /** The section open as a page of its own. Only phones have the rows that open one. */
   const [open, setOpen] = useState("");
   const extra = useRows(l && l.photo_count ? "workPhotos" : null, [l?.id])?.[0]?.photos as string[] | undefined;
+  // Colours are read from the picture until the artist picks their own.
+  const was = useRows(l ? "extraOf" : null, [l?.id])?.[0];
+  const [auto, setAuto] = useState<string[]>([]);
+  useEffect(() => { let live = true; void coloursOf(f.image).then((c) => live && setAuto(c)); return () => void (live = false); }, [f.image]);
+  const same = f.image === l?.image;
+  const colours = f.colours ?? (same && was?.colours?.length ? (was.colours as string[]) : auto), rooms = f.rooms ?? (was?.rooms as string[] | undefined) ?? [];
+  const asks = f.asks ?? { on: !!was?.ask, ask: was?.ask ?? "", max: String(was?.ask_max ?? 30), must: !!was?.ask_must };
+  const setAsks = (more: Partial<typeof asks>) => setF((v) => ({ ...v, asks: { ...asks, ...more } }));
   const photos = f.photos ?? extra ?? [];
   const cat = categoryOf(f.category);
   /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
@@ -92,6 +102,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     price: one && (price < 2000 || price > 100000000) && tx("฿20 ถึง ฿1,000,000", "฿20 to ฿1,000,000"),
     ship: !digital && (!(num(f.ship) >= 0) ? tx("ต้องกรอก ส่งฟรีใส่ 0", "Needed. Free shipping is 0") : num(f.ship) > MOST_SHIP && tx("ไม่เกิน ฿50,000 งานใหญ่กว่านี้ทักทีมงานได้", "฿50,000 at most. Ask our team about anything bigger")),
     more: !!f.more.trim() && !(num(f.more) >= 0 && toSatang(f.more) <= toSatang(f.ship)) && tx("ต้องไม่แพงกว่าค่าส่งปกติ", "Not more than the shipping price"),
+    ask: !digital && asks.on && (!asks.ask.trim() || !(num(asks.max) >= 1 && num(asks.max) <= 200)) && tx("บอกว่าให้พิมพ์อะไร และยาวได้กี่ตัว", "Say what to write, and how long it may be"),
   };
   const show = tried ? bad : ({} as Partial<typeof bad>);
   // Which details, by name, so nobody has to look for them.
@@ -162,6 +173,23 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
         {f.apart && table(["ship", "more", "weight"], null)}
       </>}
     </> },
+    { key: "finds", label: "Where it fits", needs: [], info: "finds", say: [...colours, ...rooms].join(", "), body: <>
+      <span className="lab">Colours</span>
+      <p className="th">{f.colours ? tx("เลือกได้ 3 สี", "Up to 3") : tx("อ่านจากรูปให้แล้ว แก้ได้", "Read from your picture. Change them if you like")}</p>
+      <div className="paints many" role="group" aria-label="Colours">{COLOURS.map(([name, , hex]) => <button type="button" key={name} aria-label={name} title={name} aria-pressed={colours.includes(name)} disabled={!colours.includes(name) && colours.length >= 3} onClick={() => setF({ ...f, colours: colours.includes(name) ? colours.filter((c) => c !== name) : [...colours, name] })}><i style={{ background: hex }} /></button>)}</div>
+      <span className="lab">Rooms</span>
+      <div className="chips wrap" role="group" aria-label="Rooms">{ROOMS.map(([name]) => <button type="button" key={name} aria-pressed={rooms.includes(name)} onClick={() => setF({ ...f, rooms: rooms.includes(name) ? rooms.filter((r) => r !== name) : [...rooms, name] })}>{name}</button>)}</div>
+    </> },
+    !digital && { key: "ask", label: "Text on the work", needs: asks.on ? ["ask"] : [], info: "text", say: asks.on ? asks.ask : tx("ไม่มี", "None"), body: <>
+      <label className="check"><input type="checkbox" checked={asks.on} onChange={(e) => setAsks({ on: e.target.checked })} />The buyer writes something on it</label>
+      {asks.on ? <>
+        <div className="form-2">
+          <Field label="What to write *" bad={show.ask}><input value={asks.ask} maxLength={60} onChange={(e) => setAsks({ ask: e.target.value })} placeholder="Name on the cup" /></Field>
+          <Field label="Most letters" hint="1 – 200"><input inputMode="numeric" value={asks.max} onChange={(e) => setAsks({ max: e.target.value.replace(/\D/g, "").slice(0, 3) })} /></Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={asks.must} onChange={(e) => setAsks({ must: e.target.checked })} />Needed before buying</label>
+      </> : <p className="th">{tx("เช่น ชื่อบนแก้ว ข้อความบนการ์ด", "A name on a cup, words on a card")}</p>}
+    </> },
     { key: "ai", label: "AI use", needs: [], info: "ai", say: AI[f.ai], body:
       <div className="roles">{Object.entries(AI).map(([k, v]) => <button type="button" key={k} disabled={fixed} aria-pressed={f.ai === k} onClick={() => setF({ ...f, ai: k })}><b>{v}</b></button>)}</div> },
     !!profile && { key: "post", label: "SAMECOR post", needs: [], info: "post", say: f.post ? f.post.replace(/^samecor\.com\/showcase\//, "…/").slice(0, 14) : tx("ดึงชื่อและรูปจากโพสต์", "Fill in from a post"), body:
@@ -207,6 +235,8 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
           };
         }),
       });
+      // Until 019_decide_and_tools.sql is installed there is no place for this; the work is saved all the same.
+      await m.call(me, "listing_extra", id, { colours, rooms, ...(!digital && asks.on ? { ask: asks.ask.trim(), ask_max: num(asks.max), ask_must: asks.must } : {}) }).catch((e: Error) => { if (e.message !== "not_yet") throw e; });
       if (postId(f.post) !== (l?.post ?? "")) await m.call(me, "listing_post", id, postId(f.post));
       if (!l && !post) dropDraft(me);
     }, tx("บันทึกแล้ว", "Saved"))) onClose();

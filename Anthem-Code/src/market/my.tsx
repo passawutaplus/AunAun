@@ -4,6 +4,7 @@ import { AddressBook } from "./address";
 import { Grid } from "./buyer";
 import { Latest, Messages } from "./chat";
 import { Docs, ReceiptName } from "./docs";
+import { Waits } from "./extra";
 import { MARKET_LINKS } from "./flag";
 import { NotifySettings } from "./notify";
 import { SettingsPage } from "./settings";
@@ -20,7 +21,7 @@ export function MyApp() {
   if (!me) return <LoginFirst title="Log in first" text={tx("ดูออเดอร์ ข้อความ และใบเสร็จของคุณ", "To see your orders, messages and receipts")} />;
   switch (path[0]) {
     case "orders": return path[1] ? <OrderPage id={path[1]} /> : <Orders />;
-    case "likes": return <Likes grid={(rows) => <Grid rows={rows} />} />;
+    case "likes": return <div className="stack"><Waits grid={(rows) => <Grid rows={rows} />} /><Likes grid={(rows) => <Grid rows={rows} />} /></div>;
     case "messages": return <Messages side="buyer" />;
     case "settings": return <Settings />;
     // Pages of their own until 30 Dec 2026; mails sent before that still point there.

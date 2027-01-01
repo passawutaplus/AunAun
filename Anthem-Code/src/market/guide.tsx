@@ -264,6 +264,71 @@ const G = {
       ["หยิบใบเลขอื่นลงกล่อง กด Change ในออเดอร์ก่อนส่ง ตัดผิดกด Undo ใน History", "Packed another number? Press Change in the order before you ship. Took out too many? Undo it under History."],
     ],
   },
+  wall: {
+    title: "See it on a wall",
+    art: () => <Flow steps={[["image", ["ขนาดจริงของงาน", "The real size"]], ["home", ["เทียบกับเฟอร์นิเจอร์", "Beside furniture"]], ["check", ["เห็นก่อนซื้อ", "Know before you buy"]]]} />,
+    lines: [
+      ["งานและเฟอร์นิเจอร์ใช้สเกลเดียวกัน เป็นเซนติเมตรจริง", "The work and the furniture share one scale, in real centimetres."],
+      ["ลากย้ายตำแหน่ง เปลี่ยนสีผนัง และเลือกขนาดอื่นได้", "Drag it, change the wall's colour, try another size."],
+      ["สีบนจออาจต่างจากของจริงเล็กน้อย และขนาดยังไม่รวมกรอบ เว้นแต่ศิลปินบอกไว้", "Colours on a screen can differ a little, and a frame adds to the size unless the artist says it is included."],
+    ],
+  },
+  back: {
+    title: "Notify me",
+    art: () => <Flow steps={[["bell", ["กดรอ", "Press once"]], ["box", ["งานกลับมา", "It is back"]], ["cart", ["เราบอกทันที", "We tell you"]]]} />,
+    lines: [
+      ["งานกลับมาขายได้เมื่อศิลปินเติมของ หรือคนที่กำลังจ่ายไม่ได้จ่าย", "A work comes back when the artist adds stock, or when somebody who was paying doesn't."],
+      ["เราแจ้งทุกคนที่รอพร้อมกัน ครั้งเดียว ใครจ่ายก่อนได้ก่อน", "Everyone who waits is told at the same time, once. Whoever pays first has it."],
+      ["ต้นฉบับมีชิ้นเดียว จะกลับมาเฉพาะเมื่อการขายไม่สำเร็จ", "An original exists once: it is only back if its sale falls through."],
+      ["ศิลปินเห็นแค่ว่ามีกี่คนรอ ไม่เห็นว่าเป็นใคร", "The artist sees how many wait, never who."],
+    ],
+  },
+  gift: {
+    title: "Gifts",
+    art: () => <Flow steps={[["heart", ["เขียนการ์ด", "Write the card"]], ["box", ["ไม่มีราคาในกล่อง", "No price in the box"]], ["home", ["ส่งถึงเขา", "Sent to them"]]]} />,
+    lines: [
+      ["ใส่ที่อยู่ของคนรับ เขียนข้อความได้ 300 ตัว ศิลปินพิมพ์การ์ดใส่กล่องให้", "Use their address and write up to 300 letters. The artist puts the card in the box."],
+      ["เราบอกศิลปินไม่ให้ใส่ใบเสร็จหรือราคา ใบเสร็จอยู่ในบัญชีของคุณ", "We ask the artist to leave out receipts and prices. Your receipt is in your account."],
+      ["การกดรับของและแจ้งปัญหาเป็นของคุณ ถามคนรับก่อนกดรับ", "Confirming and reporting stay with you. Ask the person first."],
+    ],
+  },
+  text: {
+    title: "Text on the work",
+    art: () => <Flow steps={[["chat", ["พิมพ์ข้อความ", "Write it"]], ["check", ["ตรวจตัวสะกด", "Check the spelling"]], ["box", ["ศิลปินทำตามนั้น", "Made exactly so"]]]} />,
+    lines: [
+      ["ศิลปินเห็นข้อความตามที่พิมพ์ทุกตัว ตรวจตัวสะกดก่อนจ่าย", "The artist gets it letter for letter. Check the spelling before you pay."],
+      ["ซื้อหลายชิ้นใช้ข้อความเดียวกัน อยากได้คนละข้อความให้สั่งแยก", "Several copies get the same words. For different words, order separately."],
+      ["งานที่ใส่ข้อความแล้วคืนเพราะเปลี่ยนใจไม่ได้ แต่ของเสียหาย สะกดผิดจากที่พิมพ์ หรือไม่ตรงปก คืนได้เต็มราคา", "It can't go back for a change of mind. Damaged, misspelt by the artist or not as described: you get the full price."],
+    ],
+  },
+  finds: {
+    title: "Where it fits",
+    art: () => <Flow steps={[["image", ["อ่านสีจากรูป", "Colours from the picture"]], ["home", ["เลือกห้อง", "Pick rooms"]], ["search", ["คนหาเจอ", "Buyers find it"]]]} />,
+    lines: [
+      ["คนซื้อกรองตามขนาด สี ทรง และห้องได้ งานที่ใส่ครบเจอง่ายกว่า", "Buyers filter by size, colour, shape and room. Works that say more are found more."],
+      ["สีอ่านจากรูปหลัก ไม่ตรงก็เลือกเองได้ ขนาดมาจากรายละเอียดงาน", "Colours are read from the main picture; change them if they are off. The size comes from the details."],
+    ],
+  },
+  numbers: {
+    title: "Your numbers",
+    art: () => <Flow steps={[["search", ["ดู", "Viewed"]], ["heart", ["ถูกใจ", "Liked"]], ["cart", ["ใส่ตะกร้า", "In a cart"]], ["check", ["ซื้อ", "Sold"]]]} />,
+    lines: [
+      ["Views นับวันละครั้งต่อเครื่อง ไม่นับตัวคุณเอง", "Views count once a day for each browser, without your own."],
+      ["Likes และ Sold นับเฉพาะช่วงวันที่เลือก In carts และ Waiting คือตอนนี้", "Likes and Sold are for the days you pick. In carts and Waiting are right now."],
+      ["เป็นจำนวนรวมเท่านั้น เราไม่บอกว่าใครดูหรือใครถูกใจ", "Totals only. We never say who looked or who liked."],
+      ["ดูเยอะแต่ไม่มีใครถูกใจ ลองเปลี่ยนรูปแรก ถูกใจเยอะแต่ไม่ซื้อ ลองส่งส่วนลด", "Many views and no likes? Try another first picture. Many likes and no sales? Send a discount."],
+    ],
+  },
+  discounts: {
+    title: "Your discounts",
+    art: () => <Split parts={[[8, "฿900", ["ลูกค้าจ่าย", "Buyer pays"]], [2, "฿100", ["คุณลดให้", "You take off"]]]} />,
+    lines: [
+      ["คุณเป็นคนออกส่วนลด ราคางานลดลง และเราคิด 10% จากราคาที่ลดแล้ว", "The discount is yours: the price goes down, and our 10 % counts from the lower price."],
+      ["ลดเฉพาะค่างานของร้านคุณ ค่าส่งเท่าเดิม ใช้ได้คนละครั้ง", "It is for your works only, not the shipping. Once for each person."],
+      ["คืนเงินเมื่อไร ลูกค้าได้คืนเท่าที่จ่ายจริง", "A refund is what the buyer really paid."],
+      ["ส่งให้คนที่ถูกใจงานได้สัปดาห์ละครั้ง คุณเห็นแค่จำนวนคน", "You can send one to people who liked a work once a week. You see how many, never who."],
+    ],
+  },
   codes: {
     title: "Shipping codes",
     art: () => <Split parts={[[7, "฿70", ["ลูกค้าจ่าย", "Buyer pays"]], [3, "฿30", ["เราออก", "We pay"]]]} />,

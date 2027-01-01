@@ -2,7 +2,7 @@
 
 The art marketplace inside samecor.com's own code: shop `/market`, artist `/market/my-store`, back office `/market/admin`. It shows only where the build has `VITE_MARKET_PREVIEW=true`, which is the Vercel project **samecor-market-preview** (see "Who gets in"). samecor.com builds without it: no page, no link, and `api/market.js` answers 404 there.
 
-- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql`, `sql/013_reviews.sql`, `sql/014_after_bots.sql`, `sql/015_options.sql`, `sql/016_testers.sql`, `sql/017_slides.sql` and `sql/018_after_review.sql` (schema `mkt_preview`, own roles).
+- Pages: `src/market`. Server: `api/market.js` + `api/_market`. Rules, money and permissions: `sql/001_market.sql`, then `sql/002_autopilot.sql`, `sql/003_shops_shipping.sql`, `sql/004_chat_links.sql`, `sql/005_care.sql`, `sql/006_social.sql`, `sql/007_translate.sql`, `sql/008_part_refund.sql`, `sql/009_pay.sql`, `sql/010_stock.sql`, `sql/011_specs.sql`, `sql/012_addresses.sql`, `sql/013_reviews.sql`, `sql/014_after_bots.sql`, `sql/015_options.sql`, `sql/016_testers.sql`, `sql/017_slides.sql`, `sql/018_after_review.sql` and `sql/019_decide_and_tools.sql` (schema `mkt_preview`, own roles).
 - The browser sends the name of a query or function, never SQL. The server logs in to the database as `mkt_app`, which can open `mkt_preview` and none of the main site's tables (like every login it can use pg_net's request queue).
 - The visitor picks a made-up person in the dark bar. The marketplace shares nothing yet with the real accounts, but **the rest of the preview site is the real samecor.com data**: liking or posting there is real.
 - **Do not copy the SQL into `Solo-Code/supabase/migrations`**: files there run on production when merged. It was installed by hand with the owner's approval; to remove it: `drop schema mkt_preview cascade; drop role mkt_app, mkt_anon, mkt_user, mkt_service;`
@@ -92,6 +92,7 @@ npx vite preview --host 127.0.0.1 --port 4179                      # a build mad
 node market/fake-stripe.mjs                                        # optional, with STRIPE_FAKE_URL=http://127.0.0.1:8790
 VITE_MARKET_PREVIEW=true MARKET_DATABASE_URL=… node market/local.mjs
 node market/flow.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide] [--stripe]   # every role, by clicking, from the home page
+node market/tools.cjs http://localhost:8788 [folder] [--phone | --tablet | --tablet-wide]   # the wall, notify me, gifts, filters and sets, numbers, shop codes, text on a work
 node tests/bot-simulation/run.cjs http://127.0.0.1:8788 <folder> [bot ids]   # 20 made-up people + a crawl, 200 events; several addresses, comma between them, run side by side. Clears that copy. Writes results.json and a picture of everything odd
 ```
 
@@ -115,3 +116,15 @@ Nothing that involves a tester goes to LINE or a mailbox (`of_tester`). Shops th
 The trial app (home screen) has its own name, icon and manifest: `marketTrialApp` in `vite.config.ts`, `manifest` in `api/market.js`.
 
 After the review of 30 Dec 2026 (`sql/018_after_review.sql`): bills above ฿130,000 work, shipping is ฿50,000 at most, and a buyer can report only some of an order's pieces (`dispute_open_pieces`; until it is installed the report is about the whole order). Settings are behind the gear in the header (`settings.tsx`), certificates are under Orders, stock is inside Works, and Back office › Money holds the books, codes, tax and receipts. My Store shows a presentation until somebody applies (`sell.tsx`). Conversations look like the main site's chat (`chat.css`) and stay the marketplace's own.
+
+## Deciding, and the artist's tools
+
+All in `sql/019_decide_and_tools.sql`. Until it is installed these parts stay hidden and the rest works as before (`LATER` in `api/_market/queries.js`).
+
+- **On a wall** (`wall.tsx`): drawn rooms in centimetres, so the work has its real size. Only for flat works with a width and height.
+- **Notify me** (`waits`): one notice when a work can be bought again, then the wait ends. Whoever pays first has it.
+- **Gift** (`orders.gift`): a message the artist prints as a card, and a request to leave prices out of the box.
+- **Finding** (`find.tsx`): size, colour, shape, room and sets. Colours are read from the picture in the browser (`colours.ts`), and the artist can change them. Sets are made in Back office › Slides. Nothing is added to the front page.
+- **Numbers** (`numbers.tsx`): views, likes, carts, sales and waits per work. A view counts once per visitor, work and day, and keeps no name.
+- **Shop codes** (`deals.tsx`): 5–70 %, paid by the artist: the price itself goes down, so our 10 % and refunds count from what was paid. One code per shop and order, next to one of our shipping codes. A code for people who liked a work can be sent once a week per work, and the artist sees how many got it, never who.
+- **Text on a work** (`extras.ask`): the artist names the field, the buyer fills it in. Such a piece can't be returned for a change of mind.

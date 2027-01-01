@@ -1,4 +1,5 @@
 import { WHO } from "./people.js";
+import { lookOf } from "./looks.js";
 import { SELLS_FILES } from "../../src/market/sells.js";
 
 /** @type {{ by: string, kind: string, title: string, category: string, specs: Record<string, any>, photos?: string[], medium: string, size?: string, baht: number, ship?: number, more?: number, g?: number, parcel?: string, of?: number, stock?: number, img: string, file?: string, ai?: string, story: string, options?: { name: string, values: string[] }[], each?: { pick: string[], baht: number, of: number, ship?: number, more?: number, g?: number, cm?: [number, number] }[] }[]} */
@@ -15,6 +16,9 @@ const WORKS = [
     options: [{ name: "Size", values: ["A3", "A2"] }, { name: "Surface", values: ["Matte", "Gloss"] }],
     each: [{ pick: ["A3", "Matte"], baht: 590, of: 30 }, { pick: ["A3", "Gloss"], baht: 640, of: 30 }, { pick: ["A2", "Matte"], baht: 990, of: 15, ship: 120, more: 30, g: 450, cm: [42, 59.4] }, { pick: ["A2", "Gloss"], baht: 1090, of: 1, ship: 120, more: 30, g: 450, cm: [42, 59.4] }] },
 ];
+
+/** Nothing to fill where 019_decide_and_tools.sql isn't installed yet. @param {Promise<any>} p */
+const soft = (p) => p.catch((e) => { if (e.code !== "42883") throw e; });
 
 /** @param {import("./market.js").Market} m */
 export async function seed(m, files = SELLS_FILES) {
@@ -44,16 +48,26 @@ export async function seed(m, files = SELLS_FILES) {
   for (const i of [8, 7, 3, 6, 2, 5, 1, 4, 0]) if (WORKS[i].kind !== "digital" || files) await list(m, WORKS[i].by, WORKS[i]);
   await m.call(WHO.admin, "code_save", "SHIP20", 2000, 30000, null, 90);
   await m.call(WHO.admin, "code_save", "SHIP30", 3000, 50000, null, 90);
+  await soft(m.call(WHO.nok, "shop_code_save", { code: "NOK10", pct: 10, min_satang: 100000, shown: true, days: 90 }));
+  const on = await m.q(null, "select id, title, category, specs from listings where status = 'active' and for_buyer is null and variant_of is null order by created_at");
+  for (const [title, line, pick] of /** @type {[string, string, (l: any) => boolean][]} */ ([
+    ["Small walls", "งานแขวนผนัง ด้านยาวไม่เกิน 42 ซม.", (l) => l.specs.w <= 42 && l.specs.h <= 42],
+    ["Pulled by hand", "ภาพพิมพ์มือ แต่ละใบไม่เหมือนกัน", (l) => l.category === "handmade_print"],
+  ])) await soft(m.call(WHO.admin, "set_save", null, title, line, on.filter(pick).map((l) => l.id)));
   await m.q("service", "delete from notices where true");
   await m.q("service", "delete from outbox where sent_at is null");
 }
 
-/** @param {import("./market.js").Market} m @param {string} by @param {(typeof WORKS)[number]} w */
-export const list = (m, by, w) => m.call(by, "listing_save", null, {
+/** @param {import("./market.js").Market} m @param {string} by @param {(typeof WORKS)[number] & { ask?: { ask: string, ask_max: number, ask_must?: boolean } }} w */
+export async function list(m, by, w) {
+  const id = await m.call(by, "listing_save", null, {
   kind: w.kind, category: w.category, specs: w.specs, photos: w.photos ?? [], title: w.title, story: w.story, medium: w.medium, size: w.size ?? "", image: `/images/market/${w.img}.webp`, file_name: w.file ?? "",
   ai_use: w.ai ?? "none", price_satang: w.baht * 100, shipping_satang: (w.ship ?? 0) * 100, shipping_extra_satang: w.more ? w.more * 100 : null, weight_g: w.g ?? null, parcel: w.parcel ?? "", edition_total: w.of ?? null, ...(w.stock ? { stock: w.stock } : {}),
   ...(w.options ? { options: w.options, variants: w.each?.map((v) => ({ pick: v.pick, price_satang: v.baht * 100, edition_total: v.of ?? null, stock: v.stock ?? null, ...(v.cm ? { shipping_satang: (v.ship ?? w.ship ?? 0) * 100, shipping_extra_satang: (v.more ?? w.more ?? 0) * 100, weight_g: v.g ?? w.g, specs: { w: v.cm[0], h: v.cm[1] }, size: `${v.pick[0]} · ${v.cm[0]} × ${v.cm[1]} cm` } : {}) })) } : {}),
 });
+  await soft(m.call(by, "listing_extra", id, lookOf(w)));
+  return id;
+}
 
 /** A tester's two halves: a buyer with an address, and an artist with an open shop and two works. @param {import("./market.js").Market} m @param {{ name: string, shop: string, buyer: string, artist: string }} t */
 export async function seedTester(m, t) {

@@ -4,6 +4,7 @@ import { chatWithShop } from "./chat";
 import { OrderBill } from "./bill";
 import { Docs } from "./docs";
 import { Download } from "./files";
+import { GiftNote, useExtra } from "./extra";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { CARRIERS, Lines, Parcel, sets } from "./parcel";
@@ -259,7 +260,7 @@ function Refund({ r }: { r: Row }) {
 
 export function OrderPage({ id }: { id: string }) {
   const { m, me, act, go, now } = useApp();
-  const found = useRows("buyerOrder", [id]), o = found?.[0];
+  const found = useRows("buyerOrder", [id]), o = useExtra(found?.[0]);
   const d = useRows("disputeOf", [id])?.[0];
   const refund = useRows("refundOf", [id])?.[0];
   const to = useRows(o && !o.digital ? "shipTo" : null, [id])?.[0];
@@ -302,9 +303,10 @@ export function OrderPage({ id }: { id: string }) {
           {refund && <Refund key={refund.id + refund.to_account} r={refund} />}
           {!!d?.outcome && problem}
           <Parcel o={o} />
+          <GiftNote o={o} />
           <Card title="Works">
             <Lines items={o.items}
-              extra={(i) => ["completed", "cancelled"].includes(o.status) && i.kind === "print" && <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/work/${i.listing_id}`)}>Buy again</button>}
+              extra={(i) => <>{i.text && <p className="their-text"><small>Your text</small>{i.text}</p>}{["completed", "cancelled"].includes(o.status) && i.kind === "print" && <button type="button" className="link" onClick={() => go(`${MARKET_LINKS.shop}/work/${i.listing_id}`)}>Buy again</button>}</>}
               after={(own) => {
                 // Nothing to rate when every copy went back.
                 const kept = own.filter((i) => !(certs?.some((c) => c.order_item_id === i.id) && certs.every((c) => c.order_item_id !== i.id || c.status === "void")));
@@ -358,7 +360,7 @@ function Move({ id, to, saved, onClose }: { id: string; to: Row; saved: Row[]; o
 function Report({ o, onClose }: { o: Row; onClose: () => void }) {
   const { m, me, act } = useApp();
   const count = o.items.reduce((n: number, i: Row) => n + i.qty, 0);
-  const options = o.digital ? ["file_problem", "not_as_described"] : ["damaged", ...(count > 1 ? ["missing"] : []), "not_as_described", "not_arrived", "changed_mind"];
+  const options = o.digital ? ["file_problem", "not_as_described"] : ["damaged", ...(count > 1 ? ["missing"] : []), "not_as_described", "not_arrived", ...(o.items.some((i: Row) => !i.text) ? ["changed_mind"] : [])];
   const [reason, setReason] = useState("");
   // Damaged: keep the work and get part of the money, or send it back.
   const [wish, setWish] = useState<"" | "keep" | "return">("");
@@ -394,7 +396,8 @@ function Report({ o, onClose }: { o: Row; onClose: () => void }) {
           <button type="button" aria-pressed={wish === "return"} onClick={() => setWish("return")}><b>Send it back</b><small>{count > 1 ? tx("คืนเต็มราคาของชิ้นที่ส่งคืน", "The full price of what you send back") : tx(`คืนเต็ม ${baht(o.paid_satang)}`, `All ${baht(o.paid_satang)} back`)}</small></button>
         </div></div>
       )}
-      {(part || whole) && count > 1 && <Pieces o={o} value={picked} onChange={setPicked} label={missing ? certs?.some((c) => copyNo(c)) ? "Which are missing" : "How many are missing" : reason === "damaged" ? "Which are damaged" : "Which go back"} {...(missing || whole ? { certs, nos, onNos: setNos } : {})} />}
+      {reason === "changed_mind" && o.items.some((i: Row) => i.text) && <p className="box">{tx("งานที่ใส่ข้อความของคุณแล้ว คืนเพราะเปลี่ยนใจไม่ได้", "Works with your text on them can't go back for a change of mind")}</p>}
+      {(part || whole) && count > 1 && <Pieces o={reason === "changed_mind" ? { ...o, items: o.items.filter((i: Row) => !i.text) } : o} value={picked} onChange={setPicked} label={missing ? certs?.some((c) => copyNo(c)) ? "Which are missing" : "How many are missing" : reason === "damaged" ? "Which are damaged" : "Which go back"} {...(missing || whole ? { certs, nos, onNos: setNos } : {})} />}
       {missing && back > 0 && <p className="box"><b>{baht(back)}</b><br /><small>{missingSum(back, ship)}</small></p>}
       {whole && count > 1 && picks > 0 && <p className="box"><b>{baht(all)}</b><br /><small>{picks >= count ? tx("ทั้งออเดอร์", "The whole order") : missingSum(back, ship)}</small></p>}
       {part && !missing && <div><span className="lab">How bad is it</span><Levels value={level} onPick={setLevel} amount={(n) => Math.round((goods * n) / 100)} /></div>}

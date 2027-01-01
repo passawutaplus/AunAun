@@ -26,7 +26,7 @@ const bots = [
     await h.ev("สลับภาษาไทย ปุ่มยังอยู่ครบ", async () => { await h.press("ภาษาไทย"); await h.page.waitForTimeout(300); await h.press("English"); });
     await h.ev("เปิดงาน เห็นราคา ค่าส่ง และวันที่คาดว่าจะถึง", async () => { await h.page.locator(".work", { hasText: "Seven Suns" }).click(); await h.sees("฿1,290"); await h.sees(/Around/); });
     await h.ev("ใส่ตะกร้าโดยยังไม่ล็อกอิน", async () => { await h.press("Add to cart"); await h.page.getByRole("button", { name: /In your cart/ }).click(); await h.sees("Log in to pay"); });
-    await h.ev("ล็อกอินแล้วของในตะกร้ายังอยู่", async () => { await h.press("Log in to pay"); await h.page.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click(); await h.sees("Shipping code"); await h.sees("Seven Suns"); });
+    await h.ev("ล็อกอินแล้วของในตะกร้ายังอยู่", async () => { await h.press("Log in to pay"); await h.page.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click(); await h.sees("Discount code"); await h.sees("Seven Suns"); });
     await h.ev("จ่ายพร้อมเพย์ได้ และเห็น QR", async () => { await h.page.getByRole("button", { name: /^Pay ฿/ }).click(); await h.sees("Waiting for your payment"); await h.press("Simulate payment"); await h.sees("Payment received"); });
     await h.ev("ดูออเดอร์ที่ซื้อ เห็นไทม์ไลน์", async () => { await h.press("View order"); await h.page.locator(".path li").first().waitFor(); });
     await h.ev("อ่านกติกา How it works ได้", async () => { await h.at("buyer"); await h.press("How it works"); await h.page.locator(".mk-page h1, .mk-page h2").first().waitFor(); });
@@ -68,7 +68,7 @@ const bots = [
   } },
   { id: "BUYER-05", name: "สายโค้ดส่วนลด", run: async (h) => {
     const p = h.page; await h.at("buyer"); await h.cookies(); await toCart(h, "Seven Suns"); await h.press("Checkout").catch(() => {}); await h.at("buyer", "checkout");
-    const use = async (c) => { await p.getByLabel("Shipping code").fill(c); await h.press("Use"); };
+    const use = async (c) => { await p.getByLabel("Discount code").fill(c); await h.press("Use"); };
     await h.ev("โค้ดผิด บอกว่าไม่รู้จัก", async () => { await use(`${T}X`); await h.sees("We don't know this code"); });
     await h.ev("โค้ดตัวพิมพ์เล็กใช้ได้", async () => { await use("ship30"); await p.locator(".code-on").waitFor(); });
     await h.ev("ยอดลดลง ฿30 พอดี", async () => { const total = async () => Number((await p.getByRole("button", { name: /^Pay ฿/ }).innerText()).replace(/[^\d.]/g, "")); const a = await total(); await p.locator(".code-on").getByRole("button", { name: "Remove" }).click(); await p.waitForTimeout(700); const b = await total(); return Math.abs(b - a - 30) < 0.01 || (() => { throw new Error(`${b} - ${a}`); })(); });

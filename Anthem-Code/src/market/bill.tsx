@@ -29,7 +29,9 @@ export function Bill({ groups, total, label = "Total", open, children }: { group
 }
 
 const times = (i: Row) => `${i.title}${i.qty > 1 ? ` × ${i.qty}` : ""}`;
-export const worksGroup = (items: Row[]): BillGroup => ({ title: "Works", sum: items.reduce((n, i) => n + i.unit * i.qty, 0), lines: items.map((i) => [times(i), i.unit * i.qty]) });
+/** At the full price; what a shop's code took off has its own line. */
+export const worksGroup = (items: Row[]): BillGroup => ({ title: "Works", sum: items.reduce((n, i) => n + (i.list ?? i.unit) * i.qty, 0), lines: items.map((i) => [times(i), (i.list ?? i.unit) * i.qty]) });
+export const saleGroup = (code: string, off: number): BillGroup[] => off ? [{ title: `Shop code ${code}`, sum: -off, less: true }] : [];
 /** `off` = what a code pays of it. The code has a line of its own, so it shows without opening anything. */
 export function shippingGroup(items: Row[], ship: number, off = 0, code = ""): BillGroup[] {
   return ship ? [{ title: "Shipping", sum: ship, lines: items.filter((i) => i.ship).map((i) => [times(i), i.ship] as [string, number]) }, ...(off ? [{ title: `Code ${code}`, sum: -off, less: true }] : [])] : [];
@@ -47,7 +49,7 @@ export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" })
     const [s] = shippingGroup(o.items, ship);
     return (
       <Bill label="You get" total={o.net_satang} groups={[
-        worksGroup(o.items),
+        worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0),
         ...(s ? [{ ...s, note: o.off_satang ? tx(`ลูกค้าใช้โค้ดลดค่าส่ง ${baht(o.off_satang)} เราออกให้ คุณได้เต็ม`, `The buyer used a code for ${baht(o.off_satang)}. We pay it, you get all of it`) : undefined }] : []),
         ...back,
         { title: "SAMECOR 10%", sum: -o.commission_satang, note: tx("รวมค่ารับชำระเงินแล้ว ไม่มีค่าอื่น", "Payment costs included, nothing else to pay"), info: "commission" },
@@ -55,7 +57,7 @@ export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" })
     );
   }
   const card = o.method === "card";
-  const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...shippingGroup(o.items, ship, o.off_satang, o.code), ...feeGroup(o.fee_satang, o.help_satang, card), ...back]} />;
+  const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0), ...shippingGroup(o.items, ship, o.off_satang, o.code), ...feeGroup(o.fee_satang, o.help_satang, card), ...back]} />;
   if (as === "buyer" || o.money === "refunded" || o.money === "none") return bill;
   return <>{bill}<Bill label="Left for us" total={o.commission_satang - o.help_satang - o.off_satang} groups={[
     { title: "Our 10%", sum: o.commission_satang }, { title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }, ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
