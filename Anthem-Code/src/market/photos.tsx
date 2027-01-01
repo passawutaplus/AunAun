@@ -5,14 +5,14 @@ import { tx } from "./words";
 export const SAMPLE = { pack: "/images/market/sample-pack.webp", damage: "/images/market/sample-damage.webp", id: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp" };
 
 /** A photo small enough to keep in the preview's database. The real shop will put it in private storage. */
-export async function shrink(file: File): Promise<string> {
+export async function shrink(file: File, most = 900, good = 0.7): Promise<string> {
   const pic = await createImageBitmap(file).catch(() => { throw new Error("photo_wrong"); });
-  const k = Math.min(1, 900 / Math.max(pic.width, pic.height));
+  const k = Math.min(1, most / Math.max(pic.width, pic.height));
   const c = document.createElement("canvas");
   c.width = Math.round(pic.width * k);
   c.height = Math.round(pic.height * k);
   c.getContext("2d")!.drawImage(pic, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.7);
+  return c.toDataURL("image/jpeg", good);
 }
 
 /** One picture as large as the screen allows. */
@@ -43,7 +43,7 @@ export function PhotoInput({ value, onChange, max = 3, sample, sampleOnly, label
             <input type="file" accept="image/*" multiple={max > 1} aria-label={label} onChange={(e) => {
               const files = [...(e.target.files ?? [])].slice(0, max - value.length);
               e.target.value = "";
-              if (files.length) void act(async () => onChange([...value, ...(await Promise.all(files.map(shrink)))]));
+              if (files.length) void act(async () => onChange([...value, ...(await Promise.all(files.map((f) => shrink(f))))]));
             }} />
           </label>
         )}

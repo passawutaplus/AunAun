@@ -1,4 +1,4 @@
-/** Clicks through what 019_decide_and_tools.sql adds: wall, notify me, gift, filters and sets, numbers, shop codes, text on a work. Clears that copy first. Usage: node market/tools.cjs <url> [folder for pictures] [--phone | --tablet | --tablet-wide] */
+/** Clicks through what 019_decide_and_tools.sql adds: wall, notify me, gift, filters and sets, numbers, shop codes, text on a work. Clears that copy first. Usage: node market/tools.cjs <url> [folder for pictures] [--phone | --tablet | --tablet-wide] [--only=part of a step's name] */
 const { chromium } = require("playwright");
 const [url, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const phone = process.argv.includes("--phone"), wide = process.argv.includes("--tablet-wide"), tablet = wide || process.argv.includes("--tablet"), touch = phone || tablet;
@@ -16,7 +16,7 @@ const problems = [];
     await page.waitForTimeout(out ? 700 : 250);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) problems.push(`${name}: ${over}px wider than the screen`);
-    if (touch) for (const s of await page.evaluate(() => [...document.querySelectorAll(".wall-pick button, .codes button, .pick.row button, .paints button, .ask-line button, .numbers button, .code-row button")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 43).map((b) => `${b.textContent || b.ariaLabel} ${Math.round(b.getBoundingClientRect().height)}px`))) problems.push(`${name}: small to touch: ${s}`);
+    if (touch) for (const s of await page.evaluate(() => [...document.querySelectorAll(".wall-pick button, .wall-add .btn, .codes button, .pick.row button, .paints button, .ask-line button, .numbers button, .code-row button")].filter((b) => b.checkVisibility() && b.getBoundingClientRect().height < 43).map((b) => `${b.textContent || b.ariaLabel} ${Math.round(b.getBoundingClientRect().height)}px`))) problems.push(`${name}: small to touch: ${s}`);
     if (out) await page.screenshot({ path: `${out}/${phone ? "m" : wide ? "l" : tablet ? "t" : "d"}${String(++n).padStart(2, "0")}-${name}.png` });
   };
   const sheet = page.locator("dialog[open]");
@@ -25,7 +25,8 @@ const problems = [];
   const works = () => page.locator(".grid .work").count();
   const open = async (who, title) => { await at(who); await page.locator(".work", { hasText: title }).first().click(); await page.locator(".hero").waitFor(); };
   const want = (what, is, should) => { if (is !== should) problems.push(`${what}: ${is}, should be ${should}`); };
-  const step = async (name, run) => { const t = Date.now(); try { await run(); console.log(`ok   ${name} ${Date.now() - t} ms`); } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`); if (out) await page.screenshot({ path: `${out}/FAIL-${name.replace(/\W+/g, "-")}.png` }); console.log(`FAIL ${name}`); } };
+  const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+  const step = async (name, run) => { if (only && !name.includes(only)) return; const t = Date.now(); try { await run(); console.log(`ok   ${name} ${Date.now() - t} ms`); } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`); if (out) await page.screenshot({ path: `${out}/FAIL-${name.replace(/\W+/g, "-")}.png` }); console.log(`FAIL ${name}`); } };
 
   await page.goto(`${url}/market?as=buyer`);
   await api({ op: "reset" });
@@ -55,9 +56,25 @@ const problems = [];
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 10, { steps: 4 }); await page.mouse.up();
     if (await place() === was) problems.push("the work on the wall didn't move");
     // 60 cm of a 320 cm wall.
-    const svg = await sheet.locator(".wall svg").boundingBox(), vb = (await sheet.locator(".wall svg").getAttribute("viewBox")).split(" ").map(Number), per = Math.min(svg.width / vb[2], svg.height / vb[3]);
+    const svg = await sheet.locator(".wall > svg").boundingBox(), vb = (await sheet.locator(".wall > svg").getAttribute("viewBox")).split(" ").map(Number), per = Math.min(svg.width / vb[2], svg.height / vb[3]);
     if (Math.abs(box.width / per - 60) > 3) problems.push(`60 cm shows as ${box.width / per}`);
-    await press("Navy", sheet); await press("Bed", sheet); await shot("wall-bed"); await press("Close", sheet);
+    await press("Bed", sheet); await shot("wall-bed");
+    // Their own wall: nothing may leave the page.
+    let sent = 0; const count = (r) => { if (r.method() === "POST" && (r.postData() || "").length > 5000) sent++; }; page.on("request", count);
+    want("camera button", await sheet.getByText("Take a photo").isVisible(), touch);
+    await sheet.locator(".wall-add label", { hasText: "Upload" }).locator("input").setInputFiles(process.env.WALL_PHOTO || `${__dirname}/../public/images/market/sample-pack.webp`); await sheet.locator(".wall-photo").waitFor(); await shot("wall-photo");
+    const wide = async () => (await sheet.locator(".wall-work image").boundingBox()).width, w0 = await wide(), p0 = await place();
+    await sheet.getByLabel("Size of the work").focus(); for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowRight"); const w1 = await wide(); if (!(w1 > w0 * 1.1)) problems.push(`the Size bar: ${w0} to ${w1}`);
+    const g = await sheet.locator(".wall-grip").boundingBox(), gx = g.x + g.width / 2, gy = g.y + g.height / 2;
+    await page.mouse.move(gx, gy); await page.mouse.down(); await page.mouse.move(gx - 20, gy - 20, { steps: 4 }); await page.mouse.up(); const w2 = await wide(); if (!(w2 < w1 - 5)) problems.push(`the corner: ${w1} to ${w2}`);
+    const b = await sheet.locator(".wall-work image").boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 50, cy + 20, { steps: 4 }); await page.mouse.up(); if (await place() === p0) problems.push("the work on the photo didn't move");
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page), two = (type, d) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: cx - d, y: cy, id: 1 }, { x: cx + d, y: cy, id: 2 }] });
+      await two("touchStart", 30); for (const d of [40, 50, 60]) await two("touchMove", d); await two("touchEnd"); const w3 = await wide(); if (!(w3 > w2 * 1.5 && w3 < w2 * 2.5)) problems.push(`two fingers: ${w2} to ${w3}`);
+    }
+    await shot("wall-photo-sized"); await press("Sofa", sheet); await press("Your photo", sheet); await sheet.locator(".wall-photo").waitFor(); page.off("request", count); want("photos sent", sent, 0); await press("Close", sheet);
+    await press("See it on a wall"); want("photo after closing", await sheet.locator(".wall-photo").count(), 0); await press("Close", sheet);
     await open("buyer", "Loop"); await press("See it on a wall"); await sheet.getByRole("button", { name: "42 × 59.4 cm" }).click(); await shot("wall-sizes"); await press("Close", sheet);
   });
   await step("code on a work and in the cart", async () => {

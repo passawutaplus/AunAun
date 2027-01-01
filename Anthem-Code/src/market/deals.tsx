@@ -14,7 +14,7 @@ export function Codes({ shop, work, price }: { shop: string; work?: string; pric
   return (
     <ul className="codes">{rows.slice(0, 3).map((c) => (
       <li key={c.code}><Icon name="tag" />
-        <span><b>−{c.pct}%{price && price >= c.min_satang ? ` · ${baht(cutPrice(price, c.pct))}` : ""}</b><small>{[c.likers ? tx("ส่งให้คุณ เพราะคุณถูกใจงานนี้", "For you, because you like this work") : c.code, c.min_satang > 0 && tx(`ครบ ${baht(c.min_satang)}`, `from ${baht(c.min_satang)}`), `${tx("ถึง", "until")} ${day(c.ends_at)}`].filter(Boolean).join(" · ")}</small></span>
+        <span><b>−{c.pct}%{price && price >= c.min_satang ? ` · ${baht(cutPrice(price, c.pct))}` : ""}</b><small>{[c.likers ? tx("ส่งให้คุณ เพราะคุณถูกใจงานนี้", "For you, because you like this work") : c.code, c.min_satang > (price ?? 0) && tx(`ครบ ${baht(c.min_satang)}`, `from ${baht(c.min_satang)}`), `${tx("ถึง", "until")} ${day(c.ends_at)}`].filter(Boolean).join(" · ")}</small></span>
         {c.used ? <span className="tag">In your cart</span> : <button type="button" className="link" aria-label={`Use ${c.code}`} onClick={() => (me ? act(() => m.call(me, "shop_code_use", c.code), tx("ใช้โค้ดแล้ว ลดให้ในตะกร้า", "Done. The cart shows the new price")) : login(location.pathname))}>Use</button>}
       </li>
     ))}</ul>

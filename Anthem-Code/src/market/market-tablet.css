@@ -40,8 +40,8 @@
     .orders .cols, .orders .row { grid-template-columns: 48px minmax(0, 1fr) 72px 140px 84px; gap: 14px; }
 
     /* the main button is on the page: only phones pin it */
-    .art { grid-template-columns: 1fr 1fr; gap: 24px; }
-    .art .hero, .two.wide > .card { position: sticky; top: 84px; }
+    .art { grid-template-columns: 1fr 1fr; gap: 36px 28px; }
+    .two.wide > .card { position: sticky; top: 84px; }
     .art .hero img { max-height: calc(100dvh - 240px); }
     .two.wide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .two.wide > .stack { min-width: 0; }
