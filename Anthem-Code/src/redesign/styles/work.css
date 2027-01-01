@@ -1401,7 +1401,10 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   position: fixed;
   inset: 0;
   z-index: 210; /* the share panel's layer: above the picture viewer (200) */
+  min-height: 0; /* not the page root's full height and background (.sc-app) */
+  background: none;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
   padding: 16px;
