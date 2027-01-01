@@ -65,6 +65,7 @@ import type { TextMenu } from "../upload/TextBox";
 import { ConfirmDialog, LeaveDialog, previewItems, PublishedDialog, UploadPreview } from "../upload/UploadOverlays";
 import { useDraftHistory } from "../upload/useDraftHistory";
 import { useWorkUploads } from "../upload/useWorkUploads";
+import { WatermarkField, readWatermarkPref, saveWatermarkPref } from "../upload/WatermarkField";
 import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
@@ -191,10 +192,13 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
   const [mode, setMode] = useState<Mode>(init.mode);
   const h = useDraftHistory(() => init.draft);
   const d = h.draft;
-  const up = useWorkUploads(uid, workId, init.media);
+  const [watermarkOn, setWatermarkOn] = useState(readWatermarkPref);
+  const profile = useMyProfile(uid).data;
+  const up = useWorkUploads(uid, workId, init.media, {
+    watermark: watermarkOn ? { artistName: profile?.display_name || profile?.username || "" } : null,
+  });
   const { tier } = useSubscription();
   const media = up.media;
-  const profile = useMyProfile(uid).data;
   const catalogsQ = useMyCatalogs(uid).q;
   const catalogs = useMemo(() => catalogsQ.data ?? [], [catalogsQ.data]);
 
@@ -1068,6 +1072,14 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
             {fsPhase === "open" || fsPhase === "closed" ? (
               <FirstStepField phase={fsPhase} on={fsOn} lockedIn={fsLockedIn} onToggle={fsToggle} onInfo={() => setFsInfoOpen(true)} />
             ) : null}
+
+            <WatermarkField
+              on={watermarkOn}
+              onToggle={(next) => {
+                setWatermarkOn(next);
+                saveWatermarkPref(next);
+              }}
+            />
 
             <button type="button" className="up-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
               {tu("upMore")}
