@@ -18,7 +18,7 @@ import { Stars } from "./order";
 import { Pay, Unpaid } from "./pay";
 import { Face } from "./face";
 import { ReviewList, ReviewSum } from "./reviews";
-import { Big } from "./photos";
+import { Big, Gallery } from "./photos";
 import { Rules } from "./rules";
 import { Follow, Like, Share } from "./social";
 import { Wall } from "./wall";
@@ -193,7 +193,8 @@ function Work({ id }: { id: string }) {
   const { m, me, act, go, login, explain } = useApp();
   const setCart = useSetCart(), setNote = useSetText();
   const [zoom, setZoom] = useState(false);
-  const [view, setView] = useState<string | null>(null);
+  // `cover` = the picture of an option that is only half picked.
+  const [cover, setCover] = useState<string | null>(null), [at, setAt] = useState(0);
   const rows = useRows("work", [id]);
   const w = rows?.[0];
   // The address may be an option's own (from a cart or an order): then that one is picked already.
@@ -222,25 +223,25 @@ function Work({ id }: { id: string }) {
   const busy = !gone && l.edition_total != null && left(l) - l.reserved <= 0;
   const digital = l.kind === "digital";
   const own = l.shop_id === me;
+  const pics: string[] = [chosen ? l.image : cover ?? l.image, ...(l.photos ?? [])];
   const chat = chatWithShop(l.shop_id, l.id);
   return (
     <>
       <Back to="" label="Shop" />
       <div className="two art">
-        <div className="hero-side"><div className="hero-pic"><button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={view ?? l.image} alt={l.title} /></button>
-          {WALL.has(l.category) && l.specs?.w > 0 && l.specs?.h > 0 && <button type="button" className="on-wall" onClick={() => setWall(true)}><Icon name="image" />See it on a wall</button>}</div>
-          {l.photos?.length > 0 && <div className="thumbs">{[l.image, ...l.photos].map((src: string, i: number) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={(view ?? l.image) === src} onClick={() => setView(src)}><img src={src} alt="" /></button>)}</div>}</div>
+        <div className="hero-side"><Gallery pics={pics} at={at} onAt={setAt} label={l.title} onZoom={() => setZoom(true)} />
+          {pics.length > 1 && <div className="thumbs">{pics.map((src, i) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={at === i} onClick={() => setAt(i)}><img src={src} alt="" /></button>)}</div>}</div>
         {wall && <Wall l={l} variants={variants} onClose={() => setWall(false)} />}
-        {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
+        {zoom && <Big src={pics[0]} pics={pics} at={at} onAt={setAt} label={l.title} onClose={() => setZoom(false)} />}
         <div className="buy-side">
           <Card look="buy">
-            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}{WALL.has(l.category) && l.specs?.w > 0 && l.specs?.h > 0 && <button type="button" className="round soft on-wall" aria-label="See it on a wall" title="See it on a wall" onClick={() => setWall(true)}><Icon name="room" /><span>On a wall</span></button>}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} />}</div>
             <div className="price"><p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
               {!digital && <p className="edition">{editionLine(l)}{l.kind === "original" || l.edition_size ? <Info about="certificate" /> : null}</p>}</div>
             {(l.medium || l.size) && <p className="made">{l.medium}{l.medium && l.size && <br />}{l.size}{l.ai_use !== "none" && <><br />{AI[l.ai_use]}<Info about="ai" /></>}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
-            {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setView(v ? v.image : w.image); }} />}
+            {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setCover(v ? v.image : null); setAt(0); }} />}
             <Away l={l} />
             {mine ? <Unpaid /> : busy && <p className="box">{tx("มีคนกำลังจ่ายเงินอยู่ ถ้าไม่สำเร็จงานจะกลับมาใน 30 นาที", "Someone is paying for it now. If they don't, it is back within 30 minutes")}</p>}
             {!own && !l.for_buyer && !gone && <Codes shop={l.shop_id} work={w.id} price={l.price_satang} />}

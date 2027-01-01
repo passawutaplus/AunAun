@@ -49,6 +49,18 @@ const problems = [];
     await page.locator(".set-head h2", { hasText: "Small walls" }).waitFor(); await shot("set");
     await show(); await from.getByRole("button", { name: "Small walls", exact: true }).click(); await done(); want("all works again", await works(), all);
   });
+  const finger = async (x, y, x2, y2, n = 18) => {
+    const cdp = await page.context().newCDPSession(page), touchAt = (type, k) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + ((x2 - x) * k) / n, y: y + ((y2 - y) * k) / n, id: 1 }] });
+    await touchAt("touchStart", 0); for (let k = 1; k <= n; k++) { await touchAt("touchMove", k); await page.waitForTimeout(16); } await touchAt("touchEnd"); await page.waitForTimeout(700);
+  };
+  await step("pictures side by side", async () => {
+    await open("buyer", "Low Tide, Morning"); const hero = page.locator(".hero").first(), n = () => hero.locator(".count").innerText(), on = () => page.locator('.hero-side .thumbs button[aria-pressed="true"]').getAttribute("aria-label");
+    want("first picture", await n(), "1 / 2"); const b = await hero.boundingBox();
+    if (touch) { await finger(b.x + b.width * 0.8, b.y + 200, b.x + b.width * 0.15, b.y + 205); want("after a swipe", await n(), "2 / 2"); want("its thumb", await on(), "Picture 2"); await shot("picture-2"); await finger(b.x + b.width * 0.2, b.y + 200, b.x + b.width * 0.85, b.y + 205); want("and back", await n(), "1 / 2"); want("arrows on touch", await hero.locator(".turn.next").isVisible(), false); }
+    else { await page.getByRole("button", { name: "Next picture" }).click(); await page.waitForTimeout(500); want("after the arrow", await n(), "2 / 2"); await shot("picture-2"); await page.getByRole("button", { name: "Previous picture" }).click(); await page.waitForTimeout(500); want("and back", await n(), "1 / 2"); }
+    await page.getByRole("button", { name: "Picture 2", exact: true }).click(); await page.waitForTimeout(500); want("by its thumb", await n(), "2 / 2");
+    await page.getByRole("button", { name: "Zoom" }).click(); await sheet.locator(".in-big .count", { hasText: "2 / 2" }).waitFor(); await page.waitForTimeout(300); await shot("picture-big"); await press("Close", sheet);
+  });
   await step("wall", async () => {
     await open("buyer", "Low Tide, Morning"); await press("See it on a wall"); await sheet.locator("image").waitFor(); await shot("wall");
     const place = () => sheet.locator(".wall-work").getAttribute("transform");
@@ -58,6 +70,8 @@ const problems = [];
     // 60 cm of a 320 cm wall.
     const svg = await sheet.locator(".wall > svg").boundingBox(), vb = (await sheet.locator(".wall > svg").getAttribute("viewBox")).split(" ").map(Number), per = Math.min(svg.width / vb[2], svg.height / vb[3]);
     if (Math.abs(box.width / per - 60) > 3) problems.push(`60 cm shows as ${box.width / per}`);
+    // With a finger, far and slowly, as a browser sees it: it must keep up to the end, not hand the finger over to scrolling.
+    if (touch) { const a = await sheet.locator(".wall-work").boundingBox(), x0 = a.x + a.width / 2, y0 = a.y + a.height / 2; await finger(x0, y0, x0 - 90, y0 + 24); const e = await sheet.locator(".wall-work").boundingBox(), went = [Math.round(e.x - a.x), Math.round(e.y - a.y)]; if (Math.abs(went[0] + 90) > 4 || Math.abs(went[1] - 24) > 4) problems.push(`the finger went -90,24 and the work ${went}`); }
     await press("Bed", sheet); await shot("wall-bed");
     // Their own wall: nothing may leave the page.
     let sent = 0; const count = (r) => { if (r.method() === "POST" && (r.postData() || "").length > 5000) sent++; }; page.on("request", count);
