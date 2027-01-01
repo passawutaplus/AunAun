@@ -1,8 +1,14 @@
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { toBlobURL } from "@ffmpeg/util";
 
 /** Local (self-hosted) ffmpeg.wasm core — no third-party CDN (CSP blocks unpkg). */
 const CORE_SOURCES = [`${import.meta.env.BASE_URL}ffmpeg`];
+
+/**
+ * The core is loaded by its own same-origin address, not as a `blob:` copy: the worker imports it, and the site's
+ * CSP (script-src 'self', no blob:) blocks importing a blob: script, so on samecor.com every load failed
+ * ("โหลดตัวแปลงสื่อไม่สำเร็จ", Safari and Chrome alike; dev has no CSP). Seen 2027-01-01 on video cover clips.
+ */
+const sameOrigin = (path: string) => new URL(path, window.location.origin).href;
 
 let ffmpeg: FFmpeg | null = null;
 let loadPromise: Promise<FFmpeg> | null = null;
@@ -13,8 +19,8 @@ async function loadCore(instance: FFmpeg): Promise<void> {
   for (const baseURL of CORE_SOURCES) {
     try {
       await instance.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        coreURL: sameOrigin(`${baseURL}/ffmpeg-core.js`),
+        wasmURL: sameOrigin(`${baseURL}/ffmpeg-core.wasm`),
       });
       return;
     } catch (err) {
