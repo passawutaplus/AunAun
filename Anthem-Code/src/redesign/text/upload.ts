@@ -80,9 +80,9 @@ export const UP = {
   upSaveDraft: { th: "Save draft", en: "Save draft", zh: "存为草稿" },
 
   upHintSize: {
-    th: "แนะนำ: ภาพด้านยาว 2560 px · วิดีโอด้านยาว 1920 px",
-    en: "Best: pictures 2560 px on the long side · videos 1920 px",
-    zh: "建议：图片长边 2560 px · 视频长边 1920 px",
+    th: "แนะนำ: ภาพด้านยาว 2560 px · วิดีโอด้านยาว 1920 px ได้ทุกสัดส่วน รวม 9:16 แนวตั้ง · ลงแค่วิดีโอก็ได้",
+    en: "Best: pictures 2560 px on the long side · videos 1920 px on the long side, any ratio incl. 9:16 · a video alone is fine",
+    zh: "建议：图片长边 2560 px · 视频长边 1920 px，任意比例（含 9:16 竖屏）· 只上传视频也可以",
   },
 
   // upload/useWorkUploads.ts
