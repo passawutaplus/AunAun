@@ -1,10 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Row } from "./market";
-import { Sheet } from "./ui";
+import { shrink } from "./photos";
+import { Icon, Sheet, useApp } from "./ui";
 import { tx } from "./words";
 
 /* Everything here is in centimetres: the work, the wall and the furniture share one scale, so what you see is how big it is. */
-const PAINTS: [string, string][] = [["White", "#f4f2ed"], ["Grey", "#cfcfcb"], ["Sage", "#b9c4b2"], ["Clay", "#c99479"], ["Navy", "#38465c"]];
 type Room = { name: string; wide: number; high: number; eye: number; say: [string, string]; draw: JSX.Element };
 const FLOOR = 24;
 /** Drawn from the floor up (y = 0 is the floor, up is negative), around x = 0. */
@@ -26,47 +26,100 @@ const ROOMS: Record<string, Room> = {
   </g> },
 };
 
-/** The work at its real size on a wall. Drag it, or move it with the arrow keys. */
+/* In a photo nobody knows the scale: its long side counts as 300 cm until the person makes the work bigger or smaller. */
+const LONG = 300, LEAST = 0.25, MOST = 5;
+type Spot = [number, number];
+type Photo = { src: string; wide: number; high: number };
+const apart = (a: Spot, b: Spot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** The work at its real size in a drawn room, or on a photo of the person's own wall. The photo stays in this page: nothing is sent, and closing forgets it. */
 export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClose: () => void }) {
+  const { act } = useApp();
   const sizes = [...new Map([l, ...variants].filter((v) => v.specs?.w > 0 && v.specs?.h > 0).map((v) => [`${Number(v.specs.w)} × ${Number(v.specs.h)}`, [Number(v.specs.w), Number(v.specs.h)] as const])).entries()].sort((a, b) => a[1][0] - b[1][0]);
   const [size, setSize] = useState(`${Number(l.specs.w)} × ${Number(l.specs.h)}`);
-  const [w, h] = sizes.find(([k]) => k === size)![1];
-  const [room, setRoom] = useState(Math.max(w, h) <= 32 ? "desk" : "sofa");
-  const [paint, setPaint] = useState(0);
-  const [at, setAt] = useState<[number, number] | null>(null);
-  const r = ROOMS[room];
+  const real = sizes.find(([k]) => k === size)![1];
+  const [room, setRoom] = useState(Math.max(...real) <= 32 ? "desk" : "sofa");
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [at, setAt] = useState<Spot | null>(null);
+  const own = room === "photo" ? photo : null, r = ROOMS[room] ?? ROOMS.sofa;
+  const [w, h] = own ? [real[0] * zoom, real[1] * zoom] : real;
   // A work bigger than the room makes the room bigger, never the work smaller.
-  const wide = Math.max(r.wide, w + 60), high = Math.max(r.high, h + r.eye - h / 2 + 20, h + 40);
-  const clamp = ([x, y]: [number, number]): [number, number] => [Math.max(-wide / 2 + w / 2, Math.min(wide / 2 - w / 2, x)), Math.max(h / 2, Math.min(high - h / 2, y))];
+  const wide = own?.wide ?? Math.max(r.wide, w + 60), high = own?.high ?? Math.max(r.high, h + r.eye - h / 2 + 20, h + 40);
+  const between = (least: number, v: number, most: number) => Math.max(least, Math.min(most, v));
+  // On a photo it may run over the edge, as long as its middle stays in the picture.
+  const clamp = ([x, y]: Spot): Spot => own ? [between(-wide / 2, x, wide / 2), between(0, y, high)] : [between(-wide / 2 + w / 2, x, wide / 2 - w / 2), between(h / 2, y, high - h / 2)];
   // Hung with its middle where people look, but never behind the furniture.
-  const [x, y] = clamp(at ?? [0, Math.max(r.eye, (room === "bed" ? 118 : room === "sofa" ? 90 : 84) + h / 2 + 8)]);
+  const [x, y] = clamp(at ?? [0, own ? high * 0.6 : Math.max(r.eye, (room === "bed" ? 118 : room === "sofa" ? 90 : 84) + h / 2 + 8)]);
   const svg = useRef<SVGSVGElement>(null);
-  const grip = useRef<[number, number] | null>(null);
-  const cm = (e: PointerEvent): [number, number] => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x, -p.y]; };
-  const keys = (e: KeyboardEvent) => {
-    const by = ({ ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] } as Record<string, [number, number]>)[e.key];
-    if (by) { e.preventDefault(); setAt(clamp([x + by[0], y + by[1]])); }
+  const fingers = useRef(new Map<number, Spot>());
+  const hold = useRef<{ how: "move"; dx: number; dy: number } | { how: "size"; from: number; zoom: number } | null>(null);
+  const resize = (z: number) => setZoom(between(LEAST, z, MOST));
+  const cm = (e: PointerEvent): Spot => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x, -p.y]; };
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    const p = cm(e), on = (name: string) => (e.target as Element).closest(name);
+    fingers.current.set(e.pointerId, p);
+    const two = [...fingers.current.values()];
+    if (own && two.length === 2) hold.current = { how: "size", from: apart(two[0], two[1]), zoom };
+    else if (on(".wall-grip")) hold.current = { how: "size", from: apart(p, [x, y]), zoom };
+    else if (on(".wall-work")) hold.current = { how: "move", dx: p[0] - x, dy: p[1] - y };
+    else return;
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
+  const move = (e: PointerEvent) => {
+    if (!fingers.current.has(e.pointerId)) return;
+    const p = cm(e), g = hold.current;
+    fingers.current.set(e.pointerId, p);
+    const two = [...fingers.current.values()];
+    if (g?.how === "move") setAt(clamp([p[0] - g.dx, p[1] - g.dy]));
+    if (g?.how === "size" && g.from > 0) resize(g.zoom * (two.length === 2 ? apart(two[0], two[1]) : apart(p, [x, y])) / g.from);
+  };
+  const up = (e: PointerEvent) => { fingers.current.delete(e.pointerId); hold.current = null; };
+  const keys = (e: KeyboardEvent) => {
+    const by = ({ ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] } as Record<string, Spot>)[e.key];
+    if (by) { e.preventDefault(); setAt(clamp([x + by[0], y + by[1]])); }
+    if (own && "+=-".includes(e.key)) { e.preventDefault(); resize(e.key === "-" ? zoom / 1.05 : zoom * 1.05); }
+  };
+  // The wheel sizes the work on a photo. React's own wheel listener can't stop the page from scrolling.
+  useEffect(() => {
+    const el = svg.current;
+    if (!own || !el) return;
+    const turn = (e: WheelEvent) => { e.preventDefault(); setZoom((z) => Math.max(LEAST, Math.min(MOST, z * Math.exp(-e.deltaY / 600)))); };
+    el.addEventListener("wheel", turn, { passive: false });
+    return () => el.removeEventListener("wheel", turn);
+  }, [own]);
   const pick = (k: string) => { setRoom(k); setAt(null); };
+  const load = (file?: File) => file && void act(async () => {
+    const src = await shrink(file, 1800, 0.88), pic = new Image();
+    pic.src = src; await pic.decode();
+    const k = LONG / Math.max(pic.naturalWidth, pic.naturalHeight), p = { src, wide: pic.naturalWidth * k, high: pic.naturalHeight * k };
+    setPhoto(p); setZoom(Math.min(1, (p.wide * 0.7) / real[0], (p.high * 0.7) / real[1])); pick("photo");
+  });
+  const add = (label: string, icon: "camera" | "image", camera: boolean) => (
+    <label className={`btn ghost file-btn${camera ? " by-touch" : ""}`}><span><Icon name={icon} />{label}</span><input type="file" accept="image/*" capture={camera ? "environment" : undefined} aria-label={label} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(file); }} /></label>
+  );
+  const grip = Math.max(wide, high) / 45;
   return (
-    <Sheet title="On your wall" sub={`${size} ${tx("ซม. ขนาดจริงเทียบกับห้อง", "cm, true to the room")}`} info="wall" look="wide" onClose={onClose}>
+    <Sheet title="On your wall" sub={own ? `${size} ${tx("ซม. ย่อขยายให้พอดีกับห้อง", "cm, sized by you")}` : `${size} ${tx("ซม. ขนาดจริงเทียบกับห้อง", "cm, true to the room")}`} info="wall" look="wide" onClose={onClose}>
       <div className="wall">
-        <svg ref={svg} viewBox={`${-wide / 2} ${-high} ${wide} ${high + FLOOR}`} role="img" aria-label={`${l.title}, ${size} cm, above a ${r.name.toLowerCase()}`}>
-          <rect x={-wide * 1.5} y={-high * 1.5} width={wide * 3} height={high * 1.5} fill={PAINTS[paint][1]} />
-          <rect x={-wide * 1.5} y="0" width={wide * 3} height={FLOOR * 3} fill="#b79f83" /><rect x={-wide * 1.5} y="-7" width={wide * 3} height="7" fill="#fff" opacity=".55" />
-          {r.draw}
-          <g className="wall-work" tabIndex={0} role="button" aria-label={tx("ลากเพื่อย้าย หรือใช้ปุ่มลูกศร", "Drag to move it, or use the arrow keys")} transform={`translate(${x - w / 2} ${-y - h / 2})`} onKeyDown={keys}
-            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); const [px, py] = cm(e); grip.current = [px - x, py - y]; }}
-            onPointerMove={(e) => { if (grip.current) { const [px, py] = cm(e); setAt(clamp([px - grip.current[0], py - grip.current[1]])); } }}
-            onPointerUp={() => { grip.current = null; }} onPointerCancel={() => { grip.current = null; }}>
-            <rect x="1.200" y="1.800" width={w} height={h} fill="#000" opacity=".22" /><image href={l.image} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
+        <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + (own ? 0 : FLOOR)}`} role="img" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, above a ${r.name.toLowerCase()}`}
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          {own ? <image className="wall-photo" href={own.src} x={-wide / 2} y={-high} width={wide} height={high} /> : <>
+            <rect x={-wide * 1.5} y={-high * 1.5} width={wide * 3} height={high * 1.5} fill="#f4f2ed" />
+            <rect x={-wide * 1.5} y="0" width={wide * 3} height={FLOOR * 3} fill="#b79f83" /><rect x={-wide * 1.5} y="-7" width={wide * 3} height="7" fill="#fff" opacity=".55" />
+            {r.draw}
+          </>}
+          <g className="wall-work" tabIndex={0} role="button" aria-label={own ? tx("ลากเพื่อย้าย ปุ่มลูกศรก็ได้ + และ - ปรับขนาด", "Drag to move it, or use the arrow keys. + and - change the size") : tx("ลากเพื่อย้าย หรือใช้ปุ่มลูกศร", "Drag to move it, or use the arrow keys")} transform={`translate(${x - w / 2} ${-y - h / 2})`} onKeyDown={keys}>
+            <rect x={w * 0.02} y={w * 0.03} width={w} height={h} fill="#000" opacity=".22" /><image href={l.image} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
           </g>
+          {own && <g className="wall-grip" transform={`translate(${x + w / 2 + grip * 0.5} ${-y + h / 2 + grip * 0.5})`}><circle r={Math.min(grip * 2, Math.min(w, h) / 3 + grip * 0.8)} fill="transparent" /><circle r={grip * 0.8} fill="#fff" stroke="#282929" strokeWidth={grip * 0.16} /></g>}
         </svg>
+        {own && <label className="wall-size"><span>Size</span><input type="range" min={Math.log(LEAST)} max={Math.log(MOST)} step="0.01" value={Math.log(zoom)} aria-label="Size of the work" onChange={(e) => resize(Math.exp(Number(e.target.value)))} /></label>}
         <div className="wall-pick">
-          {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => { setSize(k); setAt(null); }}>{k} cm</button>)}</div>}
-          <div className="chips" role="group" aria-label="Room">{Object.entries(ROOMS).map(([k, v]) => <button type="button" key={k} aria-pressed={k === room} onClick={() => pick(k)}>{v.name}</button>)}</div>
-          <div className="paints" role="group" aria-label="Wall colour">{PAINTS.map(([name, c], i) => <button type="button" key={name} aria-label={name} title={name} aria-pressed={i === paint} onClick={() => setPaint(i)}><i style={{ background: c }} /></button>)}</div>
-          <small>{tx(...r.say)}</small>
+          <div className="wall-add">{add("Take a photo", "camera", true)}{add("Upload", "image", false)}</div>
+          {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => { setSize(k); if (!own) setAt(null); }}>{k} cm</button>)}</div>}
+          <div className="chips" role="group" aria-label="Room">{photo && <button type="button" aria-pressed={!!own} onClick={() => pick("photo")}>Your photo</button>}{Object.entries(ROOMS).map(([k, v]) => <button type="button" key={k} aria-pressed={k === room} onClick={() => pick(k)}>{v.name}</button>)}</div>
+          <small>{own ? tx("ภาพอยู่ในเครื่องคุณเท่านั้น ปิดแล้วหายไป", "The photo stays on your device and is gone when you close this") : tx(...r.say)}</small>
         </div>
       </div>
     </Sheet>

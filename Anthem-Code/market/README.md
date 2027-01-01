@@ -121,7 +121,7 @@ After the review of 30 Dec 2026 (`sql/018_after_review.sql`): bills above ฿130
 
 All in `sql/019_decide_and_tools.sql`. Until it is installed these parts stay hidden and the rest works as before (`LATER` in `api/_market/queries.js`).
 
-- **On a wall** (`wall.tsx`): drawn rooms in centimetres, so the work has its real size. Only for flat works with a width and height.
+- **On a wall** (`wall.tsx`): drawn rooms in centimetres, so the work has its real size. Only for flat works with a width and height. Or on a photo of the buyer's own wall, moved and sized by hand: the photo never leaves the page.
 - **Notify me** (`waits`): one notice when a work can be bought again, then the wait ends. Whoever pays first has it.
 - **Gift** (`orders.gift`): a message the artist prints as a card, and a request to leave prices out of the box.
 - **Finding** (`find.tsx`): size, colour, shape, room and sets. Colours are read from the picture in the browser (`colours.ts`), and the artist can change them. Sets are made in Back office › Slides. Nothing is added to the front page.

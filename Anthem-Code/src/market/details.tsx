@@ -65,26 +65,32 @@ function One({ x, c, value, set, bad, locked }: { x: Spec; c: Category; value: S
   );
 }
 
+/** One row that opens. The line beside its name says what is inside. */
+const Fold = ({ title, say, open, children }: { title: string; say?: ReactNode; open?: boolean; children: ReactNode }) => (
+  <details className="fold" open={open}><summary><b>{title}</b><small>{say}</small><Icon name="down" /></summary><div>{children}</div></details>
+);
+
 /** What the artist said about the work, on its page. What they left out can be asked in one tap. */
-export function Facts({ l, onAsk, type, more, buying, foot }: { l: Row; onAsk?: (what: string) => void; type: string; more: [string, ReactNode, Topic?][]; buying: [string, ReactNode, Topic?][]; foot?: ReactNode }) {
+export function Facts({ l, onAsk, type, more, buying, artist, foot }: { l: Row; onAsk?: (what: string) => void; type: string; more: [string, ReactNode, Topic?][]; buying: [string, ReactNode, Topic?][]; artist?: ReactNode; foot?: ReactNode }) {
   const { me } = useApp();
-  const [all, setAll] = useState(false);
+  // There is room for the details on a wide screen; a phone starts with them folded.
+  const [wide] = useState(() => matchMedia("(min-width: 701px)").matches);
   const c = categoryOf(l.category);
   const s = (l.specs ?? {}) as Specs;
   const have = !c ? [] : asked(c, s).filter((x) => filled(x, s));
   const gaps = !c ? [] : asked(c, s).filter((x) => !filled(x, s) && !["subject", "care", "made_in", "printer", "isbn", "condition"].includes(x.key));
-  const shown = all ? have : have.slice(0, 6);
   const chart = typeof s.size_chart === "string" ? sizeRows(s.size_chart) : [];
   return (
-    <Card title="About this work">
-      <KV rows={[["Type", type], ...shown.filter((x) => x.key !== "size_chart" || !chart.length).map((x) => [x.label, told(x, s)] as [string, string]), ...more]} />
-      {have.length > 6 && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${have.length}`}</button>}
-      {onAsk && l.shop_id !== me && gaps.length > 0 && <div className="gaps"><small>{tx("ศิลปินยังไม่ได้บอก กดเพื่อถาม", "Not said yet. Tap to ask")}</small><div className="chips small">{gaps.slice(0, 4).map((x) => <button type="button" key={x.key} onClick={() => onAsk(tx(x.th, x.label))}>{tx(x.th, x.label)}</button>)}</div></div>}
-      {chart.length > 0 && <><span className="lab">Size guide</span>
-        <table className="months chart"><thead><tr><th>Size</th><th>{tx("กว้าง", "Width")}</th><th>{tx("ยาว", "Length")}</th></tr></thead><tbody>{chart.map(([n, w, h]) => <tr key={n}><td>{n}</td><td>{w} cm</td><td>{h} cm</td></tr>)}</tbody></table></>}
-      <KV rows={buying} />
-      {foot}
-    </Card>
+    <div className="folds">
+      <Fold title="Details" say={type} open={wide}>
+        <KV rows={[["Type", type], ...have.filter((x) => x.key !== "size_chart" || !chart.length).map((x) => [x.label, told(x, s)] as [string, string]), ...more]} />
+        {chart.length > 0 && <><span className="lab">Size guide</span>
+          <table className="months chart"><thead><tr><th>Size</th><th>{tx("กว้าง", "Width")}</th><th>{tx("ยาว", "Length")}</th></tr></thead><tbody>{chart.map(([n, w, h]) => <tr key={n}><td>{n}</td><td>{w} cm</td><td>{h} cm</td></tr>)}</tbody></table></>}
+        {onAsk && l.shop_id !== me && gaps.length > 0 && <div className="gaps"><small>{tx("อยากรู้เพิ่ม กดถามศิลปินได้", "Want to know more? Tap to ask the artist")}</small><div className="chips small">{gaps.slice(0, 4).map((x) => <button type="button" key={x.key} onClick={() => onAsk(tx(x.th, x.label))}>{tx(x.th, x.label)}</button>)}</div></div>}
+      </Fold>
+      <Fold title="Delivery & payment" say={buying.map(([k, v]) => (k === "Payment" ? v : null)).find(Boolean)}><KV rows={buying} /></Fold>
+      {(artist || foot) && <Fold title="Artist" say={l.shop}>{artist}{foot}</Fold>}
+    </div>
   );
 }
 

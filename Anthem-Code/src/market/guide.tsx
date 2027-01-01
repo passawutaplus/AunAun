@@ -269,7 +269,8 @@ const G = {
     art: () => <Flow steps={[["image", ["ขนาดจริงของงาน", "The real size"]], ["home", ["เทียบกับเฟอร์นิเจอร์", "Beside furniture"]], ["check", ["เห็นก่อนซื้อ", "Know before you buy"]]]} />,
     lines: [
       ["งานและเฟอร์นิเจอร์ใช้สเกลเดียวกัน เป็นเซนติเมตรจริง", "The work and the furniture share one scale, in real centimetres."],
-      ["ลากย้ายตำแหน่ง เปลี่ยนสีผนัง และเลือกขนาดอื่นได้", "Drag it, change the wall's colour, try another size."],
+      ["ถ่ายหรืออัปภาพผนังของคุณได้ ลากวาง แล้วใช้สองนิ้ว มุมภาพ หรือแถบ Size ย่อขยายให้พอดี โดยเทียบกับของในภาพ เช่น ประตูสูงราว 200 ซม.", "Take or upload a photo of your wall. Drag the work, then size it with two fingers, its corner or the Size bar, next to something you know: a door is about 200 cm high."],
+      ["ภาพผนังไม่ถูกส่งหรือเก็บที่เรา อยู่ในเครื่องคุณ ปิดแล้วหายไป", "Your photo is never sent to us or kept. It stays on your device and is gone when you close it."],
       ["สีบนจออาจต่างจากของจริงเล็กน้อย และขนาดยังไม่รวมกรอบ เว้นแต่ศิลปินบอกไว้", "Colours on a screen can differ a little, and a frame adds to the size unless the artist says it is included."],
     ],
   },

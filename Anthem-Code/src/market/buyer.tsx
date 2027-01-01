@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { addressArgs, province, ShipToFields, splitAddress, useShipTo, wrongAddress } from "./address";
 import { needsText, stops, useCart, useCartCount, useSetCart, useSetText } from "./cart";
@@ -70,13 +70,6 @@ export const Grid = ({ rows }: { rows: Row[] }) => {
   );
 };
 
-/** What we promise, as three things to tap. */
-export const Trust = ({ file, open }: { file?: boolean; open?: boolean }) => {
-  const { explain } = useApp();
-  const items: [string, string, Topic][] = [["lock", "Money held safely", "protection"], ["user", "Verified artists", "verified"], file ? ["save", "Download at once", "files"] : open ? ["undo", "Refund if it goes wrong", "returns"] : ["badge", "Certificate included", "certificate"]];
-  return <div className="trust">{items.map(([icon, label, about]) => <button type="button" key={about} onClick={() => explain(about)}><Icon name={icon} />{label}<i aria-hidden="true">i</i></button>)}</div>;
-};
-
 /** How many works are shown at first, and how many more each time. Remembered for coming back. */
 const STEP = 24;
 let seen = STEP;
@@ -128,6 +121,33 @@ export const Arrives = ({ by, say = tx("ราว", "Around") }: { by: string; s
   return <>{say} {plus(1)} – {plus(3)}<br /><small>{tx("ศิลปินส่งไม่เกิน", "Leaves the artist by")} {day(by)}</small></>;
 };
 
+/** "9 – 11 Jan", or "30 Jan – 1 Feb". */
+const arrives = (by: string) => { const at = (n: number) => day(new Date(+new Date(by) + n * 864e5)), [a, b] = [at(1), at(3)]; return `${a.split(" ").slice(1).join(" ") === b.split(" ").slice(1).join(" ") ? a.split(" ")[0] : a} – ${b}`; };
+
+/** The artist's own words, never changed. Written in two languages, paragraph by paragraph: the reader's comes first. */
+function Story({ text }: { text: string }) {
+  const thai = (t: string) => /[ก-๙]/.test(t), lines = text.split("\n"), said = lines.filter((t) => t.trim());
+  const two = said.some(thai) && said.some((t) => !thai(t) && /[a-z]{3}/i.test(t));
+  const [other, setOther] = useState(false), [all, setAll] = useState(false), [long, setLong] = useState(false);
+  const box = useRef<HTMLParagraphElement>(null);
+  const th = (tx("th", "en") === "th") !== other;
+  const show = two ? lines.filter((t) => thai(t) === th).join("\n").trim() : text;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || all) return;
+    const look = new ResizeObserver(() => setLong(el.scrollHeight > el.clientHeight + 2));
+    look.observe(el);
+    return () => look.disconnect();
+  }, [show, all]);
+  return (
+    <section className="story">
+      <h2>Story</h2>
+      <p ref={box} className={all ? "pre" : "pre short"} lang={thai(show) ? "th" : undefined}>{show}</p>
+      {(long || all || two) && <div>{(long || all) && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : "Read more"}</button>}{two && <button type="button" className="link" onClick={() => { setOther(!other); setAll(false); }}>{th ? "English" : "ภาษาไทย"}</button>}</div>}
+    </section>
+  );
+}
+
 /** On vacation now, or soon: said before anybody buys. */
 const Away = ({ l }: { l: Row }) => {
   if (!l.vacation_until) return null;
@@ -170,7 +190,7 @@ async function seenToday(m: Remote, me: string | null, id: string) {
 }
 
 function Work({ id }: { id: string }) {
-  const { m, me, act, go, login } = useApp();
+  const { m, me, act, go, login, explain } = useApp();
   const setCart = useSetCart(), setNote = useSetText();
   const [zoom, setZoom] = useState(false);
   const [view, setView] = useState<string | null>(null);
@@ -207,19 +227,18 @@ function Work({ id }: { id: string }) {
     <>
       <Back to="" label="Shop" />
       <div className="two art">
-        <div className="hero-side"><button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={view ?? l.image} alt={l.title} /></button>
-          {l.photos?.length > 0 && <div className="thumbs">{[l.image, ...l.photos].map((src: string, i: number) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={(view ?? l.image) === src} onClick={() => setView(src)}><img src={src} alt="" /></button>)}</div>}
+        <div className="hero-side"><div className="hero-pic"><button type="button" className="hero" aria-label="Zoom" onClick={() => setZoom(true)}><img src={view ?? l.image} alt={l.title} /></button>
           {WALL.has(l.category) && l.specs?.w > 0 && l.specs?.h > 0 && <button type="button" className="on-wall" onClick={() => setWall(true)}><Icon name="image" />See it on a wall</button>}</div>
+          {l.photos?.length > 0 && <div className="thumbs">{[l.image, ...l.photos].map((src: string, i: number) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={(view ?? l.image) === src} onClick={() => setView(src)}><img src={src} alt="" /></button>)}</div>}</div>
         {wall && <Wall l={l} variants={variants} onClose={() => setWall(false)} />}
         {zoom && <Big src={view ?? l.image} label={l.title} onClose={() => setZoom(false)} />}
-        <div className="stack">
-          <Card>
+        <div className="buy-side">
+          <Card look="buy">
             <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} />}</div>
-            {(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
-            <p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
-            {!digital && <p className="edition">{editionLine(l)}{l.kind === "original" || l.edition_size ? <Info about="certificate" /> : null}</p>}
-            {l.story && <p className="pre">{l.story}</p>}
+            <div className="price"><p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
+              {!digital && <p className="edition">{editionLine(l)}{l.kind === "original" || l.edition_size ? <Info about="certificate" /> : null}</p>}</div>
+            {(l.medium || l.size) && <p className="made">{l.medium}{l.medium && l.size && <br />}{l.size}{l.ai_use !== "none" && <><br />{AI[l.ai_use]}<Info about="ai" /></>}</p>}
             {l.for_buyer && <p className="box">{tx("ราคานี้ทำให้คุณคนเดียว", "This price is only for you")}</p>}
             {kinds.length > 0 && <Options kinds={kinds} variants={variants} pick={pick} image={w.image} onPick={(p) => { setPicked(p); const v = variants.find((x) => x.pick[0] === p[0] && x.image); setView(v ? v.image : w.image); }} />}
             <Away l={l} />
@@ -236,7 +255,15 @@ function Work({ id }: { id: string }) {
                 </span>
               )}
             </div>
+            <ul className="sure">
+              {!digital && !gone && !l.away && leaves && <li><Icon name="truck" /><span>{tx("ถึงราว", "Arrives")} {arrives(leaves)}</span></li>}
+              <li><Icon name="box" /><span>{digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${tx("ค่าส่ง", "Shipping")} ${!chosen && variants.some((v) => v.shipping_satang > l.shipping_satang) ? `${tx("เริ่ม", "from")} ` : ""}${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`}</span>{!digital && <Info about="shipping" />}</li>
+              <li><Icon name="lock" /><button type="button" onClick={() => explain("protection")}>Money held safely</button><Info about="protection" /></li>
+            </ul>
           </Card>
+        </div>
+        <div className="about">
+          {l.story && <Story text={l.story} />}
           <Facts l={l} onAsk={own ? undefined : (what) => { const to = `${chat}&ask=${encodeURIComponent(what)}`; if (me) go(to); else login(to); }}
             type={categoryOf(l.category) ? `${kindName(l)} · ${categoryOf(l.category)!.label}` : kindName(l)}
             more={[
@@ -244,14 +271,14 @@ function Work({ id }: { id: string }) {
               ...(l.kind === "print" && l.edition_size && l.number_look !== "none" && left(l) > 0 ? [["Your number", l.number_order === "random" ? tx("สุ่มจากที่เหลือ", "Picked at random from what is left") : tx("เลขถัดไปที่ยังว่าง", "The next one free")] as [string, string]] : []),
               ["AI", AI[l.ai_use], "ai"],
             ]}
-            buying={[              ["Shipping", digital ? tx("ดาวน์โหลดทันที", "Download at once") : `${!chosen && variants.some((v) => v.shipping_satang > l.shipping_satang) ? `${tx("เริ่ม", "from")} ` : ""}${baht(l.shipping_satang)} · ${tx("ในไทย", "Thailand only")}`, ...(digital ? [] : ["shipping"])] as [string, string, Topic?],
+            buying={[
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
-              ...(!digital && !gone && !l.away && leaves ? [["Arrives", <Arrives by={leaves} />] as [string, ReactNode]] : []),
+              ...(!digital && !gone && !l.away && leaves ? [["Leaves the artist", `${tx("ไม่เกิน", "by")} ${day(leaves)}`] as [string, string]] : []),
               ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay", "pay"],
               ...((l.weight_g || l.parcel) && !missing.length ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]}
+            artist={(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
             foot={l.post && <Link className="link more" to={`/showcase/${l.post}`}>See the post on SAMECOR</Link>} />
-          <Trust file={digital} open={!l.edition_size && l.kind === "print"} />
           {!!reviews?.length && (
             <Card title="Reviews" >
               <ReviewSum rows={reviews} file={digital} /><ReviewList rows={reviews} mine={own} />
@@ -259,7 +286,7 @@ function Work({ id }: { id: string }) {
           )}
         </div>
       </div>
-      {!!others?.length && <section className="card more-works"><header><h2>More from {l.shop}</h2><button type="button" className="link" onClick={() => go(`shop/${l.shop_id}`)}>See all</button></header><Grid rows={others} /></section>}
+      {!!others?.length && <section className="more-works"><header><h2>More from {l.shop}</h2><button type="button" className="link" onClick={() => go(`shop/${l.shop_id}`)}>See all</button></header><Grid rows={others} /></section>}
     </>
   );
 }
