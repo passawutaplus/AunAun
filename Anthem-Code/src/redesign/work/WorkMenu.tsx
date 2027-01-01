@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useEnsureSensitiveAction } from "@/components/legal/SensitiveActionReauthProvider";
 import { REPORT } from "@/lib/i18n/report";
 import { tr } from "@/lib/i18n";
@@ -72,9 +73,13 @@ const dots = (
   </svg>
 );
 
-/** A ⋯ button and its list. `place`: "rail" opens beside the work's side rail (above it on phones), "below" under the button. */
+/** Phones: the rail's ⋯ list opens in the middle of the screen over a blurred page (owner 2027-01-01), not beside the button. */
+const CENTRED_QUERY = "(max-width: 700px)";
+
+/** A ⋯ button and its list. `place`: "rail" opens beside the work's side rail (above it on tablets, in the middle of the screen on phones), "below" under the button. */
 export function MoreMenu({ items, label, place, buttonClass }: { items: MenuItem[]; label: string; place: "rail" | "below"; buttonClass: string }) {
   const [open, setOpen] = useState(false);
+  const [centred, setCentred] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -88,7 +93,8 @@ export function MoreMenu({ items, label, place, buttonClass }: { items: MenuItem
     if (!open) return;
     list.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     const away = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!wrap.current?.contains(t) && !list.current?.contains(t)) setOpen(false);
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
@@ -112,11 +118,29 @@ export function MoreMenu({ items, label, place, buttonClass }: { items: MenuItem
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) setCentred(place === "rail" && !!window.matchMedia?.(CENTRED_QUERY).matches);
+          setOpen((o) => !o);
+        }}
       >
         {dots}
       </button>
-      {open ? (
+      {open && centred
+        ? createPortal(
+            <div className="sc-app wk-mn-pop">
+              <div className="wk-mn-back" aria-hidden="true" onClick={() => close()} />
+              {listEl()}
+            </div>,
+            document.body,
+          )
+        : open
+          ? listEl()
+          : null}
+    </div>
+  );
+
+  function listEl() {
+    return (
         <div ref={list} role="menu" aria-label={label} className="wk-mn-list" onKeyDown={arrows}>
           {items.map((it) => (
             <button
@@ -139,9 +163,8 @@ export function MoreMenu({ items, label, place, buttonClass }: { items: MenuItem
             </button>
           ))}
         </div>
-      ) : null}
-    </div>
-  );
+    );
+  }
 }
 
 /** The frame of a small box over the page (same look as the share panel and My Studio's "ลบ…?"). */

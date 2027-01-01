@@ -154,6 +154,7 @@ export const WORK = {
   lbClose: { th: "ปิด", en: "Close", zh: "关闭" },
   lbFullWidth: { th: "เต็มความกว้าง", en: "Full width", zh: "铺满宽度" },
   lbFitScreen: { th: "ดูทั้งภาพ", en: "Whole picture", zh: "查看整张" },
+  lbFullHeight: { th: "เต็มความสูง", en: "Full height", zh: "铺满高度" },
   lbPrev: { th: "ภาพก่อนหน้า", en: "Previous picture", zh: "上一张" },
   lbNext: { th: "ภาพถัดไป", en: "Next picture", zh: "下一张" },
 
