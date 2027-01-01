@@ -32,7 +32,8 @@ const onDomain = (host: string, d: string) => host === d || host.endsWith(`.${d}
 
 export type ChatLink =
   | { kind: "home"; url: string; path: string; host: string }
-  | { kind: "trusted" | "external"; url: string; host: string }
+  | { kind: "trusted"; url: string; host: string }
+  | { kind: "external"; url: string; host: string }
   | { kind: "risky"; url: string; host: string; reasons: string[] };
 
 /** The part of a host people read as the site's name: "login.faceb00k-th.com" → "faceb00k-th". */
@@ -69,7 +70,7 @@ export function classifyLink(raw: string): ChatLink | null {
     if (brand) reasons.push(`ชื่อเว็บคล้าย ${brand} แต่ไม่ใช่เว็บจริงของ ${brand}`);
   }
   if (reasons.length) return { kind: "risky", url, host, reasons };
-  return { kind: trusted ? "trusted" : "external", url, host };
+  return trusted ? { kind: "trusted", url, host } : { kind: "external", url, host };
 }
 
 // https://… or www.… up to a space; a closing mark at the end of a sentence is not part of the link.

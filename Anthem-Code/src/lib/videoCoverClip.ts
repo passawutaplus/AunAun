@@ -52,7 +52,8 @@ export async function makeCoverClip(source: Blob, signal?: AbortSignal): Promise
     const data = await ff.readFile(output);
     await ff.deleteFile(input).catch(() => undefined);
     await ff.deleteFile(output).catch(() => undefined);
-    const clip = new File([new Blob([data], { type: "video/mp4" })], "cover-clip.mp4", { type: "video/mp4" });
+    const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+    const clip = new File([bytes], "cover-clip.mp4", { type: "video/mp4" });
     if (!clip.size || clip.size > COVER_CLIP_MAX_BYTES) throw new Error("คลิปปกใหญ่เกินไป");
     return clip;
   } catch (e) {
