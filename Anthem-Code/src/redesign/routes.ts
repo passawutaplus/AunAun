@@ -122,6 +122,8 @@ const LEGACY_KEPT: ReadonlyArray<RegExp> = [
   /^\/chat(\/[^/]+)?\/?$/,
   // Sign-in logic.
   /^\/auth\/callback\/?$/,
+  // Survey results (survey-results.html): an in-app link only reloads the page in full (App.tsx FullPageLoad).
+  /^\/survey\/results\/?$/,
   // Creator invitation links never expire (owner decision 3).
   /^\/invite\/(creator\/[^/]+(\/form)?|review\/[^/]+)\/?$/,
   // Journal (SEO), Shop / Support / Donate (real orders), the other legal pages: old pages for now (decision 3).
