@@ -74,7 +74,8 @@ function barList(r: { l: string; c: number }[], n: number, mine: string[], label
   const head = r.slice(0, FOLD).map(row).join("");
   const rest = r.slice(FOLD);
   if (!rest.length) return `<div class="hb">${head}</div>`;
-  return `<div class="hb">${head}<details class="fold"><summary><span class="f-open">${L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`)}</span><span class="f-close">${L("ย่อ", "Show less")}</span></summary>${rest.map(row).join("")}</details></div>`;
+  // The button sits under the rows, so once open "ย่อ" is at the bottom of the question (owner 2027-01-01).
+  return `<div class="hb">${head}<div class="fold"><div class="f-rows" hidden>${rest.map(row).join("")}</div><button type="button" class="f-tg" aria-expanded="false" data-more="${esc(L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`))}" data-less="${esc(L("ย่อ", "Show less"))}">${L(`ดูทั้งหมด ${r.length} ตัวเลือก`, `See all ${r.length}`)}</button></div></div>`;
 }
 
 /** Many-choice questions, most picked first. With every count (exact), every choice shows, 0 included. */

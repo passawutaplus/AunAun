@@ -526,6 +526,17 @@ app.addEventListener("input", (e) => {
 
 app.addEventListener("click", (e) => {
   const el = e.target as HTMLElement;
+  const tg = el.closest<HTMLButtonElement>(".f-tg");
+  if (tg) {
+    const rows = tg.previousElementSibling as HTMLElement | null;
+    const open = tg.getAttribute("aria-expanded") !== "true";
+    if (rows) rows.hidden = !open;
+    tg.setAttribute("aria-expanded", String(open));
+    tg.textContent = (open ? tg.dataset.less : tg.dataset.more) ?? "";
+    // Closing from the bottom: keep the button where the eye is.
+    if (!open && tg.getBoundingClientRect().top < 0) tg.scrollIntoView({ block: "center" });
+    return;
+  }
   const x = el.closest<HTMLElement>("[data-x]");
   if (x) {
     const [gone] = pics.splice(Number(x.dataset.x), 1);
