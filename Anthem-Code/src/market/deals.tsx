@@ -23,7 +23,7 @@ export function Ticket({ c, more, tag, off, code, children }: { code?: boolean; 
   return (
     <li className="ticket" data-kind={kindOf(c)} data-off={off ? "" : undefined}>
       <Stub c={c} />
-      <div><b>{couponName(c)}{tag && <span className="tag">{tag}</span>}</b><small>{rules(c)}</small>{more && <small className="more">{more}</small>}
+      <div><b>{couponName(c)}</b><small>{rules(c)}</small>{more && <small className="more">{more}{tag && <span className="tag">{tag}</span>}</small>}
         {c.ends_at && <small>{code ? `${c.code} · ` : ""}{tx("ถึง", "Until")} {day(c.ends_at)}</small>}</div>
       {children}
     </li>
