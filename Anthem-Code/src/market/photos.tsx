@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, Sheet, useApp, useRows } from "./ui";
 import { tx } from "./words";
 
@@ -16,7 +16,48 @@ export async function shrink(file: File, most = 900, good = 0.7): Promise<string
 }
 
 /** One picture as large as the screen allows. */
-export const Big = ({ src, label, onClose }: { src: string; label: string; onClose: () => void }) => <Sheet title={label} look="photo" onClose={onClose}><img className="full" src={src} alt={label} /></Sheet>;
+/** From one picture to the next: its width and the gap. */
+const step = (t: HTMLElement) => t.clientWidth + 12;
+/** Pictures side by side: a finger slides them, a mouse has arrows, a keyboard ← and →. `at` is the one in view. */
+export function Gallery({ pics, at, onAt, label, onZoom }: { pics: string[]; at: number; onAt: (i: number) => void; label: string; onZoom?: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  // Where the page sent it: the pictures on the way there don't count.
+  const aim = useRef(at);
+  const first = useRef(true);
+  useEffect(() => {
+    const t = track.current;
+    if (!t || (aim.current === at && !first.current)) return;
+    aim.current = at;
+    t.scrollTo({ left: at * step(t), behavior: first.current || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    first.current = false;
+  }, [at]);
+  // Turning the phone changes the width of a picture.
+  useEffect(() => {
+    const t = track.current;
+    if (!t) return;
+    const o = new ResizeObserver(() => t.scrollTo({ left: aim.current * step(t), behavior: "instant" }));
+    o.observe(t);
+    return () => o.disconnect();
+  }, []);
+  const seen = () => {
+    const t = track.current!, x = t.scrollLeft / step(t), i = Math.round(x);
+    if (i === aim.current) return;
+    // On the way to where a button sent it, or moved there by a finger?
+    if (Math.abs(x - i) < 0.02) { aim.current = i; onAt(i); }
+  };
+  const many = pics.length > 1;
+  const turn = (by: number) => { const i = at + by; if (i >= 0 && i < pics.length) onAt(i); };
+  return (
+    <div className={onZoom ? "hero" : "hero in-big"} role={many ? "group" : undefined} aria-label={many ? label : undefined} onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); turn(e.key === "ArrowRight" ? 1 : -1); } }}>
+      <div className="slides" ref={track} onScroll={seen}>{pics.map((src, i) => {
+        const pic = <img src={src} alt={i === at ? label : ""} loading={i > 1 ? "lazy" : undefined} />;
+        return onZoom ? <button type="button" key={i} aria-label="Zoom" aria-hidden={i !== at} tabIndex={i === at ? undefined : -1} onClick={onZoom}>{pic}</button> : <div key={i}>{pic}</div>;
+      })}</div>
+      {many && <><button type="button" className="turn prev" aria-label="Previous picture" disabled={at === 0} onClick={() => turn(-1)}><Icon name="back" /></button><button type="button" className="turn next" aria-label="Next picture" disabled={at === pics.length - 1} onClick={() => turn(1)}><Icon name="right" /></button><span className="count" aria-live="polite">{at + 1} / {pics.length}</span></>}
+    </div>
+  );
+}
+export const Big = ({ src, label, onClose, pics, at = 0, onAt }: { src: string; label: string; onClose: () => void; pics?: string[]; at?: number; onAt?: (i: number) => void }) => <Sheet title={label} look="photo" onClose={onClose}>{pics && onAt && pics.length > 1 ? <Gallery pics={pics} at={at} onAt={onAt} label={label} /> : <img className="full" src={src} alt={label} />}</Sheet>;
 
 /** Small pictures in a row; a tap shows one large. */
 export function Pics({ list, label }: { list: string[]; label: string }) {

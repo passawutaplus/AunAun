@@ -650,7 +650,7 @@
     .specs .field { padding: 10px 0; border-top: 1px solid var(--divider); }
     .specs .field > label { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; align-items: center; } .specs .field > label .lab { margin: 0; }
     .specs em { display: block; margin: 0; }
-    .hero img { border-radius: 0 0 28px 28px; }
+    .hero-side .hero { border-radius: 0 0 28px 28px; }
     .detail .stick { position: fixed; z-index: 4; left: 12px; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom)); }
     .detail .stick .btn { min-height: 52px; padding: 0 14px; box-shadow: var(--shadow); } .detail .pair { box-shadow: var(--shadow); } .pair button { min-height: 50px; }
     .track li b { font-size: 11px; }
@@ -941,6 +941,15 @@
   .paints.many button { width: 44px; height: 44px; } .paints.many i { width: 32px; height: 32px; }
   .set-head { margin: 4px 4px 16px; } .set-head h2 { font-size: 26px; } .set-head p { color: var(--ink-3); }
 
+  /* The first picture sets the height; the others fit inside it whole. */
+  .hero { position: relative; overflow: hidden; border-radius: 20px; background: var(--card); }
+  .hero .slides { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; } .hero .slides::-webkit-scrollbar { display: none; }
+  .hero .slides > * { position: relative; flex: 0 0 100%; display: block; scroll-snap-align: start; scroll-snap-stop: always; cursor: zoom-in; } .hero .slides img { display: block; width: 100%; border-radius: 0 !important; }
+  .hero .slides > * + * img { position: absolute; inset: 0; height: 100%; max-height: none !important; object-fit: contain !important; }
+  .hero.in-big { background: var(--soft); } .hero.in-big .slides > * { height: min(76dvh, 900px); cursor: default; } .hero.in-big .slides img { position: absolute; inset: 0; height: 100%; max-height: none !important; object-fit: contain !important; }
+  .turn { position: absolute; top: 50%; display: none; place-items: center; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 14px rgba(40, 41, 41, .14); transition: opacity .2s; } .turn.prev { left: 16px; } .turn.next { right: 16px; } .turn:disabled { opacity: 0; pointer-events: none; }
+  .hero .count { position: absolute; right: 16px; bottom: 16px; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 14px rgba(40, 41, 41, .14); color: var(--ink); font-size: 13px; line-height: 1.5; }
+  @media (hover: hover) and (pointer: fine) { .turn { display: grid; } }
   .on-wall { font-size: 14px; } .on-wall > span { display: none; }
   @media (min-width: 1000px) { .on-wall { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 18px 0 14px; border-radius: 999px; } .on-wall > span { display: inline; } }
 
@@ -961,9 +970,9 @@
   .fold > div { padding-bottom: 28px; } .fold > div > * + * { margin-top: 18px; } .fold .kv > div { border: 0; padding: 7px 0; } .fold .gaps .chips button { height: 44px; padding: 0 16px; }
   .more-works { margin-top: 88px; } .more-works > header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; } .more-works .link { min-height: 44px; }
   .with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .wall > svg { display: block; width: 100%; max-height: min(58vh, 620px); border-radius: 20px; background: var(--soft); user-select: none; }
-  .wall-work { cursor: grab; touch-action: none; } .wall-work:active { cursor: grabbing; } .wall-work:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .wall > svg.own { touch-action: none; } .wall-photo { pointer-events: none; } .wall-grip { cursor: nwse-resize; }
+  .wall > svg { display: block; width: 100%; max-height: min(58vh, 620px); border-radius: 20px; background: var(--soft); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; /* On the drawing as a whole: inside an SVG it does nothing, and the browser takes the finger to scroll. */ touch-action: none; }
+  .wall-work { cursor: grab; } .wall-work:active { cursor: grabbing; } .wall-work:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .wall-photo { pointer-events: none; } .wall-grip { cursor: nwse-resize; }
   .wall-size { display: flex; align-items: center; gap: 14px; min-height: 44px; margin-top: 10px; font-size: 14px; color: var(--ink-2, var(--ink)); } .wall-size input { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--ink); cursor: pointer; }
   .wall-add { display: flex; gap: 8px; } .wall-add .btn { flex: 1 1 auto; } .wall-add .btn { padding: 0 20px; } .wall-add .btn svg { margin: 0; width: 20px; height: 20px; } .wall-add .btn > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .wall-add .by-touch { display: none; } }

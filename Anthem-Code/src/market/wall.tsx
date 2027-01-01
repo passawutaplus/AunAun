@@ -62,8 +62,8 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
     const two = [...fingers.current.values()];
     if (own && two.length === 2) hold.current = { how: "size", from: apart(two[0], two[1]), zoom };
     else if (on(".wall-grip")) hold.current = { how: "size", from: apart(p, [x, y]), zoom };
-    else if (on(".wall-work")) hold.current = { how: "move", dx: p[0] - x, dy: p[1] - y };
-    else return;
+    // Anywhere else moves it too: a finger hides a small work.
+    else hold.current = { how: "move", dx: p[0] - x, dy: p[1] - y };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
@@ -74,7 +74,12 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
     if (g?.how === "move") setAt(clamp([p[0] - g.dx, p[1] - g.dy]));
     if (g?.how === "size" && g.from > 0) resize(g.zoom * (two.length === 2 ? apart(two[0], two[1]) : apart(p, [x, y])) / g.from);
   };
-  const up = (e: PointerEvent) => { fingers.current.delete(e.pointerId); hold.current = null; };
+  const up = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    // After two fingers, the one still down goes on moving it.
+    const [p] = [...fingers.current.values()];
+    hold.current = p ? { how: "move", dx: p[0] - x, dy: p[1] - y } : null;
+  };
   const keys = (e: KeyboardEvent) => {
     const by = ({ ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] } as Record<string, Spot>)[e.key];
     if (by) { e.preventDefault(); setAt(clamp([x + by[0], y + by[1]])); }
@@ -103,7 +108,7 @@ export function Wall({ l, variants, onClose }: { l: Row; variants: Row[]; onClos
     <Sheet title="On your wall" sub={own ? `${size} ${tx("ซม. ย่อขยายให้พอดีกับห้อง", "cm, sized by you")}` : `${size} ${tx("ซม. ขนาดจริงเทียบกับห้อง", "cm, true to the room")}`} info="wall" look="wide" onClose={onClose}>
       <div className="wall">
         <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + (own ? 0 : FLOOR)}`} role="img" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, above a ${r.name.toLowerCase()}`}
-          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
           {own ? <image className="wall-photo" href={own.src} x={-wide / 2} y={-high} width={wide} height={high} /> : <>
             <rect x={-wide * 1.5} y={-high * 1.5} width={wide * 3} height={high * 1.5} fill="#f4f2ed" />
             <rect x={-wide * 1.5} y="0" width={wide * 3} height={FLOOR * 3} fill="#b79f83" /><rect x={-wide * 1.5} y="-7" width={wide * 3} height="7" fill="#fff" opacity=".55" />
