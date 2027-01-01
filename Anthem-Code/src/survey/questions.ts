@@ -38,7 +38,7 @@ export type IconName = "you" | "showcase" | "creators" | "events" | "market" | "
 
 /** Three plain answers for "would you use this" (owner 2027-01-01: "สนใจ ดูก่อน ไม่สนใจ ก็พอ"). */
 /** Typed answers are read by the SAMECOR team only, never shown in the public results (owner 2027-01-01). */
-export const PRIVATE_NOTE = "พิมพ์ได้เต็มที่ ทีม SAMECOR อ่านคนเดียว ไม่โชว์ในสรุปผลให้คนอื่นเห็น";
+export const PRIVATE_NOTE = "ข้อความนี้ส่งถึงทีม SAMECOR โดยตรง คนอื่นไม่เห็น";
 export const INTEREST = ["สนใจ", "ขอดูก่อน", "ไม่สนใจ"];
 export const NOT_SELLING = INTEREST[2];
 export const BUYER = "คนชอบดูและซื้องานศิลปะ";

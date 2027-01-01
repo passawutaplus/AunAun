@@ -95,7 +95,7 @@ const EN: Record<string, string> = {
   "รวมค่ารับเงินผ่านบัตรหรือ QR แล้ว": "Including card or QR payment fees",
   "ข้อนี้ควรเท่ากับหรือสูงกว่าข้อก่อนหน้า": "This should be the same as or higher than the last answer",
   "ไม่บังคับ": "Optional",
-  "พิมพ์ได้เต็มที่ ทีม SAMECOR อ่านคนเดียว ไม่โชว์ในสรุปผลให้คนอื่นเห็น": "Write freely. Only the SAMECOR team reads this, and it never shows in the public results.",
+  "ข้อความนี้ส่งถึงทีม SAMECOR โดยตรง คนอื่นไม่เห็น": "This goes straight to the SAMECOR team. No one else sees it.",
   "ไม่บังคับ ได้สูงสุด 3 รูป ทีมงาน SAMECOR เท่านั้นที่เห็น อย่าใส่ข้อมูลส่วนตัวในรูป":
     "Optional, up to 3 pictures. Only the SAMECOR team sees them. Please keep personal details out of them.",
   "ไม่บังคับ ใช้แจ้งตอน Marketplace ของ SAMECOR เปิดเท่านั้น ขอลบได้ที่ info@samecor.com":
