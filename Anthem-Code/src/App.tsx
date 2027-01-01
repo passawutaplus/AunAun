@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -531,6 +531,20 @@ const queryClient = new QueryClient({
   },
 });
 
+/** /survey and /survey/results are their own pages (survey.html, survey-results.html): a link inside the app
+ * (e.g. the redirect after logging in) loads them in full. */
+const FullPageLoad = () => {
+  useEffect(() => {
+    // Once only: if the server ever sent this app for the path, a second load would loop.
+    const k = "sc:full-load";
+    const last = Number(window.sessionStorage?.getItem(k) ?? 0);
+    if (Date.now() - last < 10_000) return;
+    window.sessionStorage?.setItem(k, String(Date.now()));
+    window.location.replace(window.location.pathname + window.location.search);
+  }, []);
+  return null;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -636,6 +650,7 @@ const App = () => (
                         <Route path="/exhibition/:id" element={<RedesignEvent />} />
                         <Route path="/exhibition/:id/locations" element={<RedesignLocations />} />
                         {/* Chat (step 12) on the old URLs; the same page opens as the big popup of ChatDock. */}
+                        <Route path="/survey/results" element={<FullPageLoad />} />
                         <Route path="/chat" element={<RedesignChat />} />
                         <Route path="/chat/:id" element={<RedesignChat />} />
                         {/* Notifications in the new look (owner 2026-11-29; was the old dark page). */}
@@ -1656,6 +1671,7 @@ const App = () => (
                           path="/:vanityHandle"
                           element={<VanityProfileRoute />}
                         />
+                        <Route path="/survey/results" element={<FullPageLoad />} />
                         <Route path="*" element={<NotFound />} />
                       </Route>
                     </Route>

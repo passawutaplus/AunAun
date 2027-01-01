@@ -74,6 +74,7 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/go", "destination": "/go.html" },
+    { "source": "/survey/results", "destination": "/survey-results.html" },
     { "source": "/survey", "destination": "/survey.html" },
     { "source": "/auth/app-return", "destination": "/app-return.html" },
     { "source": "/email/off", "destination": "/email-off.html" },
