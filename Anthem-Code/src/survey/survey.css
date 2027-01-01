@@ -157,6 +157,9 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outlin
 .pline { max-width: 30em; margin: 10px auto 0; text-wrap: balance; }
 .persona .small { margin-top: 14px; }
 .thanks #note { margin-top: 12px; }
+.card.end { padding: 18px 22px 22px; margin-top: 12px; }
+.card.end .stores { margin: 4px 0 16px; }
+.card.end .qr { margin: 0 0 14px; }
 @media (max-width: 360px) { .badge img { height: 42px; } }
 
 .dash h2 { margin-bottom: 4px; }
