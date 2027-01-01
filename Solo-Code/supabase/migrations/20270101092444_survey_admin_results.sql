@@ -1,6 +1,7 @@
 -- /survey/results (owner 2027-01-01): the owner's own results page. Admins only: answers per day and per
 -- source, and the words people typed (the "other" boxes, future_how, more). No email, device or IP.
 -- Read-only. Safe to run again.
+-- Named after the version that recorded it in production (20270101092444).
 create or replace function public.survey_admin_results(_test boolean default false)
 returns jsonb
 language plpgsql
