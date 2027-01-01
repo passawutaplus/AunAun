@@ -326,9 +326,9 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
         <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + strip}`} role="img" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, ${r.name.toLowerCase()}`}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
           {own ? <image className="wall-photo" href={own.src} x={-wide / 2} y={-high} width={wide} height={high} /> : <>
-            <rect x={-wide * 1.5} y={-high * 1.5} width={wide * 3} height={high * 1.5 + (strip ? 0 : high)} fill={r.back ?? "#f4f2ed"} />
-            {strip > 0 && <rect x={-wide * 1.5} y="0" width={wide * 3} height={strip * 3} fill={r.below ?? "#b79f83"} />}
-            {strip === FLOOR && <rect x={-wide * 1.5} y="-7" width={wide * 3} height="7" fill="#fff" opacity=".55" />}
+            <rect x={-wide * 3} y={-high * 1.5} width={wide * 6} height={high * 1.5 + (strip ? 0 : high)} fill={r.back ?? "#f4f2ed"} />
+            {strip > 0 && <rect x={-wide * 3} y="0" width={wide * 6} height={strip * 3} fill={r.below ?? "#b79f83"} />}
+            {strip === FLOOR && <rect x={-wide * 3} y="-7" width={wide * 6} height="7" fill="#fff" opacity=".55" />}
             {r.draw}
           </>}
           {items.map((i, k) => {
@@ -368,8 +368,8 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
           {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => setSize(k)}>{k} cm</button>)}</div>}
           {(photo || rooms.length > 1) && <div className="chips" role="group" aria-label="Place">{photo && <button type="button" aria-pressed={!!own} onClick={() => pick("photo")}>Your photo</button>}{rooms.map(([k, v]) => <button type="button" key={k} aria-pressed={k === room} onClick={() => pick(k)}>{v.name}</button>)}</div>}
           <small>{own ? tx("ภาพอยู่ในเครื่องคุณเท่านั้น ปิดแล้วหายไป", "The photo stays on your device and is gone when you close this") + (photo?.real ? "" : tx(" ขนาดยังเป็นการเดา กด Real size เพื่อตั้งให้ตรง", ". Its scale is a guess: press Real size to set it")) : `${tx(...r.say)} · ${tx(...words.photo)}`}</small>
+          {buy && <div className="wall-buy">{buy}</div>}
         </div>}
-        {buy && !rule && <div className="wall-buy">{buy}</div>}
       </div>
     </Sheet>
   );
