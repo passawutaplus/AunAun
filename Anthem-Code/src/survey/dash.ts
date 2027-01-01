@@ -2,7 +2,7 @@ import { ART } from "./art";
 import { GIFT_ICON } from "./demo";
 import { TYPES, type Persona } from "./persona";
 import { L, LANG, T } from "./i18n";
-import { FAN_YES, FEE_MAX_LINE, GIFT_YES, GOAL, NO_ART, OPEN_YES, OWN_NUMBER, SECTIONS, type Question } from "./questions";
+import { FAN_YES, FEE_MAX_LINE, GIFT_YES, GOAL, INTEREST, NO_ART, OPEN_YES, OWN_NUMBER, SECTIONS, type Question } from "./questions";
 
 /**
  * The results on the thank-you page, in sections with a chart that fits each question (owner 2026-12-31:
@@ -28,7 +28,14 @@ const QS = SECTIONS.flatMap((s) => s.qs);
 const qOf = (id: string): Question | undefined => QS.find((q) => q.id === id);
 const ME_ = () => `<em class="me-tag">${L("คุณ", "You")}</em>`;
 
-type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona; exact?: boolean };
+/** counts: the number of people next to every % (admin results page only, owner 2027-01-01). */
+type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona; exact?: boolean; counts?: boolean };
+
+/** Set by dashboard() for one render: whether each % also shows how many people picked it. */
+let SHOW_N = false;
+const people = (k: number) => L(`${k.toLocaleString("th-TH")} คน`, `${k.toLocaleString("en-US")} ${k === 1 ? "person" : "people"}`);
+/** " · 3 คน" after a %, on the admin page only. */
+const cnt = (k: number) => (SHOW_N ? `<small class="cnt"> · ${people(k)}</small>` : "");
 
 function rows(c: Ctx, id: string, labels?: string[]): { l: string; c: number }[] {
   const q = qOf(id);
@@ -69,7 +76,7 @@ function barList(r: { l: string; c: number }[], n: number, mine: string[], label
   const best = Math.max(...r.map((x) => x.c));
   const row = (x: { l: string; c: number }) => {
     const me = mine.includes(x.l);
-    return `<div class="hr${best > 0 && x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
+    return `<div class="hr${best > 0 && x.c === best ? " top" : ""}${me ? " me" : ""}"><div class="lab"><span>${label(x.l)}${me ? ME_() : ""}</span><b>${pct(x.c, n)}%${cnt(x.c)}</b></div><div class="rb"><i style="width:${Math.max(3, pct(x.c, n))}%"></i></div></div>`;
   };
   const head = r.slice(0, FOLD).map(row).join("");
   const rest = r.slice(FOLD);
@@ -113,7 +120,7 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
   if (!c.exact && !r.some((x) => x.c > 0)) return chart(title, "", waiting(c, id));
   const top = Math.max(...r.map((x) => x.c));
   if (!top)
-    return chart(title, empty(), `<div class="cols">${r.map((x) => `<div class="col${list(c.mine[id]).includes(x.l) ? " me" : ""}"><b>0%</b><div class="cb"><i style="height:0%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${list(c.mine[id]).includes(x.l) ? ME_() : ""}</div>`).join("")}</div>`);
+    return chart(title, empty(), `<div class="cols">${r.map((x) => `<div class="col${list(c.mine[id]).includes(x.l) ? " me" : ""}"><b>0%</b>${SHOW_N ? `<small class="cnt c">${people(0)}</small>` : ""}<div class="cb"><i style="height:0%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${list(c.mine[id]).includes(x.l) ? ME_() : ""}</div>`).join("")}</div>`);
   const best = r.find((x) => x.c === top) as { l: string; c: number };
   const mine = list(c.mine[id]);
   return chart(
@@ -123,7 +130,7 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
       .map((x) => {
         const me = mine.includes(x.l);
         const pic = q?.pics?.[x.l];
-        return `<div class="col${x.c === top ? " top" : ""}${me ? " me" : ""}"><b>${x.c ? `${pct(x.c, n)}%` : "0%"}</b><div class="cb">${pic ? `<svg class="cpic" viewBox="-14 -14 28 28" aria-hidden="true">${GIFT_ICON[pic]}</svg>` : ""}<i style="height:${x.c ? Math.max(6, Math.round((x.c / top) * 100)) : 0}%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${me ? ME_() : ""}</div>`;
+        return `<div class="col${x.c === top ? " top" : ""}${me ? " me" : ""}"><b>${x.c ? `${pct(x.c, n)}%` : "0%"}</b>${SHOW_N ? `<small class="cnt c">${people(x.c)}</small>` : ""}<div class="cb">${pic ? `<svg class="cpic" viewBox="-14 -14 28 28" aria-hidden="true">${GIFT_ICON[pic]}</svg>` : ""}<i style="height:${x.c ? Math.max(6, Math.round((x.c / top) * 100)) : 0}%"></i></div><span>${esc(short ? short(x.l) : T(x.l))}</span>${me ? ME_() : ""}</div>`;
       })
       .join("")}</div>`,
   );
@@ -138,10 +145,13 @@ function stay(c: Ctx): string {
   const sure = any + lines.reduce((t, x) => t + x.c, 0);
   if (sure < (c.exact ? 1 : 3)) {
     if (!c.exact) return chart(title, "", waiting(c, "mk_fee_max"));
-    return chart(title, empty(), `<div class="hb">${[10, 15, 20, 30].map((x) => `<div class="hr low"><div class="lab"><span>${L(`หัก ${x}%`, `${x}% fee`)}</span><b>${L("ยังขาย 0%", "0% stay")}</b></div><div class="rb"><i style="width:3%"></i></div></div>`).join("")}</div>`);
+    return chart(title, empty(), `<div class="hb">${[10, 15, 20, 30].map((x) => `<div class="hr low"><div class="lab"><span>${L(`หัก ${x}%`, `${x}% fee`)}</span><b>${L("ยังขาย 0%", "0% stay")}${cnt(0)}</b></div><div class="rb"><i style="width:3%"></i></div></div>`).join("")}</div>`);
   }
   const at = [10, 15, 20, 30];
-  const pts = at.map((x) => ({ x, p: pct(any + lines.filter((l) => l.v >= x).reduce((t, l) => t + l.c, 0), sure) }));
+  const pts = at.map((x) => {
+    const k = any + lines.filter((l) => l.v >= x).reduce((t, l) => t + l.c, 0);
+    return { x, k, p: pct(k, sure) };
+  });
   const mineLine = FEE_MAX_LINE[String(list(c.mine.mk_fee_max)[0] ?? "")];
   const at15 = pts.find((p) => p.x === 15)?.p ?? 0;
   return chart(
@@ -150,7 +160,7 @@ function stay(c: Ctx): string {
     `<div class="hb">${pts
       .map((p) => {
         const me = mineLine === p.x;
-        return `<div class="hr${p.p >= 50 ? " top" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
+        return `<div class="hr${p.p >= 50 ? " top" : " low"}${me ? " me" : ""}"><div class="lab"><span>${L(`หัก ${p.x}%`, `${p.x}% fee`)}${me ? ME_() : ""}</span><b>${L(`ยังขาย ${p.p}%`, `${p.p}% stay`)}${cnt(p.k)}</b></div><div class="rb"><i style="width:${Math.max(3, p.p)}%"></i></div></div>`;
       })
       .join("")}</div>${mineLine ? `<p class="hint small">${L(`คุณบอกว่าจะเลิกขายเมื่อหักเกิน ${mineLine}%`, `You said you'd stop above ${mineLine}%`)}</p>` : ""}`,
   );
@@ -167,12 +177,15 @@ function versus(c: Ctx, left: string, right: string, leftYes: string[], title: s
   const rYes = (rc[OPEN_YES[0]] ?? 0) + (rc[OPEN_YES[1]] ?? 0) / 2;
   if (!c.exact && !lYes && !rYes) return chart(title, "", waiting(c, left));
   const mine = [...list(c.mine[left]), ...list(c.mine[right])].filter((x) => x !== NO_ART);
-  const tile = (who: string, verb: string, p: number, n: number, art: boolean) =>
-    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div></div>`;
+  // Admin page: each tile also says how many picked each answer, out of how many.
+  const split = (ch: Record<string, number>, n: number) =>
+    SHOW_N ? `<small class="cnt vs-c">${INTEREST.map((y) => `${esc(T(y))} ${ch[y] ?? 0}`).join(" · ")} · ${L(`จาก ${n} คน`, `of ${n}`)}</small>` : "";
+  const tile = (who: string, verb: string, p: number, n: number, art: boolean, extra = "") =>
+    `<div class="vs-t${art ? " art" : ""}"><span class="vs-who">${who}</span><b class="vs-n">${p}%</b><span class="vs-v">${verb}</span><div class="rb"><i style="width:${Math.max(3, p)}%"></i></div>${extra}</div>`;
   return chart(
     title,
     "",
-    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false)}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true)}</div><p class="hint small">${L("สนใจ นับเต็ม · ขอดูก่อน นับครึ่ง", "Interested counts in full, Wait and see counts half")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
+    `<div class="vs">${tile(L("คนสนับสนุน", "Supporters"), L("อยากใช้", "would use it"), pct(lYes, ln), ln, false, split(lc, ln))}${tile(L("ศิลปิน", "Artists"), L("อยากเปิดรับ", "would offer it"), pct(rYes, rn), rn, true, split(rc, rn))}</div><p class="hint small">${L("สนใจ นับเต็ม · ขอดูก่อน นับครึ่ง", "Interested counts in full, Wait and see counts half")}${mine.length ? ` · ${L("คุณตอบ", "You said")} <b>${mine.map((m) => esc(T(m))).join(", ")}</b>` : ""}</p>`,
   );
 }
 
@@ -208,7 +221,7 @@ function overview(c: Ctx): string {
     }</div></div><p class="qt">${L("คนตอบเป็นสายไหนบ้าง", "Which types answered")}</p><div class="types">${TYPES.map((t) => {
       const k = types?.choices[t.key] ?? 0;
       const me = t.key === mineType;
-      return `<div class="ty${me ? " me" : ""}"><span class="tart">${ART[t.key]}</span><span class="tn">${esc(T(t.name))}</span><b>${k || c.exact ? `${pct(k, tn)}%` : "–"}</b>${me ? ME_() : ""}</div>`;
+      return `<div class="ty${me ? " me" : ""}"><span class="tart">${ART[t.key]}</span><span class="tn">${esc(T(t.name))}</span><b>${k || c.exact ? `${pct(k, tn)}%` : "–"}</b>${SHOW_N ? `<small class="cnt c">${people(k)}</small>` : ""}${me ? ME_() : ""}</div>`;
     }).join("")}</div>${!c.exact && tn && !Object.keys(types?.choices ?? {}).length ? `<p class="hint small">${L("% ของแต่ละสายจะขึ้นเมื่อมีสายนั้นครบ 3 คน", "Each type’s % shows once it has 3 people")}</p>` : ""}`,
   );
 }
@@ -216,6 +229,7 @@ function overview(c: Ctx): string {
 export function dashboard(c: Ctx, test: boolean): string {
   const SHORT: Record<string, string> = { "ต่ำกว่า ฿500": "<฿500", "฿500–1,999": "฿500–2k", "฿2,000–9,999": "฿2k–10k", "฿10,000 ขึ้นไป": "฿10k+" };
   const priceShort = (l: string) => SHORT[l] ?? (l === "ยังไม่คิดจะซื้อ" ? L("ยังไม่ซื้อ", "Not yet") : T(l));
+  SHOW_N = !!c.counts;
   return [
     overview(c),
     section(
