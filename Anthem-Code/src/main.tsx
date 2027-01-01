@@ -15,11 +15,13 @@ import { installNativePush } from "./lib/nativePush";
 import { installSocialAvatarImport } from "./lib/socialAvatar";
 import { installSignupSource } from "./lib/signupSource";
 import { installImageProxyFallback } from "./lib/imageProxy";
+import { installImageGuard } from "./lib/imageGuard";
 import { keepPass, MARKET_ON } from "./market/flag";
 
 if (MARKET_ON) keepPass(); // first: the pass leaves the address before anything records it
 installChunkReload();
 installImageProxyFallback();
+installImageGuard();
 installCspReporter();
 installFeedbackDiagnostics();
 installReportableErrorToasts();
