@@ -1,6 +1,7 @@
 -- /survey/results, round 2 (owner 2027-01-01): admins also see the pictures people attached to their
 -- feedback and the emails they left for the Marketplace launch note. Still admins only; device and IP stay out.
 -- Safe to run again.
+-- Named after the version that recorded it in production (20270101105628).
 create or replace function public.survey_admin_results(_test boolean default false)
 returns jsonb
 language plpgsql
