@@ -40,7 +40,7 @@ describe("imageProxy helpers", () => {
   it("snaps to allowed widths and qualities", () => {
     expect(snapProxyWidth(280)).toBe(384);
     expect(snapProxyWidth(640)).toBe(640);
-    expect(snapProxyWidth(5000)).toBe(1920);
+    expect(snapProxyWidth(5000)).toBe(2560);
     expect(snapProxyQuality(68)).toBe(70);
     expect(snapProxyQuality(78)).toBe(80);
   });
