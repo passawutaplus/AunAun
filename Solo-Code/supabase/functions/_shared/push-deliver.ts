@@ -157,6 +157,8 @@ export type PushPayload = {
   icon: string;
   badge: string;
   image?: string;
+  /** Weekly picks with 3+ works: wide strip of thumbnails for the Android app's own notification layout. */
+  strip?: string;
   url: string;
   tag: string;
   renotify: boolean;
@@ -198,11 +200,12 @@ const httpsOrUndefined = (url: unknown) =>
 export const rasterAvatar = (url: string | undefined) =>
   url?.includes("api.dicebear.com/") ? url.replace(/\/svg(\?|$)/, "/png$1") : url;
 
-/**
- * 2–3 recommended works → one 2:1 image composed by the website (api/push-collage.js).
- * iPhone, web and Android all show this same picture (the owner's choice, 1 Jan 2027).
- */
+/** 2–3 recommended works → one 2:1 image composed by the website (api/push-collage.js). */
 const collageUrl = (ids: string[]) => `${SITE}/api/push-collage?ids=${ids.slice(0, 3).join(",")}`;
+
+/** Up to 4 picks → a strip of rounded square thumbnails (Pinterest style), drawn by the Android app 1.3.0+. */
+const stripUrl = (ids: string[]) =>
+  `${SITE}/api/push-collage?layout=strip&ids=${ids.slice(0, 4).join(",")}`;
 
 export const truncate = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -298,6 +301,7 @@ export async function deliverToUser(
                       ? { icon: payload.icon }
                       : {}),
                     ...(payload.image ? { image: payload.image } : {}),
+                    ...(payload.strip ? { style: "picks", strip: payload.strip } : {}),
                     ...(payload.chat ? { conversation_id: payload.chat.conversationId } : {}),
                     ...(payload.chat && replyToken ? { reply_token: replyToken } : {}),
                   },
@@ -542,6 +546,7 @@ export async function buildPayload(admin: Admin, row: NotificationRow): Promise<
       icon: following ? icon : FALLBACK_ICON,
       badge: BADGE,
       image: projectIds.length > 1 ? collageUrl(projectIds) : image,
+      ...(!following && projectIds.length >= 3 ? { strip: stripUrl(projectIds) } : {}),
       url,
       tag: row.kind,
       renotify: false,
