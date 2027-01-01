@@ -57,7 +57,7 @@ export async function uploadPicked(items: PickedMedia[], userId: string, eventId
       const { url, posterUrl } = await uploadProjectVideoWithPoster(it.file, userId, folder, tier, { onPercent: (pct) => onStep(i, items.length, pct) });
       out.push({ kind: "video", url, poster: posterUrl, w: it.w, h: it.h });
     } else {
-      const url = await uploadProjectImage(it.file, userId, folder, tier, { fastQuotaCheck: true });
+      const url = await uploadProjectImage(it.file, userId, folder, tier);
       out.push({ kind: "image", url, w: it.w, h: it.h });
     }
   }

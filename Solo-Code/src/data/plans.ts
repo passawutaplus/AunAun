@@ -34,7 +34,7 @@ export const PLANS: Plan[] = [
       "AI Credit 5/วัน × 14 วัน (ทดลองฟรี)",
     ],
     details: [
-      "So1o Storage 50 MB · SAMECOR 300 MB",
+      "So1o Storage 50 MB · SAMECOR ไม่จำกัด",
       "โพสต์ผลงาน SAMECOR ได้ 15 ชิ้น · แบบร่าง 5 · รูป/ผลงาน 6 · วิดีโอ 1 คลิป",
       "เอกสารและ Portal ใช้สี So1o มาตรฐาน · ไม่ปรับแบรนด์เอง",
       "ไม่มี LINE แจ้งเตือน · ไม่ปลดล็อก ecosystem ข้ามแอป",
@@ -64,7 +64,7 @@ export const PLANS: Plan[] = [
       "Public Tracking Links ไม่จำกัด · Priority Support",
     ],
     details: [
-      "So1o 2 GB · SAMECOR 1.5 GB",
+      "So1o 2 GB · SAMECOR ไม่จำกัด",
       "โพสต์ผลงาน SAMECOR ไม่จำกัด · แบบร่าง 50 · รูป 20 · วิดีโอ 3 คลิป/ผลงาน",
       "ตั้งค่าแบรนด์เอกสารใน Settings → Document Branding",
       "LINE แจ้งเตือนได้ · โชว์เคส SAMECOR เต็มรูปแบบ",
@@ -89,18 +89,18 @@ export const PLANS: Plan[] = [
     highlights: [
       "ทุกอย่างใน Pro (white-label เอกสาร + Portal)",
       "Credit AI 5/วัน + 1,400 เครดิต/รอบบิล",
-      "So1o 4 GB + SAMECOR 2.5 GB",
+      "So1o 4 GB + SAMECOR ไม่จำกัด",
       "Auto CRM / Quote จากแชท SAMECOR (เร็วๆ นี้)",
       "Priority Support",
     ],
     details: [
-      "โควต้า SAMECOR เทียบ Pro: storage +75% · เหมาะกับ creator ที่โพสต์งานหนัก",
+      "พื้นที่เก็บผลงาน SAMECOR ไม่จำกัด · เหมาะกับ creator ที่โพสต์งานหนัก",
       "ยังไม่มี workspace ทีม · Studio combined quote อยู่ที่ In-House",
     ],
     features: [
       "ทุกอย่างใน Pro (white-label เอกสาร + Portal)",
       "Credit AI 5/วัน + 1,400 เครดิต/รอบบิล",
-      "So1o 4 GB + SAMECOR 2.5 GB",
+      "So1o 4 GB + SAMECOR ไม่จำกัด",
       "Auto CRM / Quote จากแชท SAMECOR (เร็วๆ นี้)",
       "Priority Support",
     ],
@@ -115,7 +115,7 @@ export const PLANS: Plan[] = [
     highlights: [
       "ทุกอย่างใน Pro (white-label ส่วนตัว)",
       "Credit AI 5/วัน + 2,000 เครดิต/รอบบิล",
-      "So1o 10 GB · SAMECOR 8 GB",
+      "So1o 10 GB · SAMECOR ไม่จำกัด",
       "แบรนด์องค์กร + ใบเสนอราคาทีม + Studio quote (nest)",
       "Multi-user Workspace · Kanban · Chat · Monitor · Team Roles",
       "Centralized Billing · ขั้นต่ำ 2 ที่นั่ง · สูงสุด 50",
@@ -128,7 +128,7 @@ export const PLANS: Plan[] = [
     features: [
       "ทุกอย่างใน Pro (white-label ส่วนตัว)",
       "Credit AI 5/วัน + 2,000 เครดิต/รอบบิล",
-      "So1o 10 GB · SAMECOR 8 GB",
+      "So1o 10 GB · SAMECOR ไม่จำกัด",
       "แบรนด์องค์กร + ใบเสนอราคาทีม + Studio quote (nest)",
       "Multi-user Workspace · Kanban · Chat · Monitor",
       "Centralized Billing · 2–50 ที่นั่ง",

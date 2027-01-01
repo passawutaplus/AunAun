@@ -1,9 +1,5 @@
 import { sharedStorage } from "@/integrations/supabase/sharedStorageClient";
 import type { Tier } from "@/core/subscription/useSubscription";
-import {
-  assertAnthemStorageAvailable,
-  bumpAnthemStorageCache,
-} from "@/lib/anthemStorageUsage";
 import { fileSignatureMatchesExtension, isAllowedProjectAssetFile } from "@/lib/projectAssets";
 import { PROJECT_ASSETS_BUCKET } from "@/lib/projectAssetStorage";
 
@@ -20,8 +16,6 @@ export async function uploadProjectAssetFile(
     throw new Error("เนื้อไฟล์ไม่ตรงกับนามสกุลไฟล์ — ไม่รองรับไฟล์ที่เปลี่ยนนามสกุล");
   }
 
-  await assertAnthemStorageAvailable(userId, tier, file.size);
-
   const safeName = file.name.replace(/[^\w.\-()]/g, "_").slice(0, 120);
   const path = `${userId}/${folder}/assets/${crypto.randomUUID()}-${safeName}`;
 
@@ -30,8 +24,6 @@ export async function uploadProjectAssetFile(
     upsert: false,
   });
   if (error) throw error;
-
-  bumpAnthemStorageCache(userId, file.size);
 
   return {
     storage_path: path,

@@ -18,8 +18,6 @@ export function assertImageWithinUploadLimit(file: File): void {
 export type UploadProjectImageOptions = {
   /** File already cropped/resized — skip browser-image-compression when small enough. */
   skipCompression?: boolean;
-  /** Do not block on a cold storage scan (quota refresh runs in background). */
-  fastQuotaCheck?: boolean;
   /** Report compression/upload stage + percent for progress UI. */
   reporter?: UploadStageReporter;
   /**
@@ -129,6 +127,5 @@ export async function uploadProjectImage(
     stage: UPLOAD_STAGE.uploadingImage,
     reporter: options?.reporter,
     signal: options?.signal,
-    fastQuotaCheck: options?.fastQuotaCheck,
   });
 }

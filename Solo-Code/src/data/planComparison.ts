@@ -5,12 +5,7 @@ import { FREE_MONTHLY_JOB_LIMIT } from "@/lib/planLimits";
 import { SO1O_STORAGE_QUOTA_LABEL } from "@/lib/storageQuotas";
 
 /** Keep in sync with Aplus1-Code/src/lib/storageQuotas.ts + projectLimits.ts */
-const ANTHEM_STORAGE_LABEL: Record<PlanId, string> = {
-  free: "300 MB",
-  pro: "1.5 GB",
-  pro_plus: "2.5 GB",
-  inhouse: "8 GB",
-};
+const ANTHEM_STORAGE_LABEL = "ไม่จำกัด";
 
 const ANTHEM_PROJECT_LIMITS: Record<
   PlanId,
@@ -204,10 +199,10 @@ export const PLAN_COMPARISON_CATEGORIES: PlanComparisonCategory[] = [
       {
         label: "SAMECOR Storage",
         values: {
-          free: ANTHEM_STORAGE_LABEL.free,
-          pro: ANTHEM_STORAGE_LABEL.pro,
-          pro_plus: ANTHEM_STORAGE_LABEL.pro_plus,
-          inhouse: ANTHEM_STORAGE_LABEL.inhouse,
+          free: ANTHEM_STORAGE_LABEL,
+          pro: ANTHEM_STORAGE_LABEL,
+          pro_plus: ANTHEM_STORAGE_LABEL,
+          inhouse: ANTHEM_STORAGE_LABEL,
         },
       },
       {
