@@ -60,7 +60,8 @@ export const QUERIES = {
   // Help with choosing. All of these need 019_decide_and_tools.sql (see LATER).
   extras: `select e.listing_id id, e.colours, e.rooms, e.ask <> '' asks, (select json_agg(json_build_object('w', v.specs->'w', 'h', v.specs->'h')) from listings v where v.variant_of = l.id and v.status <> 'removed') sizes
     from listings l left join extras e on e.listing_id = l.id where l.status = 'active' and l.for_buyer is null and l.variant_of is null and e.listing_id is not null`,
-  extraOf: "select e.* from extras e where e.listing_id = (select coalesce(l.variant_of, l.id) from listings l where l.id = $1)",
+  viewsOf: "select e.views from extras e where e.listing_id = (select coalesce(l.variant_of, l.id) from listings l where l.id = $1) and cardinality(e.views) > 0",
+  extraOf: "select e.listing_id, e.colours, e.rooms, e.ask, e.ask_max, e.ask_must, coalesce((to_jsonb(e)->>'place_off')::boolean, false) place_off from extras e where e.listing_id = (select coalesce(l.variant_of, l.id) from listings l where l.id = $1)",
   sets: "select id, title, line, works, shown from sets order by place",
   codesFor: "select * from codes_for($1::uuid, $2::uuid)",
   waiting: "select listing_id id from waits where user_id = $1",
@@ -164,4 +165,4 @@ export const QUERIES = {
 };
 
 /** Read from tables 019_decide_and_tools.sql makes: until it is installed there is nothing, and the rest of the shop goes on as before. */
-export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes"]);
+export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes", "viewsOf"]);

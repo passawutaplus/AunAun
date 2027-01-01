@@ -6,7 +6,7 @@ import { Bill, feeGroup, saleGroup, shippingGroup } from "./bill";
 import { chatWithShop } from "./chat";
 import { Facts } from "./details";
 import { Codes, ShopCoupons } from "./deals";
-import { ALL, find, Filters, left, Picked, picked, setFind, setOf, SORTS, useFind, useWindow, WALL, type Find } from "./find";
+import { ALL, find, Filters, left, Picked, picked, setFind, setOf, SORTS, useFind, useWindow, type Find } from "./find";
 import { AskText, CartText, Notify } from "./extra";
 import { Slides } from "./home";
 import { categoryOf, kindName } from "./specs";
@@ -21,7 +21,7 @@ import { ReviewList, ReviewSum } from "./reviews";
 import { Big, Gallery } from "./photos";
 import { Rules } from "./rules";
 import { Follow, Like, Share } from "./social";
-import { Wall } from "./wall";
+import { InPlace, PLACES, placeOf } from "./place";
 import { Back, Btn, Card, Empty, Field, Gone, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
 import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words";
 
@@ -213,6 +213,8 @@ function Work({ id }: { id: string }) {
   const leaves = useRows("leavesBy")?.[0]?.t;
   const inCart = useCart(true).rows?.some((x) => x.id === l?.id);
   const extra = useRows(w ? "extraOf" : null, [w?.id])?.[0];
+  const place = l ? placeOf(l) : "";
+  const views = (useRows(place ? "viewsOf" : null, [w?.id])?.[0]?.views ?? []) as string[];
   const [text, setText] = useState(""), [noText, setNoText] = useState(false);
   const [wall, setWall] = useState(false);
   useEffect(() => { if (w && w.shop_id !== me) void seenToday(m, me, w.id); }, [w?.id]);
@@ -225,17 +227,18 @@ function Work({ id }: { id: string }) {
   const own = l.shop_id === me;
   const pics: string[] = [chosen ? l.image : cover ?? l.image, ...(l.photos ?? [])];
   const chat = chatWithShop(l.shop_id, l.id);
+  const addBtn = <Btn disabled={l.away || busy} onClick={() => { if (extra?.ask_must && !text.trim()) { setNoText(true); document.querySelector<HTMLElement>(".ask-text input, .ask-text textarea")?.focus(); return; } return act(async () => { await setCart(l, 1); if (text.trim()) await setNote(l.id, text); }, tx("ใส่ตะกร้าแล้ว", "Added to cart")); }}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>;
   return (
     <>
       <Back to="" label="Shop" />
       <div className="two art">
         <div className="hero-side"><Gallery pics={pics} at={at} onAt={setAt} label={l.title} onZoom={() => setZoom(true)} />
           {pics.length > 1 && <div className="thumbs">{pics.map((src, i) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={at === i} onClick={() => setAt(i)}><img src={src} alt="" /></button>)}</div>}</div>
-        {wall && <Wall l={l} variants={variants} onClose={() => setWall(false)} />}
+        {wall && <InPlace l={l} variants={variants} views={views} buy={own || gone || busy || l.away || l.for_buyer || missing.length > 0 || (extra?.ask_must && !text.trim()) ? undefined : inCart ? <Btn kind="line" onClick={() => go("cart")}>In your cart · View</Btn> : addBtn} onClose={() => setWall(false)} />}
         {zoom && <Big src={pics[0]} pics={pics} at={at} onAt={setAt} label={l.title} onClose={() => setZoom(false)} />}
         <div className="buy-side">
           <Card look="buy">
-            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}{WALL.has(l.category) && l.specs?.w > 0 && l.specs?.h > 0 && <button type="button" className="round soft on-wall" aria-label="See it on a wall" title="See it on a wall" onClick={() => setWall(true)}><Icon name="room" /><span>On a wall</span></button>}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
+            <div className="head"><h1 lang={/[ก-๙]/.test(l.title) ? "th" : undefined}>{l.title}</h1>{!l.for_buyer && <span>{own && <Like l={w} />}{place && !extra?.place_off && <button type="button" className="round soft on-wall" aria-label={`See it: ${PLACES[place].button.toLowerCase()}`} title={PLACES[place].button} onClick={() => setWall(true)}><Icon name="room" /><span>{PLACES[place].button}</span></button>}<Share path={`${MARKET_LINKS.shop}/work/${w.id}`} title={`${l.title} · ${l.shop}`} image={l.image} /></span>}</div>
             <div className="by-line"><button type="button" className="by" onClick={() => go(`shop/${l.shop_id}`)}><Face look="face-s" src={shop?.avatar} name={l.shop} />{l.shop}<Icon name="badge" /></button>{shop && <Follow shop={shop} />}</div>
             <div className="price"><p className="big">{!chosen && spread(w) ? `${baht(w.price_satang)} – ${baht(w.price_to)}` : baht(l.price_satang)}</p>
               {!digital && <p className="edition">{editionLine(l)}{l.kind === "original" || l.edition_size ? <Info about="certificate" /> : null}</p>}</div>
@@ -248,7 +251,7 @@ function Work({ id }: { id: string }) {
             {!own && extra?.ask && !gone && !inCart && <AskText ask={extra} value={text} onChange={(t) => { setText(t); setNoText(false); }} bad={noText} />}
             <div className="acts stick">
               {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : (gone || busy) && !inCart && !l.for_buyer && !mine ? <Notify l={l} say={gone ? goneWord(l) : "Someone is paying"} /> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={() => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); }}>Choose {missing.length > 1 ? "options" : missing[0]}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
-                : <Btn disabled={l.away || busy} onClick={() => { if (extra?.ask_must && !text.trim()) { setNoText(true); document.querySelector<HTMLElement>(".ask-text input, .ask-text textarea")?.focus(); return; } return act(async () => { await setCart(l, 1); if (text.trim()) await setNote(l.id, text); }, tx("ใส่ตะกร้าแล้ว", "Added to cart")); }}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>}
+                : addBtn}
               {!own && (
                 <span className="pair">
                   <button type="button" aria-label="Ask the artist" title="Ask the artist" onClick={() => (me ? go(chat) : login(chat))}><Icon name="chat" /></button>

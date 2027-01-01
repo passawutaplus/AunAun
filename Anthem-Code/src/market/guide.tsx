@@ -265,13 +265,15 @@ const G = {
     ],
   },
   wall: {
-    title: "See it on a wall",
-    art: () => <Flow steps={[["image", ["ขนาดจริงของงาน", "The real size"]], ["home", ["เทียบกับเฟอร์นิเจอร์", "Beside furniture"]], ["check", ["เห็นก่อนซื้อ", "Know before you buy"]]]} />,
+    title: "See it in place",
+    art: () => <Flow steps={[["image", ["ขนาดจริงของงาน", "The real size"]], ["home", ["วางเทียบกับของรอบ ๆ", "Beside real things"]], ["check", ["เห็นก่อนซื้อ", "Know before you buy"]]]} />,
     lines: [
-      ["งานและเฟอร์นิเจอร์ใช้สเกลเดียวกัน เป็นเซนติเมตรจริง", "The work and the furniture share one scale, in real centimetres."],
-      ["ถ่ายหรืออัปภาพผนังของคุณได้ ลากวาง แล้วใช้สองนิ้ว มุมภาพ หรือแถบ Size ย่อขยายให้พอดี โดยเทียบกับของในภาพ เช่น ประตูสูงราว 200 ซม.", "Take or upload a photo of your wall. Drag the work, then size it with two fingers, its corner or the Size bar, next to something you know: a door is about 200 cm high."],
-      ["ภาพผนังไม่ถูกส่งหรือเก็บที่เรา อยู่ในเครื่องคุณ ปิดแล้วหายไป", "Your photo is never sent to us or kept. It stays on your device and is gone when you close it."],
-      ["สีบนจออาจต่างจากของจริงเล็กน้อย และขนาดยังไม่รวมกรอบ เว้นแต่ศิลปินบอกไว้", "Colours on a screen can differ a little, and a frame adds to the size unless the artist says it is included."],
+      ["งานกับของรอบ ๆ ใช้สเกลเดียวกัน เป็นเซนติเมตรจริง", "The work and everything around it share one scale, in real centimetres."],
+      ["แต่ละชนิดมีที่ของตัวเอง: ภาพบนผนัง ฟิกเกอร์กับเซรามิกบนโต๊ะหรือชั้น สติกเกอร์บนโน้ตบุ๊ก พวงกุญแจบนกระเป๋า เสื้อบนราว", "Each kind has its place: pictures on a wall, figures and ceramics on a table or shelf, stickers on a laptop, keyrings on a bag, clothes on a rail."],
+      ["ใช้ภาพของคุณเองได้ ลากวาง แล้วใช้สองนิ้ว มุมภาพ หรือแถบ Size ย่อขยายเทียบกับของในภาพ เช่น ประตูสูงราว 200 ซม.", "Use a photo of your own. Drag the work, then size it with two fingers, its corner or the Size bar, next to something you know: a door is about 200 cm high."],
+      ["ภาพของคุณไม่ถูกส่งหรือเก็บที่เรา อยู่ในเครื่องคุณ ปิดแล้วหายไป", "Your photo is never sent to us or kept. It stays on your device and is gone when you close it."],
+      ["พื้นหลังของงานถูกตัดออกอัตโนมัติ ขอบอาจไม่เนียนเท่าของจริง สีบนจอก็ต่างได้เล็กน้อย", "The background is cut away by itself, so an edge can look rougher than the real thing. Colours on a screen differ a little too."],
+      ["ศิลปิน: ใส่ภาพสำหรับส่วนนี้ได้ 3 มุม หรือปิดได้ในหน้าแก้งาน", "Artists: add up to 3 sides for this, or switch it off, where you edit the work."],
     ],
   },
   back: {
