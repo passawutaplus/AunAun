@@ -1,7 +1,7 @@
 import type { ProfileWorkRow } from "@/server/queries/profilePage";
 
 /** One work card on a profile: its cover at the picture's own ratio (never cropped). */
-export type Tile = { id: string; title: string; cat: string; cover: string; ratio: number | null };
+export type Tile = { id: string; title: string; cat: string; cover: string; ratio: number | null; clip?: string | null };
 
 export const toTile = (w: ProfileWorkRow): Tile | null => {
   const cover = w.cover_url || w.gallery_urls?.[0] || "";
@@ -12,6 +12,7 @@ export const toTile = (w: ProfileWorkRow): Tile | null => {
     cat: w.sc_category ?? "",
     cover,
     ratio: w.cover_width && w.cover_height ? w.cover_width / w.cover_height : null,
+    clip: w.cover_clip_url ?? null,
   };
 };
 

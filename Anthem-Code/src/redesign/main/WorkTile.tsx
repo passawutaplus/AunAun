@@ -8,35 +8,7 @@ import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl, type ImagePrior
 import { u } from "../text/ui";
 import { FirstStepAsterisk } from "../firststep/FirstStepInfo";
 import { tu } from "../text/upload";
-import { coverClipsAllowed, watchCoverClip } from "./coverClips";
-
-/** The clip over the cover picture: it fades in once it really plays, so the card never flashes black. */
-function CoverClip({ src }: { src: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    return watchCoverClip(v);
-  }, [src]);
-  return (
-    <video
-      ref={ref}
-      className="mn-clip"
-      data-on={on ? "" : undefined}
-      src={src}
-      muted
-      loop
-      playsInline
-      preload="none"
-      disablePictureInPicture
-      disableRemotePlayback
-      aria-hidden="true"
-      tabIndex={-1}
-      onPlaying={() => setOn(true)}
-    />
-  );
-}
+import CoverClip from "./CoverClip";
 
 export type TileWork = {
   id: string;
@@ -169,7 +141,6 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
     }, DOUBLE_TAP_MS);
   };
 
-  const [clipsOk] = useState(coverClipsAllowed);
   const by = work.artist ? u("wtBy", { title: work.title, artist: work.artist }) : work.title;
   const label = work.firstStep ? [by, tu("fsBadge"), work.prize].filter(Boolean).join(" · ") : by;
 
@@ -191,7 +162,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         draggable={false}
         {...imageLoadingProps(priority)}
       />
-      {work.clip && clipsOk ? <CoverClip src={work.clip} /> : null}
+      <CoverClip src={work.clip} />
       <span className="mn-shade" aria-hidden="true" />
       {work.firstStep ? (
         <span className="fsc-tbs" aria-hidden="true" lang="en">

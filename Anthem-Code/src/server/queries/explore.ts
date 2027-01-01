@@ -26,7 +26,7 @@ export async function getExploreFollowing(userId: string, kind: "tag" | "tool", 
 export async function getExplorePool(): Promise<ExploreRow[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase.from("projects") as any)
-    .select("id, title, cover_url, gallery_urls, owner_id, created_at, cover_width, cover_height, sc_category, tags, tools, views, likes")
+    .select("id, title, cover_url, gallery_urls, owner_id, created_at, cover_width, cover_height, sc_category, tags, tools, views, likes, cover_clip_url")
     .eq("status", "Published")
     .order("created_at", { ascending: false })
     .limit(400);

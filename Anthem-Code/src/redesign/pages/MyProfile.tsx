@@ -32,6 +32,7 @@ import "../styles/profile.css";
 import "../styles/my-profile.css";
 import "../styles/work.css";
 import SharePanel from "../work/SharePanel";
+import CoverClip from "../main/CoverClip";
 
 type Tab = "works" | "saved" | "events" | "following" | "about";
 const TABS: ReadonlyArray<[Tab, ProfKey]> = [
@@ -311,6 +312,7 @@ function MyPin({ tiles, uid, say }: { tiles: MyTile[]; uid: string; say: (t: str
               alt=""
               {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
             />
+            <CoverClip src={t.clip} />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
             {t.pin ? <PinMark n={t.pin} /> : null}

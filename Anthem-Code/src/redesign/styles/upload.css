@@ -323,6 +323,33 @@
   object-fit: cover;
 }
 
+/* The home-card clip of a video cover: being made, or failed with a retry (owner 2027-01-01). */
+.sc-app .up-clipst {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .6);
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.sc-app .up-clipst button {
+  border: 0;
+  background: #FFFFFF;
+  color: #282929;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
 .sc-app .up-cover {
   position: absolute;
   left: 16px;

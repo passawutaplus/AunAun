@@ -6,6 +6,7 @@ import { UPLOAD_STAGE } from "@/lib/uploadProgress";
 import { isVideoFile } from "@/lib/videoAccept";
 import { WORK_IMAGE_MAX_SIDE } from "@/lib/uploadImage";
 import { uploadWorkFile } from "@/server/mutations/upload";
+import { captureException } from "@/lib/errorMonitoring";
 import { tu } from "../text/upload";
 import type { Media } from "./model";
 
@@ -171,6 +172,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
       const key = `clip:${id}`;
       const ac = new AbortController();
       aborts.current.set(key, ac);
+      patch(id, { clipState: "making" });
       const job = (async () => {
         // One transcoder for the page: let the uploads still running finish first.
         const others = [...jobs.current.entries()].filter(([k]) => !k.startsWith("clip:")).map(([, j]) => j);
@@ -182,10 +184,16 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
         const url = await uploadCoverClip(source, uid, folderRef.current, tier, ac.signal);
         if (ac.signal.aborted) return;
         // Still the same video (not replaced meanwhile).
-        if (now.current[id]?.url === m.url) patch(id, { clip: url });
+        if (now.current[id]?.url === m.url) patch(id, { clip: url, clipState: undefined });
       })()
-        .catch(() => undefined)
+        .catch((e: unknown) => {
+          if (ac.signal.aborted) return;
+          // The card keeps its picture; the editor says so and offers to try again (owner 2027-01-01).
+          if (now.current[id]?.url === m.url) patch(id, { clipState: "failed" });
+          captureException(e, { where: "cover-clip" });
+        })
         .finally(() => {
+          if (ac.signal.aborted && now.current[id]?.clipState === "making") patch(id, { clipState: undefined });
           if (aborts.current.get(key) === ac) aborts.current.delete(key);
           jobs.current.delete(key);
         });

@@ -99,6 +99,8 @@ export const UP = {
   bePick: { th: "เลือกไฟล์", en: "Choose files", zh: "选择文件" },
   beCaption: { th: "ข้อความประกอบ", en: "Caption text", zh: "配文" },
   beCover: { th: "COVER", en: "COVER", zh: "封面" },
+  beClipMaking: { th: "กำลังทำคลิปสำหรับการ์ด…", en: "Making the card clip…", zh: "正在制作卡片短片…" },
+  beClipFailed: { th: "ทำคลิปสำหรับการ์ดไม่สำเร็จ การ์ดจะแสดงภาพนิ่ง", en: "Couldn't make the card clip. The card shows a picture.", zh: "卡片短片制作失败，卡片将显示图片。" },
   beSetCover: { th: "ตั้งเป็นปก", en: "Set as cover", zh: "设为封面" },
   beCoverTip: { th: "Cover", en: "Cover", zh: "封面" },
   beMoveUp: { th: "ย้ายขึ้น", en: "Move up", zh: "上移" },

@@ -173,6 +173,8 @@ export type Media = {
   poster?: string;
   /** Video starred as cover: the small silent copy the home card loops (made in the browser, lib/videoCoverClip). */
   clip?: string;
+  /** The clip is being made, or making it failed (the editor offers to try again). Not saved. */
+  clipState?: "making" | "failed";
   /** 0–100 while uploading, null when done. */
   progress: number | null;
   error?: string;

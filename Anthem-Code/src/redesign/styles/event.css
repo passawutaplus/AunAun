@@ -1210,6 +1210,7 @@
 }
 
 .sc-app .ev-work-img {
+  position: relative;
   display: block;
   aspect-ratio: 4 / 3;
   border-radius: var(--sc-r-img);

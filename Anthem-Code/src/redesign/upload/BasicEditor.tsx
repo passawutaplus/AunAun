@@ -82,6 +82,8 @@ type Props = {
   onRemove: (i: number) => void;
   onCover: (id: string) => void;
   onRetry: (id: string) => void;
+  /** Makes the home-card clip of the video cover again after it failed. */
+  onClipRetry?: (id: string) => void;
   onText: (id: string, text: string) => void;
   onStyle: (id: string, style: TextStyle) => void;
 };
@@ -144,6 +146,20 @@ export default function BasicEditor(p: Props) {
                         <path d="M10 8.5v7l6-3.5z" />
                       </svg>
                       {isCover ? <span className="up-cover">{tu("beCover")}</span> : null}
+                      {isCover && m?.clipState === "making" ? (
+                        <span className="up-clipst" role="status">
+                          {tu("beClipMaking")}
+                        </span>
+                      ) : isCover && m?.clipState === "failed" ? (
+                        <span className="up-clipst" role="status">
+                          {tu("beClipFailed")}
+                          {p.onClipRetry ? (
+                            <button type="button" onClick={() => p.onClipRetry?.(b.id)}>
+                              {tu("beRetry")}
+                            </button>
+                          ) : null}
+                        </span>
+                      ) : null}
                     </>
                   )}
                 </div>

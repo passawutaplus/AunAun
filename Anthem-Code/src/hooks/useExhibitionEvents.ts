@@ -132,7 +132,7 @@ export function useAdminEvents() {
   });
 }
 
-export type EventProjectCard = { id: string; title: string; cover_url: string | null };
+export type EventProjectCard = { id: string; title: string; cover_url: string | null; cover_clip_url?: string | null };
 
 /** The organiser's own published works linked to the event (the server only accepts those). */
 export function useEventProjects(ids: string[] | undefined) {
@@ -143,7 +143,7 @@ export function useEventProjects(ids: string[] | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("projects" as never)
-        .select("id, title, cover_url")
+        .select("id, title, cover_url, cover_clip_url")
         .in("id", ids!)
         .eq("status", "Published");
       if (error) throw error;

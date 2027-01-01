@@ -44,6 +44,7 @@ import "../styles/fonts.css";
 import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
+import CoverClip from "../main/CoverClip";
 
 /** Marketplace preview: a Store tab for whoever sells. Not in samecor.com's build. */
 const ProfileShop = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.ProfileShop }))) : null;
@@ -406,6 +407,7 @@ function Pin({ tiles, saved, onSave }: { tiles: Tile[]; saved: ReadonlySet<strin
               alt=""
               {...imageLoadingProps(i === 0 ? "high" : i < 6 ? "eager" : "lazy")}
             />
+            <CoverClip src={t.clip} />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpenWork", { title: t.title })} className="pf-open" />
             <span className="pf-tt">

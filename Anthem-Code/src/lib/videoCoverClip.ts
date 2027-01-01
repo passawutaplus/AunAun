@@ -14,48 +14,60 @@ const COVER_CLIP_SECONDS = 15;
 const COVER_CLIP_MAX_BYTES = 4 * 1024 * 1024;
 const CLIP_TIMEOUT_MS = 3 * 60_000;
 
+/** Tried in order: a clip over COVER_CLIP_MAX_BYTES (busy, grainy art) is made again smaller. */
+const CLIP_PRESETS = [
+  { px: COVER_CLIP_LONG_SIDE, seconds: COVER_CLIP_SECONDS, crf: 30 },
+  { px: 480, seconds: 10, crf: 34 },
+] as const;
+
 export async function makeCoverClip(source: Blob, signal?: AbortSignal): Promise<File> {
   const ff = await abortable(getSharedFfmpeg(), signal);
   const input = "cover-in.mp4";
   const output = "cover-clip.mp4";
-  const px = COVER_CLIP_LONG_SIDE;
   try {
     await ff.writeFile(input, await fetchFile(source));
-    await abortable(
-      withTimeout(
-        ff.exec([
-          "-i",
-          input,
-          "-t",
-          String(COVER_CLIP_SECONDS),
-          "-an",
-          "-vf",
-          `scale='if(gte(iw,ih),min(${px},iw),-2)':'if(gte(iw,ih),-2,min(${px},ih))'`,
-          "-c:v",
-          "libx264",
-          "-preset",
-          "veryfast",
-          "-crf",
-          "30",
-          "-pix_fmt",
-          "yuv420p",
-          "-movflags",
-          "+faststart",
-          output,
-        ]),
-        CLIP_TIMEOUT_MS,
-        "ทำคลิปปกไม่ทันเวลา",
-      ),
-      signal,
-      true,
-    );
-    const data = await ff.readFile(output);
+    let size = 0;
+    for (const { px, seconds, crf } of CLIP_PRESETS) {
+      await abortable(
+        withTimeout(
+          ff.exec([
+            "-i",
+            input,
+            "-t",
+            String(seconds),
+            "-an",
+            "-vf",
+            `scale='if(gte(iw,ih),min(${px},iw),-2)':'if(gte(iw,ih),-2,min(${px},ih))'`,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            String(crf),
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            "-y",
+            output,
+          ]),
+          CLIP_TIMEOUT_MS,
+          "ทำคลิปปกไม่ทันเวลา",
+        ),
+        signal,
+        true,
+      );
+      const data = await ff.readFile(output);
+      await ff.deleteFile(output).catch(() => undefined);
+      const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+      size = bytes.byteLength;
+      if (size && size <= COVER_CLIP_MAX_BYTES) {
+        await ff.deleteFile(input).catch(() => undefined);
+        return new File([bytes], "cover-clip.mp4", { type: "video/mp4" });
+      }
+    }
     await ff.deleteFile(input).catch(() => undefined);
-    await ff.deleteFile(output).catch(() => undefined);
-    const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
-    const clip = new File([bytes], "cover-clip.mp4", { type: "video/mp4" });
-    if (!clip.size || clip.size > COVER_CLIP_MAX_BYTES) throw new Error("คลิปปกใหญ่เกินไป");
-    return clip;
+    throw new Error(size ? `คลิปปกใหญ่เกินไป (${Math.round(size / 1024)} KB)` : "ทำคลิปปกไม่ได้ (ไฟล์ว่าง)");
   } catch (e) {
     resetSharedFfmpeg();
     throw e;

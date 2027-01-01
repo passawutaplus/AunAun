@@ -3,8 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import { useEventProjects } from "@/hooks/useExhibitionEvents";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { enLang, u } from "../text/ui";
+import CoverClip from "../main/CoverClip";
 
-type Card = { id: string; title: string; cover_url: string | null };
+type Card = { id: string; title: string; cover_url: string | null; cover_clip_url?: string | null };
 
 function Row({ id, title, works, all }: { id: string; title: string; works: Card[]; all: string[] }) {
   const location = useLocation();
@@ -18,7 +19,7 @@ function Row({ id, title, works, all }: { id: string; title: string; works: Card
       <div className="ev-works-grid">
         {works.map((w) => (
           <Link key={w.id} to={`/showcase/${w.id}`} state={linkState} className="ev-work">
-            <span className="ev-work-img">{w.cover_url ? <img src={proxiedImageUrl(w.cover_url, 640)} srcSet={proxiedImageSrcSet(w.cover_url, [256, 384, 640]) || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1100px) 25vw, 200px" alt="" loading="lazy" decoding="async" /> : null}</span>
+            <span className="ev-work-img">{w.cover_url ? <img src={proxiedImageUrl(w.cover_url, 640)} srcSet={proxiedImageSrcSet(w.cover_url, [256, 384, 640]) || undefined} sizes="(max-width: 600px) 50vw, (max-width: 1100px) 25vw, 200px" alt="" loading="lazy" decoding="async" /> : null}<CoverClip src={w.cover_clip_url} /></span>
             <span className="ev-work-t">{w.title}</span>
           </Link>
         ))}

@@ -51,6 +51,7 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/work.css";
 import "../styles/work-body.css";
+import CoverClip from "../main/CoverClip";
 
 /** Marketplace preview: "Buy this work" on a post that is for sale. Not in samecor.com's build. */
 const PostForSale = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.PostForSale }))) : null;
@@ -500,16 +501,19 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     const cover = w.cover_url || w.gallery_urls?.[0] || "";
     return (
       <Link key={w.id} to={`/showcase/${w.id}`} state={linkState} replace={overlay} className="wk-mt">
-        <img
-          data-sc-work=""
-          className="wk-art"
-          src={proxiedImageUrl(cover, 640)}
-          srcSet={proxiedImageSrcSet(cover, [384, 640, 828]) || undefined}
-          sizes="(max-width: 1000px) 50vw, 25vw"
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+        <span className="wk-mt-img">
+          <img
+            data-sc-work=""
+            className="wk-art"
+            src={proxiedImageUrl(cover, 640)}
+            srcSet={proxiedImageSrcSet(cover, [384, 640, 828]) || undefined}
+            sizes="(max-width: 1000px) 50vw, 25vw"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <CoverClip src={w.cover_clip_url} />
+        </span>
         {withArtist ? (
           <span className="wk-mt-tx">
             <span className="wk-mt-t">{w.title?.trim()}</span>

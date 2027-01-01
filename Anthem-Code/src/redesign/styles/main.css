@@ -289,23 +289,6 @@
   display: block;
 }
 
-/* Video cover (owner 2027-01-01): the clip lies over the picture and fades in once it plays. */
-.sc-app .mn-clip {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .3s ease;
-}
-
-.sc-app .mn-clip[data-on] {
-  opacity: 1;
-}
-
 .sc-app .mn-shade {
   position: absolute;
   inset: 0;

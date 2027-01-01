@@ -718,6 +718,14 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   transition: opacity .5s ease;
 }
 
+/* The picture of a "more works" card, and its video cover's clip over it (owner 2027-01-01). */
+.sc-app .wk-mt-img {
+  position: relative;
+  display: block;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
 .sc-app .wk-mt:hover .wk-art {
   opacity: .75;
 }

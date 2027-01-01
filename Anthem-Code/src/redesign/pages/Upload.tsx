@@ -954,6 +954,7 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                 onRemove={removeBlock}
                 onCover={(id) => h.update((dd) => ({ ...dd, coverId: id }))}
                 onRetry={up.retry}
+                onClipRetry={up.makeClip}
                 onText={setBlockText}
                 onStyle={setBlockStyle}
               />
