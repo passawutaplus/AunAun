@@ -5,8 +5,8 @@ import { Back, Btn, Card, useApp } from "./ui";
 import { tx } from "./words";
 
 /** Topic and the short word on its tab. */
-const BUYING: [Topic, string][] = [["protection", "Protection"], ["pay", "Paying"], ["qr", "PromptPay"], ["shipping", "Shipping"], ["receiving", "Receiving"], ...(SELLS_FILES ? [["files", "Files"] as [Topic, string]] : []), ["returns", "Returns"], ["part", "Part refund"], ["refunds", "Refunds"], ["certificate", "Certificate"], ["chat", "Chat"]];
-const SELLING: [Topic, string][] = [["sell", "Start"], ["commission", "What you get"], ["cards", "Cards"], ["shipPrice", "Shipping price"], ["ship", "Shipping"], ["reported", "Reports"], ["part", "Part refund"], ["wallet", "Wallet"], ["bank", "Bank"], ["vacation", "Vacation"], ["post", "Posts"], ["shopChat", "Chat"]];
+const BUYING: [Topic, string][] = [["protection", "Protection"], ["pay", "Paying"], ["qr", "PromptPay"], ["shipping", "Shipping"], ["receiving", "Receiving"], ...(SELLS_FILES ? [["files", "Files"] as [Topic, string]] : []), ["gift", "Gifts"], ["text", "Your text"], ["back", "Notify me"], ["returns", "Returns"], ["part", "Part refund"], ["refunds", "Refunds"], ["certificate", "Certificate"], ["chat", "Chat"]];
+const SELLING: [Topic, string][] = [["sell", "Start"], ["commission", "What you get"], ["cards", "Cards"], ["shipPrice", "Shipping price"], ["ship", "Shipping"], ["reported", "Reports"], ["part", "Part refund"], ["discounts", "Discounts"], ["numbers", "Numbers"], ["wallet", "Wallet"], ["bank", "Bank"], ["vacation", "Vacation"], ["post", "Posts"], ["shopChat", "Chat"]];
 
 /** Every rule with its picture: the same words the i buttons show. The main site's Terms do not cover the marketplace yet. */
 export function Rules() {

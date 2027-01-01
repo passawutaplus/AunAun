@@ -32,3 +32,20 @@ for i in $(seq 8); do D -c "$(AS ${S: -2}) select payout_request(50000,gen_rando
 ok "$(D -c "select count(*) from mkt_preview.payouts")" 1 "8 withdrawals of more than half the balance: 1 accepted"
 ok "$(D -c "select count(*) from mkt_preview.books_check()")" 0 "books add up"
 rm -f /tmp/race.*
+
+# A shop code for 3 people, 12 of them paying at once (019). A page sends the total it shows, so the rest are told the price changed.
+P -c "drop database if exists mktrace_code" -c "create database mktrace_code"
+C() { P -d mktrace_code "$@"; }
+cat "$HERE"/sql/*.sql | C -f - >/dev/null
+C <<'SQL'
+set search_path = mkt_preview;
+insert into people select ('00000000-0000-4000-8000-0000000001'||lpad(n::text,2,'0'))::uuid, 'R'||n, 'r'||n, 'member' from generate_series(1,12) n union all select '00000000-0000-4000-8000-000000000199','S','rs','member';
+insert into shops(id,name,status) values ('00000000-0000-4000-8000-000000000199','S','approved');
+insert into listings(id,shop_id,kind,title,size,price_satang,edition_total) values ('10000000-0000-4000-8000-000000000199','00000000-0000-4000-8000-000000000199','print','R','A4',100000,100);
+insert into shop_codes(code,shop_id,pct,uses,ends_at,created_at) values ('LAST3','00000000-0000-4000-8000-000000000199',20,3,clock()+interval '9 days',clock());
+insert into cart_items select id,'10000000-0000-4000-8000-000000000199',1,now() from people where handle ~ '^r[0-9]+$';
+insert into cart_codes select id,'00000000-0000-4000-8000-000000000199','LAST3' from people where handle ~ '^r[0-9]+$';
+SQL
+for n in $(seq -w 1 12); do C -c "set search_path=mkt_preview; select set_config('mkt.user','00000000-0000-4000-8000-0000000001$n',false); set role mkt_user; select checkout_start(gen_random_uuid(),'Name','0812345678','99/1 Some road Bangkok 10330');" >/dev/null 2>&1 & done; wait
+N=$(C -c "select count(*) from mkt_preview.orders where sale_code = 'LAST3'")
+[ "$N" = 3 ] && echo "PASS a code for 3 people, 12 at once: 3 got it" || { echo "FAIL a code for 3 people went to $N"; exit 1; }

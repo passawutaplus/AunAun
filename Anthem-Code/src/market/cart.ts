@@ -2,7 +2,7 @@ import type { Row } from "./market";
 import { useApp, useRows } from "./ui";
 
 /** Before signing in the cart lives in this browser: { listing id: how many }. */
-const KEY = "mk-cart";
+const KEY = "mk-cart", TEXTS = "mk-cart-text";
 export const guestCart = {
   read(): Record<string, number> {
     try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
@@ -14,8 +14,15 @@ export const guestCart = {
     else delete all[l.id];
     localStorage.setItem(KEY, JSON.stringify(all));
   },
-  clear: () => localStorage.removeItem(KEY),
+  clear() { localStorage.removeItem(KEY); localStorage.removeItem(TEXTS); },
+  /** The words for each work, where the artist asks for some. */
+  texts(): Record<string, string> {
+    try { return JSON.parse(localStorage.getItem(TEXTS) ?? "{}"); } catch { return {}; }
+  },
+  setText(id: string, text: string) { localStorage.setItem(TEXTS, JSON.stringify({ ...this.texts(), [id]: text.trim() })); },
 };
+/** The artist can't make it before the buyer writes something. */
+export const needsText = (l: Row) => !!l.ask?.must && !l.text;
 
 /**
  * What each work pays for shipping. One parcel per artist: the piece that costs most to send pays its full price, every
@@ -42,24 +49,35 @@ export const stops = (l: Row, held: string[] = []): "" | "gone" | "away" | "few"
   return left - l.reserved < l.qty && !held.includes(l.id) ? "busy" : "";
 };
 
-/** Same grouping as checkout_start: one group per artist, files apart. What can't be paid now waits in `aside`. */
-export function useCart() {
+/** Same grouping as checkout_start: one group per artist, files apart. What can't be paid now waits in `aside`. `light` = only what is in it: no codes, no texts. */
+export function useCart(light = false) {
   const { me } = useApp();
   const local = me ? {} : guestCart.read();
   const mine = useRows(me ? "cart" : "cartGuest", me ? [] : [Object.keys(local)]);
   const waiting = useRows(me ? "openCheckout" : null, [me]);
-  const all = mine && (!me || waiting) ? (me ? mine : mine.map((l) => ({ ...l, qty: local[l.id] ?? 1 }) as Row)) : null;
+  const more = me && !light;
+  const sale = useRows(more ? "cartSale" : null), used = useRows(more ? "cartCodes" : null, [me]), notes = useRows(more ? "notesOfCart" : null, [me]);
+  const asks = useRows(!light && mine?.length ? "asks" : null, [mine?.map((l) => l.id)]);
+  const settled = light || ((!me || (sale && used && notes)) && (!mine?.length || asks));
+  const all = mine && settled && (!me || waiting) ? (me ? mine : mine.map((l) => ({ ...l, qty: local[l.id] ?? 1 }) as Row)) : null;
   const held: string[] = waiting?.[0]?.listings ?? [];
-  const rows = all && all.filter((l) => !stops(l, held));
+  const words = me ? Object.fromEntries((notes ?? []).map((n) => [n.id, n.text])) : guestCart.texts();
+  // `now` = what it costs with the shop's code. sale_price() in the database has the last word.
+  const cut = (l: Row) => sale?.find((s) => s.listing_id === l.id && !s.wrong)?.cut ?? l.price_satang;
+  const rows = all && all.filter((l) => !stops(l, held)).map((l) => ({ ...l, now: cut(l), ask: asks?.find((a) => a.id === l.id), text: words[l.id] ?? "" }) as Row);
+  const codes = (used ?? []).map((u) => {
+    const own = (sale ?? []).filter((s) => s.code === u.code);
+    return { ...u, wrong: own.find((s) => s.wrong)?.wrong ?? "", need: own[0]?.need ?? 0, goods: own[0]?.goods ?? 0, off: (rows ?? []).filter((l) => l.shop_id === u.shop_id).reduce((n, l) => n + (l.price_satang - l.now) * l.qty, 0) } as Row;
+  });
   const aside = all?.filter((l) => stops(l, held)).map((l) => ({ ...l, stop: stops(l, held) }) as Row) ?? [];
   const ship = shipping(rows ?? []);
   const groups = new Map<string, Row[]>();
   rows?.forEach((l) => { const k = `${l.shop_id}${l.kind === "digital"}`; groups.set(k, [...(groups.get(k) ?? []), { ...l, ship: ship.get(l.id) ?? 0 }]); });
   const list = [...groups.values()].map((items) => ({
     items, shop: items[0].shop, digital: items[0].kind === "digital",
-    goods: items.reduce((n, l) => n + l.price_satang * l.qty, 0), ship: items.reduce((n, l) => n + l.ship, 0),
+    full: items.reduce((n, l) => n + l.price_satang * l.qty, 0), goods: items.reduce((n, l) => n + l.now * l.qty, 0), ship: items.reduce((n, l) => n + l.ship, 0),
   }));
-  return { rows, aside, list, goods: list.reduce((n, g) => n + g.goods, 0), ship: list.reduce((n, g) => n + g.ship, 0) };
+  return { rows, aside, list, codes, full: list.reduce((n, g) => n + g.full, 0), goods: list.reduce((n, g) => n + g.goods, 0), ship: list.reduce((n, g) => n + g.ship, 0) };
 }
 /** How many works are in the cart, and how many of them left the shop since. */
 export function useCartCount(): { n: number; gone: number } {
@@ -71,4 +89,9 @@ export function useCartCount(): { n: number; gone: number } {
 export function useSetCart() {
   const { m, me } = useApp();
   return async (l: Row, qty: number) => (me ? m.call(me, "cart_set", l.id, qty) : guestCart.set(l, qty));
+}
+/** What the buyer wants written on a work in the cart. */
+export function useSetText() {
+  const { m, me } = useApp();
+  return async (id: string, text: string) => (me ? m.call(me, "cart_text", id, text) : guestCart.setText(id, text));
 }

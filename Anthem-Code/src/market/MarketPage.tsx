@@ -44,7 +44,7 @@ type Area = "shop" | "my" | "studio" | "admin";
 const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
   my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"]],
-  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["wallet", "Wallet", "wallet"]],
+  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["discounts", "Discounts", "tag"], ["numbers", "Numbers", "chart"], ["wallet", "Wallet", "wallet"]],
   admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["slides", "Slides", "image"], ["money", "Money", "wallet"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Store", admin: "Back office" };
@@ -278,6 +278,7 @@ function Shell({ m }: { m: Remote }) {
     const who = cast.find((p) => p.id === id)!.who;
     // Own works and sold out ones stay behind.
     for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch((e: Error) => { if (e.message === "own_work") toast(tx("งานของคุณเองซื้อไม่ได้ เอาออกจากตะกร้าให้แล้ว", "We took your own work out of the cart")); });
+    for (const [listing, text] of Object.entries(guestCart.texts())) if (text) await m.call(who, "cart_text", listing, text).catch(() => undefined);
     guestCart.clear();
     setNext(null);
     navigate(`${next}${next?.includes("?") ? "&" : "?"}as=${id}`);

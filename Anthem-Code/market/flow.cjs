@@ -70,10 +70,10 @@ const SAMPLE = "Use a sample photo (preview)";
   await shop("guest", "checkout"); await page.getByText("Your cart is kept").waitFor();
   await shop("guest", "cart"); await press("Log in to pay"); await shot("login");
   await page.locator("dialog[open]").getByRole("button", { name: /^Mina/ }).click();
-  await page.getByText("Shipping code").waitFor(); await page.getByText("Quiet Hills").first().waitFor(); await shot("checkout");
+  await page.getByText("Discount code").waitFor(); await page.getByText("Quiet Hills").first().waitFor(); await shot("checkout");
   await shop("buyer", "cart"); await shot("cart"); await press("Checkout");
   // A code takes ฿30 off the shipping; a card costs more, PromptPay nothing.
-  await page.getByLabel("Shipping code").fill("nope"); await press("Use"); await page.getByText("We don't know this code").waitFor(); await page.getByLabel("Shipping code").fill("ship30"); await press("Use"); await page.locator(".code-on").waitFor(); await page.locator(".bill summary", { hasText: "Shipping" }).click(); await page.getByText("Code SHIP30").waitFor();
+  await page.getByLabel("Discount code").fill("nope"); await press("Use"); await page.getByText("We don't know this code").waitFor(); await page.getByLabel("Discount code").fill("ship30"); await press("Use"); await page.locator(".code-on").waitFor(); await page.locator(".bill summary", { hasText: "Shipping" }).click(); await page.getByText("Code SHIP30").waitFor();
   await page.getByRole("button", { name: /^Card/ }).click(); await page.locator(".bill summary", { hasText: "Payment fee" }).click(); await page.getByText("Paid by SAMECOR").waitFor(); await shot("checkout-card"); await page.getByRole("button", { name: /^PromptPay/ }).click(); await page.getByText("PromptPay discount").waitFor();
   await page.getByRole("button", { name: /^Pay ฿/ }).click();
   await page.getByText("Waiting for your payment").waitFor(); await shot("pay");

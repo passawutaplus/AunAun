@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { setLang, useLang } from "@/lib/i18n";
 import { onEscape, useBackCloses } from "@/redesign/shell/panels";
-import { ALL, Filters, find, left, setFind, suggest, useFind } from "./find";
+import { ALL, Filters, find, left, setFind, suggest, useFind, useWindow } from "./find";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
 import { CATEGORIES } from "./specs";
@@ -18,7 +18,7 @@ const keepRecent = (v: string[]) => { try { localStorage.setItem(RECENT, JSON.st
 function SearchScreen({ onClose }: { onClose: () => void }) {
   const { go } = useApp();
   const f = useFind();
-  const rows = useRows("shopWindow") ?? [];
+  const rows = useWindow() ?? [];
   const [value, setValue] = useState(f.words);
   const [recent, setRecent] = useState(recentNow);
   const input = useRef<HTMLInputElement>(null);
@@ -79,7 +79,7 @@ export function HeaderTools({ home }: { home: boolean }) {
   const [open, setOpen] = useState<"" | "search" | "filters">("");
   const opener = useRef<HTMLButtonElement>(null);
   const f = useFind();
-  const n = [f.kind, f.shop, f.price, f.sold, f.sort !== "new"].filter(Boolean).length;
+  const n = [f.kind, f.shop, f.price, f.size, f.colour, f.way, f.room, f.set, f.sold, f.sort !== "new"].filter(Boolean).length;
   return (
     <>
       {home && <button type="button" className="sc-ib mk-tool" aria-label={n ? `Filters, ${n} on` : "Filters"} aria-haspopup="dialog" onClick={() => setOpen("filters")}><Icon name="filter" />{!!n && <i className="mk-dot" />}</button>}
@@ -91,14 +91,14 @@ export function HeaderTools({ home }: { home: boolean }) {
 }
 function FilterSheet({ onClose }: { onClose: () => void }) {
   const f = useFind();
-  const rows = useRows("shopWindow") ?? [];
+  const rows = useWindow() ?? [];
   return <Sheet title="Filters" onClose={onClose}><Filters f={f} set={setFind} rows={rows} sort /><div className="acts"><Btn kind="line" onClick={() => setFind({ ...ALL, words: f.words })}>Clear</Btn><Btn onClick={onClose}>Show {find(rows, f).shown.length} works</Btn></div></Sheet>;
 }
 
 /** Second line of the header: what we sell, as words. The same row as on Home and Event. */
 export function Categories() {
   const f = useFind();
-  const rows = useRows("shopWindow") ?? [];
+  const rows = useWindow() ?? [];
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const on = row.current?.querySelector<HTMLElement>("[aria-pressed=true]");

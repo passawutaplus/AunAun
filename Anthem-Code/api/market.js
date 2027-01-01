@@ -6,7 +6,7 @@
  */
 import { connect } from "./_market/db.js";
 import { Market } from "./_market/market.js";
-import { QUERIES } from "./_market/queries.js";
+import { LATER, QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
 import { seed, seedTester } from "./_market/seed.js";
 import { ROUNDS, seedMock } from "./_market/mock.js";
@@ -20,6 +20,8 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** @type {Market | undefined} */
 let market;
 let lastRound = 0;
+/** No such table, column or function: a file in market/sql that isn't installed yet. */
+const MISSING = new Set(["42P01", "42703", "42883"]);
 const FIRST_SLIDES = [["Painted by hand", "ต้นฉบับ มีชิ้นเดียว", "tide", "painting"], ["Ton Press", "ภาพพิมพ์มือจากกรุงเทพฯ", "grid", "handmade_print"], ["Prints for your wall", "เริ่มต้นหลักร้อย", "suns", "art_print"]]
   .map(([title, line, img, cat]) => ({ id: img, title, line, image: `/images/market/${img}.webp`, link: `/market?cat=${cat}`, shown: true }));
 
@@ -69,6 +71,7 @@ async function run(b, site, pass) {
     return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list).catch((e) => {
       // Until 017_slides.sql is installed: the same three it starts with.
       if (b.name === "slides" && e.code === "42P01") return FIRST_SLIDES;
+      if (LATER.has(b.name) && MISSING.has(e.code)) return [];
       throw e;
     });
   }
@@ -95,6 +98,9 @@ async function run(b, site, pass) {
     const v = await m.call(actor, String(b.name), ...list).catch((e) => {
       // Until 018_after_review.sql is installed: the report is about the whole order, and its words say which pieces.
       if (b.name === "dispute_open_pieces" && e.code === "42883") return m.call(actor, "dispute_open", ...list.slice(0, 4));
+      // The same for 019_decide_and_tools.sql. Counting a visit is nobody's worry; the rest says so.
+      if (e.code === "42883" && b.name === "view_add") return null;
+      if (e.code === "42883") throw new Error("not_yet");
       throw e;
     });
     if (!pass.owner && actor) await teamFor(m, b.name, actor, v);
