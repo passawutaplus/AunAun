@@ -52,11 +52,32 @@ function isTouchDevice(): boolean {
   return typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 }
 
+/**
+ * Sizes of the transcode. The defaults are the community's (width up to 1280, CRF 28, a second pass past 45 MB).
+ * A work's video (owner 2027-01-01) keeps more: `maxLongSide` caps the longer side, so a portrait clip keeps its height.
+ */
+export type VideoCompressOptions = {
+  maxLongSide?: number;
+  crf?: number;
+  /** A second, smaller pass when the first output is above this. */
+  targetMb?: number;
+  fallbackLongSide?: number;
+  fallbackCrf?: number;
+};
+
+const longSideScale = (px: number) => `scale='if(gte(iw,ih),min(${px},iw),-2)':'if(gte(iw,ih),-2,min(${px},ih))'`;
+
 /** Client-side prepare+transcode — repairs broken mdat/moov, forces HEVC→H.264. */
 export async function compressCommunityVideo(
   file: File,
   reporter?: UploadStageReporter,
+  opts: VideoCompressOptions = {},
 ): Promise<File> {
+  const firstScale = opts.maxLongSide ? longSideScale(opts.maxLongSide) : "scale='min(1280,iw)':-2";
+  const firstCrf = String(opts.crf ?? 28);
+  const targetMb = opts.targetMb ?? TARGET_MB;
+  const secondScale = opts.fallbackLongSide ? longSideScale(opts.fallbackLongSide) : "scale='min(960,iw)':-2";
+  const secondCrf = String(opts.fallbackCrf ?? 32);
   if (!isVideoFile(file)) throw new Error("ไฟล์ไม่ใช่วิดีโอ");
   const touch = isTouchDevice();
   const maxInputMb = touch ? MAX_INPUT_MB_TOUCH : MAX_INPUT_MB;
@@ -85,7 +106,7 @@ export async function compressCommunityVideo(
   if (
     !prepared.needsTranscode &&
     isWebFriendlyMp4(source) &&
-    source.size <= (touch ? SKIP_COMPRESS_BELOW_MB_TOUCH : SKIP_COMPRESS_BELOW_MB) * 1024 * 1024
+    source.size <= Math.min(touch ? SKIP_COMPRESS_BELOW_MB_TOUCH : SKIP_COMPRESS_BELOW_MB, opts.targetMb ?? Infinity) * 1024 * 1024
   ) {
     return source;
   }
@@ -105,13 +126,13 @@ export async function compressCommunityVideo(
         "-i",
         inputName,
         "-vf",
-        "scale='min(1280,iw)':-2",
+        firstScale,
         "-c:v",
         "libx264",
         "-preset",
         "veryfast",
         "-crf",
-        "28",
+        firstCrf,
         "-c:a",
         "aac",
         "-b:a",
@@ -131,7 +152,7 @@ export async function compressCommunityVideo(
     const blob = new Blob([data], { type: "video/mp4" });
     let out = new File([blob], source.name.replace(/\.\w+$/, "") + ".mp4", { type: "video/mp4" });
 
-    if (out.size > TARGET_MB * 1024 * 1024) {
+    if (out.size > targetMb * 1024 * 1024) {
       reporter?.onStage?.(UPLOAD_STAGE.compressingVideoMore);
       await ff.writeFile(inputName, await fetchFile(out));
       await withTimeout(
@@ -139,13 +160,13 @@ export async function compressCommunityVideo(
           "-i",
           inputName,
           "-vf",
-          "scale='min(960,iw)':-2",
+          secondScale,
           "-c:v",
           "libx264",
           "-preset",
           "veryfast",
           "-crf",
-          "32",
+          secondCrf,
           "-c:a",
           "aac",
           "-b:a",

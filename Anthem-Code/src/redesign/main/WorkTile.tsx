@@ -8,6 +8,35 @@ import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl, type ImagePrior
 import { u } from "../text/ui";
 import { FirstStepAsterisk } from "../firststep/FirstStepInfo";
 import { tu } from "../text/upload";
+import { coverClipsAllowed, watchCoverClip } from "./coverClips";
+
+/** The clip over the cover picture: it fades in once it really plays, so the card never flashes black. */
+function CoverClip({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    return watchCoverClip(v);
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      className="mn-clip"
+      data-on={on ? "" : undefined}
+      src={src}
+      muted
+      loop
+      playsInline
+      preload="none"
+      disablePictureInPicture
+      disableRemotePlayback
+      aria-hidden="true"
+      tabIndex={-1}
+      onPlaying={() => setOn(true)}
+    />
+  );
+}
 
 export type TileWork = {
   id: string;
@@ -18,6 +47,8 @@ export type TileWork = {
   cover: string;
   /** width / height of the cover, or null when the size was never recorded. */
   ratio: number | null;
+  /** The cover is a video: its small silent clip, looped while the card is on screen (owner 2027-01-01). */
+  clip?: string | null;
   /** The creator, so the quick view can open a chat with them. */
   ownerId?: string | null;
   /** Entered in First Step · Open Call 2027 (#Firststep; only while VITE_FIRST_STEP_ENABLED). */
@@ -138,6 +169,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
     }, DOUBLE_TAP_MS);
   };
 
+  const [clipsOk] = useState(coverClipsAllowed);
   const by = work.artist ? u("wtBy", { title: work.title, artist: work.artist }) : work.title;
   const label = work.firstStep ? [by, tu("fsBadge"), work.prize].filter(Boolean).join(" · ") : by;
 
@@ -159,6 +191,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         draggable={false}
         {...imageLoadingProps(priority)}
       />
+      {work.clip && clipsOk ? <CoverClip src={work.clip} /> : null}
       <span className="mn-shade" aria-hidden="true" />
       {work.firstStep ? (
         <span className="fsc-tbs" aria-hidden="true" lang="en">

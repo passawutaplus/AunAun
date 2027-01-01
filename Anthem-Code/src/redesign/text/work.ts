@@ -152,6 +152,8 @@ export const WORK = {
   lbPicOf: { th: "ภาพ {i} จาก {count}", en: "Picture {i} of {count}", zh: "第 {i} 张，共 {count} 张" },
   lbZoomBack: { th: "ย่อกลับ", en: "Zoom back out", zh: "还原大小" },
   lbClose: { th: "ปิด", en: "Close", zh: "关闭" },
+  lbFullWidth: { th: "เต็มความกว้าง", en: "Full width", zh: "铺满宽度" },
+  lbFitScreen: { th: "ดูทั้งภาพ", en: "Whole picture", zh: "查看整张" },
   lbPrev: { th: "ภาพก่อนหน้า", en: "Previous picture", zh: "上一张" },
   lbNext: { th: "ภาพถัดไป", en: "Next picture", zh: "下一张" },
 

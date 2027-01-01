@@ -43,7 +43,7 @@ import { getLang, intlLocale, tr } from "@/lib/i18n";
 import { CHX } from "../text/chatData";
 import type { ChatMsg } from "./useChatStore";
 
-export const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍"] as const;
+export const REACTIONS = ["❤️", "😂", "😮", "😢", "🔥", "👍", "🙏"] as const;
 
 export type Tally = { emoji: string; count: number; mine: boolean };
 

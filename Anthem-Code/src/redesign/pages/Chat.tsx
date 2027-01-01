@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,6 +29,7 @@ import {
   type ChatWork,
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
+import { LinkGate, linkifyText, openLinkDirect, type ChatLink } from "../chat/chatLinks";
 import RoomRow from "../chat/RoomRow";
 import { DeleteRoomConfirm, RoomSheet } from "../chat/RoomMenu";
 import {
@@ -93,11 +94,11 @@ const CREATORS = `${SC_LINKS.home}?tab=creators`;
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
 /** "@name" of a group member in bold (longest names first, so "@ton" does not cut "@tonkla"). */
-function withMentions(text: string, names: string[]) {
-  if (!names.length || !text.includes("@")) return text;
+function withMentions(text: string, names: string[], link: (part: string) => ReactNode = (p) => p) {
+  if (!names.length || !text.includes("@")) return link(text);
   const esc = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = new RegExp(`(@(?:${esc.join("|")}))(?=$|[\\s.,!?])`, "g");
-  return text.split(re).map((part, i) => (i % 2 ? <b key={i} className="ch-at">{part}</b> : part));
+  return text.split(re).map((part, i) => (i % 2 ? <b key={i} className="ch-at">{part}</b> : <Fragment key={i}>{link(part)}</Fragment>));
 }
 
 function Avatar({ room, size, hidden, who }: { room: ChatRoom; size: number; hidden?: boolean; who?: ChatPerson | null }) {
@@ -188,6 +189,13 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // A tapped link that asks first (chat/chatLinks: another site, or one that looks risky).
+  const [gate, setGate] = useState<Extract<ChatLink, { kind: "external" | "risky" }> | null>(null);
+  const linkify = (text: string) =>
+    linkifyText(text, (link) => {
+      if (openLinkDirect(link, (path) => navigate(path))) return;
+      if (link.kind === "external" || link.kind === "risky") setGate(link);
+    });
   const [newGroup, setNewGroup] = useState(false);
   /** Text after "@" while picking a member to mention (group rooms), or null. */
   const [atQ, setAtQ] = useState<string | null>(null);
@@ -888,7 +896,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               Auto-reply
             </span>
           ) : null}
-          {cur?.group ? withMentions(m.text, mentionNames) : m.text}
+          {cur?.group ? withMentions(m.text, mentionNames, linkify) : linkify(m.text)}
         </span>
       ) : null;
     if (!ev) return text;
@@ -1799,6 +1807,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           }
         />
       ) : null}
+      {gate ? <LinkGate link={gate} onClose={() => setGate(null)} onReport={cur ? () => setReporting(true) : undefined} /> : null}
       {reporting && cur ? <ReportPicker name={cur.other.name} busy={busy} onSend={sendReport} onClose={() => setReporting(false)} /> : null}
       {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
       {menuFor && cur ? (

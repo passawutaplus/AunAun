@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Star, Download } from "lucide-react";
 import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toCsv, downloadCsv } from "@/lib/csv";
 import FeedbackKindBadge from "@/components/feedback/FeedbackKindBadge";
 import FeedbackScreenshotThumb from "@/components/feedback/FeedbackScreenshotThumb";
@@ -99,6 +100,87 @@ const STATUS_LABEL: Record<string, string> = {
   dismissed: "ปิด",
 };
 
+/** One ticket in full (owner 2027-01-01: on a phone the message was cut and could not be opened). */
+function FeedbackDetail({
+  row,
+  onClose,
+  onStatus,
+  onNote,
+  onDelete,
+}: {
+  row: FeedbackRow | null;
+  onClose: () => void;
+  onStatus: (id: string, status: string) => void;
+  onNote: (id: string, note: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const d = row?.diagnostics;
+  const errors = d?.errors ?? [];
+  return (
+    <Sheet open={!!row} onOpenChange={(o) => (o ? null : onClose())}>
+      <SheetContent side="right" className="admin-theme w-full sm:max-w-md overflow-y-auto border-admin-border bg-admin-surface">
+        {row ? (
+          <div className="space-y-4 pr-2">
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <span className="font-mono">{row.ticket_number || "ฟีดแบ็ก"}</span>
+              <FeedbackKindBadge kind={row.kind} />
+            </SheetTitle>
+            <p className="font-mono text-xs text-admin-muted">
+              {row.created_at.slice(0, 16).replace("T", " ")} · {row.feature} · {row.route}
+              {row.rating != null ? ` · ${row.rating}★` : ""}
+            </p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{row.message || "—"}</p>
+            {row.screenshot_path ? (
+              <div>
+                <p className="mb-1 text-xs text-admin-muted">แคปหน้าจอ</p>
+                <FeedbackScreenshotThumb stored={row.screenshot_path} annotationJson={row.annotation_json} />
+              </div>
+            ) : null}
+            <div className="rounded-md border border-admin-border p-2 font-mono text-[11px] text-admin-muted break-words">
+              <p>build {d?.build ?? "—"} · {d?.viewport || row.viewport || "—"}</p>
+              <p className="mt-1">{row.user_agent || "—"}</p>
+              {errors.map((e) => (
+                <p key={`${e.at}-${e.text}`} className="mt-1 text-red-600">
+                  {e.at} {e.text}
+                </p>
+              ))}
+            </div>
+            <label className="block text-xs text-admin-muted">
+              สถานะ
+              <select
+                value={row.status}
+                onChange={(e) => onStatus(row.id, e.target.value)}
+                className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+              >
+                {["new", "reviewing", "adopted", "resolved", "dismissed"].map((st) => (
+                  <option key={st} value={st}>{STATUS_LABEL[st] ?? st}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs text-admin-muted">
+              ตอบผู้ใช้ (ส่งไปพร้อมแจ้งเตือนเมื่อกดนอกช่อง)
+              <textarea
+                key={`${row.id}-${row.admin_note}`}
+                defaultValue={row.admin_note ?? ""}
+                maxLength={300}
+                rows={3}
+                onBlur={(e) => {
+                  const next = e.target.value.trim();
+                  if (next !== (row.admin_note ?? "")) onNote(row.id, next);
+                }}
+                className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+              />
+            </label>
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => onDelete(row.id)}>
+              ลบฟีดแบ็กนี้
+            </Button>
+          </div>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export default function AdminFeedbackPage() {
   const qc = useQueryClient();
   const [mainTab, setMainTab] = useState("in-app");
@@ -106,6 +188,7 @@ export default function AdminFeedbackPage() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("all");
   const [feature, setFeature] = useState<string>("all");
   const [kind, setKind] = useState<string>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const days = RANGES.find((r) => r.key === rangeKey)?.days ?? 30;
 
@@ -210,48 +293,6 @@ export default function AdminFeedbackPage() {
     return Array.from(byDay.values())
       .sort((a, b) => a.day.localeCompare(b.day))
       .map((d) => ({ day: d.day.slice(5), count: d.count, avg: d.rated ? +(d.sum / d.rated).toFixed(2) : 0 }));
-  }, [filtered]);
-
-  const byKindSeries = useMemo(() => {
-    const map = new Map<string, number>();
-    filtered.forEach((r) => {
-      const key = r.kind || "rating";
-      map.set(key, (map.get(key) ?? 0) + 1);
-    });
-    return Array.from(map.entries()).map(([k, count]) => ({
-      kind: k === "rating" ? "คะแนน" : feedbackKindLabel(k),
-      count,
-    }));
-  }, [filtered]);
-
-  const byFeatureSeries = useMemo(() => {
-    const map = new Map<string, { feature: string; count: number; sum: number; rated: number }>();
-    filtered.forEach((r) => {
-      const cur = map.get(r.feature) ?? { feature: r.feature, count: 0, sum: 0, rated: 0 };
-      cur.count += 1;
-      if (r.rating != null) {
-        cur.sum += r.rating;
-        cur.rated += 1;
-      }
-      map.set(r.feature, cur);
-    });
-    return Array.from(map.values())
-      .map((v) => ({ feature: v.feature, count: v.count, avg: v.rated ? +(v.sum / v.rated).toFixed(2) : 0 }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-  }, [filtered]);
-
-  const byProjectSeries = useMemo(() => {
-    const map = new Map<string, { project: string; count: number }>();
-    filtered
-      .filter((r) => r.project_id)
-      .forEach((r) => {
-        const k = r.project_id!;
-        const cur = map.get(k) ?? { project: k.slice(0, 8), count: 0 };
-        cur.count += 1;
-        map.set(k, cur);
-      });
-    return Array.from(map.values()).sort((a, b) => b.count - a.count).slice(0, 10);
   }, [filtered]);
 
   const stats = useMemo(() => {
@@ -369,6 +410,7 @@ export default function AdminFeedbackPage() {
       render: (r) => (
         <input
           key={`${r.id}-${r.admin_note}`}
+          onClick={(e) => e.stopPropagation()}
           defaultValue={r.admin_note ?? ""}
           placeholder="โน้ตถึงผู้ส่ง (ส่งไปพร้อมแจ้งเตือน)"
           maxLength={300}
@@ -386,6 +428,7 @@ export default function AdminFeedbackPage() {
       render: (r) => (
         <select
           value={r.status}
+          onClick={(e) => e.stopPropagation()}
           onChange={(e) => update.mutate({ id: r.id, patch: { status: e.target.value } })}
           className="text-xs bg-background border border-border rounded px-1.5 py-0.5"
         >
@@ -399,7 +442,15 @@ export default function AdminFeedbackPage() {
       key: "actions",
       header: "",
       render: (r) => (
-        <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove.mutate(r.id)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-destructive"
+          onClick={(e) => {
+            e.stopPropagation();
+            remove.mutate(r.id);
+          }}
+        >
           ลบ
         </Button>
       ),
@@ -483,63 +534,62 @@ export default function AdminFeedbackPage() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-4">
-        <div className="rounded-lg border border-admin-border bg-admin-surface p-3 h-64">
-          <p className="text-xs font-mono uppercase tracking-wider text-admin-muted mb-2">รายวัน</p>
-          <ResponsiveContainer width="100%" height="90%">
-            <LineChart data={dailySeries}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))" }} />
-              <Line type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="จำนวน" />
-              <Line type="monotone" dataKey="avg" stroke="hsl(var(--accent-foreground))" strokeWidth={2} dot={false} name="เฉลี่ย" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="rounded-lg border border-admin-border bg-admin-surface p-3 h-64">
-          <p className="text-xs font-mono uppercase tracking-wider text-admin-muted mb-2">ตามแท็ก</p>
-          <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={byKindSeries}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="kind" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))" }} />
-              <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-admin-border bg-admin-surface p-3 h-64 mb-4">
-        <p className="text-xs font-mono uppercase tracking-wider text-admin-muted mb-2">ตามฟีเจอร์ (top 10)</p>
-        <ResponsiveContainer width="100%" height="90%">
-          <BarChart data={byFeatureSeries}>
+      {/* Owner 2027-01-01: the charts were too busy. The 4 numbers stay; a computer also gets the daily line.
+          By tag and by feature are the counts on the filter chips above. */}
+      <div className="hidden lg:block rounded-lg border border-admin-border bg-admin-surface p-3 h-56 mb-4">
+        <p className="text-xs font-mono uppercase tracking-wider text-admin-muted mb-2">รายวัน</p>
+        <ResponsiveContainer width="100%" height="88%">
+          <LineChart data={dailySeries}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="feature" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-            <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
+            <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
+            <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} allowDecimals={false} />
             <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))" }} />
-            <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-          </BarChart>
+            <Line type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="จำนวน" />
+          </LineChart>
         </ResponsiveContainer>
       </div>
 
-      {byProjectSeries.length > 0 && (
-        <div className="rounded-lg border border-admin-border bg-admin-surface p-3 h-56 mb-4">
-          <p className="text-xs font-mono uppercase tracking-wider text-admin-muted mb-2">ตามโปรเจกต์ (top 10)</p>
-          <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={byProjectSeries}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="project" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))" }} />
-              <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
+      {/* Phones: one card per ticket; a tap opens the whole of it. */}
+      <div className="md:hidden space-y-2">
+        {isLoading ? (
+          <p className="text-sm text-admin-muted py-6 text-center">กำลังโหลด…</p>
+        ) : filtered.length === 0 ? (
+          <p className="text-sm text-admin-muted py-6 text-center">ยังไม่มีฟีดแบ็กในช่วงนี้</p>
+        ) : (
+          filtered.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setOpenId(r.id)}
+              className="w-full text-left rounded-lg border border-admin-border bg-admin-surface p-3"
+            >
+              <span className="flex items-center gap-2">
+                <span className="font-mono text-xs font-semibold">{r.ticket_number || "—"}</span>
+                <FeedbackKindBadge kind={r.kind} />
+                <span className="ml-auto text-[11px] text-admin-muted">{STATUS_LABEL[r.status] ?? r.status}</span>
+              </span>
+              <span className="mt-1.5 block text-sm line-clamp-2">{r.message || "—"}</span>
+              <span className="mt-1 block font-mono text-[10px] text-admin-muted">
+                {r.created_at.slice(0, 16).replace("T", " ")} · {r.feature}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
 
-      <DataTable columns={cols} rows={filtered} loading={isLoading} rowKey={(r) => r.id} empty="ยังไม่มีฟีดแบ็กในช่วงนี้" />
+      <div className="hidden md:block">
+        <DataTable columns={cols} rows={filtered} loading={isLoading} rowKey={(r) => r.id} empty="ยังไม่มีฟีดแบ็กในช่วงนี้" onRowClick={(r) => setOpenId(r.id)} />
+      </div>
+      <FeedbackDetail
+        row={filtered.find((r) => r.id === openId) ?? rows.find((r) => r.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+        onStatus={(id, next) => update.mutate({ id, patch: { status: next } })}
+        onNote={(id, next) => update.mutate({ id, patch: { admin_note: next } })}
+        onDelete={(id) => {
+          remove.mutate(id);
+          setOpenId(null);
+        }}
+      />
         </TabsContent>
 
         <TabsContent value="changelog">

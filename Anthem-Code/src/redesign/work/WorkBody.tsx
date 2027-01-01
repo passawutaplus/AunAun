@@ -82,7 +82,8 @@ export const pictureOpenProps = (onOpen: (() => void) | undefined) =>
 
 function Img({ src, local, sizes, alt = "", eager, style, className, onOpen, extra }: ImgProps) {
   if (local) return <img src={src} alt={alt} className={className} style={style} {...pictureOpenProps(onOpen)} {...extra} />;
-  const srcSet = proxiedImageSrcSet(src, IMG_WIDTHS);
+  // Quality 85 on the work page (owner 2027-01-01, 1A): 75 left line art and flat colour blotchy.
+  const srcSet = proxiedImageSrcSet(src, IMG_WIDTHS, 85);
   return (
     <img
       src={proxiedImageUrl(src, 1920, 85)}

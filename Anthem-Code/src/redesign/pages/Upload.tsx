@@ -677,6 +677,12 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   const coverId = coverMediaId(mode, d, media);
   const cover = coverId ? media[coverId] : undefined;
+  // A video cover gets its home-card clip as soon as it is the cover (owner 2027-01-01).
+  const makeClip = up.makeClip;
+  const clipFor = cover?.kind === "video" && cover.url && !cover.clip ? coverId : null;
+  useEffect(() => {
+    if (clipFor) makeClip(clipFor);
+  }, [clipFor, makeClip]);
 
   // Back (phones, the app, the browser) asks like ×; leaving goes past the guard's extra history entry.
   const backGuard = useBackGuard(

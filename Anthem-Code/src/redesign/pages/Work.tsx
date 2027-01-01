@@ -580,8 +580,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                     <img
                       data-sc-work=""
                       className="wk-img"
-                      src={proxiedImageUrl(m.url, 1600)}
-                      srcSet={proxiedImageSrcSet(m.url, [640, 1080, 1920]) || undefined}
+                      src={proxiedImageUrl(m.url, 1600, 85)}
+                      srcSet={proxiedImageSrcSet(m.url, [640, 1080, 1920], 85) || undefined}
                       sizes="(max-width: 1000px) 100vw, 1000px"
                       alt={i === 0 ? firstAlt : ""}
                       loading={i < 2 ? "eager" : "lazy"}

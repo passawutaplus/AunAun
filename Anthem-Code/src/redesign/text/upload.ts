@@ -78,6 +78,12 @@ export const UP = {
   upPreview: { th: "Preview", en: "Preview", zh: "预览" },
   upSaveDraft: { th: "Save draft", en: "Save draft", zh: "存为草稿" },
 
+  upHintSize: {
+    th: "แนะนำ: ภาพด้านยาว 2560 px · วิดีโอด้านยาว 1920 px",
+    en: "Best: pictures 2560 px on the long side · videos 1920 px",
+    zh: "建议：图片长边 2560 px · 视频长边 1920 px",
+  },
+
   // upload/useWorkUploads.ts
   wuTooBig: { th: "ไฟล์เกิน 20 MB", en: "File is over 20 MB", zh: "文件超过 20 MB" },
   wuFailed: { th: "อัปโหลดไม่สำเร็จ", en: "Upload failed", zh: "上传失败" },

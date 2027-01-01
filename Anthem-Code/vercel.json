@@ -5,7 +5,7 @@
   "buildCommand": "npm run sitemap:gen && npm run build",
   "outputDirectory": "dist",
   "images": {
-    "sizes": [128, 256, 384, 640, 828, 1080, 1200, 1920],
+    "sizes": [128, 256, 384, 640, 828, 1080, 1200, 1920, 2560],
     "qualities": [70, 75, 80, 85],
     "formats": ["image/webp"],
     "minimumCacheTTL": 2678400,

@@ -33,6 +33,9 @@ export type WorkRow = {
   ask_viewers?: string | null;
   /** Awards (migration 20261212100000); undefined until it runs. */
   awards?: unknown;
+  /** The cover is a video (migration 20270101160000); undefined until it runs. */
+  cover_video_url?: string | null;
+  cover_clip_url?: string | null;
   /** Credits (old ProjectSidePanel / ProjectCreditsBlock): made together with, team credits, the studio. */
   collab_user_ids?: string[] | null;
   credited_user_ids?: string[] | null;
@@ -47,6 +50,8 @@ const WORK_EXTRA_SELECT = "collab_user_ids, credited_user_ids, studio_id, projec
 
 /** Columns that newer migrations add, newest first; each group is left out when one of its columns is missing. */
 const WORK_OPTIONAL_GROUPS: ReadonlyArray<readonly string[]> = [
+  // migration 20270101160000
+  ["cover_video_url", "cover_clip_url"],
   // migration 20261212100000
   ["awards"],
   // migration 20261129110000

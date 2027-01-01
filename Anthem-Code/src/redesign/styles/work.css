@@ -1783,6 +1783,23 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   right: 24px;
 }
 
+/* Full width (owner 2027-01-01, 5A): beside the ×; computers and tablets only (a phone's picture already fills the width). */
+.sc-app .wk-lb-wide {
+  top: 20px;
+  right: 80px;
+}
+
+.sc-app .wk-lb-wide[aria-pressed="true"] {
+  background: #282929;
+  color: #FFFFFF;
+}
+
+@media (max-width: 700px) {
+  .sc-app .wk-lb-wide {
+    display: none;
+  }
+}
+
 .sc-app .wk-lb-side {
   top: 50%;
   margin-top: -22px;

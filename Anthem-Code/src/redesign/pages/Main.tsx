@@ -749,6 +749,7 @@ function Showcase({ view, category, find, colors, label, savedIds, onToggleSave,
           cover,
           ownerId: r.owner_id,
           ratio: r.cover_width && r.cover_height ? r.cover_width / r.cover_height : null,
+          clip: r.cover_clip_url || null,
           firstStep: fs.entered,
           prize: fs.prize ? FIRST_STEP_PRIZE_LABEL[fs.prize] : null,
         }];
