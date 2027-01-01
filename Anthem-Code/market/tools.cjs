@@ -62,7 +62,7 @@ const problems = [];
     await page.getByRole("button", { name: "Zoom" }).click(); await sheet.locator(".in-big .count", { hasText: "2 / 2" }).waitFor(); await page.waitForTimeout(300); await shot("picture-big"); await press("Close", sheet);
   });
   await step("wall", async () => {
-    await open("buyer", "Low Tide, Morning"); await press("See it on a wall"); await sheet.locator("image").waitFor(); await shot("wall");
+    await open("buyer", "Low Tide, Morning"); await press("See it: on a wall"); await sheet.locator("image").waitFor(); await shot("wall");
     const place = () => sheet.locator(".wall-work").getAttribute("transform");
     const was = await place(), box = await sheet.locator(".wall-work").boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 10, { steps: 4 }); await page.mouse.up();
@@ -90,8 +90,27 @@ const problems = [];
     await shot("wall-photo-sized"); { const save = async (name) => { const [d] = await Promise.all([page.waitForEvent("download"), press("Save", sheet)]); const f = `${out || require("os").tmpdir()}/${name}.jpg`; await d.saveAs(f); const size = require("fs").statSync(f).size; if (size < 20000) problems.push(`${name}: only ${size} bytes`); };
       await save("saved-photo"); const a = await place(), ratio = async () => { const b = await sheet.locator(".wall-work image").boundingBox(); return b.width / b.height; }, r0 = await ratio(); await press("Turn 90°", sheet); const r1 = await ratio(); if (Math.abs(r0 * r1 - 1) > 0.02) problems.push(`turned: ${r0} to ${r1}`); await shot("wall-turned"); for (let i = 0; i < 3; i++) await press("Turn 90°", sheet); if (Math.abs((await ratio()) - r0) > 0.01) problems.push("four turns are not a full one"); void a;
       const big = await wide(); await press("Back to the first size", sheet); await page.waitForTimeout(250); if (Math.abs((await wide()) - big) < 2) problems.push("the size did not go back"); want("reset when at the first size", await sheet.getByRole("button", { name: "Back to the first size" }).isDisabled(), true); } await press("Sofa", sheet); { const [d] = await Promise.all([page.waitForEvent("download"), press("Save", sheet)]); await d.saveAs(`${out || require("os").tmpdir()}/saved-room.jpg`); } await press("Your photo", sheet); await sheet.locator(".wall-photo").waitFor(); page.off("request", count); want("photos sent", sent, 0); await press("Close", sheet);
-    await press("See it on a wall"); want("photo after closing", await sheet.locator(".wall-photo").count(), 0); await press("Close", sheet);
-    await open("buyer", "Loop"); await press("See it on a wall"); await sheet.getByRole("button", { name: "42 × 59.4 cm" }).click(); await shot("wall-sizes"); await press("Close", sheet);
+    await press("See it: on a wall"); want("photo after closing", await sheet.locator(".wall-photo").count(), 0); await press("Close", sheet);
+    await open("buyer", "Loop"); await press("See it: on a wall"); await sheet.getByRole("button", { name: "42 × 59.4 cm" }).click(); await shot("wall-sizes"); await press("Close", sheet);
+  });
+  await step("places", async () => {
+    for (const round of [1, 3, 4, 6, 7, 8]) await api({ op: "mock", round });
+    const all = (await api({ op: "read", actor: null, name: "shopWindow", args: [] })).v;
+    const openIt = async (title) => { await at("buyer", `work/${all.find((w) => w.title.includes(title)).id}`); await page.locator(".hero").waitFor(); };
+    for (const [title, label, cm] of [["Tiny Dragon", "on a table", 9], ["Painted Vase", "on a table", 30], ["Moji Keychain", "on a bag", 6], ["Hoodie", "on a hanger", 72], ["Skate Deck", "in a room", 80]]) {
+      await openIt(title); await press(`See it: ${label}`); await sheet.locator(".wall:not([data-busy])").waitFor({ timeout: 30000 });
+      const svg = await sheet.locator(".wall > svg").boundingBox(), vb = (await sheet.locator(".wall > svg").getAttribute("viewBox")).split(" ").map(Number), b = await sheet.locator(".wall-work image").boundingBox();
+      const per = Math.min(svg.width / vb[2], svg.height / vb[3]); if (Math.abs(b.height / per - cm) > cm * 0.06) problems.push(`${title}: ${cm} cm shows as ${b.height / per}`);
+      if (!(await sheet.locator(".wall-work image").getAttribute("href")).startsWith("data:image/")) problems.push(`${title}: its background is still there`);
+      await shot(`place-${title.split(" ")[0]}`); await press("Close", sheet);
+    }
+    await openIt("สติกเกอร์แมว"); await press("See it: on a laptop"); await sheet.locator(".wall:not([data-busy])").waitFor({ timeout: 30000 });
+    if ((await sheet.getByRole("button", { name: /^Add sticker/ }).count()) < 6) problems.push("the sheet didn't come apart");
+    for (const i of [2, 3, 4]) await press(`Add sticker ${i}`, sheet); want("stickers on it", await sheet.locator(".wall-work").count(), 4);
+    const last = sheet.locator(".wall-work").nth(3), a = await last.boundingBox(), x = a.x + a.width / 2, y = a.y + a.height / 2;
+    if (touch) await finger(x, y, x + 50, y - 30); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 50, y - 30, { steps: 5 }); await page.mouse.up(); }
+    const e = await last.boundingBox(); if (Math.abs(e.x - a.x - 50) > 4 || Math.abs(e.y - a.y + 30) > 4) problems.push(`the sticker went ${e.x - a.x},${e.y - a.y}`);
+    await shot("place-stickers"); await press("Take this one off", sheet); want("one taken off", await sheet.locator(".wall-work").count(), 3); await press("Close", sheet);
   });
   await step("code on a work and in the cart", async () => {
     await open("buyer", "Seven Suns"); await shot("work-code"); await page.locator(".codes").click(); await sheet.locator(".ticket", { hasText: "Free shipping" }).waitFor(); await shot("work-coupons");
@@ -141,8 +160,11 @@ const problems = [];
     const part = async (key, row) => { const p = sheet.locator(`[data-part="${key}"]`); if (phone) await p.locator(".part-row").click(); await p.locator(row).first().scrollIntoViewIfNeeded(); return p; };
     let p = await part("finds", ".paints"); want("colours read", await p.locator('.paints [aria-pressed="true"]').count(), 3); await press("Hallway", p); await shot("listing-finds"); if (phone) await press("Done", p);
     p = await part("ask", "input"); await p.getByText("The buyer writes something on it").click(); await p.getByPlaceholder("Name on the cup").fill("Name on the back"); await shot("listing-text"); if (phone) await press("Done", p);
+    p = await part("place", ".sides"); await p.getByLabel("Picture: Straight on").setInputFiles(`${__dirname}/../public/images/market/mock-45.webp`); await p.locator(".clear img").waitFor({ timeout: 30000 }); await shot("listing-place");
+    want("the background is cut", (await p.locator(".clear img").getAttribute("src")).startsWith("data:image/jpeg"), false); await p.getByRole("button", { name: "Keep background" }).click(); await p.getByRole("button", { name: "Cut out" }).click();
+    await p.getByRole("button", { name: "Try it" }).click(); const tried = page.locator("dialog[open]").last(); await tried.locator(".wall:not([data-busy])").waitFor(); await shot("listing-try"); await tried.getByRole("button", { name: "Close", exact: true }).click(); if (phone) await press("Done", p);
     await press("Save", sheet); await sheet.waitFor({ state: "detached" });
-    await open("buyer", "Quiet Hills"); await page.getByLabel(/Name on the back/).waitFor();
+    await open("buyer", "Quiet Hills"); await page.locator(".on-wall").click(); await sheet.locator(".wall:not([data-busy])").waitFor(); want("the artist's own picture", (await sheet.locator(".wall-work image").getAttribute("href")).startsWith("data:image/"), true); await press("Close", sheet); await page.getByLabel(/Name on the back/).waitFor();
   });
   await step("sets", async () => {
     await at("admin", "admin/slides"); await press("Add a set"); await page.getByLabel("Title").fill("Blue rooms"); for (const i of [0, 1, 2]) await sheet.locator(".set-pick button").nth(i).click(); await shot("set-edit"); await press("Save · 3 works", sheet); await page.locator(".set-own", { hasText: "Blue rooms" }).waitFor(); await shot("sets");

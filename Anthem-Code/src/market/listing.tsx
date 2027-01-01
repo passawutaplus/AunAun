@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getWork } from "@/server/queries/work";
 import { COLOURS, coloursOf, ROOMS } from "./colours";
+import { cutOut } from "./cutout";
+import { InPlace, PLACES, placeOf, type Place } from "./place";
 import { SpecForm } from "./details";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
@@ -35,7 +37,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     category: (l?.category ?? "") as string, specs: (l?.specs ?? {}) as Specs, photos: null as string[] | null,
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
     ai: l?.ai_use ?? "none", price: money(l?.price_satang), ship: money(l?.shipping_satang), more: money(l?.shipping_extra_satang), weight: count(l?.weight_g), parcel: l?.parcel ?? "", of: count(l?.edition_size), stock: count(l?.edition_total), file: "", link: "", post: l?.post ? postLink(l.post) : "",
-    colours: null as string[] | null, rooms: null as string[] | null, asks: null as { on: boolean; ask: string; max: string; must: boolean } | null,
+    colours: null as string[] | null, views: null as string[] | null, placeOff: null as boolean | null, rooms: null as string[] | null, asks: null as { on: boolean; ask: string; max: string; must: boolean } | null,
     ...startHeads(l),
   };
   const [first] = useState<typeof start>(() => (l || post ? start : { ...start, ...draftOf(me) }));
@@ -54,6 +56,10 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   const asks = f.asks ?? { on: !!was?.ask, ask: was?.ask ?? "", max: String(was?.ask_max ?? 30), must: !!was?.ask_must };
   const setAsks = (more: Partial<typeof asks>) => setF((v) => ({ ...v, asks: { ...asks, ...more } }));
   const photos = f.photos ?? extra ?? [];
+  // "See it in place": the cover by itself, or pictures made for it.
+  const madeViews = useRows(l ? "viewsOf" : null, [l?.id])?.[0]?.views as string[] | undefined;
+  const views = f.views ?? madeViews ?? [], placeOff = f.placeOff ?? !!was?.place_off;
+  const [tryIt, setTryIt] = useState(false);
   const cat = categoryOf(f.category);
   /** Title and picture come from the post, so a work already on SAMECOR is not typed twice. */
   const fromPost = async (link: string) => {
@@ -86,6 +92,8 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   // Sizes written as A4 or 30 × 40 give every option its own centimetres.
   const sized = has ? sizeHead(f.heads) : -1;
   const specs: Specs = sized >= 0 ? { ...f.specs, ...sheetOf(heads(f.heads)[sized]?.values[0]?.v ?? "") } : f.specs;
+
+  const place = digital ? "" : placeOf({ category: f.category, specs });
 
   const need = (v: string) => !v.trim() && tx("ต้องกรอก", "Needed");
   const one = !has;
@@ -173,6 +181,14 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
         {f.apart && table(["ship", "more", "weight"], null)}
       </>}
     </> },
+    !!place && { key: "place", label: "See it in place", needs: [], info: "wall", say: placeOff ? tx("ปิดอยู่", "Off") : views.length ? `${views.length} ${tx("ภาพ", views.length > 1 ? "pictures" : "picture")}` : tx("ใช้ภาพปก", "Uses the cover"), body: <>
+      <label className="check"><input type="checkbox" checked={!placeOff} onChange={(e) => setF({ ...f, placeOff: !e.target.checked })} />Buyers can try it {PLACES[place].button.toLowerCase()}</label>
+      {!placeOff && <>
+        <PlacePics place={place} value={views} onChange={(v) => setF((x) => ({ ...x, views: v }))} />
+        {f.image && <Btn kind="line" onClick={() => setTryIt(true)}><span className="with-icon"><Icon name="room" />Try it</span></Btn>}
+        {tryIt && <InPlace l={{ ...l, id: l?.id ?? "new", title: f.title || tx("งานของคุณ", "Your work"), image: f.image, category: f.category, specs } as Row} variants={[]} views={views} onClose={() => setTryIt(false)} />}
+      </>}
+    </> },
     { key: "finds", label: "Where it fits", needs: [], info: "finds", say: [...colours, ...rooms].join(", "), body: <>
       <span className="lab">Colours</span>
       <p className="th">{f.colours ? tx("เลือกได้ 3 สี", "Up to 3") : tx("อ่านจากรูปให้แล้ว แก้ได้", "Read from your picture. Change them if you like")}</p>
@@ -236,7 +252,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
         }),
       });
       // Until 019_decide_and_tools.sql is installed there is no place for this; the work is saved all the same.
-      await m.call(me, "listing_extra", id, { colours, rooms, ...(!digital && asks.on ? { ask: asks.ask.trim(), ask_max: num(asks.max), ask_must: asks.must } : {}) }).catch((e: Error) => { if (e.message !== "not_yet") throw e; });
+      await m.call(me, "listing_extra", id, { colours, rooms, ...(f.views ? { views: f.views } : {}), ...(f.placeOff !== null ? { place_off: f.placeOff } : {}), ...(!digital && asks.on ? { ask: asks.ask.trim(), ask_max: num(asks.max), ask_must: asks.must } : {}) }).catch((e: Error) => { if (e.message !== "not_yet") throw e; });
       if (postId(f.post) !== (l?.post ?? "")) await m.call(me, "listing_post", id, postId(f.post));
       if (!l && !post) dropDraft(me);
     }, tx("บันทึกแล้ว", "Saved"))) onClose();
@@ -244,7 +260,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   const draft = () => act(async () => {
     const put = (v: object) => localStorage.setItem(draftKey(me), JSON.stringify(v));
     // A browser keeps about 5 MB: with many pictures, the words go without them.
-    try { put(f); } catch { try { put({ ...f, image: "", photos: null, pics: {} }); } catch { throw new Error("draft_full"); } }
+    try { put(f); } catch { try { put({ ...f, image: "", photos: null, pics: {}, views: null }); } catch { throw new Error("draft_full"); } }
   }, tx("เก็บร่างไว้ในเครื่องนี้แล้ว", "Draft kept on this device")).then((ok) => { if (ok) onClose(); });
   const jump = (key: string) => form.current?.querySelector(`[data-part="${key}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 
@@ -274,6 +290,46 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       </div>
       <div className="acts end hold" {...(open ? { inert: "" } : {})}>{l ? <BackBtn /> : <Btn kind="line" onClick={draft}>Save draft</Btn>}<Btn onClick={save}>Save</Btn></div>
     </Sheet>
+  );
+}
+
+const SIDES: Record<Place, [string, string][]> = {
+  wall: [["Straight on", "ถ่ายตรง ๆ"]], thing: [["Sticker 1", "ลายที่ 1"], ["Sticker 2", "ลายที่ 2"], ["Sticker 3", "ลายที่ 3"]],
+  table: [["Front", "ด้านหน้า"], ["Angle", "เฉียง"], ["Side", "ด้านข้าง"]], floor: [["Front", "ด้านหน้า"], ["Angle", "เฉียง"], ["Side", "ด้านข้าง"]],
+  bag: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]], rail: [["Front", "ด้านหน้า"], ["Back", "ด้านหลัง"]],
+};
+/** Pictures for "See it in place". The background goes by itself; one tap brings it back. */
+function PlacePics({ place, value, onChange }: { place: Place; value: string[]; onChange: (v: string[]) => void }) {
+  const { act } = useApp();
+  const [busy, setBusy] = useState(-1);
+  /** As it came and as it was cut, for as long as this page is open. */
+  const [both, setBoth] = useState<Record<string, string>>({});
+  const put = (i: number, src: string) => onChange(i < value.length ? value.map((v, j) => (j === i ? src : v)) : [...value, src]);
+  const load = (i: number, file?: File) => file && void (async () => {
+    setBusy(i);
+    await act(async () => {
+      const whole = await shrink(file, 1000, 0.85), cut = await cutOut(whole).catch(() => null);
+      if (!cut) return put(i, whole);
+      setBoth((b) => ({ ...b, [cut.src]: whole, [whole]: cut.src }));
+      put(i, cut.doubtful ? whole : cut.src);
+    });
+    setBusy(-1);
+  })();
+  return (
+    <>
+      <p className="th">{tx("ไม่ใส่ก็ได้ เราใช้ภาพปก ใส่แล้วสวยกว่า: ถ่ายบนพื้นเรียบสีเดียว เห็นทั้งชิ้น", "Optional: without them we use the cover. Best on one plain colour, with the whole work in the picture")}</p>
+      <div className="sides">{SIDES[place].slice(0, Math.min(SIDES[place].length, value.length + 1)).map(([name, th], i) => {
+        const src = value[i], other = src && both[src];
+        return (
+          <div key={name} className="side-pic">
+            {src ? <><span className="clear"><img src={src} alt={name} /></span><button type="button" className="off" aria-label={`Remove ${name}`} onClick={() => onChange(value.filter((_, j) => j !== i))}><Icon name="close" /></button></>
+              : <label className="add">{busy === i ? <small role="status">{tx("กำลังตัดพื้นหลัง", "Cutting it out")}</small> : <><Icon name="camera" /><small>{name}</small></>}<input type="file" accept="image/*" aria-label={`Picture: ${name}`} disabled={busy >= 0} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(i, file); }} /></label>}
+            <small>{tx(th, name)}</small>
+            {other && <button type="button" className="link" onClick={() => put(i, other)}>{src.startsWith("data:image/jpeg") ? "Cut out" : "Keep background"}</button>}
+          </div>
+        );
+      })}</div>
+    </>
   );
 }
 

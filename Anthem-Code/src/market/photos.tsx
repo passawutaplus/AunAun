@@ -15,6 +15,13 @@ export async function shrink(file: File, most = 900, good = 0.7): Promise<string
   return c.toDataURL("image/jpeg", good);
 }
 
+/** A picture as text, wherever it lives. */
+export const asData = async (url: string) => {
+  if (url.startsWith("data:")) return url;
+  const blob = await (await fetch(url)).blob();
+  return new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = no; r.readAsDataURL(blob); });
+};
+
 /** One picture as large as the screen allows. */
 /** From one picture to the next: its width and the gap. */
 const step = (t: HTMLElement) => t.clientWidth + 12;
