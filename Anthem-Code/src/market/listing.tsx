@@ -318,7 +318,7 @@ function PlacePics({ place, value, onChange }: { place: Place; value: string[]; 
   return (
     <>
       <p className="th">{tx("ไม่ใส่ก็ได้ เราใช้ภาพปก ใส่แล้วสวยกว่า: ถ่ายบนพื้นเรียบสีเดียว เห็นทั้งชิ้น", "Optional: without them we use the cover. Best on one plain colour, with the whole work in the picture")}</p>
-      <div className="sides">{SIDES[place].slice(0, Math.min(SIDES[place].length, value.length + 1)).map(([name, th], i) => {
+      <div className="side-pics">{SIDES[place].slice(0, Math.min(SIDES[place].length, value.length + 1)).map(([name, th], i) => {
         const src = value[i], other = src && both[src];
         return (
           <div key={name} className="side-pic">

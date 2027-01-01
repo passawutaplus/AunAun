@@ -30,7 +30,7 @@ export const PLACES: Record<Place, Words> = {
 };
 
 /* Everything here is in centimetres: the work, the room and the furniture share one scale, so what you see is how big it is. */
-type Room = { name: string; on: Place[]; wide: number; high: number; eye: number; say: [string, string]; /** What a work stands on, up from 0. */ tops?: number[]; /** The colours behind and below; no `below` = seen from above. */ back?: string; below?: string; draw: JSX.Element };
+type Room = { name: string; on: Place[]; wide: number; high: number; eye: number; say: [string, string]; /** What a work stands on, up from 0. */ tops?: number[]; /** The colours behind and below; no `below` = seen from above. */ back?: string; below?: string; /** Where stickers go by themselves: left, right, low, high. */ free?: [number, number, number, number]; draw: JSX.Element };
 const FLOOR = 24;
 const mug = (x: number) => <g transform={`translate(${x} 0)`}><path d="M4-7.500c5-.6 5 5.500 0 5" fill="none" stroke="#c9d2d0" strokeWidth="1.100" /><rect x="-4.200" y="-9.500" width="8.400" height="9.500" rx="1" fill="#dfe6e4" /><ellipse cx="0" cy="-9.400" rx="4.200" ry=".7" fill="#7a5a46" /></g>;
 /** Drawn from the floor up (y = 0 is the floor, up is negative), around x = 0. */
@@ -60,13 +60,13 @@ const ROOMS: Record<string, Room> = {
     {([[-48, 3.400, 23, "#39424e"], [-44, 2.600, 20, "#e0a14d"], [-41, 3, 22, "#9aa5a0"]] as const).map(([x, w, h, c]) => <rect key={x} x={x} y={-h} width={w} height={h} rx=".4" fill={c} />)}{mug(40)}
   </g> },
   close: { name: "Close up", on: ["table"], wide: 44, high: 30, eye: 8, tops: [-2], below: "#a98765", say: ["แก้วสูง 9.5 ซม. ปากกายาว 14 ซม.", "The mug is 9.5 cm high, the pen 14 cm long"], draw: <g>{mug(14)}<path d="M-20 1.800h12.500" stroke="#39424e" strokeWidth=".9" strokeLinecap="round" /><path d="M-7.400 1.800h1.400" stroke="#d9c48d" strokeWidth=".6" strokeLinecap="round" /></g> },
-  laptop: { name: "Laptop", on: ["thing"], wide: 46, high: 36, eye: 16, back: "#b99a79", say: ["โน้ตบุ๊ก 14 นิ้ว กว้าง 32 ซม.", "A 14 inch laptop, 32 cm wide"], draw: <g>
+  laptop: { name: "Laptop", on: ["thing"], wide: 46, high: 36, eye: 16, free: [-11.5, 11.5, 9, 22.5], back: "#b99a79", say: ["โน้ตบุ๊ก 14 นิ้ว กว้าง 32 ซม.", "A 14 inch laptop, 32 cm wide"], draw: <g>
     <rect x="-15.600" y="-26.600" width="32" height="22.400" rx="1.400" fill="#000" opacity=".18" /><rect x="-16" y="-27" width="32" height="22.400" rx="1.400" fill="#c9cccf" /><rect x="-15.700" y="-26.700" width="31.400" height="21.800" rx="1.200" fill="#d8dbdd" /><rect x="-5" y="-5.200" width="10" height=".6" rx=".3" fill="#b4b8bb" />
   </g> },
-  bottle: { name: "Bottle", on: ["thing"], wide: 32, high: 32, eye: 11, back: "#f4f2ed", below: "#a98765", say: ["ขวดสูง 26 ซม.", "The bottle is 26 cm high"], draw: <g>
+  bottle: { name: "Bottle", on: ["thing"], wide: 32, high: 32, eye: 11, free: [-1.5, 1.5, 3, 15], back: "#f4f2ed", below: "#a98765", say: ["ขวดสูง 26 ซม.", "The bottle is 26 cm high"], draw: <g>
     <ellipse cx="0" cy=".3" rx="5.500" ry=".8" fill="#000" opacity=".2" /><path d="M-4 0a.8.8 0 0 1-.8-.8V-18c0-3 2-3.400 2-5h5.600c0 1.600 2 2 2 5V-.8a.8.8 0 0 1-.8.8z" fill="#4f6d72" /><path d="M-4-1V-18c0-2.600 1.700-3.400 1.900-4.500h1.300C-1.400-20-2-19-2-17V-1z" fill="#fff" opacity=".14" /><rect x="-3.100" y="-26" width="6.200" height="3.600" rx=".7" fill="#2f3437" />
   </g> },
-  phone: { name: "Phone", on: ["thing"], wide: 26, high: 20, eye: 8.5, back: "#b99a79", say: ["เคสกว้าง 7.8 ซม.", "The case is 7.8 cm wide"], draw: <g><rect x="-3.600" y="-17.700" width="7.800" height="16.200" rx="1.300" fill="#000" opacity=".18" /><rect x="-3.900" y="-18" width="7.800" height="16.200" rx="1.300" fill="#e7e3da" /><rect x="-3.300" y="-17.400" width="3.400" height="3.400" rx=".9" fill="#d3cec3" /><circle cx="-2.400" cy="-16.500" r=".62" fill="#39424e" /><circle cx="-.9" cy="-15" r=".62" fill="#39424e" /></g> },
+  phone: { name: "Phone", on: ["thing"], wide: 26, high: 20, eye: 8.5, free: [-2, 2, 4, 11.5], back: "#b99a79", say: ["เคสกว้าง 7.8 ซม.", "The case is 7.8 cm wide"], draw: <g><rect x="-3.600" y="-17.700" width="7.800" height="16.200" rx="1.300" fill="#000" opacity=".18" /><rect x="-3.900" y="-18" width="7.800" height="16.200" rx="1.300" fill="#e7e3da" /><rect x="-3.300" y="-17.400" width="3.400" height="3.400" rx=".9" fill="#d3cec3" /><circle cx="-2.400" cy="-16.500" r=".62" fill="#39424e" /><circle cx="-.9" cy="-15" r=".62" fill="#39424e" /></g> },
   bag: { name: "Tote bag", on: ["bag"], wide: 76, high: 80, eye: 30, say: ["ถุงผ้ากว้าง 38 ซม.", "The bag is 38 cm wide"], draw: <g>
     <path d="M-10-50c0-26 20-26 20 0" fill="none" stroke="#d9cdb2" strokeWidth="2.400" /><path d="M-19-8l-1-44h40l-1 44a2 2 0 0 1-2 2h-34a2 2 0 0 1-2-2z" fill="#e9dfc8" /><path d="M-20-49.500h40" stroke="#cfc2a4" strokeWidth=".4" strokeDasharray="1 .8" /><path d="M-10-46v-6M10-46v-6" stroke="#d9cdb2" strokeWidth="2.400" />
   </g> },
@@ -190,6 +190,13 @@ export function InPlace({ l, variants, views = [], onClose }: { l: Row; variants
     return [((k * 7) % 19) - (k ? 9 : 0), stands ? b.H / 2 : r.eye + (k ? ((k * 5) % 9) - 4 : 0)];
   };
   const spot = (i: Item, k: number) => { const b = box(i); return clamp(i.at ?? start(b, k), b); };
+  /** The emptiest spot for one more sticker: on a thing, or around the last one on a photo. */
+  const emptiest = (): Spot => {
+    const taken = items.map(spot), [cx, cy] = taken[taken.length - 1], n = Math.max(big.W, big.H) * 1.6, [x0, x1, y0, y1] = own || !r.free ? [cx - n, cx + n, cy - n, cy + n] : r.free;
+    let best: Spot = [cx, cy], far = -1;
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { const p: Spot = [x0 + ((x1 - x0) * i) / 6, y0 + ((y1 - y0) * j) / 4], d = Math.min(...taken.map((t) => apart(t, p))) - apart(p, [cx, cy]) * 0.15; if (d > far && (!own || (Math.abs(p[0]) < wide / 2 && p[1] > 0 && p[1] < high))) { far = d; best = p; } }
+    return best;
+  };
   const change = (k: number, more: Partial<Item>) => setItems((all) => all.map((i, j) => (j === k ? { ...i, ...more } : i)));
   const svg = useRef<SVGSVGElement>(null);
   const [saving, setSaving] = useState(false);
@@ -247,7 +254,7 @@ export function InPlace({ l, variants, views = [], onClose }: { l: Row; variants
     setPhoto(p); setFirst(z); pick("photo", z);
   });
   const add = (label: string, icon: "camera" | "image", camera: boolean) => (
-    <label className={`btn ghost file-btn${camera ? " by-touch" : ""}`}><span><Icon name={icon} />{label}</span><input type="file" accept="image/*" capture={camera ? "environment" : undefined} aria-label={label} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; load(file); }} /></label>
+    <label className={`btn ghost file-btn${camera ? " by-touch" : ""}`}><span><Icon name={icon} />{label}</span><input type="file" accept="image/*" capture={camera ? "environment" : undefined} aria-label={label} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; e.target.blur(); load(file); }} /></label>
   );
   const grip = Math.max(wide, high) / 45, strip = own || (!r.below && r.back) ? 0 : place === "wall" || place === "floor" || place === "rail" ? FLOOR : high * 0.14;
   const [x, y] = spot(now, on);
@@ -285,7 +292,7 @@ export function InPlace({ l, variants, views = [], onClose }: { l: Row; variants
           {spins && <button type="button" className="round soft" aria-label="Show another side" title="Show another side" onClick={() => change(on, { look: (now.look + 1) % looks.length })}><Icon name="spin" /></button>}
         </div>}
         {many && <div className="wall-more" role="group" aria-label={tx("แปะเพิ่ม", "Add another")}>
-          {looks.map((v, i) => <button type="button" key={i} aria-label={`Add sticker ${i + 1}`} disabled={busy || items.length >= 20} onClick={() => { setItems([...items, { look: i, at: null, zoom: own ? now.zoom : 1, angle: ((items.length * 37) % 30) - 15 }]); setOn(items.length); }}><img src={v.src} alt="" /><Icon name="plus" /></button>)}
+          {looks.map((v, i) => <button type="button" key={i} aria-label={`Add sticker ${i + 1}`} disabled={busy || items.length >= 20} onClick={() => { setItems([...items, { look: i, at: emptiest(), zoom: own ? now.zoom : 1, angle: ((items.length * 37) % 30) - 15 }]); setOn(items.length); }}><img src={v.src} alt="" /><Icon name="plus" /></button>)}
           {items.length > 1 && <button type="button" className="round soft" aria-label="Take this one off" title="Take this one off" onClick={() => { setItems(items.filter((_, i) => i !== on)); setOn(Math.max(0, on - 1)); }}><Icon name="trash" /></button>}
         </div>}
         <div className="wall-pick">
