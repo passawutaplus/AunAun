@@ -38,7 +38,7 @@ import LoadError from "../shell/LoadError";
 import { tu } from "../text/upload";
 import BasicEditor, { mediaSrc } from "../upload/BasicEditor";
 import { AttachmentsField, CreditsField } from "../upload/ExtrasFields";
-import { AiField, CatalogField, LicenseField, ToolsField } from "../upload/MetaFields";
+import { AiField, CatalogField, ToolsField } from "../upload/MetaFields";
 import { UpSelect } from "../upload/UpSelect";
 import {
   basicCoverId,
@@ -77,6 +77,7 @@ import { firstStepPhase, isFirstStepTag } from "../firststep/firstStep";
 import { firstStepTagFits, hasFirstStepTag, withFirstStepTag } from "../upload/firstStepTags";
 import { AwardsField } from "../upload/AwardsField";
 import { awt } from "../text/awards";
+import { WorkSafety } from "../worksafety/WorkSafety";
 
 type Status = "new" | "Draft" | "Published" | "Private";
 
@@ -596,8 +597,8 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
 
   // ---------- editing ----------
 
-  const setField = <K extends "title" | "desc" | "tags" | "year" | "ask" | "licenseNote">(k: K, v: string) => h.update((dd) => ({ ...dd, [k]: v }), k);
-  const setMeta = (p: Partial<Pick<Draft, "tools" | "catalogIds" | "license" | "ai" | "awards">>) => h.update((dd) => ({ ...dd, ...p }));
+  const setField = <K extends "title" | "desc" | "tags" | "year" | "ask">(k: K, v: string) => h.update((dd) => ({ ...dd, [k]: v }), k);
+  const setMeta = (p: Partial<Pick<Draft, "tools" | "catalogIds" | "ai" | "awards">>) => h.update((dd) => ({ ...dd, ...p }));
   const cancelTag = (u: TaggedUserSummary) => {
     const inviteId = credits.inviteIds[u.user_id];
     if (!inviteId) return;
@@ -767,8 +768,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     if (busy) return;
     if (!ready.ready) {
       setTried(true);
-      // The licence terms live under More.
-      if (!ready.hasLicense) setMoreOpen(true);
       return;
     }
     if (isEditPub) {
@@ -823,12 +822,12 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
     }
   };
 
-  /** "ลงงานต่อ": a new work of mine; description, tags, tools, licence, AI, catalogs and the layout rows stay (mock `again`). */
+  /** "ลงงานต่อ": a new work of mine; description, tags, tools, AI, catalogs and the layout rows stay (mock `again`). */
   const again = () => {
     liveCreated.delete(workId);
     const id = crypto.randomUUID();
     // A new work: after entries close it can't carry #Firststep over from the last one.
-    const keep = { desc: d.desc, tags: fsRefuse(d.tags, true), tools: d.tools, license: d.license, licenseNote: d.licenseNote, ai: d.ai };
+    const keep = { desc: d.desc, tags: fsRefuse(d.tags, true), tools: d.tools, ai: d.ai };
     const next = { ...emptyDraft(bid()), rows: d.rows, slotTexts: d.slotTexts, ...keep, catalogIds: canCatalog ? d.catalogIds : [] };
     live.current = { mode, d: next, status: "new", workId: id, owner: uid, cats: canCatalog ? cats : null, credits: NO_CREDITS, tagged: [], mine: true };
     savedFp.current = null;
@@ -927,6 +926,12 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
               </button>
             ))}
           </div>
+          <WorkSafety
+            uid={uid}
+            name={profile?.username ?? ""}
+            isNew={!opened && owner === uid}
+            free={!hasContent(d) && !leaveOpen && !pvOpen && !confirmOpen && !fsInfoOpen && !pubKind}
+          />
         </div>
 
         <div className="up-wrap">
@@ -1120,13 +1125,6 @@ function UploadEditor({ uid, ownerId, opened }: { uid: string; ownerId: string; 
                   upload={uploadAttachment}
                   onAdd={(a) => h.update((dd) => ({ ...dd, assets: [...dd.assets, a] }))}
                   onRemove={(id) => h.update((dd) => ({ ...dd, assets: dd.assets.filter((x) => x.id !== id) }))}
-                />
-                <LicenseField
-                  value={d.license}
-                  note={d.licenseNote}
-                  missing={tryMiss && !ready.hasLicense}
-                  onChange={(license) => setMeta({ license })}
-                  onNote={(v) => setField("licenseNote", v)}
                 />
                 <AiField value={d.ai} onChange={(ai) => setMeta({ ai })} />
               </div>

@@ -16,6 +16,8 @@ export type CloudPrefs = {
   firstWorkLater?: boolean;
   /** "Post your first work" prompt: "don't show again" was ticked (redesign/firstwork). */
   firstWorkOff?: boolean;
+  /** The work-safety popup on New Work was seen and closed once (redesign/worksafety). */
+  workSafetySeen?: boolean;
   /** Guide tour progress per page (see lib/guideTours.ts) */
   tours?: Record<string, { v: number; done?: boolean; off?: boolean }>;
 };
