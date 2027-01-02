@@ -84,6 +84,16 @@ Either side can report a conversation; our team can read it until it is closed w
 
 `VITE_MARKET_PREVIEW=true`, `VITE_REDESIGN=true`, `VITE_SITE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `MARKET_DATABASE_URL` (login `mkt_app`), `STRIPE_SANDBOX_API_KEY` (`sk_test_…`, the owner enters it; without it payments are simulated, a live key is ignored).
 
+## The page of a shop, deals and the + in a chat
+
+All in `sql/023_shop_front.sql`; until it is installed these parts stay hidden or plain (`LATER`).
+
+- `storefront.tsx`: a cover (or the newest works), rows that fill themselves (Picks = pinned works, Hot deals, New, Best sellers) and up to 12 categories the artist makes. `?in=` opens one part, so every part can be shared. Under 7 works there are no rows, with one or two works no tabs for them either.
+- A deal lowers `listings.price_satang` itself, so cart, checkout, refunds and receipts need to know nothing. `deals.was` keeps the old price of the work and each option; `tick()` gives it back at the end of the last day in Bangkok. Not after a price went up in the last 7 days, 7 days between deals, 31 days at most, never under ฿20; the price can't be edited meanwhile.
+- `send.tsx`: everything sent besides words, as `messages.card`. Works and coupons show as they are today. A post is looked up by our server on the main site, never taken from the browser.
+- `shop_look.hello` answers a buyer's first message of the day; only the shop can read it and its ready replies (`my_replies()`).
+- `calm()` in `api/market.js` slows a script down to 40 changes in 10 seconds for each person and server. It is no wall: samecor.com needs one in front.
+
 ## Before samecor.com
 
 Check that a shop's profile is the signed-in person's own · replace the stand-in artist follow with the site's own · title and picture in the preview of shared work and shop links · take the acting person from the signed-in session instead of the role switcher and the made-up log-in · KYC pictures in private storage, deleted on time · carrier status from a tracking service, so delivery (and the 7 days) starts by itself · Stripe webhook (`payment_succeeded()` is ready for it) · real picture and file uploads · written answers from a lawyer, the Bank of Thailand and Stripe about holding artists' money · 中文 words · bank account numbers encrypted (now plain text that only our own role can read) · Stripe's answer about the card fee · card disputes (chargebacks) · receipts to each person's own mail · tax invoices once VAT-registered · slips checked with the bank or a slip service · an accountant's word that only the commission is our income · ETDA's digital platform notice · then the flag.

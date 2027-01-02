@@ -26,7 +26,7 @@ async function runBot(bot, url, out) {
   };
   const api = async (body) => { const r = await fetch(`${url}/api/market`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
   /** As this person; throws the rule's name. */
-  const call = async (who, name, ...args) => { const r = await api({ op: "call", actor: WHO[who] ?? null, name, args }); if (r.error) throw new Error(r.error); return r.v; };
+  const call = async (who, name, ...args) => { let r; for (let i = 0; i < 12; i++) { r = await api({ op: "call", actor: WHO[who] ?? null, name, args }); if (r.error !== "slow_down") break; await new Promise((ok) => setTimeout(ok, 1000)); } if (r.error) throw new Error(r.error); return r.v; };
   const read = async (who, name, args = []) => { const r = await api({ op: "read", actor: WHO[who] ?? null, name, args }); if (r.error) throw new Error(r.error); return r.v; };
   const refused = async (run, code) => { try { await run(); } catch (e) { if (!code || [].concat(code).includes(e.message)) return true; throw new Error(`refused with ${e.message}, expected ${code}`); } throw new Error("was allowed"); };
 

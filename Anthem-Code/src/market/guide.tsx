@@ -221,7 +221,7 @@ const G = {
   shopChat: {
     title: "Talking to buyers", art: Bubble,
     lines: [
-      ["กด Make an offer เพื่อส่งราคาพิเศษ เห็นและซื้อได้คนเดียว ใช้ได้ครั้งเดียว ขายแล้วหักจากจำนวนของงานเดิม", "Press Make an offer for a special price. Only that buyer can use it, once, and it counts as a copy of the same work."],
+      ["กด + เลือกส่งงาน ผลงาน คูปอง ข้อความสำเร็จรูป หรือรูป Offer คือราคาพิเศษ เห็นและซื้อได้คนเดียว ใช้ได้ครั้งเดียว ขายแล้วหักจากจำนวนของงานเดิม", "Press + to send works, posts, coupons, ready replies or a photo. An Offer is a special price. Only that buyer can use it, once, and it counts as a copy of the same work."],
       ["ตกลงเรื่องเงินในตะกร้าเท่านั้น ชวนโอนนอกระบบ ร้านถูกพัก", "Money goes through the cart only. Asking for a direct transfer gets a shop paused."],
       ["ทีมงานเปิดอ่านได้เฉพาะเมื่อออเดอร์หรือแชทนั้นถูกแจ้ง", "Our team can read a conversation only when it, or an order in it, is reported."],
       ["อีกฝ่ายพิมพ์คนละภาษา เราแปลให้ด้วยบริการของ Google กด Original เพื่อดูต้นฉบับ หรือ Turn off ถ้าไม่อยากให้แปล", "When the other person writes in another language, we translate it with a Google service. Press Original to see their words, or Turn off to stop."],
@@ -331,6 +331,24 @@ const G = {
       ["ลูกค้าใช้ได้ทีละ 2 ใบ: ของงาน 1 ใบ ของค่าส่ง 1 ใบ ใบละครั้งต่อคน", "A buyer can use two together: one for the works, one for the shipping. Each once per person."],
       ["คืนเงินเมื่อไร ลูกค้าได้คืนเท่าที่จ่ายจริง", "A refund is what the buyer really paid."],
       ["ส่งให้คนที่ถูกใจงานได้สัปดาห์ละครั้ง คุณเห็นแค่จำนวนคน", "You can send one to people who liked a work once a week. You see how many, never who."],
+    ],
+  },
+  deals: {
+    title: "Hot deals",
+    art: () => <Split parts={[[8, "฿800", ["ราคาช่วงดีล", "Deal price"]], [2, "−20%", ["คุณลดให้", "You take off"]]]} />,
+    lines: [
+      ["ราคากลับเป็นเดิมเองเมื่อถึงวันจบ", "The old price comes back by itself on the last day."],
+      ["คนที่ถูกใจงานได้แจ้งเตือนทันที", "People who liked the work are told at once."],
+      ["ใช้คู่กับคูปองได้ คูปองลดจากราคาดีล", "Coupons still work, and count from the deal price."],
+      ["เพิ่งขึ้นราคา ต้องรอ 7 วันก่อนลด ลูกค้าจะได้เห็นส่วนลดจริง", "A price that just went up waits 7 days, so the discount is a real one."],
+    ],
+  },
+  shopCats: {
+    title: "Your shop's categories", art: () => <Split parts={[[4, "Auto", ["ขึ้นเอง", "By itself"]], [6, "Yours", ["คุณสร้าง", "You make"]]]} />,
+    lines: [
+      ["Hot deals, New, Best sellers ขึ้นเอง ปิดได้", "Hot deals, New and Best sellers fill themselves. Switch off what you don't want."],
+      ["หมวดของคุณ ตั้งชื่อเอง 1 งานอยู่ได้หลายหมวด", "Name your own. One work can be in several."],
+      ["เปิดหมวดแล้วกดแชร์ ได้ลิงก์ของหมวดนั้น", "Open a category and press Share for a link to it."],
     ],
   },
   coupons: {

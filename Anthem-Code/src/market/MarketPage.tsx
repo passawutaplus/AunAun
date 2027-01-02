@@ -44,7 +44,7 @@ type Area = "shop" | "my" | "studio" | "admin";
 const TABS: Record<Area, [string, string, string][]> = {
   shop: [],
   my: [["", "Overview", "home"], ["orders", "Orders", "box"], ["likes", "Likes", "heart"], ["messages", "Messages", "chat"]],
-  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["discounts", "Discounts", "tag"], ["numbers", "Numbers", "chart"], ["wallet", "Wallet", "wallet"]],
+  studio: [["", "Overview", "home"], ["orders", "Orders", "box"], ["messages", "Messages", "chat"], ["works", "Works", "image"], ["page", "Shop page", "shop"], ["discounts", "Discounts", "tag"], ["numbers", "Numbers", "chart"], ["wallet", "Wallet", "wallet"]],
   admin: [["", "To do", "list"], ["orders", "Orders", "box"], ["shops", "Shops", "shop"], ["slides", "Slides", "image"], ["money", "Money", "wallet"]],
 };
 const TITLE: Record<Area, string> = { shop: "Marketplace", my: "My Shopping", studio: "My Store", admin: "Back office" };
@@ -266,7 +266,10 @@ function Shell({ m }: { m: Remote }) {
       setVersion((v) => v + 1);
     }
   }, [toast]);
-  const login = useCallback((to: string) => setNext(to), []);
+  const after = useRef<((who: string) => Promise<unknown>) | null>(null);
+  const login = useCallback((to: string, then?: (who: string) => Promise<unknown>) => { after.current = then ?? null; setNext(to); }, []);
+  // Screen readers and translators go by this.
+  useEffect(() => { const el = document.documentElement, was = el.lang; el.lang = lang === "th" ? "th" : "en"; return () => void (el.lang = was); }, [lang]);
   // `lang` is there so every page is drawn again in the other language.
   const app = useMemo<App>(() => ({ m, me, now, version, path, go, act, toast, lost, login, explain: setTopic, lang }), [m, me, now, version, path, go, act, toast, lost, login, lang]);
   // Letters and receipts are written in the language this person reads.
@@ -282,6 +285,9 @@ function Shell({ m }: { m: Remote }) {
     for (const [listing, qty] of Object.entries(guestCart.read())) await m.call(who, "cart_set", listing, qty).catch((e: Error) => { if (e.message === "own_work") toast(tx("งานของคุณเองซื้อไม่ได้ เอาออกจากตะกร้าให้แล้ว", "We took your own work out of the cart")); });
     for (const [listing, text] of Object.entries(guestCart.texts())) if (text) await m.call(who, "cart_text", listing, text).catch(() => undefined);
     guestCart.clear();
+    // The heart, the follow or the coupon they pressed before they were asked who they are.
+    const then = after.current; after.current = null;
+    if (then) await then(who).catch((e) => toast(errorText(e)));
     setNext(null);
     navigate(`${next}${next?.includes("?") ? "&" : "?"}as=${id}`);
   };

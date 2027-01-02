@@ -73,6 +73,27 @@ export const ROUNDS = Math.max(...SHOPS.map((s) => s.works.length));
 /** @param {number} n */
 const idOf = (n) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
 
+/** Which of the made-up works the demo artist Nok sells too: stickers, prints, posters, photos. */
+const MANY = [[2, 2], [2, 3], [1, 0], [1, 5], [2, 4], [2, 0], [6, 0], [6, 1], [1, 1], [2, 5]];
+
+/** Needs 023_shop_front.sql; without it the shops stay plain. @param {Promise<any>} p */
+const soft = (p) => p.catch((e) => { if (!["42883", "42P01"].includes(e.code) && e.code !== "P0001") throw e; });
+/** What an artist does by hand: categories of their own, and something at a lower price. Only where there are none yet. @param {import("./market.js").Market} m */
+async function dress(m) {
+  const shops = await m.q("service", "select id from shops where status = 'approved'");
+  for (const { id } of shops) {
+    const cats = await m.q("service", "select 1 from shop_cats where shop_id = $1", [id]).catch(() => null);
+    if (!cats) return;
+    if (cats.length) continue;
+    const works = await m.q("service", "select id, category from listings where shop_id = $1 and status = 'active' and variant_of is null and for_buyer is null order by created_at", [id]);
+    for (const c of [...new Set(works.map((w) => w.category))].filter(Boolean).slice(0, 4)) await soft(m.call(id, "shop_cat_save", null, NAMES[c] ?? "Others", works.filter((w) => w.category === c).map((w) => w.id)));
+    if (id !== WHO.nok && !/^00000000-0000-4000-8000-0000000001/.test(id)) continue;
+    for (const [i, pct] of [[1, 20], [3, 15]]) if (works[i]) await soft(m.call(id, "deal_set", works[i].id, pct, 7));
+  }
+}
+/** As an artist would call them. @type {Record<string, string>} */
+const NAMES = { painting: "Paintings", drawing: "Drawings", mixed_media: "Mixed media", monoprint: "Monoprints", handmade_print: "Handmade prints", art_print: "ภาพพิมพ์", photo_print: "Photos", poster: "โปสเตอร์", sticker: "สติกเกอร์", card: "การ์ด", book: "Zines & books", clothing: "Wear", accessory: "ของใช้", ceramic: "เซรามิก", textile: "ผ้าทอ", object: "Objects", sculpture: "Sculptures", brushes: "Files", printable: "Files" };
+
 /**
  * One work for each shop, so a call stays short; the shops open on the first. Pressing again adds only what is missing.
  * They count as testers: nothing of theirs reaches our LINE or a mailbox.
@@ -93,6 +114,12 @@ export async function seedMock(m, round) {
     await list(m, id, { ...w, title });
     added++;
   }
+  // One shop with a lot in it, to see the whole page of a shop: two of these a round.
+  for (const [i, j] of MANY.slice(round * 2, round * 2 + 2)) {
+    const w = SHOPS[i].works[j], title = `[BOT-TEST] ${w.title} · Nok`;
+    if (!(await m.q("service", "select 1 from listings where shop_id = $1 and title = $2", [WHO.nok, title])).length) { await list(m, WHO.nok, { ...w, title }); added++; }
+  }
+  if (round === ROUNDS - 1) await dress(m);
   await m.q("service", "delete from notices where user_id::text like '00000000-0000-4000-8000-0000000001%'");
   return added;
 }

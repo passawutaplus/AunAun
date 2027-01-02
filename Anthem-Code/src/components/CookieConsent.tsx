@@ -67,6 +67,7 @@ const CookieConsent = () => {
           }
           role="dialog"
           aria-label={t("region")}
+          data-cookie-bar=""
         >
           {compactAuth ? (
             <div className="pointer-events-auto rounded-2xl border border-white/40 dark:border-white/10 bg-background/60 backdrop-blur-2xl backdrop-saturate-150 p-3 text-foreground shadow-lg">

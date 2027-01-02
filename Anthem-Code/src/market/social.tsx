@@ -1,18 +1,19 @@
 import { Face } from "./face";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useBackCloses } from "@/redesign/shell/panels";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import SharePanel from "@/redesign/work/SharePanel";
 import "@/redesign/styles/work.css";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
-import { Btn, Card, Empty, Icon, useApp, useRows } from "./ui";
+import { Btn, Card, Empty, here, Icon, useApp, useRows } from "./ui";
 import { tx } from "./words";
 
 /** Do it, or ask to sign in first and come back to this page. */
 function useMine() {
   const { me, act, login } = useApp();
-  return (work: () => Promise<unknown>, done: string) => (me ? act(work, done) : login(location.pathname));
+  return (work: (who: string) => Promise<unknown>, done: string) => (me ? act(() => work(me), done) : login(here(), work));
 }
 
 /** `on` = over a picture in a list, or beside the buy button; otherwise a button with the number beside it. */
@@ -20,12 +21,29 @@ export function Like({ l, on }: { l: Row; on?: "picture" | "bar" }) {
   const { m, me } = useApp();
   const mine = useMine();
   if (l.shop_id === me) return on || !l.likes ? null : <span className="likes"><Icon name="heart" />{l.likes}</span>;
-  const press = () => mine(() => m.call(me, "like_set", l.id, !l.liked), l.liked ? tx("เอาออกจากที่ถูกใจแล้ว", "Removed from your likes") : tx("ถูกใจแล้ว ดูได้ใน My Shopping", "Liked. Find it in My Shopping"));
+  const press = () => mine((who) => m.call(who, "like_set", l.id, !l.liked), l.liked ? tx("เอาออกจากที่ถูกใจแล้ว", "Removed from your likes") : tx("ถูกใจแล้ว ดูได้ใน My Shopping", "Liked. Find it in My Shopping"));
   return (
     <button type="button" className={on === "picture" ? "heart" : on ? "counted" : "round soft counted"} aria-pressed={!!l.liked} aria-label={`Like ${l.title}${l.likes ? `, ${l.likes}` : ""}`} onClick={press}>
       <Icon name="heart" />{on !== "picture" && !!l.likes && <b>{l.likes}</b>}
     </button>
   );
+}
+
+/** The share panel is no dialog of its own: the keyboard goes in, stays in, and comes back; the phone's Back closes it. */
+function Inside({ onClose }: { onClose: () => void }) {
+  useBackCloses(true, onClose);
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null, box = document.querySelector<HTMLElement>(".sh-box"), all = () => [...(box?.querySelectorAll<HTMLElement>("a[href], button, input") ?? [])].filter((x) => x.offsetParent);
+    all()[0]?.focus();
+    const keep = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const list = all(), at = list.indexOf(document.activeElement as HTMLElement), to = e.shiftKey ? (at <= 0 ? list.length - 1 : -1) : at < 0 || at === list.length - 1 ? 0 : -1;
+      if (to >= 0) { e.preventDefault(); list[to]?.focus(); }
+    };
+    document.addEventListener("keydown", keep);
+    return () => { document.removeEventListener("keydown", keep); from?.focus({ preventScroll: true }); };
+  }, []);
+  return null;
 }
 
 /** The main site's own share panel, with a link that opens for everyone. */
@@ -35,6 +53,7 @@ export function Share({ path, title, image }: { path: string; title: string; ima
   return (
     <>
       <button type="button" className="round soft" aria-label={`Share ${title}`} onClick={() => setOpen(true)}><Icon name="share" /></button>
+      {open && <Inside onClose={() => setOpen(false)} />}
       {open && createPortal(<SharePanel url={`${location.origin}${path}`} title={title} image={image.startsWith("/") ? `${location.origin}${image}` : image} imageRatio={0.8} onClose={() => setOpen(false)} say={toast} />, document.querySelector(".sc-app") ?? document.body)}
     </>
   );
@@ -46,7 +65,7 @@ export function Follow({ shop }: { shop: Row }) {
   const mine = useMine();
   if (shop.id === me) return null;
   const on = shop.following.length > 0;
-  const set = async () => { for (const what of ["shop", "artist"]) if (shop.following.includes(what) === on) await m.call(me, "follow_set", shop.id, what, !on); };
+  const set = async (who: string) => { for (const what of ["shop", "artist"]) if (shop.following.includes(what) === on) await m.call(who, "follow_set", shop.id, what, !on); };
   return <button type="button" className="btn ghost follow" aria-pressed={on} aria-label={`${on ? "Following" : "Follow"} ${shop.name}`} onClick={() => mine(set, on ? tx("เลิกติดตามแล้ว", "Unfollowed") : tx("ติดตามแล้ว มีงานหรือโพสต์ใหม่เราบอก", "Following. We tell you about new works and posts"))}><Icon name={on ? "check" : "plus"} />{on ? "Following" : "Follow"}</button>;
 }
 

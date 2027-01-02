@@ -1,11 +1,21 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Row } from "./market";
-import { Ask, BackBtn, Btn, Card, Field, Icon, Sheet, errorText, useApp, useRows } from "./ui";
+import { Ask, BackBtn, Btn, Card, Field, here, Icon, Sheet, errorText, useApp, useRows } from "./ui";
 import { baht, day, num, toSatang, tx } from "./words";
 import { MARKET_LINKS } from "./flag";
+import { PickWorks } from "./storefront";
+
+/** Works at a lower price until a date, by work. null = not known yet. */
+export function useDeals(): Map<string, Row> | null {
+  const rows = useRows("deals");
+  return useMemo(() => rows && new Map(rows.map((d) => [d.id, d])), [rows]);
+}
+export const wasPrice = (d: Row, l: Row): number => d.was[l.id] ?? l.price_satang;
+export const percentOff = (d: Row) => `−${d.pct}%`;
 
 /** What a code makes of a price: cut_price() in the database counts the same. */
-export const cutPrice = (satang: number, pct: number) => Math.min(satang, Math.max(Math.round((satang * (100 - pct)) / 10000) * 100, 1000));
+export const cutPrice = (satang: number, pct: number, least = 1000) => Math.min(satang, Math.max(Math.round((satang * (100 - pct)) / 10000) * 100, least));
+const DEAL_LEAST = 2000;
 
 /** A shop's coupon: a percentage, an amount, or the shipping (`off_satang` empty = all of it). Before 020_coupons.sql every one is a percentage. */
 const kindOf = (c: Row): "pct" | "amount" | "ship" => c.kind ?? "pct";
@@ -36,11 +46,11 @@ export function Codes({ shop, work, price }: { shop: string; work?: string; pric
   const rows = useRows("codesFor", [shop, work ?? null]);
   const [open, setOpen] = useState(false);
   if (!rows?.length) return null;
-  const keep = (c: Row) => (me ? act(() => m.call(me, c.kind ? "shop_code_keep" : "shop_code_use", c.code), tx("เก็บแล้ว ใช้ให้ในตะกร้า", "Collected. It works in your cart")) : login(location.pathname));
+  const keep = (c: Row) => (me ? act(() => m.call(me, c.kind ? "shop_code_keep" : "shop_code_use", c.code), tx("เก็บแล้ว ใช้ให้ในตะกร้า", "Collected. It works in your cart")) : login(here(), (who) => m.call(who, c.kind ? "shop_code_keep" : "shop_code_use", c.code)));
   return (
     <>
       <button type="button" className="codes" onClick={() => setOpen(true)}>
-        <span className="lab">Coupons</span><span className="minis">{rows.slice(0, 3).map((c) => <span key={c.code}>{couponName(c)}</span>)}</span><Icon name="right" />
+        <span className="lab">Coupons</span><span className="minis">{rows.slice(0, 2).map((c) => <span key={c.code}>{couponName(c)}</span>)}</span>{rows.length > 2 && <small>+{rows.length - 2}</small>}<Icon name="right" />
       </button>
       {open && (
         <Sheet title="Coupons" info="coupons" onClose={() => setOpen(false)}>
@@ -105,6 +115,7 @@ export function Discounts() {
   const liked = works.filter((l) => l.likes > 0 && l.status === "active").sort((a, b) => b.likes - a.likes);
   return (
     <div className="stack">
+      <Deals works={works} />
       <Card title="Coupons" info="discounts" side={<Btn onClick={() => setEdit({})}>New coupon</Btn>}>
         {rows.map((c) => (
           <div className="line code-row" key={c.code} data-off={on(c) ? undefined : ""}>
@@ -130,17 +141,60 @@ export function Discounts() {
   );
 }
 
+/** A lower price until a date. The old one comes back by itself. */
+function Deals({ works }: { works: Row[] }) {
+  const { m, me } = useApp();
+  const deals = useDeals();
+  const [edit, setEdit] = useState<Row | null>(null);
+  if (!deals) return null;
+  const on = works.filter((l) => deals.has(l.id));
+  return (
+    <Card title="Hot deals" info="deals" side={<Btn onClick={() => setEdit({})}>New deal</Btn>}>
+      {on.map((l) => { const d = deals.get(l.id)!; return (
+        <div className="line thin deal-row" key={l.id}><img src={l.image} alt="" /><div><b>{l.title}{l.status === "hidden" && <span className="tag">Hidden</span>}</b><small><s>{baht(wasPrice(d, l))}</s> {baht(l.price_satang)}</small><small>{percentOff(d)} · {tx("ถึง", "Until")} {day(d.ends_at)}</small></div>
+          <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button><Ask link label="End" title={`End the deal on ${l.title}?`} sub={tx(`ราคากลับเป็น ${baht(wasPrice(d, l))} ทันที`, `The price goes back to ${baht(wasPrice(d, l))} at once`)} ok="End it" run={() => m.call(me, "deal_end", l.id)} done={tx("จบดีลแล้ว", "Ended")} /></span></div>
+      ); })}
+      {!on.length && <p className="th">{tx("ยังไม่มีงานลดราคา", "Nothing on a deal")}</p>}
+      {edit && <DealForm l={edit} works={works} deals={deals} onClose={() => setEdit(null)} />}
+    </Card>
+  );
+}
+function DealForm({ l, works, deals, onClose }: { l: Row; works: Row[]; deals: Map<string, Row>; onClose: () => void }) {
+  const { m, me, act, toast } = useApp();
+  const was = l.id ? deals.get(l.id) : undefined;
+  const [on, setOn] = useState<string[]>(l.id ? [l.id] : []), [pct, setPct] = useState(String(was?.pct ?? 20)), [days, setDays] = useState(was ? "0" : "7");
+  const free = works.filter((w) => w.status === "active" && !deals.has(w.id) && !(w.edition_total != null && w.sold >= w.edition_total));
+  const first = works.find((w) => w.id === on[0]);
+  const save = async () => {
+    // One by one: a work that can't have a deal doesn't stop the others.
+    const wrong: string[] = []; let why: unknown;
+    await act(async () => { for (const id of on) await m.call(me, "deal_set", id, num(pct), num(days)).catch((e) => { wrong.push(id); why ??= e; if (on.length === 1) throw e; }); });
+    if (!wrong.length) { toast(tx("เริ่มลดราคาแล้ว", "The deal is on")); return onClose(); }
+    if (on.length > 1) { toast(`${tx(`${wrong.length} งานลดไม่ได้`, `${wrong.length} can't have one`)}: ${errorText(why)}`); setOn(wrong); }
+  };
+  return (
+    <Sheet title={was ? "Edit deal" : "New deal"} sub={was ? l.title : undefined} info="deals" look={was ? undefined : "wide"} onClose={onClose}>
+      {!was && (free.length ? <PickWorks works={free} on={on} onChange={setOn} /> : <p className="th">{tx("ไม่มีงานที่ลดราคาได้ตอนนี้", "No work can have a deal now")}</p>)}
+      {(was || free.length > 0) && <><Pct value={pct} onChange={setPct} />
+      <Field label={was ? "Until" : "For"}><select value={days} onChange={(e) => setDays(e.target.value)}>{was && <option value="0">Keep {day(was.ends_at)}</option>}{["1", "3", "7", "14", "30"].map((d) => <option key={d} value={d}>{d} {d === "1" ? "day" : "days"}{was ? " from today" : ""}</option>)}</select></Field></>}
+      {first && <Sum name={on.length > 1 ? first.title : undefined} least={DEAL_LEAST} price={was ? wasPrice(was, first) : first.price_satang} pct={pct} />}
+      <div className="acts end"><BackBtn /><Btn disabled={!on.length || !okPct(pct)} onClick={save}>{was ? "Save" : on.length > 1 ? `Start ${on.length} deals` : "Start deal"}</Btn></div>
+    </Sheet>
+  );
+}
+
 const PCTS = [5, 10, 15, 20, 30, 50];
 const Pct = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <div><span className="lab">Discount</span><div className="chips">{PCTS.map((n) => <button type="button" key={n} aria-pressed={value === String(n)} onClick={() => onChange(String(n))}>{n}%</button>)}
+  <div><span className="lab">Discount</span><div className="chips wrap">{PCTS.map((n) => <button type="button" key={n} aria-pressed={value === String(n)} onClick={() => onChange(String(n))}>{n}%</button>)}
     <label className="pct-own"><input inputMode="numeric" aria-label="Another percentage" placeholder="5–70" value={PCTS.includes(Number(value)) ? "" : value} onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 2))} />%</label></div></div>
 );
 const okPct = (v: string) => num(v) >= 5 && num(v) <= 70;
 /** Who pays for it, in baht. */
-const Sum = ({ price, pct, max }: { price: number; pct: string; max?: number | null }) => {
+const Sum = ({ price, pct, max, least, name }: { least?: number; name?: string; price: number; pct: string; max?: number | null }) => {
   if (!okPct(pct)) return <p className="box">{tx("ลดได้ 5 ถึง 70%", "From 5 to 70%")}</p>;
+  if (least && cutPrice(price, num(pct), 0) < least) return <p className="box">{name && `${name}: `}{tx(`ลดแล้วต้องเหลืออย่างน้อย ${baht(least)}`, `It must still cost at least ${baht(least)}`)}</p>;
   const now = Math.max(cutPrice(price, num(pct)), price - (max ?? price));
-  return <p className="box">{tx(`งาน ${baht(price)} ลูกค้าจ่าย ${baht(now)} คุณได้ ${baht(now - Math.round(now / 10))}`, `A work of ${baht(price)}: the buyer pays ${baht(now)}, you get ${baht(now - Math.round(now / 10))}`)}</p>;
+  return <p className="box">{name && `${name}: `}{tx(`งาน ${baht(price)} ลูกค้าจ่าย ${baht(now)} คุณได้ ${baht(now - Math.round(now / 10))}`, `A work of ${baht(price)}: the buyer pays ${baht(now)}, you get ${baht(now - Math.round(now / 10))}`)}</p>;
 };
 
 /** What the artist picks first. The two for shipping are one kind in the database. */
@@ -158,8 +212,8 @@ function CodeForm({ c, works, onClose }: { c: Row; works: Row[]; onClose: () => 
   const sum = (v: string) => (v.trim() ? toSatang(v) : 0);
   const off = sum(f.off), min = sum(f.min), least = Math.ceil(off / 700) * 1000;
   // A name to start with: the shop's, then what it does.
-  const shop = String(works[0]?.shop ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-  const idea = `${shop}${f.kind === "pct" ? f.pct : f.kind === "free" ? "FREE" : f.kind === "ship" ? `SHIP${Math.round(off / 100) || ""}` : `OFF${Math.round(off / 100) || ""}`}`;
+  const shop = String(useRows("shop", [me])?.[0]?.name ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const idea = `${shop || "SHOP"}${f.kind === "pct" ? f.pct : f.kind === "free" ? "FREE" : f.kind === "ship" ? `SHIP${Math.round(off / 100) || ""}` : `OFF${Math.round(off / 100) || ""}`}`;
   const code = f.code.replace(/\s/g, "").toUpperCase() || idea;
   const price = works.find((l) => l.id === f.work)?.price_satang ?? 100000;
   const row = { kind: ship ? "ship" : f.kind, pct: num(f.pct), off_satang: f.kind === "amount" || f.kind === "ship" ? off : null, max_satang: f.kind === "pct" && sum(f.max) ? sum(f.max) : null, min_satang: min, title: ship ? undefined : works.find((l) => l.id === f.work)?.title, code, ends_at: new Date(Date.now() + num(f.days) * 864e5).toISOString() } as unknown as Row;

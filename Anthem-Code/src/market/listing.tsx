@@ -1,3 +1,5 @@
+import { useDeals } from "./deals";
+import { CatChips } from "./storefront";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getWork } from "@/server/queries/work";
 import { COLOURS, coloursOf, ROOMS } from "./colours";
@@ -38,6 +40,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? "",
     ai: l?.ai_use ?? "none", price: money(l?.price_satang), ship: money(l?.shipping_satang), more: money(l?.shipping_extra_satang), weight: count(l?.weight_g), parcel: l?.parcel ?? "", of: count(l?.edition_size), stock: count(l?.edition_total), file: "", link: "", post: l?.post ? postLink(l.post) : "",
     colours: null as string[] | null, views: null as string[] | null, placeOff: null as boolean | null, rooms: null as string[] | null, asks: null as { on: boolean; ask: string; max: string; must: boolean } | null,
+    cats: null as string[] | null,
     ...startHeads(l),
   };
   const [first] = useState<typeof start>(() => (l || post ? start : { ...start, ...draftOf(me) }));
@@ -55,6 +58,8 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
   const colours = f.colours ?? (same && was?.colours?.length ? (was.colours as string[]) : auto), rooms = f.rooms ?? (was?.rooms as string[] | undefined) ?? [];
   const asks = f.asks ?? { on: !!was?.ask, ask: was?.ask ?? "", max: String(was?.ask_max ?? 30), must: !!was?.ask_must };
   const setAsks = (more: Partial<typeof asks>) => setF((v) => ({ ...v, asks: { ...asks, ...more } }));
+  const shopCats = useRows("shopCats", [me]) ?? [], inCats = f.cats ?? shopCats.filter((c) => l && c.works.includes(l.id)).map((c) => c.id as string);
+  const deal = useDeals()?.get(l?.id);
   const photos = f.photos ?? extra ?? [];
   // "See it in place": the cover by itself, or pictures made for it.
   const madeViews = useRows(l ? "viewsOf" : null, [l?.id])?.[0]?.views as string[] | undefined;
@@ -122,7 +127,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     <div className="chips">{KINDS.map(([k, v]) => <button type="button" key={k} disabled={locked} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k, category: cat && fitsKind(cat, k) ? f.category : "" })}>{v}</button>)}</div>
   </>;
   const table = (cols: Col[], fields: ReactNode) => (
-    <OptionTable rows={rows} cols={cols} cell={cell} errors={errors} tried={tried} onChange={setCells} image={(c) => f.pics[c.key.split("|")[0]] || f.image}>{fields}</OptionTable>
+    <OptionTable rows={rows} cols={cols} cell={cell} fixed={!!deal} errors={errors} tried={tried} onChange={setCells} image={(c) => f.pics[c.key.split("|")[0]] || f.image}>{fields}</OptionTable>
   );
   const prices = rows.map((c) => toSatang(cell(c).price)).filter(Boolean).sort((a, b) => a - b);
   const span = !prices.length ? "" : prices[0] === prices.at(-1) ? baht(prices[0]) : `${baht(prices[0])} – ${baht(prices.at(-1)!)}`;
@@ -145,6 +150,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       <Field label="Category *" bad={show.category}><select aria-label="Category" value={f.category} disabled={locked && !!l?.category} onChange={on("category")}><option value="">{tx("เลือก", "Choose")}</option>{CATEGORIES.filter((c) => fitsKind(c, f.kind)).map((c) => <option key={c.key} value={c.key}>{catName(c)}</option>)}</select></Field>
       {!l && alike.length > 0 && <Field label="Copy details from" hint={tx("ลงงานคล้ายกันได้เร็วขึ้น", "Quicker for similar works")}><select aria-label="Copy details from" value="" onChange={(e) => { const w = alike.find((x) => x.id === e.target.value); if (w) setF((v) => ({ ...v, specs: w.specs, ship: v.ship || money(w.shipping_satang), more: v.more || money(w.shipping_extra_satang), weight: v.weight || count(w.weight_g), parcel: v.parcel || w.parcel })); }}><option value="">{tx("เลือกงาน", "Choose a work")}</option>{alike.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></Field>}
     </> },
+    { key: "shop", label: "Shop categories", needs: [], say: shopCats.filter((c) => inCats.includes(c.id)).map((c) => c.title).join(", ") || tx("ไม่มี", "None"), body: <CatChips cats={shopCats} on={inCats} onChange={(cats) => setF((v) => ({ ...v, cats }))} /> },
     { key: "details", label: "Details", needs: ["specs"], say: cat ? which.length ? `${tx("ขาด", "Missing")} ${which.join(", ")}` : `${asked(cat, specs).filter((x) => filled(x, specs)).length} / ${asked(cat, specs).length}` : tx("เลือกหมวดก่อน", "Choose a category first"), body: cat
       ? <SpecForm key={cat.key} c={cat} value={specs} tried={tried} kept={fixed ? l!.specs : undefined} sized={sized >= 0} onChange={(next) => setF({ ...f, specs: next })} />
       : <p className="box">{tx("เลือกหมวดก่อน ช่องรายละเอียดจะขึ้นตามหมวดนั้น", "Choose a category and its details appear here")}</p> },
@@ -163,7 +169,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
     { key: "price", label: print ? "Price and stock" : "Price", needs: has ? ["table"] : ["price", "of", "stock"], info: print ? "stock" : "commission", say: has ? span : price ? `${baht(price)}${print ? ` · ${f.stock || f.of || tx("ไม่จำกัด", "Open edition")}` : ""}` : "", body: has
       ? rows.length ? table(["price", "of", "stock"], <p className="th">{tx("คุณได้ 90% ของราคา · Edition คือจำนวนที่พิมพ์ทั้งหมด ว่าง = ไม่จำกัด", "You get 90 % of the price · Edition is how many will ever exist, empty = open")}<Info about="commission" /></p>) : <p className="box">{tx("ใส่ตัวเลือกก่อน แล้วตารางราคาจะขึ้นที่นี่", "Add your options first and their prices appear here")}</p>
       : <>
-        <Field label="Price (THB) *" info="commission" bad={show.price} hint={price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input aria-label="Price (THB)" inputMode="decimal" value={f.price} disabled={!!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
+        <Field label="Price (THB) *" info="commission" bad={show.price} hint={deal ? tx("กำลังลดราคาอยู่ แก้ราคาได้หลังจบดีล", "On a deal. Change the price after it ends") : price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input aria-label="Price (THB)" inputMode="decimal" value={f.price} disabled={!!deal || !!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
         {print && <div className="two-up">
           <Field label="Edition size" info="certificate" bad={show.of} hint={locked ? held ? tx("มีคนกำลังจ่าย รอสักครู่", "Someone is paying, wait a moment") : tx("ขายแล้ว เปลี่ยนไม่ได้", "Sold, so it is fixed") : tx("ว่าง = ไม่จำกัด", "Empty = open edition")}><input inputMode="numeric" value={f.of} disabled={locked} onChange={on("of")} /></Field>
           {!locked && <Field label="Ready now" info="stock" bad={show.stock} hint={f.of.trim() ? tx("ว่าง = ทั้งหมด", "Empty = all of them") : tx("ว่าง = พิมพ์ตามสั่ง", "Empty = print on demand")}><input inputMode="numeric" value={f.stock} onChange={on("stock")} /></Field>}
@@ -253,6 +259,7 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       });
       // Until 019_decide_and_tools.sql is installed there is no place for this; the work is saved all the same.
       await m.call(me, "listing_extra", id, { colours, rooms, ...(f.views ? { views: f.views } : {}), ...(f.placeOff !== null ? { place_off: f.placeOff } : {}), ...(!digital && asks.on ? { ask: asks.ask.trim(), ask_max: num(asks.max), ask_must: asks.must } : {}) }).catch((e: Error) => { if (e.message !== "not_yet") throw e; });
+      if (f.cats) await m.call(me, "shop_cats_of", id, f.cats).catch((e: Error) => { if (e.message !== "not_yet") throw e; });
       if (postId(f.post) !== (l?.post ?? "")) await m.call(me, "listing_post", id, postId(f.post));
       if (!l && !post) dropDraft(me);
     }, tx("บันทึกแล้ว", "Saved"))) onClose();
@@ -368,13 +375,14 @@ type Col = "price" | "of" | "stock" | "ship" | "more" | "weight";
 const COLS: Record<Col, [label: string, hint: string]> = { price: ["Price", "฿"], of: ["Edition", "∞"], stock: ["Ready now", ""], ship: ["Shipping", "฿"], more: ["Extra piece", "฿"], weight: ["Weight (g)", ""] };
 
 /** One line for every option. The first line fills all of them at once. */
-function OptionTable({ rows, cols, cell, errors, tried, onChange, image, children }: { rows: Combo[]; cols: Col[]; cell: (c: Combo) => Cell; errors: Map<string, Partial<Cell>>; tried: boolean; onChange: (more: Record<string, Cell>) => void; image: (c: Combo) => string; children: ReactNode }) {
+function OptionTable({ rows, cols, cell, errors, tried, onChange, image, children, fixed }: { fixed?: boolean; rows: Combo[]; cols: Col[]; cell: (c: Combo) => Cell; errors: Map<string, Partial<Cell>>; tried: boolean; onChange: (more: Record<string, Cell>) => void; image: (c: Combo) => string; children: ReactNode }) {
   const [all, setAll] = useState<Partial<Cell>>({});
   const typed = cols.filter((k) => all[k]?.trim());
-  const stays = (c: Combo, k: Col) => (k === "of" || k === "stock") && !!c.was || (k === "price" && !!c.gone);
+  const stays = (c: Combo, k: Col) => (k === "of" || k === "stock") && !!c.was || (k === "price" && (fixed || !!c.gone));
   return (
     <div className="opt-table">
       {children}
+      {fixed && cols.includes("price") && <p className="box">{tx("กำลังลดราคาอยู่ แก้ราคาได้หลังจบดีล", "On a deal. Change the prices after it ends")}</p>}
       {rows.length > 1 && (
         <div className="opt-row all"><b>Set all</b>
           {cols.map((k) => <label key={k}><span>{COLS[k][0]}</span><input inputMode="decimal" aria-label={`${COLS[k][0]}, all`} value={all[k] ?? ""} placeholder={COLS[k][1]} onChange={(e) => setAll({ ...all, [k]: e.target.value })} /></label>)}

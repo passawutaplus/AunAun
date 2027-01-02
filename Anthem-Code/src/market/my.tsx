@@ -100,7 +100,7 @@ function Orders() {
   if (!rows) return null;
   const views = <div className="chips views"><button type="button" aria-pressed={!certs} onClick={() => go("orders")}>Orders</button><button type="button" aria-pressed={certs} onClick={() => go("orders?view=certificates")}>Certificates</button></div>;
   if (certs) return <Certificates views={views} />;
-  if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} action={<Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>} />;
+  if (!rows.length) return <div className="stack"><Unpaid /><Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} action={<Btn onClick={() => go(MARKET_LINKS.shop)}>Browse works</Btn>} /></div>;
   const shown = rows.filter((o) => inGroup(show, o.status));
   return (
     <div className="stack">

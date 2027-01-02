@@ -216,6 +216,7 @@ function Shops() {
   const words = find.trim().toLowerCase();
   const has = (...t: string[]) => t.join(" ").toLowerCase().includes(words);
   const open = works.filter((l) => has(l.title, l.shop));
+  const none = <p className="th">{tx("ไม่พบที่ตรง", "Nothing found")}</p>;
   return (
     <div className="stack">
       <input type="search" aria-label="Search shops and works" placeholder="Shop or work" value={find} onChange={(e) => setFind(e.target.value)} />
@@ -225,8 +226,10 @@ function Shops() {
             <div><b>{s.name}</b><small>{s.works} works · {baht(s.sales)}{s.away && ` · ${tx("พักร้อนถึง", "On vacation until")} ${day(s.vacation_until)}`}</small></div><span className={s.status === "approved" ? "tag ok" : "tag"}>{SHOP[s.status]}</span>
           </button>
         ))}
+        {!shops.some((s) => has(s.name, s.profile)) && none}
       </Card>
       <Card title="Works">
+        {!open.length && none}
         <div className="tiles-works">{open.map((l) => <div key={l.id}><button type="button" onClick={() => go(`/market/work/${l.id}`)}><img src={l.image} alt="" /></button><div><b>{l.title}</b><small>{l.shop} · {baht(l.price_satang)}{l.status === "hidden" ? " · Hidden" : l.gone && " · Sold"}</small>
           <Ask link label="Take down" title={`Take down ${l.title}?`} sub={tx("ศิลปินจะเห็นเหตุผล", "The artist sees your reason")} field="Reason" run={(t) => m.call(me, "listing_remove", l.id, t)} done={tx("นำออกแล้ว", "Taken down")} /></div></div>)}</div>
       </Card>

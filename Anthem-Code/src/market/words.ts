@@ -114,6 +114,18 @@ export const ERRORS: Record<string, [string, string]> = {
   text_off: ["งานนี้ไม่ได้ใส่ข้อความ", "This work takes no text"],
   text_stays: ["งานที่ทำตามข้อความของคุณคืนเพราะเปลี่ยนใจไม่ได้ ถ้าเสียหายหรือผิดแจ้งได้ตามปกติ", "A work made with your text can't go back for a change of mind. Damaged or wrong still counts"],
   gift_long: ["ข้อความการ์ดไม่เกิน 300 ตัว", "300 letters at most for the card"],
+  cats_full: ["มีได้ 12 หมวด", "12 categories at most"],
+  cat_name: ["ตั้งชื่อหมวด 1–30 ตัว", "A name of 1 to 30 letters"],
+  cat_twice: ["มีหมวดชื่อนี้แล้ว", "There is one with this name already"],
+  replies_full: ["เก็บได้ 12 ข้อความ", "12 replies at most"],
+  reply_length: ["ข้อความละ 1–300 ตัว", "1 to 300 letters each"],
+  deal_on: ["งานนี้กำลังลดราคาอยู่ จบดีลก่อนแล้วค่อยแก้ราคา", "This work is on a deal. End it before changing the price"],
+  deal_soon: ["งานนี้เพิ่งจบดีล เริ่มใหม่ได้หลังจบ 7 วัน", "This work just had a deal. The next one can start 7 days after"],
+  deal_raised: ["เพิ่งขึ้นราคาใน 7 วันนี้ ลดราคาได้หลังครบ 7 วัน", "Its price went up in the last 7 days. A deal can start after that"],
+  deal_small: ["ราคาต่ำสุดคือ ฿20 ลดเท่านี้ไม่ได้", "฿20 is the lowest price, so this is too much off"],
+  card_works: ["เลือก 1–6 งาน", "Choose 1 to 6 works"],
+  drop_sold: ["งานนี้มีคนซื้อแล้ว ซ่อนได้แต่ลบไม่ได้", "Somebody bought this one. It can be hidden, not deleted"],
+  drop_paying: ["มีคนกำลังจ่ายงานนี้ รอสักครู่", "Someone is paying for it. Wait a moment"],
   sets_full: ["มีได้ 12 ชุด", "12 sets at most"],
   not_yet: ["ส่วนนี้ยังไม่ได้ติดตั้งในฐานข้อมูลพรีวิว", "This part isn't installed in the preview's database yet"],
   code_used: ["คุณใช้โค้ดนี้ไปแล้ว", "You have used this code"],
@@ -213,12 +225,14 @@ export const pick = (p: readonly string[] | undefined) => (p ? tx(p[0], p[1]) : 
 export const baht = (satang: number) =>
   "฿" + ((satang || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: satang % 100 ? 2 : 0, maximumFractionDigits: 2 });
 export const grams = (g: number) => (g < 1000 ? `${g}\u00a0g` : `${+(g / 1000).toFixed(2)}\u00a0kg`);
+/** Thai months in Thai, and still the year everyone else counts. */
+const PLACE = () => tx("th-TH-u-ca-gregory", "en-GB");
 export const day = (d: string | Date | null) =>
-  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }) : "";
+  d ? new Date(d).toLocaleDateString(PLACE(), { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }) : "";
 /** Certificates and codes last: with the year. */
 export const dayYear = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 export const dayTime = (d: string | Date) =>
-  new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+  new Date(d).toLocaleString(PLACE(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 /** Only the time, for a message; its day stands above it. */
 export const timeOnly = (d: string | Date) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 /** Files that can be art. A program can't. */

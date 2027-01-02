@@ -63,6 +63,7 @@
   /* ---------- upright ---------- */
   @media (orientation: portrait) {
     .sc-app .mk {
+      .fold .kv { columns: 1; }
       .lay.shop { display: block; }
       .filter-side { display: none; }
       .chips .phone { display: inline-block; } .chips .phone:has(svg) { display: flex; }

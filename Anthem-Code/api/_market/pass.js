@@ -39,4 +39,4 @@ export const cookieOf = (req) => String(req.headers.cookie ?? "").split(/;\s*/).
 export const setCookie = (token, secure) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000${secure ? "; Secure" : ""}`;
 
 /** What a tester may ask the server for. Not: the clock, clearing. */
-export const TESTER_OPS = new Set(["start", "read", "post_check", "call", "pay", "sync", "switch", "cancel", "again", "tick"]);
+export const TESTER_OPS = new Set(["start", "read", "post_check", "posts", "call", "pay", "sync", "switch", "cancel", "again", "tick"]);
