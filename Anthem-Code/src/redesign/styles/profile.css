@@ -88,7 +88,7 @@
   width: 200px;
 }
 
-.sc-app :is(.pf-follow, .pf-greet) {
+.sc-app :is(.pf-follow, .pf-greet, .pf-gift) {
   height: 48px;
   box-sizing: border-box;
   border: 1px solid #282929;
@@ -974,5 +974,23 @@
 
   .sc-app .pf-card {
     padding: 36px 32px 64px;
+  }
+}
+
+/* "Send a gift" (owner 2026-12-25): a third button, on its own line on phones. */
+.sc-app .pf-gift {
+  background: var(--sc-card, #FFFFFF);
+  color: #282929;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .sc-app .pf-acts:has(.pf-gift) {
+    flex-wrap: wrap;
+  }
+
+  .sc-app .pf-acts > .pf-gift {
+    flex-basis: 100%;
+    border-color: #FFFFFF;
   }
 }

@@ -98,7 +98,7 @@ async function fetchJson(url, headers) {
  * Same decisions as Anthem-Code/src/redesign/routes.ts (step 14); tested against its route table.
  */
 const REDESIGN_CUT_PATHS = [
-  /^\/(forum|jobs|hiring|org|advertise|ads|research|upgrade|changelog|drill|founding|s|studio|community|service|object|earnings|referrals|contracts|verify|hire|hire-requests|collab-requests)(\/|$)/i,
+  /^\/(forum|jobs|hiring|org|advertise|ads|research|upgrade|changelog|drill|founding|s|studio|community|service|object|earnings|referrals|contracts|hire|hire-requests|collab-requests)(\/|$)/i,
   // Explore has tool and tag pages only.
   /^\/explore\/(?!(tool|tag)\/[^/]+\/?$)/i,
 ];
