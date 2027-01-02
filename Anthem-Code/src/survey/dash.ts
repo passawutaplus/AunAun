@@ -261,7 +261,7 @@ export function dashboard(c: Ctx, test: boolean): string {
   const xo = (id: string) => (c.all ? ordered(c, id, ask(id)) : "");
   const out = [
     overview(c),
-    c.all ? section(IC.me, "About You", L("คนตอบเป็นใคร", "Who answered"), xb("role") + xb("field") + xc("use")) : "",
+    c.all ? section(IC.me, "About You", L("คนตอบเป็นใคร", "Who answered"), xo("role") + xb("field") + xc("use")) : "",
     section(
       IC.shop,
       L("Marketplace ฝั่งศิลปิน", "Marketplace for artists"),
@@ -298,7 +298,7 @@ export function dashboard(c: Ctx, test: boolean): string {
   const left = c.all ? CHOICE_IDS.filter((id) => !DRAWN.has(id)) : [];
   return [
     ...out,
-    left.length ? section(IC.more, L("ข้ออื่นๆ", "Other questions"), L("ข้อที่ยังไม่มีหมวดของตัวเอง", "Questions without a section of their own"), left.map((id) => bars(c, id, ask(id), 99)).join("")) : "",
+    left.length ? section(IC.more, L("ข้ออื่นๆ", "Other questions"), L("ข้อที่ยังไม่มีหมวดของตัวเอง", "Questions without a section of their own"), left.map((id) => (qOf(id)?.t === "one" ? ordered(c, id, ask(id)) : bars(c, id, ask(id), 99))).join("")) : "",
     `<p class="hint small center">${c.exact ? "" : `${L("แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป", "Only answers picked by 3 or more people are shown")} · `}${L(`คำว่า ${ME_()} คือคำตอบของคุณ`, `${ME_()} marks your answer`)}${test ? L(" · เว็บทดลอง นับเฉพาะคำตอบทดสอบ", " · Test site, test answers only") : ""}</p>`,
   ].join("");
 }
