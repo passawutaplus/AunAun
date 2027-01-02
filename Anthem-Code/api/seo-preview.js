@@ -6,6 +6,7 @@
  */
 import { JOURNAL_ARTICLES, JOURNAL_CATEGORIES, getJournalArticle } from "../src/data/journal/articles.js";
 import { JOURNAL_CONTENT } from "../src/data/journal/content/index.js";
+import { isTestProfile } from "../src/data/testAccounts.js";
 
 const BOT_CACHE_SECONDS = 3600; // crawlers only; titles/covers rarely change within an hour (was 300 s)
 
@@ -282,6 +283,39 @@ function resolveJournal(pathname, base, defaultMeta) {
         },
       ],
     },
+  };
+}
+
+// ---------- Text pages (/learn, /help, /legal/…) ----------
+
+/** Own title + description, so these pages do not look like copies of the home page. Same words as the pages. */
+const TEXT_PAGES = {
+  "/learn": {
+    title: "รู้จัก SAMECOR พื้นที่โชว์ผลงานของครีเอเตอร์ไทย",
+    description:
+      "SAMECOR คือพื้นที่โชว์ผลงานของครีเอเตอร์ไทย ลงงาน สร้างโปรไฟล์ ติดตามคนทำงานสร้างสรรค์ และค้นหานิทรรศการกับเวิร์กช็อปได้ในที่เดียว",
+  },
+  "/help": { title: "Help Center", description: "คำถามที่พบบ่อยและวิธีใช้ SAMECOR ตั้งแต่ลงงาน จัดโปรไฟล์ ไปจนถึงอีเว้นท์" },
+  "/legal/terms": { title: "ข้อกำหนดการใช้งาน" },
+  "/legal/privacy": { title: "นโยบายความเป็นส่วนตัว" },
+  "/legal/cookies": { title: "นโยบายคุกกี้" },
+  "/legal/rights": { title: "สิทธิของเจ้าของข้อมูล (PDPA)" },
+  "/legal/ip": { title: "ลิขสิทธิ์และการใช้งานผลงาน" },
+  "/legal/community": { title: "กฎชุมชนและการดูแลความปลอดภัย" },
+  "/legal/copyright-report": { title: "แจ้งละเมิดลิขสิทธิ์" },
+  "/legal/payment-refund": { title: "นโยบายการชำระเงินและการคืนเงิน" },
+  "/legal/service-agreement": { title: "ข้อตกลงการให้บริการ/การจ้างงาน" },
+};
+
+export function resolveTextPage(pathname, base, defaultMeta) {
+  const path = pathname.toLowerCase().replace(/\/$/, "");
+  const page = Object.hasOwn(TEXT_PAGES, path) ? TEXT_PAGES[path] : null;
+  if (!page) return null;
+  return {
+    ...defaultMeta,
+    title: `${page.title} | SAMECOR`,
+    description: page.description || `${page.title} ของ SAMECOR`,
+    url: `${base}${path}`,
   };
 }
 
@@ -578,7 +612,7 @@ async function resolveMeta(pathname, base) {
     <h2>Journal บทความล่าสุด</h2><ul>${latestJournal}</ul>
     <nav aria-label="หมวดหลัก"><ul>
       <li><a href="${escapeHtml(base)}/exhibition">นิทรรศการและกิจกรรมสร้างสรรค์</a></li>
-      <li><a href="${escapeHtml(base)}/forum">ฟอรั่มชุมชน</a></li>
+      ${isRedesignCutPath("/forum") ? "" : `<li><a href="${escapeHtml(base)}/forum">ฟอรั่มชุมชน</a></li>`}
       <li><a href="${escapeHtml(base)}/journal">Journal บทความ</a></li>
       <li><a href="${escapeHtml(base)}/learn">เรียนรู้การใช้ SAMECOR</a></li>
     </ul></nav>`;
@@ -588,6 +622,9 @@ async function resolveMeta(pathname, base) {
   // Journal pages come from the data file, no database.
   const journalMeta = resolveJournal(pathname, base, defaultMeta);
   if (journalMeta) return journalMeta;
+
+  const textMeta = resolveTextPage(pathname, base, defaultMeta);
+  if (textMeta) return textMeta;
 
   // Event list + category pages need no database.
   const exhibitionMeta = resolveExhibitionStatic(pathname, base, defaultMeta);
@@ -855,7 +892,7 @@ async function resolveMeta(pathname, base) {
       description: (bio || `ดูพอร์ตโฟลิโอของ ${name} บน SAMECOR`).slice(0, 160),
       url: `${base}${path}`,
       image: profile.avatar_url || defaultMeta.image,
-      noindex: profile.public_visibility?.search === false,
+      noindex: profile.public_visibility?.search === false || isTestProfile(profile),
       status: 200,
       jsonLd: {
         "@context": "https://schema.org",

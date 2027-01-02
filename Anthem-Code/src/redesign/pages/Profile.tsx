@@ -30,6 +30,7 @@ import { loginHref } from "../lib/loginHref";
 import { absoluteUrl } from "@/lib/seo";
 import { profilePageJsonLd } from "@/lib/seoSchemas";
 import { usePageSeo, type PageSeo } from "../lib/usePageSeo";
+import { isTestProfile } from "@/data/testAccounts";
 import {
   useProfileCatalogs,
   useProfileCollections,
@@ -112,7 +113,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
   };
 
   // Same words and the same "not indexed" rule as the bots' version (api/seo-preview.js): only Settings → Privacy
-  // "ให้ค้นเจอจาก Google" off keeps a profile out of search (a short or hidden bio no longer does).
+  // "ให้ค้นเจอจาก Google" off, or a test account, keeps a profile out of search (a short or hidden bio no longer does).
   const bioText = p && parseProfileVisibility(p.public_visibility).bio ? p.bio?.trim() ?? "" : "";
   const seo = useMemo<PageSeo>(() => {
     if (!p || (!isSelf && blocked.has(p.user_id))) {
@@ -126,7 +127,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
       path,
       image: p.avatar_url || null,
       type: "profile",
-      noindex: !indexableBySearch(p.public_visibility),
+      noindex: !indexableBySearch(p.public_visibility) || isTestProfile(p),
       jsonLd: profilePageJsonLd({ name, description, image: p.avatar_url || undefined, url: absoluteUrl(path) }),
     };
   }, [p, isSelf, blocked, profile.isPending, byId, slug, handle, name, bioText]);
