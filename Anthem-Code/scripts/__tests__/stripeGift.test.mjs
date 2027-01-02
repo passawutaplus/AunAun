@@ -20,6 +20,7 @@ async function call(handler, req) {
 let intent, gift, calls;
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("VITE_MARKET_PREVIEW", "true");
   vi.stubEnv("VITE_SUPABASE_URL", "https://db.test");
   vi.stubEnv("SUPABASE_URL", "");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "anon");
@@ -57,6 +58,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 const rpcs = () => calls.filter((c) => c.rpc).map((c) => c.rpc);
+
+describe("preview only", () => {
+  it("does not exist on samecor.com, or without the preview's setting", async () => {
+    for (const handler of [checkout, webhook]) {
+      expect((await call(handler, { headers: { host: "samecor.com" }, body: {} })).status).toBe(404);
+      expect((await call(handler, { headers: { host: "www.samecor.com" }, body: {} })).status).toBe(404);
+      vi.stubEnv("VITE_MARKET_PREVIEW", "");
+      expect((await call(handler, { headers: { host: "x.vercel.app" }, body: {} })).status).toBe(404);
+      vi.stubEnv("VITE_MARKET_PREVIEW", "true");
+    }
+    expect(calls).toEqual([]);
+  });
+});
 
 describe("Stripe keys and signatures", () => {
   it("never uses a live key for a test gift, or the reverse", () => {

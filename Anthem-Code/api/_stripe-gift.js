@@ -10,6 +10,10 @@ import { readEnv, restRpc } from "./_helpers.js";
 const STRIPE_VERSION = "2024-06-20";
 export const GIFT_KIND = "samecor_gift";
 
+/** Gifts are developed in the preview only: never on samecor.com, whatever its settings say (src/redesign/gift/flag.ts is the same switch for the pages). */
+export const giftsOn = (req) =>
+  process.env.VITE_MARKET_PREVIEW === "true" && !/(^|\.)samecor\.com(:|$)/i.test(String(req.headers?.host ?? ""));
+
 export const GIFT_NAMES = {
   pencil: "Pencil",
   coffee: "Coffee",

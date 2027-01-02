@@ -4,6 +4,12 @@ Buyer pays by PromptPay → money lands in SAMECOR's Stripe account → the arti
 → the team transfers by hand from `/admin/gift-payouts`. Same Stripe account as So1o; PaymentIntents of gifts carry
 `metadata.kind = samecor_gift`, anything else is ignored.
 
+**Preview only (owner 2027-01-02): nothing of this is on samecor.com yet.** Pages, buttons and admin page are built only with
+`VITE_MARKET_PREVIEW=true` (Vercel project samecor-market-preview, `src/redesign/gift/flag.ts`); the API answers 404 elsewhere
+(`giftsOn` in `api/_stripe-gift.js`). The tables are installed in the production database, closed and empty. The preview uses that
+same database, so a form sent in `/verify` there is real. Paying in the preview also needs the service key, which that project
+does not have: decide on a separate test database before adding it.
+
 - Database: `Solo-Code/supabase/migrations/20261225140000_money_gifts.sql` (tests: `Solo-Code/supabase/tests/local-pg/money_gifts.sh`)
 - Server: `api/gift-checkout.js`, `api/stripe-gift-webhook.js`, `api/_stripe-gift.js`
 - Pages: `/gift/:userId`, `/wallet`, `/admin/gift-payouts`; hidden (404, no button) for everyone but admins in test mode. Never sold in the store apps.
@@ -15,7 +21,7 @@ Consent → details → ID card and selfie → bank book → review. Uses the ex
 Opens together with gifts (same access rule), never in the store apps. Photos stay in the browser until the person sends the form.
 `20261225150000_kyc_address_stays_private.sql` stops an approval from copying the ID card address to the public profile.
 
-## Vercel variables (project aplus1-prod, Production; redeploy after a change)
+## Vercel variables (of the project that runs gifts: the preview now, aplus1-prod only when going live)
 
 | Name | Value |
 |---|---|
@@ -35,6 +41,7 @@ buyer keeps the payment page open (the page asks Stripe itself), but not when th
 
 ## Before going live
 
+0. The owner says so; then the two preview switches above go.
 1. Stripe confirms the model (gifts with a 10% share, money passed on to artists by us).
 2. Privacy policy (`src/components/legal/PrivacyContent.tsx`, section 3) still says SAMECOR has no payments and no identity check.
    Update it, and tell people, before anyone but admins can open `/verify`.

@@ -5,7 +5,7 @@
  * Check: { action: "sync", giftId }                 → { giftId, status }
  */
 import { isUuid, json, parseJsonBody, requireSupabaseUser, restRpc, supabaseServiceConfig } from "./_helpers.js";
-import { applyIntent, createGiftIntent, getIntent, stripeKeyFor } from "./_stripe-gift.js";
+import { applyIntent, createGiftIntent, getIntent, giftsOn, stripeKeyFor } from "./_stripe-gift.js";
 
 /** Errors of the database functions that the page has words for. Anything else is reported as "gift_failed". */
 const KNOWN = new Set([
@@ -19,6 +19,7 @@ const KNOWN = new Set([
 
 export default async function handler(req, res) {
   try {
+    if (!giftsOn(req)) return json(res, 404, { error: "not_found" });
     if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
     const user = await requireSupabaseUser(req);
     if (!user) return json(res, 401, { error: "auth_required" });

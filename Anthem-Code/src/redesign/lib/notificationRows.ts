@@ -2,6 +2,7 @@ import type { Notification } from "@/core/notifications";
 import { formatDate } from "@/lib/i18n";
 import type { HomeEventRow } from "@/server/queries/homeEvents";
 import { dayOf, isoDay } from "../main/useHomeEvents";
+import { GIFTS_ON } from "../gift/flag";
 import { tg } from "../text/pages";
 
 /**
@@ -28,8 +29,7 @@ const SHOWN: Record<string, Shape> = {
   "event.moment_prompt": "moment",
   "event.recap": "moment",
   // Identity check (2026-12-25): title and reason are written by the database, the row opens /verify.
-  kyc_approved: "plain",
-  kyc_rejected: "plain",
+  ...(GIFTS_ON ? { kyc_approved: "plain" as const, kyc_rejected: "plain" as const } : {}),
   feedback_status: "plain",
   admin_feedback: "plain",
   "system.announcement": "plain",
