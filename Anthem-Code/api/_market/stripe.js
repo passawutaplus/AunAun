@@ -46,12 +46,18 @@ const keyOf = (c, kind = "") => `market${kind}-${c.id}${c.turn ? `-${c.turn}` : 
 const again = async (m, id) => (await m.q("service", "select * from checkouts where id = $1", [id]))[0];
 
 /** Write down what Stripe just opened. If the buyer changed the way to pay meanwhile, this one is closed again and nobody sees it.
- * @param {import("./market.js").Market} m @param {any} c @param {string} id @param {() => Promise<any>} close */
-async function keep(m, c, id, close) {
+ * @param {import("./market.js").Market} m @param {Ask} ask @param {any} c @param {string} id @param {() => Promise<any>} close */
+async function keep(m, ask, c, id, close) {
   await m.call("service", "checkout_intent", c.id, id, true).catch(async (e) => {
     await close().catch((x) => console.error("[stripe] close", id, x.message));
     throw e.message === "not_found" ? new Error("wrong_status") : e;
   });
+  // Cancelled in another tab while Stripe was opening it: nobody may pay it any more.
+  const now = await again(m, c.id);
+  if (now?.status !== "pending") {
+    await syncOne(m, ask, now, true);
+    throw new Error("wrong_status");
+  }
 }
 /** The last payment of this checkout was closed while the bill still stands: open a new turn. Needs 022_pay_popup.sql. @param {import("./market.js").Market} m @param {any} c @param {string} closed */
 async function turn(m, c, closed) {
@@ -75,7 +81,7 @@ export async function qrFor(m, ask, c) {
         "metadata[kind]": KIND,
         "metadata[checkout_id]": c.id,
       }, keyOf(c));
-  if (!c.intent_id) await keep(m, c, intent.id, () => ask(`/payment_intents/${encodeURIComponent(intent.id)}/cancel`, { cancellation_reason: "abandoned" }));
+  if (!c.intent_id) await keep(m, ask, c, intent.id, () => ask(`/payment_intents/${encodeURIComponent(intent.id)}/cancel`, { cancellation_reason: "abandoned" }));
   if (intent.status === "canceled" && c.turn !== undefined) return qrFor(m, ask, await turn(m, c, intent.id));
   if (intent.status === "succeeded" || intent.status === "processing") return { data: null, qr: null, testUrl: null, state: await syncOne(m, ask, { ...c, intent_id: intent.id }) };
   // The last QR ran out or was refused: ask for a new one on the same PaymentIntent.
@@ -103,7 +109,7 @@ export async function cardPage(m, ask, c, site) {
         "metadata[kind]": KIND,
         "metadata[checkout_id]": c.id,
       }, keyOf(c, "-card"));
-  if (!c.intent_id) await keep(m, c, s.id, () => ask(`/checkout/sessions/${encodeURIComponent(s.id)}/expire`, {}));
+  if (!c.intent_id) await keep(m, ask, c, s.id, () => ask(`/checkout/sessions/${encodeURIComponent(s.id)}/expire`, {}));
   if (s.status === "expired" && c.turn !== undefined) return cardPage(m, ask, await turn(m, c, s.id), site);
   if (s.status === "complete") return { data: null, qr: null, testUrl: null, state: await syncOne(m, ask, { ...c, intent_id: s.id }) };
   return { data: null, qr: null, testUrl: null, cardUrl: s.url ?? null };
@@ -171,6 +177,24 @@ export async function shut(m, ask, c) {
   const s = await syncOne(m, ask, c, true);
   if (s === "paid" || s === "closed") return s;
   throw new Error("stripe_busy");
+}
+
+/** Before this person pays for anything new: is something they already paid for still on its way here? Answers with that payment.
+ * What can still be paid is closed first. @param {import("./market.js").Market} m @param {Ask | null} ask @param {string} who @param {unknown} request */
+export async function paidAlready(m, ask, who, request) {
+  for (const c of await m.q("service", "select * from checkouts where buyer_id = $1 and request_id <> $2 and (status = 'pending' or intent_open) order by created_at desc limit 5", [who, request]))
+    if ((await shut(m, ask, c)) === "paid") return c.id;
+  return null;
+}
+
+/** A new payment has just taken the place of the ones before it. Another tab may have shown and even paid a QR between our look and that moment,
+ * so look once more before this one gets a QR: an old one that is still open closes here, and a paid one wins over the new one.
+ * @param {import("./market.js").Market} m @param {Ask | null} ask @param {string} who @param {unknown} request @param {string} id the new one */
+export async function onlyOne(m, ask, who, request, id) {
+  const paid = ask && (await paidAlready(m, ask, who, request));
+  if (!paid) return id;
+  await m.call(who, "checkout_cancel", id).catch((e) => console.error("[market] second payment", id, e.message));
+  return paid;
 }
 
 /** Money Stripe put in our balance that belongs to no payment: a QR scanned twice comes in this way (docs.stripe.com/payments/promptpay, "Repeated payments").
