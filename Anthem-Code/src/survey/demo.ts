@@ -83,7 +83,7 @@ export const JOBS_DEMO = () => {
     },
     {
       x: 12, y: 254, h: 70,
-      cover: `<rect width="${W}" height="70" fill="#e4ebe3"/><text x="12" y="32" class="dm-word" fill="#2e5b3c">UI/UX</text><text x="12" y="54" class="dm-word" fill="#2e5b3c">Intern</text>`,
+      cover: `<rect width="${W}" height="70" fill="#e4ebe3"/><text x="12" y="44" class="dm-word" fill="#2e5b3c">UI/UX</text><text x="12" y="63" class="dm-word" fill="#2e5b3c">Intern</text>`,
       kind: [L("ฝึกงาน", "Internship"), "#3c9a5f"],
       title: [L("ฝึกงาน UI/UX 3 เดือน", "UI/UX internship"), ""],
       pay: L("฿9,000/เดือน", "฿9,000/mo"),
@@ -95,15 +95,15 @@ export const JOBS_DEMO = () => {
   const chipRow = chips
     .map((c, i) => {
       const w = Math.max(44, c.length * (LANG === "en" ? 6.4 : 7.2) + 20);
-      const g = `<rect x="${cx}" y="50" width="${w}" height="24" rx="12" fill="${i ? "#fff" : INK}"/><text x="${cx + w / 2}" y="66" class="dm-chip" fill="${i ? INK : "#fff"}">${c}</text>`;
+      const g = `<rect x="${cx}" y="50" width="${w}" height="24" rx="12" fill="${i ? "#fff" : INK}"/><text x="${cx + w / 2}" y="66" class="dm-chip" style="fill:${i ? INK : "#fff"}">${c}</text>`;
       cx += w + 6;
       return g;
     })
     .join("");
   const card = (j: DemoJob, i: number) =>
     `<g transform="translate(${j.x} ${j.y})"><clipPath id="dmj-${i}"><rect width="${W}" height="${j.h}" rx="10"/></clipPath><g clip-path="url(#dmj-${i})">${j.cover}</g><rect x="8" y="8" width="${j.kind[0].length * (LANG === "en" ? 5.6 : 6.2) + 22}" height="18" rx="9" fill="#fff"/><circle cx="17" cy="17" r="3.5" fill="${j.kind[1]}"/><text x="25" y="21" class="dm-badge">${j.kind[0]}</text>${
-      j.hot ? `<rect x="${W - 42}" y="8" width="34" height="18" rx="9" fill="${RED}"/><text x="${W - 25}" y="21" class="dm-badge" fill="#fff" text-anchor="middle">${j.hot}</text>` : ""
-    }<text x="2" y="${j.h + 17}" class="dm-jt">${j.title[0]}</text>${j.title[1] ? `<text x="2" y="${j.h + 33}" class="dm-jt">${j.title[1]}</text>` : ""}<text x="2" y="${j.h + (j.title[1] ? 50 : 34)}" class="dm-jp">${j.pay}</text>${j.meta ? `<text x="2" y="${j.h + (j.title[1] ? 65 : 49)}" class="dm-sub" style="font-size:10.5px">${j.meta}</text>` : ""}</g>`;
+      j.hot ? `<rect x="${W - 42}" y="8" width="34" height="18" rx="9" fill="${RED}"/><text x="${W - 25}" y="21" class="dm-badge" style="fill:#fff" text-anchor="middle">${j.hot}</text>` : ""
+    }<text x="2" y="${j.h + 17}" class="dm-jt">${j.title[0]}</text>${j.title[1] ? `<text x="2" y="${j.h + 32}" class="dm-sub" style="font-size:10.5px">${j.title[1]}</text>` : ""}<text x="2" y="${j.h + (j.title[1] ? 50 : 34)}" class="dm-jp">${j.pay}</text>${j.meta ? `<text x="2" y="${j.h + (j.title[1] ? 65 : 49)}" class="dm-sub" style="font-size:10.5px">${j.meta}</text>` : ""}</g>`;
   return `<svg class="dm dm-jobs" viewBox="0 0 320 360" role="img" aria-label="${L(
     "ภาพตัวอย่าง: ฟีดบอร์ดหางาน การ์ดงานสองคอลัมน์ มีประเภทงาน ค่าจ้าง และเวลาที่ยังเปิดรับ",
     "Example: the job board feed, two columns of job cards with the kind of job, the pay and how long each stays open",
