@@ -58,17 +58,18 @@ function Todo() {
   const late = useRows("lateOrders");
   const reports = useRows("chatReports");
   const flagged = useRows("reviewsReported");
+  const twice = useRows("overpaidTodo") ?? [];
   const bank = useRows("balances")?.find((s) => s.account === "bank")?.n ?? 0;
   const v = useRows("sales")?.[0]?.v;
   if (!payouts || !refunds || !disputes || !reviews || !late || !reports || !flagged || !v) return null;
   const ready = disputes.filter(ours), talking = disputes.filter((o) => !ours(o));
-  const none = ![payouts, refunds, ready, reviews, late, reports, flagged].some((x) => x.length);
-  const owe = [...payouts, ...refunds.filter((r) => r.to_account)].reduce((n, r) => n + r.amount_satang, 0);
+  const none = ![payouts, refunds, twice, ready, reviews, late, reports, flagged].some((x) => x.length);
+  const owe = [...payouts, ...refunds.filter((r) => r.to_account), ...twice.filter((r) => r.to_account)].reduce((n, r) => n + r.amount_satang, 0);
   const problem = (o: Row) => <button type="button" className="line order" key={o.id} onClick={() => go(`orders/${o.id}`)}><img src={o.items[0].image} alt="" /><div><b>{pick(REASONS[o.reason])} · {o.items[0].title}</b><small>{o.no} · {o.buyer} → {o.shop}</small><small className={ours(o) && new Date(o.decide_by) < now ? "warn" : ""}>{ours(o) ? `${tx("เราตัดสินภายใน", "We decide by")} ${day(o.decide_by)}` : tx("รอลูกค้ากับศิลปินคุยกันก่อน", "The two of them are still talking")}</small></div><span className={ours(o) ? "tag s-disputed" : "tag"}>{ours(o) ? "Decide" : "Waiting"}</span><span>{baht(o.asked || o.paid_satang)}</span></button>;
   return (
     <div className="stack">
       <section className="card tiles six">
-        {([["Payouts", payouts], ["Refunds", refunds], ["Problems", ready], ["Shops to review", reviews], ["Stuck orders", late], ["Reports", [...reports, ...flagged]]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
+        {([["Payouts", payouts], ["Refunds", [...refunds, ...twice]], ["Problems", ready], ["Shops to review", reviews], ["Stuck orders", late], ["Reports", [...reports, ...flagged]]] as [string, Row[]][]).map(([l, r]) => <div key={l} className={r.length ? "" : "none"}><b>{r.length}</b><small>{l}</small></div>)}
       </section>
       {owe > bank && <div className="banner" role="alert"><span>{tx(`ต้องโอน ${baht(owe)} แต่บัญชีเรามี ${baht(bank)}`, `${baht(owe)} to send, ${baht(bank)} in our bank`)}<small>{tx("รอ Stripe โอนเข้า หรือเติมเงินสำรองใน Books", "Wait for Stripe, or add reserve in Books")}</small></span></div>}
       {none && <Card><p className="th">{tx("ไม่มีงานค้าง", "Nothing waiting")}</p></Card>}
@@ -82,6 +83,14 @@ function Todo() {
       {!!refunds.length && <Card title="Refund buyers" info="slip">{refunds.map((r) => (
         <Transfer key={r.id} who={`${r.buyer} · ${r.no}`} amount={r.amount_satang} bank={r.to_bank} account={r.to_account} holder={r.to_name} when={r.due_at ? `${tx("ภายใน", "By")} ${day(r.due_at)}` : `${tx("ตั้งแต่", "Since")} ${day(r.created_at)}`} late={!!r.due_at && new Date(r.due_at) < now}>
           {r.to_account && <><Ask kind="main" label="Mark as sent" title={`Sent ${baht(r.amount_satang)} back?`} sub={`${r.to_bank} ${r.to_account} ${r.to_name}`} field="Bank reference" least={4} run={(t) => m.call(me, "refund_sent", r.id, t)} done={tx("บันทึกการคืนเงินแล้ว", "Saved")} /><TestSlip amount={r.amount_satang} account={r.to_account} name={r.to_name} /></>}
+        </Transfer>
+      ))}</Card>}
+      {!!twice.length && <Card title="Paid twice" sub={tx("เงินที่เข้าเกินจากออเดอร์ คืนเต็มด้วยการโอน", "Money on top of an order. All of it goes back by transfer")}>{twice.map((x) => (
+        <Transfer key={x.id} who={x.nos ? `${x.buyer} · ${x.nos}` : x.event_id} amount={x.amount_satang} bank={x.to_bank} account={x.to_account} holder={x.to_name} when={x.due_at ? `${tx("ภายใน", "By")} ${day(x.due_at)}` : `${tx("ตั้งแต่", "Since")} ${day(x.created_at)}`} late={!!x.due_at && new Date(x.due_at) < now}>
+          {x.status === "found" ? <>
+            <Ask kind="main" label="Whose is it" title={`Who paid ${baht(x.amount_satang)}?`} sub={tx("ดูใน Stripe ว่าเป็นของการจ่ายไหน แล้วใส่เลขออเดอร์หรือเลขอ้างอิง", "Look it up in Stripe, then write the order number or payment ref.")} field="Order number or payment ref." least={4} run={(t) => m.call(me, "overpaid_whose", x.id, t)} done={tx("บอกลูกค้าแล้ว", "The buyer knows")} />
+            <Ask label="Nothing to refund" title="Nothing to refund?" field="Reason" run={(t) => m.call(me, "overpaid_none", x.id, t)} done={tx("บันทึกแล้ว", "Saved")} />
+          </> : x.to_account && <Ask kind="main" label="Mark as sent" title={`Sent ${baht(x.amount_satang)} back?`} sub={`${x.to_bank} ${x.to_account} ${x.to_name}`} field="Bank reference" least={4} run={(t) => m.call(me, "overpaid_sent", x.id, t)} done={tx("บันทึกการคืนเงินแล้ว", "Saved")} />}
         </Transfer>
       ))}</Card>}
       {!!ready.length && <Card title="Problems to decide">{ready.map(problem)}</Card>}
@@ -307,7 +316,7 @@ function Codes() {
 }
 
 /** What each entry in the books is about. */
-const EVENT: Record<string, string> = { payment: "Buyer paid", bill: "Fees and codes on the bill", psp_fee: "Stripe's fee", settle: "Stripe paid our bank", refund: "Refund owed", refund_sent: "Refund sent", release: "Artist can withdraw", payout_request: "Artist asked for a payout", payout_paid: "Payout sent", payout_rejected: "Payout returned", reserve: "Reserve added" };
+const EVENT: Record<string, string> = { payment: "Buyer paid", bill: "Fees and codes on the bill", psp_fee: "Stripe's fee", settle: "Stripe paid our bank", refund: "Refund owed", refund_sent: "Refund sent", overpaid: "Paid twice, owed back", overpaid_sent: "Paid twice, sent back", release: "Artist can withdraw", payout_request: "Artist asked for a payout", payout_paid: "Payout sent", payout_rejected: "Payout returned", reserve: "Reserve added" };
 function Books() {
   const { m, me, act } = useApp();
   const sums = useRows("balances");

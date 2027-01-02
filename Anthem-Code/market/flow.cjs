@@ -25,6 +25,9 @@ const SAMPLE = "Use a sample photo (preview)";
     await tab.getByText("succeeded").waitFor();
     await tab.close();
   };
+  /** The payment popup, over the cart. */
+  const open = () => page.locator("#pay-title", { hasText: /^Payment$/ }).waitFor();
+  const byCard = async () => { await page.locator("input[value=card]").check(); await page.getByRole("button", { name: /^Pay .* by card$/ }).click(); };
   let n = 0;
   const shot = async (name) => {
     await page.waitForTimeout(out ? 1500 : 650); // the loader fades out
@@ -74,9 +77,9 @@ const SAMPLE = "Use a sample photo (preview)";
   await shop("buyer", "cart"); await shot("cart"); await press("Checkout");
   // A code takes ฿30 off the shipping; a card costs more, PromptPay nothing.
   await page.getByLabel("Discount code").fill("nope"); await press("Use"); await page.getByText("We don't know this code").waitFor(); await page.getByLabel("Discount code").fill("ship30"); await press("Use"); await page.locator(".code-on").waitFor(); await page.locator(".bill summary", { hasText: "Shipping" }).click(); await page.getByText("Code SHIP30").waitFor();
-  await page.getByRole("button", { name: /^Card/ }).click(); await page.locator(".bill summary", { hasText: "Payment fee" }).click(); await page.getByText("Paid by SAMECOR").waitFor(); await shot("checkout-card"); await page.getByRole("button", { name: /^PromptPay/ }).click(); await page.getByText("PromptPay discount").waitFor();
+  await page.getByText("Choose QR or card next").waitFor();
   await page.getByRole("button", { name: /^Pay ฿/ }).click();
-  await page.getByText("Waiting for your payment").waitFor(); await shot("pay");
+  await open(); await shot("pay");
   { const [file] = touch ? [] : await Promise.all([page.waitForEvent("download"), press("Save QR")]); if (file && out) await file.saveAs(`${out}/saved-qr.png`); }
   await pay();
   await press("View orders"); await page.locator(".order").first().waitFor(); await shot("my-orders"); await my(); await shot("my-shopping");
@@ -103,7 +106,7 @@ const SAMPLE = "Use a sample photo (preview)";
 
   // A price made for her: bought in the chat, never arrives, our team decides.
   await as("nok", "messages"); await page.locator(".order").first().click(); await press("Make an offer"); await page.getByLabel("What it is").fill("Seven Suns, oak frame"); await page.getByLabel("Price (THB)").fill("900"); await page.getByLabel("Shipping (THB)").fill("120"); await shot("offer"); await press("Send offer"); await says("Offer sent");
-  await my("messages"); await page.locator(".order").first().click(); await shot("offer-in-chat"); await press("Buy"); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor(); await pay(); await page.getByText("Payment received").waitFor();
+  await my("messages"); await page.locator(".order").first().click(); await shot("offer-in-chat"); await press("Buy"); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await open(); await pay(); await page.getByText("Payment received").waitFor();
   await as("nok", "orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH0000000001"); await press("Mark as shipped"); await says("Shipped");
   await press("Fix number"); await page.getByRole("textbox", { name: "Tracking number" }).fill("TH0000000002"); await press("Save"); await says("Fixed");
   await my("orders"); await page.locator(".order", { hasText: "oak frame" }).click(); await page.getByText("TH0000000002").waitFor(); await press("Report a problem"); await press("It never arrived"); await page.getByLabel("What happened").fill("Nothing for two weeks"); await press("Send"); await says("Report sent");
@@ -201,7 +204,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await as("ploy", "works"); await press("Stock of Two Moons"); await page.locator(".shelf").getByText("A3, Gloss").waitFor(); await shot("stock-options");
   await shop(); await page.locator(".work", { hasText: "Two Moons" }).getByText("฿500").waitFor(); await page.locator(".work", { hasText: "Two Moons" }).click(); if (await page.getByRole("button", { name: "Add to cart" }).count()) problems.push("options: can add without choosing"); await shot("pick");
   await press("A3"); await press("Gloss"); await page.getByText("Only 1 left").waitFor(); await shot("picked"); await press("Add to cart"); await page.getByRole("button", { name: /In your cart/ }).click(); await page.getByText("Two Moons · A3, Gloss").waitFor(); await page.getByText("฿950").first().waitFor(); await shot("cart-option");
-  await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor(); await pay(); await page.getByText("Payment received").waitFor();
+  await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await open(); await pay(); await page.getByText("Payment received").waitFor();
   await shop(); await page.locator(".work", { hasText: "Two Moons" }).click(); await press("A3"); await page.getByRole("button", { name: "Gloss, sold out" }).waitFor(); await press("Gloss, sold out"); await page.getByRole("button", { name: "Out of stock" }).waitFor();
   // Notices: off by topic, on for this device; the other language.
   await my("notifications"); await page.getByRole("switch", { name: "Messages push" }).click(); await page.locator("[aria-label='Messages push'][aria-checked=false]").waitFor(); await press("Turn on"); await press("Turn off"); await shot("notifications");
@@ -212,10 +215,11 @@ const SAMPLE = "Use a sample photo (preview)";
   // Two of one print, by card. One came bent: she keeps it, the artist offers less, she takes it, and the money goes back to the card.
   await as("nok", "settings/vacation"); if (await page.getByRole("button", { name: "Open now" }).count()) { await page.getByRole("button", { name: "Open now" }).first().click(); await page.locator("dialog[open]").getByRole("button", { name: "Open now" }).click(); await says("Your shop is open"); } await as("nok", "settings"); await page.getByRole("switch", { name: "Take credit cards" }).click(); await says("Cards are off");
   await shop(); await page.locator(".work", { hasText: "Quiet Hills" }).click(); await press("Add to cart"); await page.getByRole("button", { name: /In your cart/ }).click(); await page.getByRole("button", { name: "More Quiet Hills" }).click(); await press("Checkout");
-  if (await page.getByRole("button", { name: /^Card/ }).isEnabled()) problems.push("card offered for a shop that takes none");
+  await page.getByText("takes PromptPay only").waitFor(); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await open(); await shot("pay-no-card");
+  if (await page.locator("input[value=card]").isEnabled()) problems.push("card offered for a shop that takes none");
   await as("nok", "settings"); await page.getByRole("switch", { name: "Take credit cards" }).click(); await says("Cards are on"); await shot("card-switch");
-  await shop("buyer", "checkout"); await page.getByRole("button", { name: /^Card/ }).click(); await page.getByText("Payment fee", { exact: true }).waitFor(); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Card payment", { exact: true }).waitFor(); await shot("pay-card");
-  if (stripe) { await page.getByRole("link", { name: "Pay by card" }).click(); await page.getByRole("button", { name: "Pay" }).click(); } else await pay();
+  await shop("buyer", "checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await open(); await byCard(); await shot("pay-card");
+  if (stripe) await page.getByRole("button", { name: "Pay", exact: true }).click(); else await pay();
   await page.getByText("Payment received").waitFor(); await shot("paid-card"); await press("View order"); await page.getByText("Payment fee", { exact: true }).waitFor(); const hills = page.url().split("/orders/")[1].split("?")[0];
   await as("nok", `orders/${hills}`); await press("Ship it"); await page.getByLabel("Tracking number").fill("TH0000000777"); await press(SAMPLE); await page.getByLabel(/^Insured/).check(); await press("Mark as shipped"); await says("Shipped");
   await my(`orders/${hills}`); await press("Report a problem"); await press("It is damaged"); await page.getByRole("button", { name: /^Keep it/ }).click(); await page.getByRole("button", { name: "More Quiet Hills" }).click(); await page.getByRole("button", { name: /^On the picture/ }).click(); await page.getByLabel("What happened").fill("มีรอยพับกลางภาพ");
@@ -228,9 +232,10 @@ const SAMPLE = "Use a sample photo (preview)";
 
   // Paying after the 30 minutes: still in stock here, so the order goes through.
   await my("orders"); await shop(); await page.locator(".work", { hasText: "Vessel Study" }).click(); await press("Add to cart");
-  await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await page.getByText("Waiting for your payment").waitFor();
-  await skip("+1 hour"); await page.getByText("Time is up").waitFor(); await shot("time-up");
+  await page.getByRole("button", { name: /In your cart/ }).click(); await press("Checkout"); await page.getByRole("button", { name: /^Pay ฿/ }).click(); await open();
+  await page.evaluate(() => fetch("/api/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "skip", hours: 1 }) })); await page.reload(); await page.getByText("Time is up").waitFor(); await shot("time-up");
   if (!stripe) { await page.getByText("simulate a late payment").click(); await page.getByText("Payment received").waitFor(); await shot("paid"); }
+  await page.locator(".p-close").click(); await page.locator(".paypop").waitFor({ state: "detached" });
   await page.locator(".pv > button").click(); await shot("preview-tools"); await press("Clear everything");
   await page.waitForTimeout(1500); await page.getByText("Vessel Study").waitFor({ timeout: 30000 });
   await my("orders"); await page.getByText("No orders yet").waitFor();

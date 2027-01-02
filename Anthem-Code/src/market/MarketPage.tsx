@@ -285,7 +285,7 @@ function Shell({ m }: { m: Remote }) {
     setNext(null);
     navigate(`${next}${next?.includes("?") ? "&" : "?"}as=${id}`);
   };
-  const inDetail = path.length > 1 || path[0] === "checkout";
+  const inDetail = (path.length > 1 && !(area === "shop" && path[0] === "pay")) || path[0] === "checkout";
   const on = area === "shop" && ["cart", "checkout", "pay"].includes(path[0]) ? "cart" : area;
   const allowed = area !== "admin" || person.id === "admin";
 

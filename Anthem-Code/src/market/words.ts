@@ -7,6 +7,7 @@ export const tx = (th: string, en: string) => (getLang() === "th" ? th : en);
 /** Codes the database raises → what people read. */
 export const ERRORS: Record<string, [string, string]> = {
   stripe_failed: ["Stripe ไม่ตอบ ลองอีกครั้งในอีกสักครู่", "Stripe isn't answering. Try again in a moment"],
+  stripe_busy: ["กำลังเช็กกับ Stripe ลองอีกครั้งในอีกสักครู่ อย่าเพิ่งจ่ายซ้ำ", "Still checking with Stripe. Try again in a moment, and don't pay again yet"],
   server_error: ["ระบบไม่ตอบ ลองอีกครั้ง", "No answer from us. Try again"],
   not_found: ["ไม่พบรายการนี้", "We can't find this"],
   need_link: ["เปิดจากลิงก์ทดลองที่ได้รับ", "Open it with the trial link you were given"],

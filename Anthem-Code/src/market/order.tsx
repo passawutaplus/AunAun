@@ -233,7 +233,7 @@ function ShopAnswers({ o, d, back }: { o: Row; d: Row; back: number }) {
 }
 
 /** The buyer's money on its way back, and the account it goes to. */
-function Refund({ r }: { r: Row }) {
+function Refund({ r, twice }: { r: Row; twice?: boolean }) {
   const { m, me, act, now } = useApp();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ bank: r.to_bank || "KBank", holder: r.to_name, account: r.to_account });
@@ -246,11 +246,11 @@ function Refund({ r }: { r: Row }) {
   );
   const ask = !sent && (!r.to_account || edit);
   return (
-    <Card title={`Refund ${baht(r.amount_satang)}`} info="refunds" look={ask ? "now" : undefined} side={<span className="tag">{sent ? "Sent" : r.to_account ? "On its way" : "Needs your account"}</span>}>
+    <Card title={twice ? `Paid twice: ${baht(r.amount_satang)} back` : `Refund ${baht(r.amount_satang)}`} info="refunds" look={ask ? "now" : undefined} side={<span className="tag">{sent ? "Sent" : r.to_account ? "On its way" : "Needs your account"}</span>}>
       {ask ? <>
         <p>{tx("โอนคืนเข้าบัญชีไหนดี ใช้บัญชีธนาคารไทยเท่านั้น", "Which account should it go to? Thai banks only")}</p>
         <div className="form-2"><BankFields f={f} setF={setF} /></div>
-        <div className="acts"><Btn onClick={async () => { if (await act(() => m.call(me, "refund_to", r.order_id, f.bank, f.holder, f.account), tx("บันทึกแล้ว เราโอนภายใน 3 วันทำการ", "Saved. We transfer within 3 business days"))) setEdit(false); }}>Send it here</Btn></div>
+        <div className="acts"><Btn onClick={async () => { if (await act(() => m.call(me, twice ? "overpaid_to" : "refund_to", twice ? r.id : r.order_id, f.bank, f.holder, f.account), tx("บันทึกแล้ว เราโอนภายใน 3 วันทำการ", "Saved. We transfer within 3 business days"))) setEdit(false); }}>Send it here</Btn></div>
       </> : <KV rows={[["To", `${r.to_bank} ••${r.to_account.slice(-4)} ${r.to_name}`], sent ? ["Reference", r.reference] : ["Sent by", r.due_at ? day(r.due_at) : tx("ภายใน 3 วันทำการ", "Within 3 business days")]]} />}
       {!sent && r.due_at && new Date(r.due_at) < now && <p className="warn">{tx("เราโอนช้ากว่ากำหนด ขอโทษด้วย ทีมงานได้รับแจ้งแล้ว", "We are late, sorry. Our team has been told")}</p>}
       {!sent && !ask && <div className="acts"><Btn kind="line" onClick={() => setEdit(true)}>Change account</Btn></div>}
@@ -263,6 +263,7 @@ export function OrderPage({ id }: { id: string }) {
   const found = useRows("buyerOrder", [id]), o = useExtra(found?.[0]);
   const d = useRows("disputeOf", [id])?.[0];
   const refund = useRows("refundOf", [id])?.[0];
+  const extra = useRows("overpaidIn", [id])?.filter((x) => x.status !== "none");
   const to = useRows(o && !o.digital ? "shipTo" : null, [id])?.[0];
   const certs = useRows("certificatesOf", [id])?.filter((c) => c.edition_size || o?.items.some((i: Row) => i.id === c.order_item_id && i.kind === "original"));
   const reviewed = useRows("reviewedIn", [id]);
@@ -300,6 +301,7 @@ export function OrderPage({ id }: { id: string }) {
             {o.status === "completed" && !d && <p className="th">{tx("เลยช่วงแจ้งปัญหาแล้ว มีอะไรผิดปกติทักทีมงานได้", "The time to report is over. If something is wrong, ask our team")}</p>}
             {!o.digital && o.money !== "refunded" && <Download items={o.items} />}
           </Card>
+          {extra?.map((x) => <Refund key={x.id + x.to_account} r={x} twice />)}
           {refund && <Refund key={refund.id + refund.to_account} r={refund} />}
           {!!d?.outcome && problem}
           <Parcel o={o} />
