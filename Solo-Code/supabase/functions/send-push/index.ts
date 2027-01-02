@@ -15,6 +15,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { apnsConfigFromEnv } from "../_shared/apns.ts";
 import { fcmConfigFromEnv } from "../_shared/fcm.ts";
 import {
+  alwaysSounds,
   buildPayload,
   deliverToUser,
   holdUntil,
@@ -88,7 +89,10 @@ Deno.serve(async (req) => {
     console.warn("[send-push] queue", error.message);
   }
 
-  const payload = await buildPayload(admin, row);
+  const payload = {
+    ...(await buildPayload(admin, row)),
+    always_sound: alwaysSounds(row.kind),
+  };
   const sent = await deliverToUser(admin, row.user_id, payload, row.kind === "chat.message");
   return json({ sent });
 });

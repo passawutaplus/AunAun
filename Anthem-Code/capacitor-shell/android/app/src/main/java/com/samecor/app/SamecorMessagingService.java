@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -14,10 +15,12 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.media.AudioAttributes;
 import android.net.Uri;
 import android.widget.RemoteViews;
 import android.os.Build;
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.Person;
@@ -37,12 +40,20 @@ import java.util.Map;
  *
  * send-push sends these as data-only FCM messages (data.title is set) to devices whose user agent has
  * "SamecorRichPush" (capacitor.config.json). Older app versions get ordinary FCM notifications instead.
+ * Sounds (1.4.0+): res/raw/notif_general and notif_chat, one sound and then 30 s of quiet.
  * Everything is still passed on to the Capacitor plugin so the page's listeners keep working.
  */
 public class SamecorMessagingService extends MessagingService {
 
-    static final String CHANNEL_CHAT = "samecor_chat";
-    static final String CHANNEL_GENERAL = "samecor_general";
+    // Android fixes a channel's sound when the channel is created, so a new sound needs new channel ids.
+    static final String CHANNEL_CHAT = "samecor_chat_v2";
+    static final String CHANNEL_GENERAL = "samecor_general_v2";
+    private static final String OLD_CHANNEL_CHAT = "samecor_chat";
+    private static final String OLD_CHANNEL_GENERAL = "samecor_general";
+
+    /** One sound, then quiet for this long (per chat; all other notifications share one timer). */
+    static final long SOUND_GAP_MS = 30_000;
+    private static final String SOUND_PREFS = "samecor_notification_sound";
     static final String KEY_REPLY = "reply_text";
     static final String EXTRA_TAG = "samecor_tag";
     static final String EXTRA_TOKEN = "samecor_reply_token";
@@ -76,7 +87,7 @@ public class SamecorMessagingService extends MessagingService {
         if (nm.getNotificationChannel(CHANNEL_CHAT) == null) {
             NotificationChannel chat = new NotificationChannel(CHANNEL_CHAT, "Chat", NotificationManager.IMPORTANCE_HIGH);
             chat.setDescription("ข้อความแชท");
-            nm.createNotificationChannel(chat);
+            replaceChannel(ctx, nm, OLD_CHANNEL_CHAT, chat, R.raw.notif_chat);
         }
         if (nm.getNotificationChannel(CHANNEL_GENERAL) == null) {
             NotificationChannel general = new NotificationChannel(
@@ -85,8 +96,45 @@ public class SamecorMessagingService extends MessagingService {
                 NotificationManager.IMPORTANCE_DEFAULT
             );
             general.setDescription("ถูกใจ คอมเมนต์ ผู้ติดตาม งานจ้าง และอื่นๆ");
-            nm.createNotificationChannel(general);
+            replaceChannel(ctx, nm, OLD_CHANNEL_GENERAL, general, R.raw.notif_general);
         }
+    }
+
+    /** Creates a channel with our sound in place of the 1.3.0 one, keeping what the person had changed on it. */
+    @RequiresApi(Build.VERSION_CODES.O)
+    private static void replaceChannel(Context ctx, NotificationManager nm, String oldId, NotificationChannel next, int sound) {
+        Uri uri = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + sound);
+        AudioAttributes attributes = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+        NotificationChannel old = nm.getNotificationChannel(oldId);
+        if (old != null) {
+            // Switched off or made silent in the phone's settings: stay that way.
+            next.setImportance(old.getImportance());
+            next.enableVibration(old.shouldVibrate());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && old.hasUserSetSound()) uri = old.getSound();
+        }
+        next.setSound(uri, attributes);
+        nm.createNotificationChannel(next);
+        if (old != null) nm.deleteNotificationChannel(oldId);
+    }
+
+    /** True when this notification may make a sound; false within SOUND_GAP_MS of the last one with the same key. */
+    private static synchronized boolean takeSoundTurn(Context ctx, String key) {
+        SharedPreferences prefs = ctx.getSharedPreferences(SOUND_PREFS, Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        SharedPreferences.Editor edit = prefs.edit();
+        boolean allowed = true;
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            long age = entry.getValue() instanceof Long ? now - (Long) entry.getValue() : SOUND_GAP_MS;
+            // age < 0: the clock was moved back; treat it as expired.
+            if (age < 0 || age >= SOUND_GAP_MS) edit.remove(entry.getKey());
+            else if (entry.getKey().equals(key)) allowed = false;
+        }
+        if (allowed) edit.putLong(key, now);
+        edit.apply();
+        return allowed;
     }
 
     static PendingIntent openIntent(Context ctx, String url, int requestCode) {
@@ -127,6 +175,9 @@ public class SamecorMessagingService extends MessagingService {
             .setAutoCancel(true)
             .setContentIntent(openIntent(ctx, url, id))
             .setPriority(chat ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT);
+        // Jobs and money ("alert": "always", push-deliver.ts) always sound; the rest once per SOUND_GAP_MS.
+        boolean always = "always".equals(data.get("alert"));
+        if (!always && !takeSoundTurn(ctx, chat ? "chat:" + tag : "general")) b.setSilent(true);
         if (avatar != null) b.setLargeIcon(avatar);
         // Unread count for launchers that show a number on the app icon.
         try {

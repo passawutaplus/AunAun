@@ -31,6 +31,10 @@ export type ApnsMessage = {
   extra?: Record<string, string>;
   /** Red number on the app icon: unread notifications. */
   badge?: number;
+  /** Sound file inside the app (iOS 1.5.0+ with "SamecorSounds"); "default" = the phone's own sound. */
+  sound?: string;
+  /** Repeats with the same key within 30 s stay silent (NotificationService.swift). Absent = always sounds. */
+  soundKey?: string;
 };
 
 export type ApnsResult =
@@ -82,15 +86,19 @@ export async function sendApns(
   const payload = {
     aps: {
       alert: { title: message.title, body: message.body },
-      sound: "default",
+      sound: message.sound ?? "default",
       ...(typeof message.badge === "number" ? { badge: message.badge } : {}),
       ...(message.collapseId ? { "thread-id": message.collapseId } : {}),
       ...(message.category ? { category: message.category } : {}),
       // Wakes the Notification Service Extension so it can attach the image or the sender's avatar.
-      ...(message.image || message.extra?.sender_name ? { "mutable-content": 1 } : {}),
+      // It also keeps quick repeats quiet (sound_key).
+      ...(message.image || message.extra?.sender_name || message.soundKey
+        ? { "mutable-content": 1 }
+        : {}),
     },
     ...(message.extra ?? {}),
     url: message.url,
+    ...(message.soundKey ? { sound_key: message.soundKey } : {}),
     ...(message.image ? { image: message.image } : {}),
   };
 
