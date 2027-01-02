@@ -22,7 +22,7 @@
 
   .si-card { padding: 28px; border-radius: 32px; background: var(--card); box-shadow: var(--shadow); }
   .si-row { display: flex; align-items: center; gap: 14px; } .si-row img { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; } .si-row span { display: grid; }
-  .si-bar { display: flex; gap: 4px; height: 44px; margin: 24px 0 18px; } .si-bar i { border-radius: 10px; background: var(--red); } .si-bar i:first-child { flex: 9; background: var(--ink); } .si-bar i:last-child { flex: 1; }
+  .si-bar { display: flex; gap: 4px; height: 44px; margin: 24px 0 18px; } .si-bar i { border-radius: 10px; background: var(--red); } .si-bar i:first-child { flex: 9; background: var(--ink); } .si-bar i:last-child:not(:first-child) { flex: 1; }
   .si-money dl { display: flex; justify-content: space-between; } .si-money dl > div:last-child { text-align: right; } .si-money dt { font-size: 13px; color: var(--ink-3); } .si-money dd { font-size: 20px; } .si-money dl > div:first-child dd { font-size: 34px; line-height: 1.2; }
 
   .si-list { position: relative; display: grid; grid-template-columns: 42% 1fr; gap: 22px; align-items: center; }

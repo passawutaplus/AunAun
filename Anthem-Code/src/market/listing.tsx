@@ -6,6 +6,7 @@ import { COLOURS, coloursOf, ROOMS } from "./colours";
 import { cutOut, hanging, off, sheetPieces, stickersIn, useless, type Piece } from "./cutout";
 import { countOf, InPlace, PLACES, placeOf, ratioOf, SHAPED, type Place } from "./place";
 import { SpecForm } from "./details";
+import { feeOn, useFee } from "./fee";
 import type { Topic } from "./guide";
 import type { Row } from "./market";
 import { cellErrors, MOST_SHIP, combos, freshCell, heads, headErrors, type Cell, type Combo, type Head, NO_HEAD, sheetOf, sizeHead, startHeads, withBlank } from "./options";
@@ -34,6 +35,7 @@ export const dropDraft = (me: string | null) => { try { localStorage.removeItem(
  * Phones: the picture and title, then a row for every section; a tap opens it as a page of its own.
  */
 export function ListingForm({ l, others, post, profile, onClose }: { l: Row | null; others: Row[]; post: string | null; profile: string; onClose: () => void }) {
+  const fee = useFee();
   const { m, me, act } = useApp();
   const start = {
     category: (l?.category ?? "") as string, specs: (l?.specs ?? {}) as Specs, photos: null as string[] | null,
@@ -167,9 +169,9 @@ export function ListingForm({ l, others, post, profile, onClose }: { l: Row | nu
       {has && <OptionHeads list={f.heads} bad={tried ? headBad : []} locked={locked} sold={rows.filter((c) => c.sold)} pics={f.pics} cm={sized} onPics={(pics) => setF((v) => ({ ...v, pics: { ...v.pics, ...pics } }))} onChange={(next) => setF((v) => ({ ...v, heads: next }))} />}
     </> },
     { key: "price", label: print ? "Price and stock" : "Price", needs: has ? ["table"] : ["price", "of", "stock"], info: print ? "stock" : "commission", say: has ? span : price ? `${baht(price)}${print ? ` · ${f.stock || f.of || tx("ไม่จำกัด", "Open edition")}` : ""}` : "", body: has
-      ? rows.length ? table(["price", "of", "stock"], <p className="th">{tx("คุณได้ 90% ของราคา · Edition คือจำนวนที่พิมพ์ทั้งหมด ว่าง = ไม่จำกัด", "You get 90 % of the price · Edition is how many will ever exist, empty = open")}<Info about="commission" /></p>) : <p className="box">{tx("ใส่ตัวเลือกก่อน แล้วตารางราคาจะขึ้นที่นี่", "Add your options first and their prices appear here")}</p>
+      ? rows.length ? table(["price", "of", "stock"], <p className="th">{tx(`${fee.free_left ? `ขายได้อีก ${baht(fee.free_left)} ไม่มีค่าธรรมเนียม` : `คุณได้ ${100 - fee.bps / 100}% ของราคา`} · Edition คือจำนวนที่พิมพ์ทั้งหมด ว่าง = ไม่จำกัด`, `${fee.free_left ? `No fee on your next ${baht(fee.free_left)}` : `You get ${100 - fee.bps / 100}% of the price`} · Edition is how many will ever exist, empty = open`)}<Info about="commission" /></p>) : <p className="box">{tx("ใส่ตัวเลือกก่อน แล้วตารางราคาจะขึ้นที่นี่", "Add your options first and their prices appear here")}</p>
       : <>
-        <Field label="Price (THB) *" info="commission" bad={show.price} hint={deal ? tx("กำลังลดราคาอยู่ แก้ราคาได้หลังจบดีล", "On a deal. Change the price after it ends") : price ? `${tx("คุณได้", "You get")} ${baht(price - Math.round(price / 10))}` : undefined}><input aria-label="Price (THB)" inputMode="decimal" value={f.price} disabled={!!deal || !!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
+        <Field label="Price (THB) *" info="commission" bad={show.price} hint={deal ? tx("กำลังลดราคาอยู่ แก้ราคาได้หลังจบดีล", "On a deal. Change the price after it ends") : price ? `${tx("คุณได้", "You get")} ${baht(price - feeOn(price, fee))}` : undefined}><input aria-label="Price (THB)" inputMode="decimal" value={f.price} disabled={!!deal || !!l && l.edition_size != null && l.sold >= l.edition_size} onChange={on("price")} /></Field>
         {print && <div className="two-up">
           <Field label="Edition size" info="certificate" bad={show.of} hint={locked ? held ? tx("มีคนกำลังจ่าย รอสักครู่", "Someone is paying, wait a moment") : tx("ขายแล้ว เปลี่ยนไม่ได้", "Sold, so it is fixed") : tx("ว่าง = ไม่จำกัด", "Empty = open edition")}><input inputMode="numeric" value={f.of} disabled={locked} onChange={on("of")} /></Field>
           {!locked && <Field label="Ready now" info="stock" bad={show.stock} hint={f.of.trim() ? tx("ว่าง = ทั้งหมด", "Empty = all of them") : tx("ว่าง = พิมพ์ตามสั่ง", "Empty = print on demand")}><input inputMode="numeric" value={f.stock} onChange={on("stock")} /></Field>}

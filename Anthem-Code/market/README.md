@@ -63,7 +63,7 @@ Phones and tablets: categories under the header, slides, then the works; search 
 
 A buyer reports a problem with photos; the artist answers, refunds, or asks for the work back with a return address. The buyer enters the parcel number and the refund starts when the artist has the work. Our team decides when they don't agree, within five business days; after that both sides and we are told it is late. A refund waits for the buyer's bank account, then shows in `/market/admin` to transfer. That the shop pays the return postage when the work is faulty is a draft rule.
 In a chat the shop can send an offer (price, shipping, what it is); only that buyer can put it in the cart, and it takes the place of the usual price there. Shipping must be filled in (0 = free).
-Part of the money (`008_part_refund.sql`): a damaged work the buyer keeps (10, 30 or 50 % of its price, three photos), or pieces that didn't come (their price and what they added to the shipping). The artist has 3 days: agree, change the level once, ask for the work back, send the missing piece, or let our team decide. Silence pays claims up to 30 % and ฿1,000 by itself, a buyer's first in 90 days; the rest goes to our team. We give back our 10 % of what is refunded.
+Part of the money (`008_part_refund.sql`): a damaged work the buyer keeps (10, 30 or 50 % of its price, three photos), or pieces that didn't come (their price and what they added to the shipping). The artist has 3 days: agree, change the level once, ask for the work back, send the missing piece, or let our team decide. Silence pays claims up to 30 % and ฿1,000 by itself, a buyer's first in 90 days; the rest goes to our team. We give back our fee on what is refunded.
 
 ## Paying: PromptPay, cards, codes
 
@@ -100,7 +100,11 @@ Check that a shop's profile is the signed-in person's own · replace the stand-i
 
 ## Rules in the SQL (table `settings`)
 
-One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · a parcel nobody spoke about counts as delivered after 10 days · received by itself 7 days after delivery, then 3 days to report · Thai addresses only, changeable until it ships · title, picture, size, medium and AI use locked while someone pays and once a copy is sold; the price once all are sold · 10 % on works, none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
+One payment, one order per artist (files apart) · 30 min to pay · ship in 5 business days · a parcel nobody spoke about counts as delivered after 10 days · received by itself 7 days after delivery, then 3 days to report · Thai addresses only, changeable until it ships · title, picture, size, medium and AI use locked while someone pays and once a copy is sold; the price once all are sold · our fee on works (see "Our fee"), none on shipping · shipping per piece: in one parcel the dearest piece pays its full price, the others their extra-piece price · photo and insurance above ฿1,000 · withdraw from ฿500, only money Stripe has cleared, transferred within 3 days · 72 h pause after a bank change · vacation: 24 h ahead, 30 days a time, 60 a year.
+
+## Our fee
+
+`sql/024_first_free.sql`: nothing on a shop's first ฿100,000 of works in its first 12 months (`settings.free_satang`, `settings.free_months`; null = it never ends), then the row of `fee_rates` that holds on the day: 3 % in 2027, 5 % in 2028, 7 % in 2029, 10 % from 2030. Change the numbers there, not in code; an order keeps the fee it was made with. Refunded orders don't count. `shops.opened_at` is the day a shop was first approved, and a shop gets one free part only. We pay PromptPay's fee; by card the buyer pays all of it (`orders.help_satang` is 0). The pages read `fee_now()` (`src/market/fee.tsx`), and count 10 % of everything while the file is not installed.
 
 ## Try it on this computer
 
@@ -149,6 +153,6 @@ All in `sql/019_decide_and_tools.sql`. Until it is installed these parts stay hi
 - **Gift** (`orders.gift`): a message the artist prints as a card, and a request to leave prices out of the box.
 - **Finding** (`find.tsx`): size, colour, shape, room and sets. Colours are read from the picture in the browser (`colours.ts`), and the artist can change them. Sets are made in Back office › Slides. Nothing is added to the front page.
 - **Numbers** (`numbers.tsx`): views, likes, carts, sales and waits per work. A view counts once per visitor, work and day, and keeps no name.
-- **Shop codes** (`deals.tsx`): 5–70 %, paid by the artist: the price itself goes down, so our 10 % and refunds count from what was paid. One code per shop and order, next to one of our shipping codes. A code for people who liked a work can be sent once a week per work, and the artist sees how many got it, never who.
+- **Shop codes** (`deals.tsx`): 5–70 %, paid by the artist: the price itself goes down, so our fee and refunds count from what was paid. One code per shop and order, next to one of our shipping codes. A code for people who liked a work can be sent once a week per work, and the artist sees how many got it, never who.
 - **Shop coupons** (`sql/020_coupons.sql`): a percentage (with a most), an amount from a total (at most 70 % of it), or the shipping, all or a part. A buyer collects them (`kept_codes`); one for the works and one for the shipping of each shop work together (`cart_codes.slot`), next to one of our codes. The artist pays both. `orders.shipping_satang` is what is left to pay, `ship_sale_satang` what the coupon took off. Until 020 is installed every coupon is a percentage.
 - **Text on a work** (`extras.ask`): the artist names the field, the buyer fills it in. Such a piece can't be returned for a change of mind.

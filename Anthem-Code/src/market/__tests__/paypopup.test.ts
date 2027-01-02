@@ -78,7 +78,7 @@ describe("changing between QR and card", () => {
     expect(await swap(c, "card")).toBe("closed");
     expect((await cardPage(m, s.ask, await row(c), "https://x")).cardUrl).toBe("https://stripe/2");
     expect(() => s.pay("pi_1")).toThrow("closed");
-    expect(await row(c)).toMatchObject({ method: "card", total_satang: 141164, intent_id: "cs_2", turn: 1, expires_at: until });
+    expect(await row(c)).toMatchObject({ method: "card", total_satang: 143681, intent_id: "cs_2", turn: 1, expires_at: until });
     expect(await swap(c, "qr")).toBe("closed");
     expect((await qrFor(m, s.ask, await row(c))).data).toBe("QR3");
     expect(() => s.pay("cs_2")).toThrow("closed");
@@ -144,12 +144,12 @@ describe("money that came in twice", () => {
     s.pay("pi_1");
     await syncOne(m, s.ask, await row(c));
     const pay = (ref: string, sum: number) => m.q("service", "select payment_succeeded($1, $2, $3, $4, 'thb', 2419, clock() + interval '7 days')", [`${ref}:succeeded`, c, ref, sum]);
-    await pay("pi_9", 141164);
-    await pay("pi_9", 141164); // said twice, counted once
+    await pay("pi_9", 143681);
+    await pay("pi_9", 143681); // said twice, counted once
     const [x] = await m.q(buyer, QUERIES.overpaidOf, [c]);
-    expect(x).toMatchObject({ amount_satang: 141164, status: "pending", to_account: "" });
+    expect(x).toMatchObject({ amount_satang: 143681, status: "pending", to_account: "" });
     expect(await m.q(ploy, QUERIES.overpaidOf, [c])).toEqual([]);
-    expect((await m.q(buyer, QUERIES.notices)).map((n) => n.title_en)).toContain("You paid ฿1,411.64 too much. You get all of it back");
+    expect((await m.q(buyer, QUERIES.notices)).map((n) => n.title_en)).toContain("You paid ฿1,436.81 too much. You get all of it back");
     await expect(m.call(ploy, "overpaid_to", x.id, "KBank", "Ploy", "1234567890")).rejects.toThrow("not_found");
     await expect(m.call(admin, "overpaid_sent", x.id, "REF123")).rejects.toThrow("wrong_status");
     await m.call(buyer, "overpaid_to", x.id, "KBank", "Mina T", "123-456-7890");
@@ -187,16 +187,16 @@ it("gives back the card fee's share with part of a card order, out of our side",
     await m.call(nok, "order_ship", o.id, "Flash Express", "TH0123456789", PIC, true);
     await m.call(buyer, "part_ask", o.id, 30, JSON.stringify([{ id: (await one("select id from order_items where order_id = $1", o.id)).id, qty: 1 }]), "มุมขวาบนยับ", [PIC, PIC, PIC]);
     await m.call(nok, "part_answer", o.id, "accept");
-    expect((await one("select amount_satang n from refunds where order_id = $1", o.id)).n).toBe(how === "qr" ? 38700 : 39876);
-    expect((await one("select back_fee_satang n from orders where id = $1", o.id)).n).toBe(how === "qr" ? 0 : 1176);
+    expect((await one("select amount_satang n from refunds where order_id = $1", o.id)).n).toBe(how === "qr" ? 38700 : 40587);
+    expect((await one("select back_fee_satang n from orders where id = $1", o.id)).n).toBe(how === "qr" ? 0 : 1887);
     if (how === "card") {
       await refundCards(m, null);
       const d = await one("select data, total_satang from documents where kind = 'refund' and order_id = $1", o.id);
       expect(d.data.lines.reduce((n: number, l: [string, number]) => n + l[1], 0)).toBe(d.total_satang);
-      expect((await m.q(buyer, QUERIES.notices)).map((n) => n.title_en + n.body_en).join()).toContain("398.76");
+      expect((await m.q(buyer, QUERIES.notices)).map((n) => n.title_en + n.body_en).join()).toContain("405.87");
     }
     left.push((await ours()) - before);
   }
   // Stripe keeps its fee, so what the buyer gets back of it is ours to pay. The artist gives the same either way.
-  expect(left[0] - left[1]).toBe(1176);
+  expect(left[0] - left[1]).toBe(1887 - 2419); // we pay for PromptPay, not for cards
 });

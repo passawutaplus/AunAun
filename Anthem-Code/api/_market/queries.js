@@ -74,6 +74,8 @@ export const QUERIES = {
   replies: "select * from my_replies()",
   chatCodes: "select * from chat_codes($1, $2)",
   cartSale: "select * from cart_sale()",
+  // What we charge: 024_first_free.sql.
+  feeNow: "select * from fee_now()",
   // The next two need 020_coupons.sql.
   cartOffers: "select * from cart_offers() order by off desc, min_satang",
   myCodes: "select * from my_codes()",
@@ -181,4 +183,4 @@ export const QUERIES = {
 };
 
 /** Read from tables 019_decide_and_tools.sql makes: until it is installed there is nothing, and the rest of the shop goes on as before. */
-export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes", "viewsOf", "checkoutPrices", "overpaidOf", "overpaidIn", "overpaidTodo", "shopLook", "shopCats", "shopBest", "deals", "replies", "chatCodes"]);
+export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes", "viewsOf", "checkoutPrices", "overpaidOf", "overpaidIn", "overpaidTodo", "shopLook", "shopCats", "shopBest", "deals", "replies", "chatCodes", "feeNow"]);

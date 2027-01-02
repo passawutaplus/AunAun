@@ -69,7 +69,7 @@ describe("a deal", () => {
     expect(await m.q(null, QUERIES.deals)).toMatchObject([{ id, pct: 20, was: { [id]: 129000 } }]);
     await expect(m.q("service", "update listings set price_satang = 50000 where id = $1", [id])).rejects.toThrow("deal_on");
     const c = await buy(buyer, "Seven Suns");
-    expect((await m.q("service", "select goods_satang g, commission_satang c from orders where checkout_id = $1", [c]))[0]).toEqual({ g: 103200, c: 10320 });
+    expect((await m.q("service", "select goods_satang g, commission_satang c from orders where checkout_id = $1", [c]))[0]).toEqual({ g: 103200, c: 0 });
     await m.skip(167); expect(await price("Seven Suns")).toBe(103200);
     await m.skip(25); expect(await price("Seven Suns")).toBe(129000);
     expect((await m.q("service", "select body from notices where user_id = $1 and kind = 'deal.ended'", [nok])).map((n) => n.body)).toEqual(["Seven Suns"]);

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Row } from "./market";
+import { feeOn, useFee } from "./fee";
 import { Ask, BackBtn, Btn, Card, Field, here, Icon, Sheet, errorText, useApp, useRows } from "./ui";
 import { baht, day, num, toSatang, tx } from "./words";
 import { MARKET_LINKS } from "./flag";
@@ -191,10 +192,11 @@ const Pct = ({ value, onChange }: { value: string; onChange: (v: string) => void
 const okPct = (v: string) => num(v) >= 5 && num(v) <= 70;
 /** Who pays for it, in baht. */
 const Sum = ({ price, pct, max, least, name }: { least?: number; name?: string; price: number; pct: string; max?: number | null }) => {
+  const fee = useFee();
   if (!okPct(pct)) return <p className="box">{tx("ลดได้ 5 ถึง 70%", "From 5 to 70%")}</p>;
   if (least && cutPrice(price, num(pct), 0) < least) return <p className="box">{name && `${name}: `}{tx(`ลดแล้วต้องเหลืออย่างน้อย ${baht(least)}`, `It must still cost at least ${baht(least)}`)}</p>;
   const now = Math.max(cutPrice(price, num(pct)), price - (max ?? price));
-  return <p className="box">{name && `${name}: `}{tx(`งาน ${baht(price)} ลูกค้าจ่าย ${baht(now)} คุณได้ ${baht(now - Math.round(now / 10))}`, `A work of ${baht(price)}: the buyer pays ${baht(now)}, you get ${baht(now - Math.round(now / 10))}`)}</p>;
+  return <p className="box">{name && `${name}: `}{tx(`งาน ${baht(price)} ลูกค้าจ่าย ${baht(now)} คุณได้ ${baht(now - feeOn(now, fee))}`, `A work of ${baht(price)}: the buyer pays ${baht(now)}, you get ${baht(now - feeOn(now, fee))}`)}</p>;
 };
 
 /** What the artist picks first. The two for shipping are one kind in the database. */
@@ -202,6 +204,7 @@ const KINDS = [["pct", "% off", "ลดเป็น %", "A percentage"], ["amoun
 type Kind = (typeof KINDS)[number][0];
 
 function CodeForm({ c, works, onClose }: { c: Row; works: Row[]; onClose: () => void }) {
+  const fee = useFee();
   const { m, me, act } = useApp();
   const money = (n?: number) => (n ? String(n / 100) : "");
   const start = { kind: (c.code && kindOf(c) === "ship" && !c.off_satang ? "free" : c.code ? kindOf(c) : "pct") as Kind, code: c.code ?? "", pct: String(c.pct ?? 10), off: money(c.off_satang), max: money(c.max_satang), min: money(c.min_satang), work: c.listing_id ?? "", shown: c.shown ?? true, uses: c.uses ? String(c.uses) : "", days: "30" };
@@ -235,7 +238,7 @@ function CodeForm({ c, works, onClose }: { c: Row; works: Row[]; onClose: () => 
       <label className="check"><input type="checkbox" checked={f.shown} onChange={(e) => setF({ ...f, shown: e.target.checked })} />Show it on my shop and works</label>
       {f.kind === "pct" ? <Sum price={price} pct={f.pct} max={row.max_satang} /> : <p className="box">{f.kind === "free" ? tx("ค่าส่งของออเดอร์นี้คุณเป็นคนออก เช่น ค่าส่ง ฿80 ลูกค้าจ่าย ฿0", "You pay the shipping: ฿80 of shipping costs the buyer ฿0")
         : f.kind === "ship" ? tx("คุณออกส่วนที่ลด ที่เหลือลูกค้าจ่าย", "You pay what comes off, the buyer pays the rest")
-        : !bad.off && !bad.min ? tx(`ซื้อ ${baht(min)} ลูกค้าจ่าย ${baht(min - off)} คุณได้ ${baht((min - off) * 0.9)}`, `An order of ${baht(min)}: the buyer pays ${baht(min - off)}, you get ${baht((min - off) * 0.9)}`) : tx("คุณเป็นคนออกส่วนลด", "The discount is yours to pay")}</p>}
+        : !bad.off && !bad.min ? tx(`ซื้อ ${baht(min)} ลูกค้าจ่าย ${baht(min - off)} คุณได้ ${baht(min - off - feeOn(min - off, fee))}`, `An order of ${baht(min)}: the buyer pays ${baht(min - off)}, you get ${baht(min - off - feeOn(min - off, fee))}`) : tx("คุณเป็นคนออกส่วนลด", "The discount is yours to pay")}</p>}
       <div className="acts"><BackBtn /><Btn onClick={async () => {
         setTried(true);
         if (Object.values(bad).some(Boolean)) return act(async () => { throw new Error(bad.pct ? "code_pct" : bad.min ? "code_low_minimum" : "missing_fields"); });

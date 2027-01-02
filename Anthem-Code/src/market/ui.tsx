@@ -66,6 +66,9 @@ export function Wait() {
 
 const PATHS: Record<string, string> = {
   card: "M3 6h18v12H3zM3 10h18M7 15h3",
+  gift: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.500-4S12 7 12 7zM12 7c4 0 5-4 2.500-4S12 7 12 7z",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  forever: "M12 12c-2-3-3.500-4-5.500-4a4 4 0 0 0 0 8c2 0 3.500-1 5.500-4zM12 12c2-3 3.500-4 5.500-4a4 4 0 0 1 0 8c-2 0-3.500-1-5.500-4z",
   shop: "M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2",
   cart: "M3 4h3l2 12h10l2-8H7M9 20h.01M17 20h.01",
   box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
