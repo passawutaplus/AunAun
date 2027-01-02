@@ -1,7 +1,6 @@
 /**
- * Layer 3 of artwork download protection (owner decision 2027-01-01): a faint diagonal, tiled
- * "artist · samecor" mark baked into the picture that visitors see. The picture keeps its size and
- * quality; the clean file is kept privately for the artist (see uploadPrivateOriginal).
+ * The mark on a saved work (owner decision 2027-01-02): pages show the clean picture, and "Save image" gives a copy
+ * with a faint diagonal, tiled "artist · samecor" on it, for every work old and new. Stored files are never changed.
  * Style B of the owner's sample sheet: white, ~27% opacity, 25° rotation, repeated.
  */
 
@@ -43,20 +42,26 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("watermark failed"))), type, quality));
 }
 
-/** The picture with the mark on it, at the same pixel size; same type (PNG stays PNG, others high-quality WebP/JPEG). */
-export async function watermarkImage(file: File, artistName: string): Promise<File> {
-  const bmp = await createImageBitmap(file);
+/**
+ * The picture with the mark on it, at the same pixel size. PNG stays PNG; anything else becomes a high-quality
+ * JPEG, which every phone's photo library takes. Throws rather than ever giving back a clean picture.
+ */
+export async function watermarkImage(picture: Blob, artistName: string): Promise<Blob> {
+  const bmp = await createImageBitmap(picture);
   try {
     const canvas = document.createElement("canvas");
     canvas.width = bmp.width;
     canvas.height = bmp.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("watermark failed");
+    const png = picture.type === "image/png";
+    if (!png) {
+      ctx.fillStyle = "#ffffff"; // JPEG has no transparency
+      ctx.fillRect(0, 0, bmp.width, bmp.height);
+    }
     ctx.drawImage(bmp, 0, 0);
     drawWatermark(ctx, bmp.width, bmp.height, watermarkLabel(artistName));
-    const type = file.type === "image/png" ? "image/png" : file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
-    const blob = await toBlob(canvas, type, 0.95);
-    return new File([blob], file.name, { type });
+    return await toBlob(canvas, png ? "image/png" : "image/jpeg", 0.95);
   } finally {
     bmp.close?.();
   }

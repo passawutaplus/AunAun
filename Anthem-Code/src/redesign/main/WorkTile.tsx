@@ -88,6 +88,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
   };
   const touchProps = peekList
     ? {
+        "data-own-hold": "",
         onPointerDown: (e: ReactPointerEvent) => {
           if (e.pointerType !== "touch") return;
           held.current = false;

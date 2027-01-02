@@ -82,6 +82,7 @@ const ProjectCard = ({
   };
   const longPressHandlers = gallery
     ? {
+        "data-own-hold": "",
         onPointerDown: (e: React.PointerEvent) => {
           lastPointer.current = e.pointerType;
           if (e.pointerType !== "touch") return;

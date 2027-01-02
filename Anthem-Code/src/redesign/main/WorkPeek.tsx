@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { saveArtwork } from "@/lib/artworkSave";
 import { useAuth } from "@/hooks/useAuth";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import { getWorkLike } from "@/server/queries/work";
@@ -13,6 +14,7 @@ import { usePeekSwipe } from "./usePeekSwipe";
 import { useSaveFlow } from "./useSaveFlow";
 import "../styles/peek.css";
 import { u } from "../text/ui";
+import { tw } from "../text/work";
 
 const HINT_KEY = "samecor:peek-swipe-hint";
 
@@ -126,6 +128,11 @@ export default function WorkPeek() {
           <button type="button" className="pk-btn" aria-pressed={saves.ids.has(work.id)} aria-label={u("pkSave")} onClick={(e) => saves.toggle({ id: work.id, title: work.title }, e.currentTarget)}>
             <Svg fill={saves.ids.has(work.id) ? "currentColor" : "none"}>
               <path d="M6 3h12v18l-6-4.5L6 21z" />
+            </Svg>
+          </button>
+          <button type="button" className="pk-btn" aria-label={tw("wkPicDownload")} onClick={() => void saveArtwork(work.cover)}>
+            <Svg>
+              <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14" />
             </Svg>
           </button>
           {work.ownerId && work.ownerId !== user?.id ? (

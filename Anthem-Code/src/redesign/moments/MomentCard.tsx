@@ -93,6 +93,7 @@ export default function MomentCard({ m, person, onOpen, onLike, onPeek }: Props)
   };
   const touch = onPeek
     ? {
+        "data-own-hold": "",
         onPointerDown: (e: ReactPointerEvent) => {
           if (e.pointerType !== "touch") return;
           held.current = false;

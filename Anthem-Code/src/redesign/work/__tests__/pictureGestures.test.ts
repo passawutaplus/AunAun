@@ -133,4 +133,15 @@ describe("holdLayout", () => {
       for (const s of holdLayout(x, y, 4, 400, 800)) expect(inside(s, 400, 800)).toBe(true);
     }
   });
+
+  it("keeps five buttons (Save image is the fifth) apart wherever the finger is", () => {
+    for (const [vw, vh] of [[320, 568], [390, 844], [820, 1180]]) {
+      for (let x = 10; x < vw; x += 20) {
+        for (let y = 10; y < vh; y += 20) {
+          const s = holdLayout(x, y, 5, vw, vh);
+          for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) expect(Math.hypot(s[a].x - s[b].x, s[a].y - s[b].y), `${vw} ${x},${y}`).toBeGreaterThanOrEqual(HOLD_BTN - 4);
+        }
+      }
+    }
+  });
 });
