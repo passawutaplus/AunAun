@@ -1,4 +1,4 @@
-import { Card, Icon, useRows } from "./ui";
+import { Card, Icon, Info, useRows } from "./ui";
 import { baht, dayYear, tx } from "./words";
 
 /** What we take, and how much a shop can still sell for nothing. In satang; 100 bps = 1 %. */
@@ -7,13 +7,19 @@ export type Fee = { free: number; days: number | null; free_left: number; until:
 const OLD: Fee = { free: 0, days: null, free_left: 0, until: null, bps: 1000, later: [] };
 
 /** Rates change on 1 January, Bangkok time. */
-export const year = (d: string) => new Date(d).toLocaleDateString(tx("th-TH", "en-GB"), { year: "numeric", timeZone: "Asia/Bangkok" });
+export const year = (d: string) => new Date(d).toLocaleDateString(tx("th-TH", "en-GB"), { year: "numeric", timeZone: "Asia/Bangkok" }).replace(/^\D+/, tx("ปี ", ""));
 export const feeOn = (price: number, fee: Fee) => Math.round((Math.max(price - fee.free_left, 0) * fee.bps) / 10000);
 export function useFee(): Fee {
   return (useRows("feeNow")?.[0] as Fee | undefined) ?? OLD;
 }
 
-/** In the wallet: how far this shop is through its free part. */
+/** For a page that says nothing else about our fee: a link to the popup below. */
+export function FeeInfo() {
+  const fee = useFee();
+  return <Info about="commission" label={fee.free && fee.days === 365 ? "No fee in your first year" : "What SAMECOR takes"} />;
+}
+
+/** In the wallet and on My Store's first page: how far this shop is through its free part. */
 export function FreePart() {
   const fee = useFee();
   if (!fee.free) return null;
@@ -51,8 +57,8 @@ export function FeeRule() {
         </tbody>
       </table>
       <ul className="how-paid">
-        <li><Icon name="qr" /><span>QR<small>{tx("ไม่มีค่าธรรมเนียม", "No fee")}</small></span></li>
-        <li><Icon name="card" /><span>Card<small>{tx("ลูกค้าจ่ายค่าบัตร", "Buyer pays")}</small></span></li>
+        <li><Icon name="qr" /><span>QR<small>{tx("ฟรี", "Free")}</small></span></li>
+        <li><Icon name="card" /><span>Card<small>{tx("ลูกค้าจ่าย", "Buyer pays")}</small></span></li>
       </ul>
     </div>
   );

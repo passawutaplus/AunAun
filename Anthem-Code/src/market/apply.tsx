@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MARKET_LINKS } from "./flag";
 import type { Row } from "./market";
+import { FeeInfo } from "./fee";
 import { SellIntro } from "./sell";
 import { PhotoInput, SAMPLE } from "./photos";
 import { BankFields, Btn, Card, Field, KV, useApp, useRows } from "./ui";
@@ -80,6 +81,7 @@ function Form({ shop, before }: { shop?: Row; before?: Row }) {
           <div className="thumbs">{[...f.card, ...f.face].map((src) => <span key={src}><img src={src} alt="" /></span>)}</div>
           <label className="check"><input type="checkbox" checked={f.agree} onChange={(e) => setF({ ...f, agree: e.target.checked })} />{tx("ผลงานเป็นของฉันเอง และยอมรับกติกาการขาย", "The works are my own, and I accept the selling rules")}</label>
           <a className="link" href={`${MARKET_LINKS.shop}/rules/selling`} target="_blank" rel="noreferrer">Read the selling rules</a>
+          <p><FeeInfo /></p>
           {tried && !f.agree && <p className="warn">{tx("ติ๊กยอมรับก่อนส่ง", "Tick the box first")}</p>}
           {buttons(f.agree, "Send for review", send)}
         </>}
@@ -94,6 +96,7 @@ export const InReview = ({ shop }: { shop: Row }) => (
       <ol className="track"><li className="done"><b>Applied</b><small>{shop.applied_at ? dayTime(shop.applied_at) : ""}</small></li><li className="done"><b>In review</b></li><li><b>Shop opens</b></li></ol>
       <KV rows={[["Shop", shop.name], ["About", shop.bio || "–"]]} />
       <p className="th">{tx("รู้ผลภายใน 2 วันทำการ ทางกระดิ่งและเมล ระหว่างนี้ซื้องานได้ตามปกติ", "You hear from us within 2 business days, in the bell and by mail. You can buy meanwhile.")}</p>
+      <p><FeeInfo /></p>
     </Card>
   </div>
 );
