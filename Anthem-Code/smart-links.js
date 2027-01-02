@@ -25,6 +25,8 @@ export const LINKS = {
   mail: { source: "email-signature", medium: "email", campaign: "signature", page: "ลายเซ็นอีเมล" },
   // Facebook page Buttersugar (facebook.com/Buttersugar104), launch post (owner, 2026-12-24).
   bs: { source: "buttersugar", medium: "social", campaign: "launch2027", page: "Buttersugar" },
+  // Freelancer "su" posting the 30 s launch video in Facebook groups (owner, 2027-01-02).
+  su: { source: "su", medium: "social", campaign: "launch-video", page: "su (ฟรีแลนซ์)" },
   // Next page, for example:
   //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
