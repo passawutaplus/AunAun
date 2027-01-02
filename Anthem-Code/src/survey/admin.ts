@@ -103,6 +103,13 @@ async function signPics() {
 
 async function load() {
   if (!sb) return card(L("ตอนนี้เปิดผลไม่ได้", "Can't open the results right now"), "");
+  // DEMO BRANCH ONLY, never merged: look at the admin layout on the test site without signing in.
+  if (IS_TEST && new URLSearchParams(location.search).has("demo")) {
+    const ps = await Promise.all([...DASH_KEYS, ...ADMIN_KEYS].map((keys) => sb.rpc("survey_stats", { _keys: keys, _test: true, _min: 1 })));
+    const ss = ps.map((p) => p.data as Stats);
+    const st: Stats = { total: ss[0]?.total ?? 0, questions: Object.assign({}, ...ss.map((x) => x?.questions ?? {})) };
+    return page({ total: st.total, last_at: null, by_day: [], by_source: [], texts: [], pics: [], emails: [] }, st);
+  }
   const { data } = await sb.auth.getSession();
   if (!data.session)
     return card(
