@@ -6,7 +6,7 @@ import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
-import { cardPage, findExtra, qrFor, refundCards, shut, syncOne } from "../../../api/_market/stripe.js";
+import { cardPage, findExtra, onlyOne, paidAlready, qrFor, refundCards, shut, syncOne } from "../../../api/_market/stripe.js";
 
 const dir = resolve(__dirname, "../../../market/sql");
 const { buyer, nok, ton, admin, ploy } = WHO;
@@ -105,6 +105,23 @@ describe("changing between QR and card", () => {
     await expect(qrFor(m, s.ask, old)).rejects.toThrow("wrong_status");
     expect(s.asked).toEqual(["open pi_1", "close pi_1"]);
     expect((await row(c)).intent_id).toBe(null);
+  });
+  it("closes a QR that arrives after another tab started over", async () => {
+    const old = await row(await start());
+    await start();
+    await expect(qrFor(m, s.ask, old)).rejects.toThrow("wrong_status");
+    expect(s.asked).toEqual(["open pi_1", "close pi_1"]);
+  });
+  it("never leaves two payments when two tabs check out at once", async () => {
+    // Tab two looks before tab one has its QR; tab one's QR is shown and paid; then tab two starts.
+    const one_ = await start();
+    expect(await paidAlready(m, s.ask, buyer, crypto.randomUUID())).toBe(null);
+    await qrFor(m, s.ask, await row(one_));
+    s.pay("pi_1");
+    const two = await start(), request = (await row(two)).request_id;
+    expect(await onlyOne(m, s.ask, buyer, request, two)).toBe(one_);
+    expect((await row(two)).status).toBe("cancelled");
+    expect((await orders(one_)).map((o) => o.money)).toEqual(["held"]);
   });
   it("gives a new QR when Stripe closed the last one", async () => {
     const c = await start();
