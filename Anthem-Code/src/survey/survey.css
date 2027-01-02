@@ -470,3 +470,13 @@ svg.line { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
 .ad-pic.ad-miss { outline: 1px dashed var(--soft); }
 .ad-mail { list-style: none; padding: 0; margin: 0 0 12px; }
 .ad-mail li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #eee); word-break: break-all; }
+
+/* Job board idea card (owner 2027-01-02): slogan and a still picture of the feed. */
+.info .slogan { margin: 6px 0 2px; font-size: 20px; font-weight: 700; color: var(--red-strong, #c62f1d); }
+.dm-jobs { max-width: 360px; }
+.dm-h { font-size: 20px; font-weight: 700; fill: #2a2a2a; }
+.dm-chip { font-size: 11px; font-weight: 600; text-anchor: middle; }
+.dm-word { font-size: 19px; font-weight: 700; }
+.dm-badge { font-size: 10px; font-weight: 600; fill: #2a2a2a; }
+.dm-jt { font-size: 11.5px; font-weight: 600; fill: #2a2a2a; }
+.dm-jp { font-size: 12px; font-weight: 700; fill: #2a2a2a; }
