@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Apply, InReview } from "./apply";
 import { chatWithBuyer, Latest, Messages } from "./chat";
@@ -21,7 +21,7 @@ import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText,
 import { SellIntro } from "./sell";
 import { SettingsPage } from "./settings";
 import { save } from "./tax";
-import { ReviewList } from "./reviews";
+import { ReviewList, ReviewSum } from "./reviews";
 import { asked, catName, kindName, CATEGORIES, fitsKind, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
 import { free as freeOf, ShelfEdit, SignAs, stockCsv } from "./stock";
 import { AI, baht, day, dayTime, FILE_LINK, FILE_TYPES, FILES, grams, KIND, KINDS, num, statusLine, toSatang, tx } from "./words";
@@ -45,7 +45,7 @@ export function SellerApp() {
         </div>
       )}
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
-        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "page" ? <StorePage shop={shop} /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
+        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "page" ? <StorePage shop={shop} /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "reviews" ? <ShopReviews /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
     </>
   );
 }
@@ -55,6 +55,35 @@ const EndVacation = ({ shop }: { shop: Row }) => {
   return shop.away ? <Ask label="Open now" title="Open your shop now?" sub={tx("ลูกค้าซื้อได้ทันที จะพักอีกต้องแจ้งล่วงหน้า 24 ชม.", "Buyers can buy at once. Going away again needs 24 hours notice")} ok="Open now" run={() => m.call(me, "vacation_end")} done={tx("เปิดร้านแล้ว", "Your shop is open")} />
     : <Ask label="Cancel" title="Cancel your vacation?" sub={tx("ร้านเปิดตามปกติ ลูกค้าที่รอของได้รับแจ้ง", "Your shop stays open, and waiting buyers are told")} ok="Yes, cancel" run={() => m.call(me, "vacation_end")} done={tx("ยกเลิกแล้ว", "Cancelled")} />;
 };
+
+/** Phones and tablets: every part of the back office as an icon. Address, name, icon, colour. */
+const PARTS: [string, string, string, string][] = [
+  ["orders", "Orders", "box", "red"], ["messages", "Messages", "chat", "red"], ["works", "Works", "image", "red"], ["wallet", "Wallet", "wallet", "gold"],
+  ["discounts", "Discounts", "tag", "gold"], ["page", "Shop page", "shop", "ink"], ["numbers", "Numbers", "chart", "ink"], ["settings", "Settings", "gear", "ink"],
+];
+function StoreHome({ children }: { children: ReactNode }) {
+  const { me, go } = useApp();
+  const orders = useRows("sellerOrders", [me]), reviews = useRows("reviewsOfShop", [me]);
+  const chats = useRows("unreadChats", [me, false])?.[0]?.n;
+  const n = (of: string) => orders?.filter((o) => inKind(of, o)).length ?? 0;
+  const counts: [string, string, number][] = [["orders?show=ship", "To ship", n("ship")], ["orders?show=bad", "Returns", n("bad")], ["orders?show=off", "Cancelled", n("off")], ["reviews", "Reviews", reviews?.length ?? 0]];
+  return (
+    <>
+      <section className="card tiles store-n">{counts.map(([to, label, v], i) => <button type="button" key={to} data-hot={(i < 2 && v > 0) || undefined} onClick={() => go(to)}><b>{v}</b><small>{label}</small></button>)}</section>
+      {children}
+      <nav className="store-go" aria-label="My Store">
+        {PARTS.map(([to, label, icon, look]) => <button type="button" key={to} onClick={() => go(to)}><i data-look={look}><Icon name={icon} />{to === "messages" && !!chats && <em className="count" aria-label={`${chats} unread`}>{chats}</em>}</i><span>{label}</span></button>)}
+      </nav>
+      <div className="store-do"><Btn onClick={() => go("works?new")}>Add a work</Btn><Btn kind="line" onClick={() => go(`${MARKET_LINKS.shop}/shop/${me}`)}>View shop</Btn></div>
+    </>
+  );
+}
+
+function ShopReviews() {
+  const { me } = useApp();
+  const rows = useRows("reviewsOfShop", [me]);
+  return rows && <Card title="Reviews">{rows.length ? <><ReviewSum rows={rows} /><ReviewList rows={rows} work cols mine /></> : <p className="th">{tx("ยังไม่มีรีวิว", "No reviews yet")}</p>}</Card>;
+}
 
 const useWallet = () => useRows("wallet")?.[0];
 
@@ -66,17 +95,19 @@ function Overview({ shop }: { shop: Row }) {
   if (!w || !rows) return null;
   return (
     <div className="stack">
-      <section className="card tiles">
+      <StoreHome>
+      <section className="card tiles store-sum">
         <button type="button" onClick={() => go("orders")}><b>{rows.length}</b><small>To do</small></button>
         <button type="button" onClick={() => go("wallet")}><b>{baht(w.available)}</b><small>Can withdraw</small></button>
         <button type="button" onClick={() => go("wallet")}><b>{baht(w.held + w.clearing)}</b><small>In progress</small></button>
         <button type="button" onClick={() => go("works")}><b>{reviews?.length ? (reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1) : "–"}</b><small>Rating</small></button>
       </section>
-      {!shop.profile && <div className="banner"><span>{tx("ผูกโปรไฟล์ SAMECOR ให้โพสต์ของคุณมีปุ่มซื้อ", "Connect your SAMECOR profile and your posts get a buy button")}</span><Btn onClick={() => go("settings/profile")}>Connect</Btn></div>}
+      </StoreHome>
       <Card title="To do" info="ship">
         {rows.length ? <OrderTable sum="You get">{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
           : <p className="th">{tx("ไม่มีอะไรค้าง", "All done")}</p>}
       </Card>
+      {!shop.profile && <div className="banner"><span>{tx("ผูกโปรไฟล์ SAMECOR ให้โพสต์ของคุณมีปุ่มซื้อ", "Connect your SAMECOR profile and your posts get a buy button")}</span><Btn onClick={() => go("settings/profile")}>Connect</Btn></div>}
       {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
       <Latest side="shop" />
       {!!reviews?.length && <Card title="Reviews"><ReviewList rows={reviews.slice(0, 4)} work cols mine /></Card>}
@@ -89,24 +120,30 @@ function Overview({ shop }: { shop: Row }) {
 const isLate = (o: Row, now: Date) => ["paid", "preparing"].includes(o.status) && new Date(o.ship_by) < now;
 const due = (o: Row, now: Date) => o.status === "disputed" ? o.back === "sent" ? tx("ของกำลังกลับมา ได้แล้วกดรับคืน", "Coming back, confirm when you have it") : o.back === "asked" ? tx("รอลูกค้าส่งคืน", "Waiting for the buyer to send it back") : ["offered", "resent"].includes(o.part) ? tx("รอลูกค้าตอบ", "Waiting for the buyer") : o.part === "team" || o.replied ? tx("รอทีมงานสรุป", "Our team decides") : tx("ลูกค้าแจ้งปัญหา ตอบได้เลย", "Problem reported, answer it") : !["paid", "preparing"].includes(o.status) ? "" : new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Late") : `${tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}`;
 
+const ORDER_KINDS: [string, string, string[]][] = [["", "All", []], ["ship", "To ship", ["paid", "preparing"]], ["way", "On the way", ["shipped", "delivered", "received"]], ["bad", "Returns", ["disputed"]], ["done", "Done", ["completed"]], ["off", "Cancelled", ["cancelled", "refunded"]]];
+const inKind = (k: string, o: Row) => !k || ORDER_KINDS.find((x) => x[0] === k)![2].includes(o.status);
+
 function SellerOrders() {
   const { me, now } = useApp();
+  const asked = new URLSearchParams(useLocation().search).get("show") ?? "";
   const rows = useRows("sellerOrders", [me]);
-  const [show, setShow] = useState("");
+  const [show, setShow] = useState(ORDER_KINDS.some(([k]) => k === asked) ? asked : "");
   const [labels, setLabels] = useState(false);
+  // The group a number on the home page leads to may be outside the strip.
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => { const on = strip.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on) strip.current!.scrollLeft = on.offsetLeft - strip.current!.offsetLeft - 24; }, [show, !rows]);
   if (!rows) return null;
   if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} />;
   // What must ship first is on top, by date; the rest stays newest first.
   const urgent = (o: Row) => (["paid", "preparing"].includes(o.status) ? +new Date(o.ship_by) : Infinity);
   const sorted = [...rows].sort((a, b) => (urgent(a) === urgent(b) ? 0 : urgent(a) - urgent(b)));
-  const kinds: [string, string, string[]][] = [["", "All", []], ["ship", "To ship", ["paid", "preparing"]], ["way", "On the way", ["shipped", "delivered", "received"]], ["bad", "Problems", ["disputed"]], ["done", "Done", ["completed", "cancelled", "refunded"]]];
-  const inKind = (k: string) => sorted.filter((o) => !k || kinds.find((x) => x[0] === k)![2].includes(o.status));
+  const list = (k: string) => sorted.filter((o) => inKind(k, o));
   const parcels = sorted.filter((o) => ["paid", "preparing"].includes(o.status) && !o.digital).map((o) => o.id as string);
   return (
     <Card title="Orders" side={parcels.length > 1 && <Btn kind="line" onClick={() => setLabels(true)}>Print {Math.min(parcels.length, 20)} labels</Btn>}>
       {labels && <LabelSheet ids={parcels.slice(0, 20)} onClose={() => setLabels(false)} />}
-      <div className="chips">{kinds.map(([k, l]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l} · {inKind(k).length}</button>)}</div>
-      {inKind(show).length ? <OrderTable sum="You get">{inKind(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
+      <div className="chips" ref={strip}>{ORDER_KINDS.map(([k, l]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l} · {list(k).length}</button>)}</div>
+      {list(show).length ? <OrderTable sum="You get">{list(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
     </Card>
   );
 }
@@ -136,7 +173,7 @@ function SellerOrder({ id }: { id: string }) {
                 <Btn onClick={() => setShip(true)}>Ship it</Btn>
                 {o.status === "paid" ? <Btn kind="line" onClick={() => act(() => m.call(me, "order_accept", id), tx("รับออเดอร์แล้ว ลูกค้ายกเลิกเองไม่ได้แล้ว", "Accepted. The buyer can't cancel by themselves now"))}>Accept, ship later</Btn>
                   : !o.packed_at && <Btn kind="line" onClick={() => act(() => m.call(me, "order_packed", id), tx("ลูกค้าเห็นว่าแพ็กแล้ว", "The buyer sees it is packed"))}>Packed</Btn>}
-                <Ask label="Can't fulfil" title="Cancel this order?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเห็นเหตุผลนี้", "The buyer gets a full refund and sees this reason")} field="Reason" run={(t) => m.call(me, "order_reject", id, t, back)} done={tx("ยกเลิกแล้ว", "Cancelled")}>
+                <Ask label="Can't fulfil" title="Cancel this order?" link ok="Cancel order" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเห็นเหตุผลนี้", "The buyer gets a full refund and sees this reason")} field="Reason" run={(t) => m.call(me, "order_reject", id, t, back)} done={tx("ยกเลิกแล้ว", "Cancelled")}>
                   <div className="roles">
                     <button type="button" aria-pressed={back} onClick={() => setBack(true)}><b>Keep it on sale</b><small>{tx("งานยังดีอยู่ คนอื่นซื้อได้", "The work is fine, others can buy it")}</small></button>
                     <button type="button" aria-pressed={!back} onClick={() => setBack(false)}><b>Don't sell this copy</b><small>{tx("เสียหายหรือไม่มีของแล้ว", "Damaged, or I don't have it")}</small></button>

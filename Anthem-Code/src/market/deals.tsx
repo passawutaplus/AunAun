@@ -41,7 +41,7 @@ export function Ticket({ c, more, tag, off, code, children }: { code?: boolean; 
 }
 
 /** The shop's own coupons: one quiet line, the tickets behind it. `work` = on the page of a work, whose price is `price`. */
-export function Codes({ shop, work, price }: { shop: string; work?: string; price?: number }) {
+export function Codes({ shop, work, price, side }: { shop: string; work?: string; price?: number; side?: boolean }) {
   const { m, me, act, login } = useApp();
   const rows = useRows("codesFor", [shop, work ?? null]);
   const [open, setOpen] = useState(false);
@@ -52,6 +52,13 @@ export function Codes({ shop, work, price }: { shop: string; work?: string; pric
       <button type="button" className="codes" onClick={() => setOpen(true)}>
         <span className="lab">Coupons</span><span className="minis">{rows.slice(0, 2).map((c) => <span key={c.code}>{couponName(c)}</span>)}</span>{rows.length > 2 && <small>+{rows.length - 2}</small>}<Icon name="right" />
       </button>
+      {side && (
+        <section className="codes-side" aria-label="Coupons">
+          <span className="lab">Coupons</span>
+          {rows.slice(0, 3).map((c) => <div key={c.code}><span><b>{couponName(c)}</b><small>{[c.min_satang > 0 && tx(`ครบ ${baht(c.min_satang)}`, `From ${baht(c.min_satang)}`), c.ends_at && `${tx("ถึง", "Until")} ${day(c.ends_at)}`].filter(Boolean).join(" · ") || tx("ไม่มีขั้นต่ำ", "Any total")}</small></span>{c.used ? <span className="got"><Icon name="check" />Collected</span> : <button type="button" aria-label={`Collect ${c.code}`} onClick={() => keep(c)}>Collect</button>}</div>)}
+          {rows.length > 3 && <button type="button" className="link" onClick={() => setOpen(true)}>All {rows.length} coupons</button>}
+        </section>
+      )}
       {open && (
         <Sheet title="Coupons" info="coupons" onClose={() => setOpen(false)}>
           <ul className="tickets">{rows.map((c) => (

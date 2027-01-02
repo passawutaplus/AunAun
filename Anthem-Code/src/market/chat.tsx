@@ -91,8 +91,11 @@ export function Messages({ side }: Which) {
   );
 }
 
-function ThreadRow({ t, side, on }: Which & { t: Row; on?: boolean }) {
+function ThreadRow({ t: row, side, on }: Which & { t: Row; on?: boolean }) {
   const { me, go, now } = useApp();
+  // The automatic first answer doesn't hide what the buyer asked.
+  const hello = useRows(side === "shop" ? "replies" : null)?.[0]?.hello;
+  const t: Row = hello && row.sender === me && row.body === hello && row.theirs ? { ...row, sender: null, body: row.theirs } : row;
   return (
     <button type="button" className="mch-row order" aria-current={on || undefined} onClick={() => go(`messages/${side === "buyer" ? t.shop_id : t.buyer_id}`)}>
       <Face src={t.avatar} name={t.name} />
@@ -164,6 +167,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
     const t = setInterval(() => document.hidden || read(), 5000);
     return () => { live = false; clearInterval(t); };
   }, [m, me, buyer, shop, version]);
+  const hello = useRows(side === "shop" ? "replies" : null)?.[0]?.hello;
   const unread = rows?.some((r) => r.sender !== me && !r.read);
   useEffect(() => { if (unread) void act(() => m.call(me, "messages_read", buyer, shop)); }, [unread, last]);
   // Braces: newer browsers answer scrollTo with a promise, which an effect must not return.
@@ -196,7 +200,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
         </header>
         {side === "buyer" && who[0].away && <p className="mch-note">{tx("ร้านพักร้อน อาจตอบช้า เปิดอีกครั้ง", "On vacation, answers may be slow. Open again")} {day(who[0].vacation_until)}{who[0].vacation_note && ` “${who[0].vacation_note}”`}</p>}
         <ol className="talk" ref={talk} aria-label="Conversation" onLoadCapture={down}>
-          {words.any && <li className="mch-mid"><Icon name="globe" />{words.off ? tx("แสดงข้อความต้นฉบับ", "Showing the original") : tx("แปลให้อัตโนมัติ อาจไม่ตรงทุกคำ", "Translated for you, may not be exact")}<button type="button" className="link" onClick={words.flip}>{words.off ? "Translate" : "Turn off"}</button></li>}
+          {(words.off ? words.any : Object.keys(words.by).length > 0) && <li className="mch-mid"><Icon name="globe" />{words.off ? tx("แสดงข้อความต้นฉบับ", "Showing the original") : tx("แปลให้อัตโนมัติ อาจไม่ตรงทุกคำ", "Translated for you, may not be exact")}<button type="button" className="link" onClick={words.flip}>{words.off ? "Translate" : "Turn off"}</button></li>}
           {!rows.length && <li className="mch-mid">{tx("ถามเรื่องขนาด สี กรอบ หรือการส่งได้เลย", "Ask about size, colour, framing or shipping")}</li>}
           {list.flatMap((r, i) => [
             day(list[i - 1]?.at) !== day(r.at) && <li key={`d${r.id}`} className="mch-mid">{day(r.at) === day(now) ? "Today" : day(r.at)}</li>,
@@ -212,7 +216,7 @@ function Thread({ buyer, shop, side }: { buyer: string; shop: string; side: "buy
                 </>}
                 {words.by[r.id] && <button type="button" className="link mch-orig" aria-pressed={!!plain[r.id]} onClick={() => setPlain({ ...plain, [r.id]: !plain[r.id] })}>{plain[r.id] ? "Translation" : "Original"}</button>}
               </div>
-              <small className="mch-t">{r.sender === me && r.read && <span>Read</span>}{timeOnly(r.at)}</small>
+              <small className="mch-t">{!!hello && r.sender === me && r.body === hello && <span>Auto</span>}{r.sender === me && r.read && <span>Read</span>}{timeOnly(r.at)}</small>
             </li>,
           ])}
         </ol>
