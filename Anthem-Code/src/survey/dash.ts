@@ -18,6 +18,7 @@ type Value = string | string[];
 export const DASH_KEYS = [
   ["type", "mk_fee_ok", "mk_fee_max", "mk_sell", "mk_need", "mk_budget", "mk_buy_need", "fan_like", "fan_open", "gift_like"],
   ["gift_open", "gift_amt", "fan_price", "ev_kind", "ev_news"],
+  ["jb_in", "jb_type", "jb_need", "jb_pay"],
 ];
 
 const esc = (s: unknown) =>
@@ -26,10 +27,19 @@ const list = (v: Value | undefined): string[] => (Array.isArray(v) ? v : v ? [v]
 const pct = (c: number, n: number) => (n ? Math.round((c / n) * 100) : 0);
 const QS = SECTIONS.flatMap((s) => s.qs);
 const qOf = (id: string): Question | undefined => QS.find((q) => q.id === id);
+/** Every choice question the thank-you page leaves out. The admin page shows these too, so it has every question
+ *  (owner 2027-01-02: "สรุปของแอดมินเราต้องมีทุกข้อนะ"). survey_stats takes at most 10 keys a call. */
+const CHOICE_IDS = QS.filter((q) => q.t === "one" || q.t === "many").map((q) => q.id);
+const SHOWN = new Set(DASH_KEYS.flat());
+const EXTRA = CHOICE_IDS.filter((id) => !SHOWN.has(id));
+export const ADMIN_KEYS: string[][] = Array.from({ length: Math.ceil(EXTRA.length / 10) }, (_, i) => EXTRA.slice(i * 10, i * 10 + 10));
 const ME_ = () => `<em class="me-tag">${L("คุณ", "You")}</em>`;
 
 /** counts: the number of people next to every % (admin results page only, owner 2027-01-01). */
-type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona; exact?: boolean; counts?: boolean };
+type Ctx = { stats: Stats; mine: Record<string, Value>; persona?: Persona; exact?: boolean; counts?: boolean; all?: boolean };
+
+/** The questions one render has drawn, so the admin page can add any it would otherwise miss. */
+let DRAWN = new Set<string>();
 
 /** Set by dashboard() for one render: whether each % also shows how many people picked it. */
 let SHOW_N = false;
@@ -87,6 +97,7 @@ function barList(r: { l: string; c: number }[], n: number, mine: string[], label
 
 /** Many-choice questions, most picked first. With every count (exact), every choice shows, 0 included. */
 function bars(c: Ctx, id: string, title: string, max = 5): string {
+  DRAWN.add(id);
   const n = nOf(c, id);
   const r = c.exact ? rows(c, id).sort((a, b) => b.c - a.c) : rows(c, id).filter((x) => x.c > 0).sort((a, b) => b.c - a.c).slice(0, max);
   if (!r.length) return chart(title, "", waiting(c, id));
@@ -100,6 +111,7 @@ function bars(c: Ctx, id: string, title: string, max = 5): string {
 
 /** One-choice questions with an order (a fee): bars in the choices' own order. */
 function ordered(c: Ctx, id: string, title: string): string {
+  DRAWN.add(id);
   const n = nOf(c, id);
   const r = c.exact ? rows(c, id).filter((x) => x.l !== OWN_NUMBER || x.c > 0).sort((a, b) => b.c - a.c) : rows(c, id).filter((x) => x.c > 0 && x.l !== OWN_NUMBER);
   if (!r.length) return chart(title, "", waiting(c, id));
@@ -114,6 +126,7 @@ function ordered(c: Ctx, id: string, title: string): string {
 
 /** Vertical columns in the choices' own order (a budget or a price), with a picture on top where there is one. */
 function cols(c: Ctx, id: string, title: string, short?: (l: string) => string): string {
+  DRAWN.add(id);
   const q = qOf(id);
   const n = nOf(c, id);
   const r = rows(c, id).filter((x) => x.l !== OWN_NUMBER);
@@ -138,6 +151,7 @@ function cols(c: Ctx, id: string, title: string, short?: (l: string) => string):
 
 /** "If SAMECOR took X%, how many artists would keep selling": one bar per fee, from where each says they would stop. */
 function stay(c: Ctx): string {
+  DRAWN.add("mk_fee_max");
   const title = L("ถ้า SAMECOR หักเท่านี้ ศิลปินยังขายต่อกี่ %", "If SAMECOR took this much, how many artists would keep selling");
   const counts = c.stats.questions.mk_fee_max?.choices ?? {};
   const any = counts["กี่ % ก็ขาย ถ้าขายได้จริง"] ?? 0;
@@ -170,6 +184,7 @@ function stay(c: Ctx): string {
 
 /** Supporters and artists side by side: two big numbers, who would use it and who would offer it. */
 function versus(c: Ctx, left: string, right: string, leftYes: string[], title: string): string {
+  DRAWN.add(left).add(right);
   const ln = nOf(c, left);
   const lc = c.stats.questions[left]?.choices ?? {};
   const rc = c.stats.questions[right]?.choices ?? {};
@@ -201,6 +216,12 @@ const IC = {
   shop: I('<path d="M3.5 9.5L5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.1 2.1 0 004.2 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.2 0"/><path d="M5 11.8v7.7h14v-7.7"/>'),
   bag: I('<path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 10V7a3 3 0 016 0v3"/>'),
   heart: I('<path d="M12 18s-7-4.3-7-9.2A3.8 3.8 0 0112 6.5a3.8 3.8 0 017 2.3c0 4.9-7 9.2-7 9.2z"/>'),
+  job: I('<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v1.5M3.5 12.5h17"/>'),
+  me: I('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5a7 7 0 0114 0"/>'),
+  pic: I('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'),
+  brush: I('<path d="M14.5 4.5l5 5-8 8-5-5z"/><path d="M6.5 12.5c-2 0-3 1.5-3 4v3h3c2.5 0 4-1 4-3"/>'),
+  chat: I('<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>'),
+  more: I('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
   ticket: I('<path d="M3.5 8.5A1.5 1.5 0 015 7h14a1.5 1.5 0 011.5 1.5v2a2 2 0 000 4v2A1.5 1.5 0 0119 18H5a1.5 1.5 0 01-1.5-1.5v-2a2 2 0 000-4z"/>'),
 };
 
@@ -232,25 +253,52 @@ export function dashboard(c: Ctx, test: boolean): string {
   const SHORT: Record<string, string> = { "ต่ำกว่า ฿500": "<฿500", "฿500–1,999": "฿500–2k", "฿2,000–9,999": "฿2k–10k", "฿10,000 ขึ้นไป": "฿10k+" };
   const priceShort = (l: string) => SHORT[l] ?? (l === "ยังไม่คิดจะซื้อ" ? L("ยังไม่ซื้อ", "Not yet") : T(l));
   SHOW_N = !!c.counts;
-  return [
+  DRAWN = new Set(["type"]);
+  // Admin page only: the wording of the question itself is the chart's title.
+  const ask = (id: string) => T(qOf(id)?.q ?? id);
+  const xb = (id: string) => (c.all ? bars(c, id, ask(id), 99) : "");
+  const xc = (id: string) => (c.all ? cols(c, id, ask(id), (l) => T(l)) : "");
+  const xo = (id: string) => (c.all ? ordered(c, id, ask(id)) : "");
+  const out = [
     overview(c),
+    c.all ? section(IC.me, "About You", L("คนตอบเป็นใคร", "Who answered"), xo("role") + xb("field") + xc("use")) : "",
     section(
       IC.shop,
       L("Marketplace ฝั่งศิลปิน", "Marketplace for artists"),
       L("ค่าธรรมเนียมที่รับได้ และสิ่งที่ร้านต้องการ", "Fees artists accept, and what shops need"),
-      ordered(c, "mk_fee_ok", L("ค่าธรรมเนียมที่ศิลปินสบายใจ", "Fees artists are comfortable with")) + stay(c) + bars(c, "mk_sell", L("งานที่อยากลงขาย", "What artists want to sell")) + bars(c, "mk_need", L("สิ่งที่สำคัญที่สุดกับร้าน", "What matters most for a shop")),
+      ordered(c, "mk_fee_ok", L("ค่าธรรมเนียมที่ศิลปินสบายใจ", "Fees artists are comfortable with")) + stay(c) + bars(c, "mk_sell", L("งานที่อยากลงขาย", "What artists want to sell")) + bars(c, "mk_need", L("สิ่งที่สำคัญที่สุดกับร้าน", "What matters most for a shop")) + xc("mk_in") + xb("mk_price") + xb("mk_now") + xo("mk_now_fee"),
     ),
-    section(IC.bag, L("Marketplace ฝั่งคนซื้อ", "Marketplace for buyers"), L("งบต่อชิ้น และสิ่งที่คนซื้อมองหา", "Budget per piece, and what buyers look for"), cols(c, "mk_budget", L("งบซื้องานศิลปะต่อชิ้น", "Budget for one piece of art"), priceShort) + bars(c, "mk_buy_need", L("ตอนซื้อ อะไรสำคัญ", "What matters when buying"))),
+    section(IC.bag, L("Marketplace ฝั่งคนซื้อ", "Marketplace for buyers"), L("งบต่อชิ้น และสิ่งที่คนซื้อมองหา", "Budget per piece, and what buyers look for"), cols(c, "mk_budget", L("งบซื้องานศิลปะต่อชิ้น", "Budget for one piece of art"), priceShort) + bars(c, "mk_buy_need", L("ตอนซื้อ อะไรสำคัญ", "What matters when buying")) + xb("mk_buy")),
+    c.all ? section(IC.pic, "Showcase", L("สิ่งที่อยากให้ Showcase มี", "What people want in Showcase"), xb("sc_want") + xb("sc_add")) : "",
+    c.all ? section(IC.brush, "Creators", L("การหาและจ้างครีเอเตอร์", "Finding and hiring creators"), xb("cr_look") + xb("cr_add")) : "",
     section(
       IC.heart,
       "Future Features",
       L("แฟนคลับและของขวัญ คนสนับสนุนกับศิลปินอยากได้ตรงกันไหม", "Fan club and gifts: do supporters and artists want the same?"),
       versus(c, "fan_like", "fan_open", FAN_YES, L("แฟนคลับรายเดือน", "Monthly fan club")) +
         cols(c, "fan_price", L("แฟนคลับจ่ายได้เดือนละ", "What fans would pay a month"), (l) => l.replace(" ขึ้นไป", "+")) +
+        xb("fan_perk") +
         versus(c, "gift_like", "gift_open", GIFT_YES, L("ส่งของขวัญให้ศิลปิน", "Gifts to artists")) +
         cols(c, "gift_amt", L("ส่งของขวัญครั้งละ", "Amount per gift"), (l) => l.replace("ของขวัญชิ้นใหญ่ ", "").replace(" ขึ้นไป", "+").split(" ").pop() ?? l),
     ),
+    section(
+      IC.job,
+      L("บอร์ดหางาน", "Job board"),
+      // Added on 2 Jan 2027: each question counts only the people who were asked it (survey_stats n).
+      L("เพิ่มวันที่ 2 ม.ค. 2027 นับเฉพาะคนที่ได้ตอบข้อนี้", "Added on 2 Jan 2027, counts only people who were asked"),
+      cols(c, "jb_in", L("สนใจบอร์ดหางานไหม", "Would people use a job board"), (l) => T(l)) +
+        bars(c, "jb_type", L("งานแบบไหนที่สนใจ", "Kinds of work people want")) +
+        bars(c, "jb_need", L("สิ่งที่คนหางานอยากเห็นในประกาศ", "What job seekers want in a post")) +
+        cols(c, "jb_pay", L("คนจ้างจะจ่ายเพิ่มให้ประกาศเห็นมากขึ้นไหม", "Would hirers pay to reach more people"), (l) => T(l)),
+    ),
+    c.all ? section(IC.chat, "Community", L("แชตใน SAMECOR", "Chat on SAMECOR"), xb("ch_use") + xb("ch_add")) : "",
     section(IC.ticket, "Events", L("อีเวนต์ที่อยากเห็น และช่องทางที่อยากรู้ข่าว", "Events people want, and how they want to hear"), bars(c, "ev_kind", L("อีเวนต์ที่อยากเห็น", "Events people want to see")) + bars(c, "ev_news", L("อยากรู้ข่าวทางไหน", "How to hear about events"), 6)),
+  ];
+  // Any choice question not drawn above (a question added later) still shows on the admin page.
+  const left = c.all ? CHOICE_IDS.filter((id) => !DRAWN.has(id)) : [];
+  return [
+    ...out,
+    left.length ? section(IC.more, L("ข้ออื่นๆ", "Other questions"), L("ข้อที่ยังไม่มีหมวดของตัวเอง", "Questions without a section of their own"), left.map((id) => (qOf(id)?.t === "one" ? ordered(c, id, ask(id)) : bars(c, id, ask(id), 99))).join("")) : "",
     `<p class="hint small center">${c.exact ? "" : `${L("แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป", "Only answers picked by 3 or more people are shown")} · `}${L(`คำว่า ${ME_()} คือคำตอบของคุณ`, `${ME_()} marks your answer`)}${test ? L(" · เว็บทดลอง นับเฉพาะคำตอบทดสอบ", " · Test site, test answers only") : ""}</p>`,
   ].join("");
 }

@@ -2,7 +2,7 @@ import { BUYER, FEE_MAX_LINE, FEE_OK_TOP, MINUTES, NOT_SELLING, OWN_NUMBER, SECT
 import { DASH_KEYS, dashboard, type Stats } from "./dash";
 import { resultImage } from "./resultimage";
 import { ART } from "./art";
-import { FAN_DEMO, GIFT_DEMO, GIFT_ICON } from "./demo";
+import { FAN_DEMO, GIFT_DEMO, GIFT_ICON, JOBS_DEMO } from "./demo";
 import { personaByKey, personaOf, type Persona } from "./persona";
 import { SHARE_ICON, closeShare, openShare, shareOpen } from "./share";
 import { L, LANG, T, setLang } from "./i18n";
@@ -129,9 +129,13 @@ function progress(): string {
 
 function question(q: Question): string {
   if (q.t === "info")
-    return `<div class="card info${paused ? " paused" : ""}"><p class="tag">${L("ไอเดียฟีเจอร์", "Feature idea")}</p><h3>${esc(T(q.q))}</h3><p>${esc(T(q.hint ?? ""))}</p>${
-      q.demo ? `${q.demo === "fan" ? FAN_DEMO() : GIFT_DEMO()}<button type="button" class="pause" data-pause aria-pressed="${paused}">${paused ? L("เล่นภาพต่อ", "Play") : L("หยุดภาพ", "Pause")}</button>` : ""
-    }</div>`;
+    return `<div class="card info${paused ? " paused" : ""}"><p class="tag">${L("ไอเดียฟีเจอร์", "Feature idea")}</p><h3>${esc(T(q.q))}</h3>${q.slogan ? `<p class="slogan">${esc(T(q.slogan))}</p>` : ""}<p>${esc(T(q.hint ?? ""))}</p>${
+      q.demo === "jobs"
+        ? JOBS_DEMO()
+        : q.demo
+          ? `${q.demo === "fan" ? FAN_DEMO() : GIFT_DEMO()}<button type="button" class="pause" data-pause aria-pressed="${paused}">${paused ? L("เล่นภาพต่อ", "Play") : L("หยุดภาพ", "Pause")}</button>`
+          : ""
+    }${q.note2 ? `<p class="hint small">${esc(T(q.note2))}</p>` : ""}</div>`;
   const v = st.a[q.id];
   let body = "";
   if (q.t === "one" || q.t === "many") {
