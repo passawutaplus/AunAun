@@ -104,7 +104,7 @@ One payment, one order per artist (files apart) · 30 min to pay · ship in 5 bu
 
 ## Our fee
 
-`sql/024_first_free.sql`: nothing on a shop's first ฿100,000 of works in its first 12 months (`settings.free_satang`, `settings.free_months`; null = it never ends), then the row of `fee_rates` that holds on the day: 3 % in 2027, 5 % in 2028, 7 % in 2029, 10 % from 2030. Change the numbers there, not in code; an order keeps the fee it was made with. Refunded orders don't count. `shops.opened_at` is the day a shop was first approved, and a shop gets one free part only. We pay PromptPay's fee; by card the buyer pays all of it (`orders.help_satang` is 0). The pages read `fee_now()` (`src/market/fee.tsx`), and count 10 % of everything while the file is not installed.
+`sql/024_first_free.sql`: nothing on a shop's first ฿100,000 of works in the 365 days after its first sale (`settings.free_satang`, `settings.free_days`; null = it never ends), then the row of `fee_rates` that holds on the day: 3 % in 2027, 5 % in 2028, 7 % in 2029, 10 % from 2030. Change the numbers there, not in code; an order keeps the fee it was made with. Refunded orders don't count. The days count from the first paid order that wasn't refunded (`free_until()`), and `fee_tick()` tells the artist 30 and 7 days before the end. We pay PromptPay's fee; by card the buyer pays all of it (`orders.help_satang` is 0). The pages read `fee_now()` (`src/market/fee.tsx`), and count 10 % of everything while the file is not installed.
 
 ## Try it on this computer
 

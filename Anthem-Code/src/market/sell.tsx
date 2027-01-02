@@ -39,7 +39,7 @@ export function SellIntro({ onApply }: { onApply: () => void }) {
       </Part>
 
       <Part words={fee.free ? "Keep all of" : "You keep"} strong={fee.free ? `your first ${baht(fee.free)}.` : `${pct(10000 - fee.bps)}.`} text={fee.free
-        ? tx(`${fee.months ? `ใช้ได้ ${fee.months} เดือนหลังเปิดร้าน` : "ไม่มีวันหมดอายุ"} หลังจากนั้นคิด ${pct(fee.bps)}${fee.later.map((r) => ` ปี ${year(r.at).replace(/\D/g, "")} ${pct(r.bps)}`).join("")} ค่าส่งเป็นของคุณเต็มจำนวน`, `${fee.months ? `For ${fee.months} months from the day you open` : "It never runs out"}. After that we take ${pct(fee.bps)}${fee.later.map((r) => `, ${pct(r.bps)} from ${year(r.at)}`).join("")}. All of the shipping is yours`)
+        ? tx(`${fee.days ? `ใช้ได้ ${fee.days} วันนับจากขายชิ้นแรก` : "ไม่มีวันหมดอายุ"} หลังจากนั้นคิด ${pct(fee.bps)}${fee.later.map((r) => ` ปี ${year(r.at).replace(/\D/g, "")} ${pct(r.bps)}`).join("")} ค่าส่งเป็นของคุณเต็มจำนวน`, `${fee.days ? `For ${fee.days} days from your first sale` : "It never runs out"}. After that we take ${pct(fee.bps)}${fee.later.map((r) => `, ${pct(r.bps)} from ${year(r.at)}`).join("")}. All of the shipping is yours`)
         : tx(`เราหัก ${pct(fee.bps)} รวมค่ารับชำระเงินแล้ว ค่าส่งเป็นของคุณเต็มจำนวน`, `Our ${pct(fee.bps)} includes the payment costs. All of the shipping is yours`)}>
         <div className="si-card si-money">
           <div className="si-row"><img src={pic("suns")} alt="" /><span><b>Suns, A3 print</b><small>{baht(price)} + {tx("ค่าส่ง", "shipping")} {baht(ship)}</small></span></div>

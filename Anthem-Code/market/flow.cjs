@@ -168,7 +168,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await page.getByLabel("Tax ID").fill("123"); await press("Save"); await says("13 digits");
   await page.getByLabel("Tax ID").fill("1234567890121"); await press("Save"); await says("Saved"); await page.waitForTimeout(500);
   await as("admin", "receipts"); await page.getByText("Refund note").first().waitFor(); await shot("receipts");
-  await as("nok", "wallet"); await page.getByRole("button", { name: /Commission receipt/ }).first().click(); await shot("fee-receipt"); await press("Close");
+  await as("nok", "wallet"); await page.locator(".free-part").waitFor(); await page.locator(".card", { has: page.locator(".free-part") }).locator(".info").click(); await page.getByText("Free", { exact: true }).first().waitFor(); await shot("fee-rule"); await press("Got it");
   await my("orders"); await page.locator(".order", { hasText: "Quiet Hills" }).click(); await page.getByRole("button", { name: /^Receipt/ }).click(); await shot("receipt"); await press("Close");
 
   await as("nok", "settings/vacation"); await press("Plan vacation"); await says("Vacation planned"); await skip("+1 day"); await skip("+1 hour"); await shot("vacation");

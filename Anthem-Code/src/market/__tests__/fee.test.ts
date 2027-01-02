@@ -28,7 +28,7 @@ const until = (year: number) => m.q("service", "update settings set clock_offset
 
 describe("what a shop pays us", () => {
   it("is nothing on its first ฿100,000, then 3 % of what is above, and the page says the same", async () => {
-    expect(await now()).toMatchObject({ free: 10000000, free_left: 10000000, bps: 300, months: 12, later: [{ bps: 500 }, { bps: 700 }, { bps: 1000 }] });
+    expect(await now()).toMatchObject({ free: 10000000, free_left: 10000000, bps: 300, days: 365, until: null, later: [{ bps: 500 }, { bps: 700 }, { bps: 1000 }] });
     await set("Seven Suns", 90000); await set("Quiet Hills", 30000);
     expect(await fees(await buy("Seven Suns"))).toEqual([0]);
     const fee = await now();
@@ -48,21 +48,29 @@ describe("what a shop pays us", () => {
       expect(await fees(await start("Quiet Hills"))).toEqual([bps * 10]);
     }
   });
-  it("is free for 12 months from the day a shop opens, or for good when the setting says so", async () => {
-    const at = new Date((await m.q("service", "select opened_at from shops where id = $1", [nok]))[0].opened_at);
-    const fee = await now();
-    at.setUTCMonth(at.getUTCMonth() + 12);
-    expect(+new Date(fee.until!)).toBe(+at);
-    await m.q("service", "update settings set clock_offset = interval '12 months' + interval '1 day'");
+  it("counts 365 days from the first sale that stays sold, and says when they run out", async () => {
+    const later = (days: number) => m.q("service", "update settings set clock_offset = make_interval(days => $1)", [days]);
+    const told = async () => (await m.q("service", "select title_en t from notices where user_id = $1 and kind = 'fee.soon' order by id", [nok])).map((n) => n.t);
+    await set("Seven Suns", 1000); await set("Quiet Hills", 1000); await set("Low Tide, Morning", 1000);
+    await later(400);
+    expect(await now()).toMatchObject({ free_left: 10000000, until: null }); // open for long, nothing sold
+    const first = await buy("Seven Suns");
+    const days = async () => Math.round((+new Date((await now()).until!) - (await m.q("service", "select extract(epoch from clock())::float8 n"))[0].n * 1000) / 864e5);
+    expect(await days()).toBe(365);
+    await later(410);
+    await m.call(buyer, "order_cancel", (await m.q("service", "select id from orders where checkout_id = $1", [first]))[0].id);
+    expect((await now()).until).toBeNull(); // refunded: it was no sale
+    await buy("Quiet Hills");
+    expect(await days()).toBe(365);
+    await later(410 + 334); await m.call("service", "tick"); expect(await told()).toEqual([]);
+    for (const at of [336, 337, 359, 360]) { await later(410 + at); await m.call("service", "tick"); }
+    expect(await told()).toEqual(["30 days left to sell without a fee", "7 days left to sell without a fee"]);
+    await later(410 + 366);
     expect(await now()).toMatchObject({ free_left: 0 });
-    await set("Seven Suns", 1000);
-    expect((await fees(await start("Seven Suns")))[0]).toBeGreaterThan(0);
-    await m.q("service", "update settings set free_months = null");
-    expect(await now()).toMatchObject({ free_left: 10000000, until: null });
-    await m.q("service", "update settings set free_months = 12");
-    await m.q("service", "update shops set status = 'suspended' where id = $1", [nok]);
-    await m.q("service", "update shops set status = 'approved' where id = $1", [nok]);
-    expect((await now()).free_left).toBe(0); // no second free year
+    expect((await fees(await start("Low Tide, Morning")))[0]).toBeGreaterThan(0);
+    await m.q("service", "update settings set free_days = null");
+    expect(await now()).toMatchObject({ free_left: 9900000, until: null });
+    await m.q("service", "update settings set free_days = 365");
   });
   it("lets the buyer pay all of a card's fee, and none of PromptPay's", async () => {
     const quote = async (how: string) => (await m.q(buyer, QUERIES.billQuote, [129000, 8000, how, ""]))[0];

@@ -241,7 +241,7 @@ const G = {
     art: () => <Flow steps={[["badge", ["สมัคร เราตรวจ", "Apply, we review"]], ["image", ["ลงงาน ส่งของ", "Add works, ship"]], ["wallet", ["ถอนเงิน", "Withdraw"]]]} />,
     lines: [
       ["สมัครด้วยชื่อร้าน บัตร และบัญชีชื่อเดียวกัน ทีมงานตรวจแล้วแจ้งผลทางเมลและกระดิ่ง", "Apply with a shop name, your ID and a bank account in your name. We tell you by mail and in the bell."],
-      ["ขาย ฿100,000 แรกในปีแรกของร้านไม่มีค่าธรรมเนียม หลังจากนั้นเริ่มที่ 3% ของราคางาน ค่าส่งเป็นของคุณทั้งหมด", "No fee on your first ฿100,000 in your shop's first year. After that it starts at 3% of the work's price. Shipping is all yours."],
+      ["ขาย ฿100,000 แรกไม่มีค่าธรรมเนียม ภายใน 365 วันนับจากขายชิ้นแรก หลังจากนั้นเริ่มที่ 3% ของราคางาน ค่าส่งเป็นของคุณทั้งหมด", "No fee on your first ฿100,000 within 365 days of your first sale. After that it starts at 3% of the work's price. Shipping is all yours."],
       ["ถอนเงินขั้นต่ำ ฿500 เราโอนภายใน 3 วัน", "Withdraw from ฿500. We transfer within 3 days."],
     ],
   },
