@@ -16,21 +16,23 @@ import { isGifFile, uploadProjectGif } from "@/lib/uploadProjectGif";
 import { uploadProjectImage } from "@/lib/uploadImage";
 import { UPLOAD_STAGE, type UploadStageReporter } from "@/lib/uploadProgress";
 import { isVideoFile } from "@/lib/videoAccept";
-import { extractVideoPosterFile } from "@/lib/videoPoster";
+import { extractVideoPosterFile, extractVideoPosterWithFfmpeg } from "@/lib/videoPoster";
 import { setCatalogWork } from "./studio";
 
 /**
  * Mock Upload: "≤ 20 MB" per file — the file that is stored, after compression (owner rule), so an
- * iPhone MOV that shrinks under it goes up. The storage quota of the plan still applies.
+ * iPhone MOV that shrinks under it goes up. There is no total storage cap.
  */
 export const WORK_FILE_MAX_BYTES = 20 * 1024 * 1024;
 const VIDEO_TOO_BIG = "ย่อแล้วยังเกิน 20 MB ลองตัดคลิปให้สั้นลงนะ";
+/** A work's video (owner 2027-01-01, 1A): long side up to 1920 px, then smaller only when it would pass 20 MB. */
+const WORK_VIDEO = { maxLongSide: 1920, crf: 23, targetMb: 19, fallbackLongSide: 1280, fallbackCrf: 27 } as const;
 
 export type UploadedWorkFile = { kind: "image" | "video"; url: string; poster?: string };
 
 /**
  * One picture or video of a work into `project-media` (the old editor's pipeline: HEIC → JPEG,
- * compression, quota check). Large GIFs come back as a looping video.
+ * compression). Large GIFs come back as a looping video.
  */
 export async function uploadWorkFile(
   file: File,
@@ -45,7 +47,7 @@ export async function uploadWorkFile(
     const g = await uploadProjectGif(file, userId, folder, tier, reporter, signal);
     return { kind: g.isVideo ? "video" : "image", url: g.url };
   }
-  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, fastQuotaCheck: true });
+  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, workQuality: true });
   return { kind: "image", url };
 }
 
@@ -62,7 +64,7 @@ async function uploadWorkVideo(
   signal: AbortSignal,
 ): Promise<UploadedWorkFile> {
   const posterFile = extractVideoPosterFile(file).catch(() => null);
-  const prepared = await abortable(compressCommunityVideo(file, reporter), signal, true);
+  const prepared = await abortable(compressCommunityVideo(file, reporter, WORK_VIDEO), signal, true);
   if (prepared.size > WORK_FILE_MAX_BYTES) throw new Error(VIDEO_TOO_BIG);
   const url = await uploadAnthemMedia({
     file: prepared,
@@ -75,10 +77,11 @@ async function uploadWorkVideo(
     reporter,
     signal,
   });
-  const poster = await posterFile;
+  // The browser's player gave no first frame: take it with ffmpeg (after the compression, one job at a time).
+  const poster = (await posterFile) ?? (signal.aborted ? null : await extractVideoPosterWithFfmpeg(prepared).catch(() => null));
   if (!poster || signal.aborted) return { kind: "video", url };
   try {
-    const posterUrl = await uploadProjectImage(poster, userId, folder, tier, { skipCompression: true, fastQuotaCheck: true, signal });
+    const posterUrl = await uploadProjectImage(poster, userId, folder, tier, { skipCompression: true, signal });
     return { kind: "video", url, poster: posterUrl };
   } catch {
     return { kind: "video", url };
@@ -96,6 +99,9 @@ export type WorkWrite = {
   cover_url: string | null;
   cover_width: number | null;
   cover_height: number | null;
+  /** Cover video and its card clip (migration 20270101160000). */
+  cover_video_url?: string | null;
+  cover_clip_url?: string | null;
   media_sizes: Record<string, [number, number]>;
   gallery_urls: string[];
   video_urls: string[];
@@ -133,9 +139,15 @@ export async function saveWork(id: string, ownerId: string, fields: WorkWrite, o
   const write = (r: Record<string, unknown>) =>
     opts.insert ? projects.insert({ id, owner_id: ownerId, ...r }) : projects.update(r).eq("id", id).eq("owner_id", ownerId);
   // Columns already found missing this session are left out at once (no failed write first).
-  const OPTIONAL = ["awards", "made_year", "ask_viewers"] as const;
+  const OPTIONAL = ["awards", "made_year", "ask_viewers", "cover_video_url", "cover_clip_url"] as const;
   for (const c of OPTIONAL) if (c in row && isColumnMissing("projects", c)) delete row[c];
   let { error } = await write(row);
+  // Before migration 20270101160000 there are no cover video columns: save the rest (the cover stays its picture).
+  if (error && isSchemaMismatchError(error) && noteMissingColumns("projects", error, OPTIONAL).some((c) => c.startsWith("cover_"))) {
+    delete row.cover_video_url;
+    delete row.cover_clip_url;
+    ({ error } = await write(row));
+  }
   // Before migration 20261212100000 there is no awards column: save the rest.
   if (error && isSchemaMismatchError(error) && "awards" in row) {
     noteMissingColumns("projects", error, OPTIONAL);
@@ -149,6 +161,9 @@ export async function saveWork(id: string, ownerId: string, fields: WorkWrite, o
     ({ error } = await write(rest));
   }
   if (error) throw error;
+  if (fields.status === "Published") {
+    void import("@/lib/picturePrint").then((m) => m.checkCopiedPictures(id, [fields.cover_url, ...fields.gallery_urls])).catch(() => undefined);
+  }
 }
 
 /** Upload's fields that `getWork` does not read (licence terms, AI disclosure, attachments, credited people). */

@@ -8,6 +8,7 @@ import { imageLoadingProps, proxiedImageSrcSet, proxiedImageUrl, type ImagePrior
 import { u } from "../text/ui";
 import { FirstStepAsterisk } from "../firststep/FirstStepInfo";
 import { tu } from "../text/upload";
+import CoverClip from "./CoverClip";
 
 export type TileWork = {
   id: string;
@@ -18,6 +19,8 @@ export type TileWork = {
   cover: string;
   /** width / height of the cover, or null when the size was never recorded. */
   ratio: number | null;
+  /** The cover is a video: its small silent clip, looped while the card is on screen (owner 2027-01-01). */
+  clip?: string | null;
   /** The creator, so the quick view can open a chat with them. */
   ownerId?: string | null;
   /** Entered in First Step · Open Call 2027 (#Firststep; only while VITE_FIRST_STEP_ENABLED). */
@@ -159,6 +162,7 @@ export default function WorkTile({ work, saved, onToggleSave, linkState, isNew, 
         draggable={false}
         {...imageLoadingProps(priority)}
       />
+      <CoverClip src={work.clip} />
       <span className="mn-shade" aria-hidden="true" />
       {work.firstStep ? (
         <span className="fsc-tbs" aria-hidden="true" lang="en">

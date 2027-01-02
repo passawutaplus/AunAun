@@ -105,3 +105,39 @@ export async function extractVideoPosterFile(file: File): Promise<File> {
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+/**
+ * The first frame by ffmpeg.wasm, when the browser's own player cannot give one (Safari with some MP4s, HEVC in
+ * Chrome). Without a frame a work of videos only has no cover and cannot be posted (owner 2027-01-01).
+ */
+export async function extractVideoPosterWithFfmpeg(file: Blob): Promise<File> {
+  const { getSharedFfmpeg } = await import("@/lib/ffmpegCore");
+  const { fetchFile } = await import("@ffmpeg/util");
+  const ff = await getSharedFfmpeg();
+  const input = "poster-in.mp4";
+  const output = "poster.jpg";
+  await ff.writeFile(input, await fetchFile(file));
+  try {
+    await ff.exec([
+      "-ss",
+      String(DEFAULT_SEEK_SEC),
+      "-i",
+      input,
+      "-frames:v",
+      "1",
+      "-vf",
+      `scale='if(gte(iw,ih),min(${MAX_EDGE},iw),-2)':'if(gte(iw,ih),-2,min(${MAX_EDGE},ih))'`,
+      "-q:v",
+      "3",
+      "-y",
+      output,
+    ]);
+    const data = await ff.readFile(output);
+    const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
+    if (!bytes.byteLength) throw new Error("สร้าง thumbnail ไม่สำเร็จ");
+    return new File([bytes], "video-poster.jpg", { type: "image/jpeg" });
+  } finally {
+    await ff.deleteFile(input).catch(() => undefined);
+    await ff.deleteFile(output).catch(() => undefined);
+  }
+}

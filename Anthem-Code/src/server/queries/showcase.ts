@@ -1,8 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
-import { isOptionalQueryError } from "@/lib/supabaseErrors";
+import { isOptionalQueryError, isSchemaMismatchError } from "@/lib/supabaseErrors";
+import { isColumnMissing, noteMissingColumns } from "@/server/missingColumns";
 
 /** Columns of the new design (migration 20261127100000) are not in the generated types yet. */
 const SHOWCASE_SELECT = "id, title, cover_url, gallery_urls, owner_id, created_at, cover_width, cover_height, sc_category, tags";
+/** The card clip of a video cover (migration 20270101160000); left out while the column does not exist. */
+const CLIP_COLUMN = "cover_clip_url";
 
 export type ShowcaseRow = {
   id: string;
@@ -16,6 +19,8 @@ export type ShowcaseRow = {
   sc_category: string | null;
   /** First Step's #Firststep shows as a badge on the card. */
   tags?: string[] | null;
+  /** The cover is a video: its small silent copy, looped on the card (owner 2027-01-01). */
+  cover_clip_url?: string | null;
 };
 
 export type ShowcaseFilter = {
@@ -35,17 +40,22 @@ export type ShowcaseFilter = {
 export async function getShowcaseRows(filter: ShowcaseFilter, from: number, to: number): Promise<ShowcaseRow[]> {
   if (filter.ownerIds && !filter.ownerIds.length) return [];
   if (filter.ids && !filter.ids.length) return [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase.from("projects") as any).select(SHOWCASE_SELECT).eq("status", "Published");
-  if (filter.category) query = query.eq("sc_category", filter.category);
-  if (filter.ownerIds) query = query.in("owner_id", filter.ownerIds);
-  if (filter.ids) query = query.in("id", filter.ids);
-  if (filter.tagsAny?.length) query = query.overlaps("tags", [...filter.tagsAny]);
-  if (filter.excludeIds?.length) query = query.not("id", "in", "(" + filter.excludeIds.join(",") + ")");
-  const { data, error } = await query
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(from, to);
+  const run = (cols: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let query = (supabase.from("projects") as any).select(cols).eq("status", "Published");
+    if (filter.category) query = query.eq("sc_category", filter.category);
+    if (filter.ownerIds) query = query.in("owner_id", filter.ownerIds);
+    if (filter.ids) query = query.in("id", filter.ids);
+    if (filter.tagsAny?.length) query = query.overlaps("tags", [...filter.tagsAny]);
+    if (filter.excludeIds?.length) query = query.not("id", "in", "(" + filter.excludeIds.join(",") + ")");
+    return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to);
+  };
+  const withClip = !isColumnMissing("projects", CLIP_COLUMN);
+  let { data, error } = await run(withClip ? `${SHOWCASE_SELECT}, ${CLIP_COLUMN}` : SHOWCASE_SELECT);
+  // Before the migration: the grid without clips, never no grid.
+  if (error && withClip && isSchemaMismatchError(error) && noteMissingColumns("projects", error, [CLIP_COLUMN]).length) {
+    ({ data, error } = await run(SHOWCASE_SELECT));
+  }
   if (error) throw error;
   return (data ?? []) as ShowcaseRow[];
 }

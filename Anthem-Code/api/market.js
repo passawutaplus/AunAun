@@ -1,20 +1,29 @@
 /**
  * The marketplace's only server address. POST JSON, answers { v } or { error }.
  * PREVIEW ONLY: the visitor picks which made-up person to be, so it answers 404 unless this deployment is the
- * preview (see isPreview), which sits behind Vercel's login. Before samecor.com gets it, `actor` must come from the session.
+ * preview (see isPreview), and only to somebody who came by the owner's or the testers' link (see _market/pass.js).
+ * Before samecor.com gets it, `actor` must come from the session.
  */
 import { connect } from "./_market/db.js";
 import { Market } from "./_market/market.js";
-import { QUERIES } from "./_market/queries.js";
+import { LATER, QUERIES } from "./_market/queries.js";
 import { WHO } from "./_market/people.js";
-import { seed } from "./_market/seed.js";
-import { qrFor, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
+import { seed, seedTester } from "./_market/seed.js";
+import { ROUNDS, seedMock } from "./_market/mock.js";
+import { cookieOf, gate, setCookie, TESTER_OPS } from "./_market/pass.js";
+import { postBelongs, profileOf } from "./_market/samecor.js";
+import { SELLS_FILES } from "../src/market/sells.js";
+import { cardPage, qrFor, refundCards, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
 const PEOPLE = new Set(Object.values(WHO));
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** @type {Market | undefined} */
 let market;
 let lastRound = 0;
+/** No such table, column or function: a file in market/sql that isn't installed yet. */
+const MISSING = new Set(["42P01", "42703", "42883"]);
+const FIRST_SLIDES = [["Painted by hand", "ต้นฉบับ มีชิ้นเดียว", "tide", "painting"], ["Ton Press", "ภาพพิมพ์มือจากกรุงเทพฯ", "grid", "handmade_print"], ["Prints for your wall", "เริ่มต้นหลักร้อย", "suns", "art_print"]]
+  .map(([title, line, img, cat]) => ({ id: img, title, line, image: `/images/market/${img}.webp`, link: `/market?cat=${cat}`, shown: true }));
 
 /** What a server clock would do: once a minute at most, on the back of a visit. @param {Market} m @param {import("./_market/stripe.js").Ask | null} ask */
 async function round(m, ask, now = Date.now()) {
@@ -23,31 +32,88 @@ async function round(m, ask, now = Date.now()) {
   // Money first: something paid in time must not expire.
   if (ask) await syncAll(m, ask);
   await m.call("service", "tick");
+  await refundCards(m, ask);
 }
 
-/** @param {any} b @returns {Promise<unknown>} */
-async function run(b) {
-  const m = (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
+const db = () => (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
+
+/** Pictures of real ID cards and real bank accounts have no place in a trial. @param {any} p */
+const madeUp = (p) => ({ ...p, card: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp", account_no: "0000000000" });
+
+/** What our team does by hand is done at once for a tester: opening a shop, sending a withdrawal. @param {Market} m @param {string} fn @param {string} who @param {any} v */
+async function teamFor(m, fn, who, v) {
+  if (fn === "shop_apply") await m.call(WHO.admin, "shop_decide", who, true, "");
+  // The pretend bank may be empty; then it waits for us like any other.
+  if (fn === "payout_request") await m.call(WHO.admin, "payout_close", v, true, `TEST-${String(v).slice(0, 8)}`).catch((e) => console.error("[market] payout", e.message));
+}
+
+/** @param {any} b @param {string} site @param {import("./_market/pass.js").Pass} pass @returns {Promise<any>} */
+async function run(b, site, pass) {
+  const m = db();
   const ask = stripeWith(process.env.STRIPE_SANDBOX_API_KEY, process.env.STRIPE_FAKE_URL);
   const actor = b.actor ?? null;
-  if (actor !== null && !PEOPLE.has(actor)) throw new Error("bad_request");
+  if (actor !== null && !(pass.owner ? PEOPLE.has(actor) : actor === pass.buyer || actor === pass.artist)) throw new Error("not_allowed");
+  if (!pass.owner && !TESTER_OPS.has(b.op)) throw new Error("not_allowed");
   const list = Array.isArray(b.args) ? b.args : [];
 
   if (b.op === "start") {
     if (!(await m.q("service", "select 1 from people limit 1")).length) await seed(m);
     await round(m, ask);
-    return { stripe: !!ask };
+    if (pass.owner) return { stripe: !!ask, you: null };
+    const two = await m.q("service", "select id, name from people where tester and id = any($1::uuid[])", [[pass.buyer, pass.artist]]);
+    // Everything was cleared since: come in again.
+    if (two.length < 2) throw new Error("need_link");
+    const name = (/** @type {string} */ id) => two.find((p) => p.id === id)?.name;
+    return { stripe: !!ask, you: { buyer: pass.buyer, artist: pass.artist, name: name(pass.buyer), shop: name(pass.artist) } };
   }
   if (b.op === "read") {
     if (!Object.hasOwn(QUERIES, b.name)) throw new Error("bad_request");
-    return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list);
+    return m.q(actor, QUERIES[/** @type {keyof typeof QUERIES} */ (b.name)], list).catch((e) => {
+      // Until 017_slides.sql is installed: the same three it starts with.
+      if (b.name === "slides" && e.code === "42P01") return FIRST_SLIDES;
+      if (LATER.has(b.name) && MISSING.has(e.code)) return [];
+      throw e;
+    });
   }
-  if (b.op === "call") return m.call(actor, String(b.name), ...list);
+  // Links to the main site are checked there first. "post_check" only looks, so a form can ask before it saves.
+  if (b.op === "post_check" || (b.op === "call" && b.name === "listing_post" && list[1])) {
+    const post = String(b.op === "call" ? list[1] : b.post).toLowerCase();
+    if (!UUID.test(post)) throw new Error("post_wrong");
+    const [shop] = await m.q(actor, QUERIES.shop, [actor]);
+    await postBelongs(post, shop?.profile ?? "");
+    if (b.op === "post_check") return null;
+  }
+  if (b.op === "call" && b.name === "listing_save" && !SELLS_FILES) {
+    if (typeof list[1] !== "object") throw new Error("bad_request");
+    if (list[1]?.kind === "digital") throw new Error("files_later");
+  }
+  if (b.op === "call" && b.name === "shop_profile") return m.call(actor, "shop_profile", await profileOf(list[0]));
+  if (b.op === "call") {
+    if (!pass.owner && b.name === "shop_apply") list[0] = madeUp(list[0]);
+    // A tester's account number is never kept, but one that can't be right is still refused.
+    if (!pass.owner && ["bank_change", "refund_to"].includes(b.name)) {
+      const at = b.name === "bank_change" ? 2 : 3;
+      if (/^\d{10,15}$/.test(String(list[at] ?? "").replace(/\D/g, ""))) list[at] = "0000000000";
+    }
+    const v = await m.call(actor, String(b.name), ...list).catch((e) => {
+      // Until 018_after_review.sql is installed: the report is about the whole order, and its words say which pieces.
+      if (b.name === "dispute_open_pieces" && e.code === "42883") return m.call(actor, "dispute_open", ...list.slice(0, 4));
+      // The same for 019_decide_and_tools.sql. Counting a visit is nobody's worry; the rest says so.
+      if (e.code === "42883" && b.name === "view_add") return null;
+      if (e.code === "42883") throw new Error("not_yet");
+      throw e;
+    });
+    if (!pass.owner && actor) await teamFor(m, b.name, actor, v);
+    // Whatever just started a refund to a card: send it now, not on the next round.
+    if (/^(order_|part_|dispute_|return_|shop_refund)/.test(b.name)) await refundCards(m, ask);
+    return v;
+  }
   if (b.op === "tick") return round(m, ask);
   if (b.op === "skip") {
     if (![1, 24, 168].includes(b.hours)) throw new Error("bad_request");
     if (ask) await syncAll(m, ask);
-    return m.skip(b.hours);
+    await m.skip(b.hours);
+    return refundCards(m, ask);
   }
   if (b.op === "reset") {
     if (ask) {
@@ -59,6 +125,11 @@ async function run(b) {
     await m.call("service", "reset_all");
     return seed(m);
   }
+  // One round a call; says how many rounds are left.
+  if (b.op === "mock") {
+    if (!Number.isInteger(b.round) || b.round < 0 || b.round >= ROUNDS) throw new Error("bad_request");
+    return { added: await seedMock(m, b.round), left: ROUNDS - 1 - b.round };
+  }
   if (b.op === "pay" || b.op === "sync") {
     if (!UUID.test(b.id)) throw new Error("bad_request");
     const [c] = await m.q(actor, QUERIES.checkout, [b.id]);
@@ -69,7 +140,7 @@ async function run(b) {
         return null;
       }
       if (c.status !== "pending") throw new Error("wrong_status");
-      return qrFor(m, ask, c);
+      return c.method === "card" ? cardPage(m, ask, c, site) : qrFor(m, ask, c);
     }
     if (ask && c.intent_id && c.status !== "paid") await syncOne(m, ask, c);
     return null;
@@ -81,18 +152,62 @@ async function run(b) {
 const isPreview = (req) =>
   process.env.VITE_MARKET_PREVIEW === "true" && !!process.env.MARKET_DATABASE_URL && !/(^|\.)samecor\.com(:|$)/i.test(String(req.headers.host));
 
+/** Where this page is, to come back to from Stripe. @param {any} req */
+const siteOf = (req) => { const h = String(req.headers.host); return `${/^(127\.0\.0\.1|localhost)(:|$)/.test(h) ? "http" : "https"}://${h}`; };
+
+const NAME = "SAMECOR (trial)";
+/** The trial app's own card for the home screen. An app added on an iPhone starts without the browser's cookies, so it opens with the pass. @param {string} token */
+const manifest = (token) => ({
+  id: "/market", name: NAME, short_name: "SAMECOR trial", description: "ทดลองซื้อขายงานศิลปะ เงินจำลองทั้งหมด", start_url: token ? `/?pass=${encodeURIComponent(token)}` : "/", scope: "/", display: "standalone",
+  background_color: "#F2F2F0", theme_color: "#F2F2F0", lang: "th", categories: ["shopping", "art"],
+  icons: [["192x192", "any", "192"], ["512x512", "any", "512"], ["512x512", "maskable", "maskable-512"]].map(([sizes, purpose, f]) => ({ src: `/icons/market-${f}.png`, sizes, type: "image/png", purpose })),
+});
+
 /** @param {any} req @param {any} res */
 export default async function handler(req, res) {
   if (!isPreview(req)) return res.status(404).json({ error: "not_found" });
+  const door = gate(process.env);
+  // On Vercel the preview never opens without its keys. On a developer's own computer it needs none.
+  if (!door.on && process.env.VERCEL) return res.status(404).json({ error: "not_found" });
   res.setHeader("Cache-Control", "no-store");
+  /** @type {import("./_market/pass.js").Pass | null} */
+  let pass = door.on ? door.read(cookieOf(req)) : { owner: true };
+  if (req.method === "GET") {
+    const app = String(req.url).match(/[?&]app=([^&]*)/);
+    if (app) return res.status(200).json(manifest(door.on && door.read(decodeURIComponent(app[1])) ? decodeURIComponent(app[1]) : ""));
+    // Opened in a browser: is the shop up? Says nothing but that.
+    return db().q("service", "select 1").then(() => res.status(200).json({ ok: true }), (e) => (console.error("[market]", e.code, e.message), res.status(500).json({ ok: false })));
+  }
   if (req.method !== "POST" || !String(req.headers["content-type"]).startsWith("application/json")) return res.status(405).json({ error: "bad_request" });
   try {
-    res.status(200).json({ v: (await run(req.body ?? {})) ?? null });
+    const b = req.body ?? {}, site = siteOf(req);
+    /** @param {import("./_market/pass.js").Pass} p */
+    const welcome = (p) => { pass = p; res.setHeader("Set-Cookie", setCookie(door.write(p), site.startsWith("https"))); };
+    if (door.on && b.op === "enter") {
+      const back = door.read(b.pass);
+      const as = door.opens(b.key);
+      if (back) welcome(back);
+      else if (as === "owner") welcome({ owner: true });
+      else if (as === "tester" && b.name) {
+        const m = db();
+        if (!(await m.q("service", "select 1 from people limit 1")).length) await seed(m);
+        const two = await m.call("service", "tester_add", String(b.name));
+        await seedTester(m, two);
+        welcome({ owner: false, buyer: two.buyer, artist: two.artist });
+      } else throw new Error(as ? "need_name" : "need_link");
+      return res.status(200).json({ v: null });
+    }
+    if (!pass) throw new Error("need_link");
+    const v = (await run(b, site, pass)) ?? null;
+    res.status(200).json({ v: b.op === "start" ? { ...v, app: door.on ? door.write(pass) : "" } : v });
   } catch (e) {
     const err = /** @type {any} */ (e);
     // P0001 = a rule of ours said no; its message is a code the page has words for.
-    const ours = err.code === "P0001" || (!err.code && /^[a-z_]+$/.test(err.message));
-    if (!ours) console.error("[market]", err.code, err.message);
-    res.status(ours ? 400 : 500).json({ error: ours ? err.message : "server_error" });
+    // Class 22 = a value that can't be what it should be: words for a price, a number too large.
+    // A number over a limit of ours, by the name of the rule it broke.
+    if (err.code === "23514" && /shipping/.test(err.message)) return res.status(400).json({ error: "shipping_high" });
+    const said = err.code === "P0001" || (!err.code && /^[a-z_]+$/.test(err.message)) ? err.message : /^22/.test(err.code) ? "bad_value" : "";
+    if (!said) console.error("[market]", err.code, err.message);
+    res.status(said ? 400 : 500).json({ error: said || "server_error" });
   }
 }

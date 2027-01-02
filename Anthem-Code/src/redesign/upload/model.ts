@@ -171,6 +171,10 @@ export type Media = {
   /** Natural [width, height] (images; videos when known). */
   size: [number, number] | null;
   poster?: string;
+  /** Video starred as cover: the small silent copy the home card loops (made in the browser, lib/videoCoverClip). */
+  clip?: string;
+  /** The clip is being made, or making it failed (the editor offers to try again). Not saved. */
+  clipState?: "making" | "failed";
   /** 0–100 while uploading, null when done. */
   progress: number | null;
   error?: string;
@@ -248,6 +252,8 @@ export function parseYear(s: string): number | null {
   return Number.isInteger(n) && n >= 1900 && n <= 2100 ? n : null;
 }
 
+const isHttpUrl = (u: unknown): u is string => typeof u === "string" && /^https:\/\//i.test(u.trim());
+
 export const isUploaded = (m: Media | undefined): m is Media =>
   !!m && m.progress == null && !m.error && !!m.url && !m.url.startsWith("blob:");
 
@@ -256,10 +262,22 @@ export function readyImageIds(d: Draft, media: Record<string, Media>): string[] 
   return d.blocks.filter((b) => b.type === "image" && isUploaded(media[b.id]) && media[b.id].kind === "image").map((b) => b.id);
 }
 
-/** The cover of Basic mode: the starred picture, else the first finished one (mock). */
+/** Video blocks that can be a cover (owner 2027-01-01): uploaded, with the first frame stored as a picture. */
+export function readyVideoCoverIds(d: Draft, media: Record<string, Media>): string[] {
+  return d.blocks
+    .filter((b) => b.type === "video" && isUploaded(media[b.id]) && media[b.id].kind === "video" && isHttpUrl(media[b.id].poster))
+    .map((b) => b.id);
+}
+
+/**
+ * The cover of Basic mode: the starred picture or video, else the first finished picture (mock), else the first
+ * video that has a first frame (a work of videos only).
+ */
 export function basicCoverId(d: Draft, media: Record<string, Media>): string | null {
   const ids = readyImageIds(d, media);
-  return d.coverId && ids.includes(d.coverId) ? d.coverId : ids[0] ?? null;
+  const videos = readyVideoCoverIds(d, media);
+  if (d.coverId && (ids.includes(d.coverId) || videos.includes(d.coverId))) return d.coverId;
+  return ids[0] ?? videos[0] ?? null;
 }
 
 /** The cover of Template mode: the first filled picture slot, row by row (mock firstKey). */
@@ -374,6 +392,9 @@ export type WorkFields = {
   cover_url: string | null;
   cover_width: number | null;
   cover_height: number | null;
+  /** The cover is a video (migration 20270101160000): cover_url is then its first frame. */
+  cover_video_url: string | null;
+  cover_clip_url: string | null;
   media_sizes: Record<string, [number, number]>;
   gallery_urls: string[];
   video_urls: string[];
@@ -437,6 +458,7 @@ export function toWorkFields(mode: Mode, d: Draft, media: Record<string, Media>)
   const coverId = coverMediaId(mode, d, media);
   const cover = coverId ? media[coverId] : undefined;
   const coverSize = cover && sizeOk(cover.size) ? roundSize(cover.size) : null;
+  const videoCover = cover?.kind === "video" && isHttpUrl(cover.poster) ? cover : null;
   return {
     title: d.title.trim(),
     description: d.desc.trim(),
@@ -445,9 +467,11 @@ export function toWorkFields(mode: Mode, d: Draft, media: Record<string, Media>)
     // #Firststep (First Step · Open Call 2027) is saved in one spelling, so Showcase can find the entries.
     tags: parseTags(d.tags).map((t) => (t.toLocaleLowerCase("th") === "firststep" ? "Firststep" : t)),
     content_blocks: content,
-    cover_url: cover?.url ?? null,
+    cover_url: videoCover ? videoCover.poster! : cover?.url ?? null,
     cover_width: coverSize ? coverSize[0] : null,
     cover_height: coverSize ? coverSize[1] : null,
+    cover_video_url: videoCover ? videoCover.url : null,
+    cover_clip_url: videoCover && isHttpUrl(videoCover.clip) ? videoCover.clip : null,
     media_sizes: sizes,
     gallery_urls: images,
     video_urls: videos,
@@ -478,6 +502,8 @@ export type StoredWork = {
   cover_url: string | null;
   cover_width: number | null;
   cover_height: number | null;
+  cover_video_url?: string | null;
+  cover_clip_url?: string | null;
   media_sizes: Record<string, [number, number]> | null;
   made_year?: number | null;
   ask_viewers?: string | null;
@@ -520,7 +546,10 @@ export function fromWork(row: StoredWork, newId: () => string): { mode: Mode; dr
   };
   const addVideo = (url: string, poster?: unknown) => {
     const id = newId();
-    media[id] = { kind: "video", url, size: null, ...(isHttp(poster) ? { poster } : {}), progress: null, name: nameOf(url) };
+    const isCover = url === row.cover_video_url;
+    const size: [number, number] | null = isCover && row.cover_width && row.cover_height ? [row.cover_width, row.cover_height] : null;
+    const clip = isCover && isHttp(row.cover_clip_url) ? { clip: row.cover_clip_url } : {};
+    media[id] = { kind: "video", url, size, ...(isHttp(poster) ? { poster } : {}), ...clip, progress: null, name: nameOf(url) };
     blocks.push({ id, type: "video" });
   };
   const addText = (text: string, style: TextStyle = DEFAULT_TEXT_STYLE) => {
@@ -600,7 +629,10 @@ export function fromWork(row: StoredWork, newId: () => string): { mode: Mode; dr
   }
 
   const mode: Mode = rows.length ? "Template" : "Basic";
-  const coverId = Object.keys(media).find((id) => media[id].kind === "image" && media[id].url === row.cover_url) ?? null;
+  const coverId =
+    (row.cover_video_url ? Object.keys(media).find((id) => media[id].kind === "video" && media[id].url === row.cover_video_url) : undefined) ??
+    Object.keys(media).find((id) => media[id].kind === "image" && media[id].url === row.cover_url) ??
+    null;
   const draft: Draft = {
     blocks: mode === "Basic" ? blocks : [],
     coverId: mode === "Basic" ? coverId : null,

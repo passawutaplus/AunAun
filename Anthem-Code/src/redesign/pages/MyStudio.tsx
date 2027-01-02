@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,6 +8,7 @@ import FirstWorkCard from "../firstwork/FirstWorkCard";
 import { isFirstWorkOff } from "../firstwork/firstWork";
 import ScLoader from "../main/ScLoader";
 import { useMyCatalogs } from "../profile/useMyProfile";
+import { MARKET_ON } from "@/market/flag";
 import { SC_LINKS } from "../routes";
 import { onEscape } from "../shell/panels";
 import { usePageSeo } from "../lib/usePageSeo";
@@ -27,6 +28,9 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/profile.css";
 import "../styles/my-studio.css";
+
+/** Marketplace preview. Not in samecor.com's build. */
+const StudioShop = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.StudioShop }))) : null;
 
 const TABS: ReadonlyArray<readonly [StudioTab, StudioKey]> = [
   ["overview", "msTabOverview"],
@@ -126,6 +130,7 @@ function MyStudioView({ uid }: { uid: string }) {
               {ts("stPostEvent")}
             </Link>
           </div>
+          {StudioShop ? <Suspense><StudioShop /></Suspense> : null}
         </aside>
 
         <section aria-label={ts("msTitle")} className="ms-card">

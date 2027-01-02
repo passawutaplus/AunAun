@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,8 +15,10 @@ import GroupSheet from "../chat/GroupSheet";
 import { InviteSheet, JoinSheet, NotifySwitch, PinBar, PollCard, PollSheet, useGroupPins, useNotifyMode, usePolls } from "../chat/GroupExtras";
 import { POLL_PREFIX } from "../chat/chatFormat";
 import ReportPicker from "../chat/ReportPicker";
+import QuoteThumb from "../chat/QuoteThumb";
 import {
   chatMsgQuote,
+  chatMsgThumb,
   useChatActions,
   useChatRoom,
   useChatRooms,
@@ -25,10 +27,12 @@ import {
   useRoomMessages,
   type ChatMsg,
   type ChatPerson,
+  type ChatQuote,
   type ChatRoom,
   type ChatWork,
 } from "../chat/useChatStore";
 import UnsendConfirm from "../chat/UnsendConfirm";
+import { LinkGate, linkifyText, openLinkDirect, type ChatLink } from "../chat/chatLinks";
 import RoomRow from "../chat/RoomRow";
 import { DeleteRoomConfirm, RoomSheet } from "../chat/RoomMenu";
 import {
@@ -93,11 +97,11 @@ const CREATORS = `${SC_LINKS.home}?tab=creators`;
 const bg = (url: string | null | undefined): CSSProperties | undefined => (url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined);
 
 /** "@name" of a group member in bold (longest names first, so "@ton" does not cut "@tonkla"). */
-function withMentions(text: string, names: string[]) {
-  if (!names.length || !text.includes("@")) return text;
+function withMentions(text: string, names: string[], link: (part: string) => ReactNode = (p) => p) {
+  if (!names.length || !text.includes("@")) return link(text);
   const esc = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = new RegExp(`(@(?:${esc.join("|")}))(?=$|[\\s.,!?])`, "g");
-  return text.split(re).map((part, i) => (i % 2 ? <b key={i} className="ch-at">{part}</b> : part));
+  return text.split(re).map((part, i) => (i % 2 ? <b key={i} className="ch-at">{part}</b> : <Fragment key={i}>{link(part)}</Fragment>));
 }
 
 function Avatar({ room, size, hidden, who }: { room: ChatRoom; size: number; hidden?: boolean; who?: ChatPerson | null }) {
@@ -188,13 +192,20 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // A tapped link that asks first (chat/chatLinks: another site, or one that looks risky).
+  const [gate, setGate] = useState<Extract<ChatLink, { kind: "external" | "risky" }> | null>(null);
+  const linkify = (text: string) =>
+    linkifyText(text, (link) => {
+      if (openLinkDirect(link, (path) => navigate(path))) return;
+      if (link.kind === "external" || link.kind === "risky") setGate(link);
+    });
   const [newGroup, setNewGroup] = useState(false);
   /** Text after "@" while picking a member to mention (group rooms), or null. */
   const [atQ, setAtQ] = useState<string | null>(null);
   /** A chat tool opened from outside the "+" menu (the collab bar → the plan). */
   const [tool, setTool] = useState<ChatTool | null>(null);
   /** Reply: the message the next text answers (bar above the text box). */
-  const [replyTo, setReplyTo] = useState<{ id: string; mine: boolean; text: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatQuote | null>(null);
   /** Message whose Reply / Unsend buttons show (a tap on phones; hover / focus on PC). */
   const [sel, setSel] = useState<string | null>(null);
   const [hl, setHl] = useState<string | null>(null);
@@ -284,12 +295,31 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (el) el.scrollTop = el.scrollHeight;
   }, [logKey]);
 
+  // Keyboard opens / closes or the box grows: keep the newest message above the input bar.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const keep = () => {
+      const el = logRef.current;
+      if (el && document.activeElement === inRef.current) el.scrollTop = el.scrollHeight;
+    };
+    vv?.addEventListener("resize", keep);
+    const ta = inRef.current;
+    const onFocus = () => window.setTimeout(keep, 300);
+    ta?.addEventListener("focus", onFocus);
+    return () => {
+      vv?.removeEventListener("resize", keep);
+      ta?.removeEventListener("focus", onFocus);
+    };
+  }, [cur?.id]);
+
   // The text box grows with the lines (Shift+Enter), up to its max height in chat.css.
   useLayoutEffect(() => {
     const el = inRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
+    const log = logRef.current;
+    if (log && document.activeElement === el) log.scrollTop = log.scrollHeight;
   }, [draft, cur?.id]);
 
   useEffect(() => (embedded && onClose ? onEscape(onClose) : undefined), [embedded, onClose]);
@@ -452,7 +482,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     );
   };
   const startReply = (m: ChatMsg) => {
-    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m) });
+    setReplyTo({ id: m.id, mine: m.me, text: chatMsgQuote(m), thumb: chatMsgThumb(m) });
     setSel(null);
     inRef.current?.focus();
   };
@@ -511,7 +541,10 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       setAtQ(null);
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    // Phones/tablets (touch keyboard): Enter = new line, the arrow button sends.
+    // Computers: Enter sends, Shift+Enter = new line.
+    const touchKeyboard = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    if (e.key === "Enter" && !e.shiftKey && !touchKeyboard && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
     }
@@ -878,9 +911,12 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       m.text || q ? (
         <span className="ch-bub" data-me={m.me || undefined}>
           {q ? (
-            <button type="button" className="ch-quote" aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
-              <span>{q.mine ? t("you") : cur?.other.name}</span>
-              <span>{q.text}</span>
+            <button type="button" className="ch-quote" data-thumb={q.thumb ? "" : undefined} aria-label={t("goToQuoted", { text: q.text })} onClick={() => jump(q.id)}>
+              <QuoteThumb thumb={q.thumb} />
+              <span className="ch-quote-t">
+                <span>{q.mine ? t("you") : cur?.other.name}</span>
+                <span>{q.text}</span>
+              </span>
             </button>
           ) : null}
           {m.auto ? (
@@ -888,7 +924,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
               Auto-reply
             </span>
           ) : null}
-          {cur?.group ? withMentions(m.text, mentionNames) : m.text}
+          {cur?.group ? withMentions(m.text, mentionNames, linkify) : linkify(m.text)}
         </span>
       ) : null;
     if (!ev) return text;
@@ -1320,6 +1356,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
                 <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
               </svg>
             </span>
+            <QuoteThumb thumb={replyTo.thumb} />
             <span className="ch-replybar-t">
               <span>{replyTo.mine ? t("replyToYours") : t("replyToName", { name: cur.other.name })}</span>
               <span>{replyTo.text}</span>
@@ -1397,7 +1434,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             onKeyDown={onKey}
             placeholder={t("typeMessage")}
             autoComplete="off"
-            enterKeyHint="send"
+            enterKeyHint="enter"
           />
           <button type="button" aria-label={t("send")} className="ch-send" data-on={draft.trim() ? "" : undefined} onClick={send}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1799,6 +1836,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
           }
         />
       ) : null}
+      {gate ? <LinkGate link={gate} onClose={() => setGate(null)} onReport={cur ? () => setReporting(true) : undefined} /> : null}
       {reporting && cur ? <ReportPicker name={cur.other.name} busy={busy} onSend={sendReport} onClose={() => setReporting(false)} /> : null}
       {askUnsend ? <UnsendConfirm onYes={() => unsend(askUnsend)} onClose={() => setAskUnsend(null)} /> : null}
       {menuFor && cur ? (

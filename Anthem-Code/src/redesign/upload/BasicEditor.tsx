@@ -4,9 +4,17 @@ import type { Block, Media, TextStyle } from "./model";
 import TextBox, { type TextMenu } from "./TextBox";
 
 export const HINT = "JPG · PNG · GIF · MP4 · MOV · ≤ 20 MB";
+/** The sizes kept sharp (owner 2027-01-01, 1A): a picture up to 2560 px on the long side, a video up to 1920 px. */
+const HintLines = () => (
+  <>
+    <span className="up-hint">{HINT}</span>
+    <span className="up-hint">{tu("upHintSize")}</span>
+  </>
+);
 
 /** What the editor shows for a picture: the local copy when it was picked here, else a resized copy. */
-export const mediaSrc = (m: Media | undefined, width = 1600) => (m ? m.preview ?? proxiedImageUrl(m.url, width) : "");
+export const mediaSrc = (m: Media | undefined, width = 1600) =>
+  !m ? "" : m.kind === "video" ? (m.poster ? proxiedImageUrl(m.poster, width) : "") : m.preview ?? proxiedImageUrl(m.url, width);
 
 export const ImageAddIcon = ({ size }: { size: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#282929" strokeWidth={size > 30 ? 1 : 1.3} strokeLinecap="round" strokeLinejoin="round">
@@ -74,6 +82,8 @@ type Props = {
   onRemove: (i: number) => void;
   onCover: (id: string) => void;
   onRetry: (id: string) => void;
+  /** Makes the home-card clip of the video cover again after it failed. */
+  onClipRetry?: (id: string) => void;
   onText: (id: string, text: string) => void;
   onStyle: (id: string, style: TextStyle) => void;
 };
@@ -86,7 +96,7 @@ export default function BasicEditor(p: Props) {
         <ImageAddIcon size={44} />
         <span className="up-drop-t">{tu("beDrop")}</span>
         <span className="up-drop-btn">{tu("bePick")}</span>
-        <span className="up-hint">{HINT}</span>
+        <HintLines />
       </button>
     );
   }
@@ -97,7 +107,9 @@ export default function BasicEditor(p: Props) {
         const err = m?.error;
         const loading = !!m && m.progress != null;
         const isImg = !!m && m.kind === "image" && !err;
-        const isCover = isImg && !loading && b.id === p.coverId;
+        // A video with its first frame stored can be the cover too (owner 2027-01-01): the home card plays it.
+        const canCover = !!m && !err && !loading && !!m.url && (isImg || !!m.poster);
+        const isCover = canCover && b.id === p.coverId;
         const open = p.addAt === i;
         return (
           <div key={b.id}>
@@ -133,13 +145,28 @@ export default function BasicEditor(p: Props) {
                         <circle cx="12" cy="12" r="10" />
                         <path d="M10 8.5v7l6-3.5z" />
                       </svg>
+                      {isCover ? <span className="up-cover">{tu("beCover")}</span> : null}
+                      {isCover && m?.clipState === "making" ? (
+                        <span className="up-clipst" role="status">
+                          {tu("beClipMaking")}
+                        </span>
+                      ) : isCover && m?.clipState === "failed" ? (
+                        <span className="up-clipst" role="status">
+                          {tu("beClipFailed")}
+                          {p.onClipRetry ? (
+                            <button type="button" onClick={() => p.onClipRetry?.(b.id)}>
+                              {tu("beRetry")}
+                            </button>
+                          ) : null}
+                        </span>
+                      ) : null}
                     </>
                   )}
                 </div>
               )}
               {err ? null : (
                 <div className="up-mtools">
-                  {isImg && !loading ? (
+                  {canCover ? (
                     <button type="button" className="up-tb36" aria-label={tu("beSetCover")} title={tu("beCoverTip")} aria-pressed={isCover} onClick={() => p.onCover(b.id)}>
                       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill={isCover ? "#282929" : "none"} stroke="#282929" strokeWidth="1.6" strokeLinejoin="round">
                         <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
@@ -199,7 +226,7 @@ export default function BasicEditor(p: Props) {
       <button type="button" className="up-drop up-drop-end" onClick={() => p.onPick(null)}>
         <ImageAddIcon size={28} />
         <span className="up-drop-t2">{tu("beDrop")}</span>
-        <span className="up-hint">{HINT}</span>
+        <HintLines />
       </button>
     </>
   );

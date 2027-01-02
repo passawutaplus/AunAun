@@ -166,3 +166,35 @@ describe("fromWork (old editor)", () => {
     expect(isScContent([{ type: "body", body: "<p>x</p>" }])).toBe(false);
   });
 });
+
+describe("video cover (owner 2027-01-01)", () => {
+  const d: Draft = { ...emptyDraft("r1"), blocks: [{ id: "a", type: "image" }, { id: "v", type: "video" }], coverId: "v" };
+  const media: Record<string, Media> = {
+    a: img("https://x/a.webp"),
+    v: { kind: "video", url: "https://x/v.mp4", poster: "https://x/p.jpg", clip: "https://x/clip.mp4", size: [1080, 1350], progress: null, name: "v.mp4" },
+  };
+
+  it("keeps the first frame as the cover picture and stores the video and its card clip", () => {
+    const f = toWorkFields("Basic", d, media);
+    expect([f.cover_url, f.cover_width, f.cover_height]).toEqual(["https://x/p.jpg", 1080, 1350]);
+    expect([f.cover_video_url, f.cover_clip_url]).toEqual(["https://x/v.mp4", "https://x/clip.mp4"]);
+  });
+
+  it("a picture cover has no video", () => {
+    const f = toWorkFields("Basic", { ...d, coverId: "a" }, media);
+    expect([f.cover_url, f.cover_video_url, f.cover_clip_url]).toEqual(["https://x/a.webp", null, null]);
+  });
+
+  it("a video without a first frame cannot be the cover", () => {
+    const f = toWorkFields("Basic", d, { ...media, v: { ...media.v, poster: undefined } });
+    expect(f.cover_url).toBe("https://x/a.webp");
+  });
+
+  it("opens with the video still starred and its clip kept", () => {
+    const f = toWorkFields("Basic", d, media);
+    const o = fromWork({ ...base, ...f, content_blocks: f.content_blocks }, nid);
+    const vid = Object.entries(o.media).find(([, m]) => m.kind === "video");
+    expect(o.draft.coverId).toBe(vid?.[0]);
+    expect(vid?.[1].clip).toBe("https://x/clip.mp4");
+  });
+});

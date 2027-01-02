@@ -203,9 +203,9 @@ export const rasterAvatar = (url: string | undefined) =>
 /** 2–3 recommended works → one 2:1 image composed by the website (api/push-collage.js). */
 const collageUrl = (ids: string[]) => `${SITE}/api/push-collage?ids=${ids.slice(0, 3).join(",")}`;
 
-/** Up to 5 picks → a strip of rounded square thumbnails (Pinterest style), drawn by the Android app 1.3.0+. */
+/** Up to 4 picks → a strip of rounded square thumbnails (Pinterest style), drawn by the Android app 1.3.0+. */
 const stripUrl = (ids: string[]) =>
-  `${SITE}/api/push-collage?layout=strip&ids=${ids.slice(0, 5).join(",")}`;
+  `${SITE}/api/push-collage?layout=strip&ids=${ids.slice(0, 4).join(",")}`;
 
 export const truncate = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;

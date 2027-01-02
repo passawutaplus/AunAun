@@ -60,6 +60,15 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
   const closeBtn = useRef<HTMLButtonElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  // "Full width" (owner 2027-01-01, 5A): a tall picture on a wide screen opens whole, fitted to the height; this
+  // widens it to the screen's width from its top, and the wheel or a drag then moves down it.
+  // Phones (owner 2027-01-01): the picture already fits the width, so the same button fills the screen's height
+  // and a drag moves along it, left and right.
+  const [wide, setWide] = useState(false);
+  const wideRef = useRef(wide);
+  wideRef.current = wide && view.s > 1.01;
+  const [canWide, setCanWide] = useState(false);
+  const [fillAxis, setFillAxis] = useState<"width" | "height">("width");
 
   // Tools. Looks, guides and turning stay when the picture changes; colours belong to one picture.
   const [panel, setPanel] = useState<ToolPanel | null>(null);
@@ -98,6 +107,10 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
     },
     [count],
   );
+
+  useEffect(() => {
+    if (view.s <= 1.01 && wide) setWide(false);
+  }, [view.s, wide]);
 
   const src = pictures[i];
   useEffect(() => {
@@ -224,6 +237,42 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
     const my = (h * (v.s - 1)) / 2;
     return { s: v.s, x: Math.min(mx, Math.max(-mx, v.x)), y: Math.min(my, Math.max(-my, v.y)) };
   };
+  /**
+   * How far the picture grows to fill the screen, and along which side: the width (a tall picture on a wide
+   * screen, then it moves up and down) or the height (phones, then it moves left and right). 1 = it already fills.
+   */
+  const fillScale = (): { s: number; axis: "width" | "height" } => {
+    const sw = box.current?.clientWidth ?? 0;
+    const sh = box.current?.clientHeight ?? 0;
+    const { w, h } = centre();
+    if (!(w > 0 && h > 0 && sw > 0 && sh > 0)) return { s: 1, axis: "width" };
+    const byWidth = (sw - (isPhone() ? 0 : 48)) / w;
+    const byHeight = sh / h;
+    return byWidth >= byHeight ? { s: byWidth, axis: "width" } : { s: byHeight, axis: "height" };
+  };
+  /** Keeps the filled picture over the screen: it moves only along the side that runs past the screen. */
+  const clampFill = (v: View, w: number, h: number): View => {
+    const sw = box.current?.clientWidth ?? 0;
+    const sh = box.current?.clientHeight ?? 0;
+    const mx = Math.max(0, (w * v.s - sw) / 2);
+    const my = Math.max(0, (h * v.s - sh) / 2);
+    return { s: v.s, x: Math.min(mx, Math.max(-mx, v.x)), y: Math.min(my, Math.max(-my, v.y)) };
+  };
+  /** Full width from the top of the picture (or full height on phones); again: back to the whole picture. */
+  const toggleWide = () => {
+    if (wideRef.current) {
+      setView(REST);
+      return;
+    }
+    const { s: want, axis } = fillScale();
+    const s = Math.min(8, want);
+    if (s <= 1.05) return;
+    const { w, h } = centre();
+    setFillAxis(axis);
+    setWide(true);
+    // A tall picture starts at its top; one filled to the height starts in its middle.
+    setView(clampFill({ s, x: 0, y: axis === "width" ? Number.MAX_SAFE_INTEGER : 0 }, w, h));
+  };
 
   // Keys: handled before the page's own Esc / arrows, and not passed on (the work stays open behind).
   // Z loupe, R rotate, M mirror (the old lightbox's keys).
@@ -270,6 +319,13 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (wideRef.current) {
+        // Full width: the wheel scrolls down the picture, as on a page.
+        const v = viewRef.current;
+        const { w, h } = centre();
+        setView(clampFill({ s: v.s, x: v.x - e.deltaX, y: v.y - e.deltaY }, w, h));
+        return;
+      }
       zoomAt(viewRef.current.s * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -321,7 +377,9 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
     if (Math.abs(dx) + Math.abs(dy) > 6) st.moved = true;
     if (st.v0.s > 1.01) {
       const { w, h } = centre();
-      setView(clampPan({ s: st.v0.s, x: st.v0.x + dx, y: st.v0.y + dy }, w, h));
+      const next = { s: st.v0.s, x: st.v0.x + dx, y: st.v0.y + dy };
+      // Filled (full width / height): the drag only moves the picture, never to the next one or closed.
+      setView(wideRef.current ? clampFill(next, w, h) : clampPan(next, w, h));
     } else if (count > 1 && Math.abs(dx) > Math.abs(dy)) {
       setNudge(dx);
     }
@@ -404,12 +462,17 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
               ref={img}
               className="wk-lb-img"
               src={shownIsolated ?? proxiedImageUrl(src, 1920, 85)}
-              srcSet={shownIsolated ? undefined : proxiedImageSrcSet(src, [1080, 1920], 85) || undefined}
+              srcSet={shownIsolated ? undefined : proxiedImageSrcSet(src, [1080, 1920, 2560], 85) || undefined}
               sizes="100vw"
               alt={title ? `${title} (${i + 1}/${count})` : ""}
               draggable={false}
               style={filter ? { filter } : undefined}
-              onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
+              onLoad={(e) => {
+                setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth);
+                const f = fillScale();
+                setCanWide(f.s > 1.2);
+                setFillAxis(f.axis);
+              }}
             />
             <GuidesOverlay guide={guide} spiralTurn={spiral} portrait={portrait} />
           </div>
@@ -425,6 +488,26 @@ export default function WorkLightbox({ pictures, start, title, actions, onClose 
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
+      {canWide && !turned(orient) && (!zoomed || wide) ? (
+        <button
+          type="button"
+          className="wk-lb-btn wk-lb-wide"
+          aria-pressed={wide && zoomed}
+          aria-label={tw(wide && zoomed ? "lbFitScreen" : fillAxis === "height" ? "lbFullHeight" : "lbFullWidth")}
+          title={tw(wide && zoomed ? "lbFitScreen" : fillAxis === "height" ? "lbFullHeight" : "lbFullWidth")}
+          onClick={toggleWide}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {fillAxis === "height" ? (
+              wide && zoomed ? <path d="M7 4l5 5 5-5M7 20l5-5 5 5" /> : <path d="M7 8l5-5 5 5M7 16l5 5 5-5M12 3v18" />
+            ) : wide && zoomed ? (
+              <path d="M4 7l5 5-5 5M20 7l-5 5 5 5" />
+            ) : (
+              <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18" />
+            )}
+          </svg>
+        </button>
+      ) : null}
       {count > 1 ? (
         <span className="wk-lb-n" aria-hidden="true">
           {i + 1} / {count}

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useBackCloses } from "../shell/panels";
 import { tw } from "../text/work";
@@ -13,6 +13,8 @@ export type HoldAction = { key: string; label: string; on?: boolean; icon: React
  */
 export default function PictureHold({ at, actions, over, onClose }: { at: Pt; actions: HoldAction[]; over: string | null; onClose: () => void }) {
   useBackCloses(true, onClose);
+  // Only a tap that starts here closes it: the press that opened it may end in a click on the dimmed page.
+  const pressed = useRef(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -30,8 +32,9 @@ export default function PictureHold({ at, actions, over, onClose }: { at: Pt; ac
       role="menu"
       aria-label={tw("wkPicActions")}
       // A click (not a press) on the dimmed page, so the tap that closes it does not land on what is under it.
+      onPointerDown={() => (pressed.current = true)}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && pressed.current) onClose();
       }}
       onContextMenu={(e) => e.preventDefault()}
     >

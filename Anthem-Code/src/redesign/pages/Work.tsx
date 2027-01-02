@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, type Location } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,7 @@ import { getBackgroundLocation } from "@/lib/projectOverlay";
 import { proxiedImageSrcSet, proxiedImageUrl } from "@/lib/imageProxy";
 import type { ShowcaseRow } from "@/server/queries/showcase";
 import { getWork } from "@/server/queries/work";
+import { MARKET_ON } from "@/market/flag";
 import { SC_LINKS } from "../routes";
 import { homeWorksQuery, profileHref } from "../main/useCreators";
 import { useFollows } from "../main/useFollows";
@@ -32,7 +33,7 @@ import SharePanel from "../work/SharePanel";
 import WorkComments from "../work/WorkComments";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "../work/WorkMenu";
 import { useBlockPerson, useHiddenWorks, useImageLikes, useOwnerWorks, useWork, useWorkCatalog, useWorkCredits } from "../work/useWork";
-import { formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
+import { aiLine, formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
 import { useDeleteWork } from "../studio/useStudio";
 import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
@@ -50,6 +51,10 @@ import "../styles/tokens.css";
 import "../styles/reset.css";
 import "../styles/work.css";
 import "../styles/work-body.css";
+import CoverClip from "../main/CoverClip";
+
+/** Marketplace preview: "Buy this work" on a post that is for sale. Not in samecor.com's build. */
+const PostForSale = MARKET_ON ? lazy(() => import("@/market/site").then((m) => ({ default: m.PostForSale }))) : null;
 
 /** Router state of a work opened over another page (home grid): the page underneath and the ‹ › list. */
 export type WorkOverlayState = { backgroundLocation: Location; scList?: string[] };
@@ -491,21 +496,25 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Awards of the work (anthem.projects.awards; missing before its migration).
   const awards = parseAwards(row.awards);
   const licence = licenceLine(row.license_type, handle);
+  const ai = aiLine(row.ai_assisted, row.ai_disclosure_note);
 
   const tile = (w: ShowcaseRow, withArtist: boolean) => {
     const cover = w.cover_url || w.gallery_urls?.[0] || "";
     return (
       <Link key={w.id} to={`/showcase/${w.id}`} state={linkState} replace={overlay} className="wk-mt">
-        <img
-          data-sc-work=""
-          className="wk-art"
-          src={proxiedImageUrl(cover, 640)}
-          srcSet={proxiedImageSrcSet(cover, [384, 640, 828]) || undefined}
-          sizes="(max-width: 1000px) 50vw, 25vw"
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+        <span className="wk-mt-img">
+          <img
+            data-sc-work=""
+            className="wk-art"
+            src={proxiedImageUrl(cover, 640)}
+            srcSet={proxiedImageSrcSet(cover, [384, 640, 828]) || undefined}
+            sizes="(max-width: 1000px) 50vw, 25vw"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <CoverClip src={w.cover_clip_url} />
+        </span>
         {withArtist ? (
           <span className="wk-mt-tx">
             <span className="wk-mt-t">{w.title?.trim()}</span>
@@ -576,8 +585,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                     <img
                       data-sc-work=""
                       className="wk-img"
-                      src={proxiedImageUrl(m.url, 1600)}
-                      srcSet={proxiedImageSrcSet(m.url, [640, 1080, 1920]) || undefined}
+                      src={proxiedImageUrl(m.url, 1600, 85)}
+                      srcSet={proxiedImageSrcSet(m.url, [640, 1080, 1920], 85) || undefined}
                       sizes="(max-width: 1000px) 100vw, 1000px"
                       alt={i === 0 ? firstAlt : ""}
                       loading={i < 2 ? "eager" : "lazy"}
@@ -630,6 +639,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 )}
               </div>
 
+              {PostForSale && ownerId ? <Suspense><PostForSale post={id} own={isOwn} /></Suspense> : null}
               {credits.people.length || credits.studio ? (
                 <div className="wk-credits">
                   <span className="wk-lbl">{tw("wkMadeWith")}</span>
@@ -658,7 +668,12 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 </div>
               ) : null}
 
-              {text ? <p className="wk-desc">{text}</p> : null}
+              {text || ai ? (
+                <div className="wk-desc">
+                  {text}
+                  {ai ? <p className="wk-ai">{ai}</p> : null}
+                </div>
+              ) : null}
 
               {igUrl || mailUrl || webUrl ? (
                 <div className="wk-contact">

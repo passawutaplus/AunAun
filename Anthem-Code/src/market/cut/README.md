@@ -1,0 +1,1 @@
+`u2netp.onnx` is the small U²-Net (4.5 MB) by Xuebin Qin and others, Apache License 2.0, https://github.com/xuebinqin/U-2-Net, in the ONNX form of https://github.com/danielgatis/rembg. It runs in the browser with onnxruntime-web (MIT). It loads only when somebody cuts a picture out; no picture leaves the device for it.

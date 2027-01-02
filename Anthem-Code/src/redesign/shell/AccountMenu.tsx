@@ -99,12 +99,20 @@ export default function AccountMenu({ name, handle, avatarUrl, current, leaving,
           {t("myStudio")}
         </Link>
         {MARKET_ON ? (
+          <>
+          <Link to={MARKET_LINKS.my} role="menuitem" className="am-i" onClick={onClose}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />
+            </svg>
+            My Shopping
+          </Link>
           <Link to={MARKET_LINKS.studio} role="menuitem" className="am-i" onClick={onClose}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2" />
             </svg>
-            My Shop
+            My Store
           </Link>
+          </>
         ) : null}
         {/* Future Feature (owner 2026-12-15): Desk and Shops coming in 2027, right under My Studio. */}
         <Link

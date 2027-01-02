@@ -1,0 +1,22 @@
+/* A reply to a picture or a work shows it small beside the quote (owner 2027-01-01). */
+.sc-app .ch-qth {
+  flex: none;
+  display: block;
+  border-radius: 6px;
+  background: #ECECEA center / cover no-repeat;
+}
+
+.sc-app :is(.ch-quote, .cd-quote)[data-thumb] {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.sc-app :is(.ch-quote-t, .cd-quote-t) {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}

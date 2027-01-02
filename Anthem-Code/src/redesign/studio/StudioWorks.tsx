@@ -8,6 +8,7 @@ import EmptyNote from "../main/EmptyNote";
 import { ts, type StudioKey } from "../text/studio";
 import { MAX_PINNED, inProfileOrder, useWorkOrder, type OrderedWork } from "./useStudio";
 import "../styles/work-pin.css";
+import CoverClip from "../main/CoverClip";
 
 type Filter = "all" | "Published" | "Draft" | "Private";
 const FILTERS: ReadonlyArray<readonly [Filter, StudioKey]> = [
@@ -55,6 +56,7 @@ export function StudioTile({ w, i, children, meta, pin, className = "pf-tile ms-
           style={ratio ? undefined : { objectFit: "contain" }}
         />
       ) : null}
+      <CoverClip src={w.cover_clip_url} />
       <span className="pf-art pf-shade" aria-hidden="true" />
       {pin ? <PinMark n={pin} /> : null}
       {w.status === "Draft" ? <span className="ms-stc ms-stc-draft">{ts("stDraft")}</span> : w.status === "Private" ? <span className="ms-stc ms-stc-priv">{ts("swPrivate")}</span> : null}

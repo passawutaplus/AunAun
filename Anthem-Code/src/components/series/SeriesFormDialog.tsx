@@ -71,7 +71,6 @@ export function SeriesFormDialog({ open, onOpenChange, initial, onCreated }: Pro
     try {
       const url = await uploadProjectImage(file, user.id, "catalog-covers", "free", {
         skipCompression: true,
-        fastQuotaCheck: true,
       });
       setCoverUrl(url);
     } catch (e) {

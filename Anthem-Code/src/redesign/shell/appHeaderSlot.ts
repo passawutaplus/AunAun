@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isNativeApp } from "@/lib/appShell";
+import { isAppLook } from "@/lib/appShell";
 
 /** Id of the empty spot at the right end of the header (RedesignShell) that the store app's home fills. */
 export const APP_HEADER_SLOT_ID = "sc-hd-slot";
@@ -12,7 +12,7 @@ export const APP_HEADER_SLOT_ID = "sc-hd-slot";
 export function useAppHeaderSlot(): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    if (isNativeApp()) setSlot(document.getElementById(APP_HEADER_SLOT_ID));
+    if (isAppLook()) setSlot(document.getElementById(APP_HEADER_SLOT_ID));
   }, []);
   return slot;
 }
@@ -37,12 +37,12 @@ export const SHORT_SCREEN_QUERY = "(max-height: 500px)";
  */
 export function useAppHeaderChrome(autoHide: boolean, routeKey: string): void {
   useEffect(() => {
-    if (!isNativeApp()) return;
+    if (!isAppLook()) return;
     document.documentElement.setAttribute("data-native-app", "");
   }, []);
 
   useEffect(() => {
-    const appHide = autoHide && isNativeApp();
+    const appHide = autoHide && isAppLook();
     const short = window.matchMedia?.(SHORT_SCREEN_QUERY) ?? null;
     if (!appHide && !short) return;
     const header = document.querySelector<HTMLElement>(".sc-app .sc-hd");

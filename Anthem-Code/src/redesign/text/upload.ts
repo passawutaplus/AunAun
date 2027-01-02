@@ -42,7 +42,8 @@ export const UP = {
   upPubCancelled: { th: "ยกเลิก Publish แล้ว", en: "Publish cancelled", zh: "已取消发布" },
   upSaveEdits: { th: "บันทึกการแก้ไข", en: "Save changes", zh: "保存修改" },
   upPublish: { th: "Publish", en: "Publish", zh: "发布" },
-  upChkImage: { th: "Image", en: "Image", zh: "图片" },
+  // A work of videos only can be posted too, the video as its cover (owner 2027-01-01, tyni.friends' ask).
+  upChkImage: { th: "ภาพหรือวิดีโอ", en: "Picture or video", zh: "图片或视频" },
   upChkTitle: { th: "Title", en: "Title", zh: "标题" },
   upChkCategory: { th: "Category", en: "Category", zh: "分类" },
   upEditWork: { th: "Edit Work", en: "Edit Work", zh: "编辑作品" },
@@ -78,6 +79,12 @@ export const UP = {
   upPreview: { th: "Preview", en: "Preview", zh: "预览" },
   upSaveDraft: { th: "Save draft", en: "Save draft", zh: "存为草稿" },
 
+  upHintSize: {
+    th: "แนะนำ: ภาพด้านยาว 2560 px · วิดีโอด้านยาว 1920 px ได้ทุกสัดส่วน รวม 9:16 แนวตั้ง · ลงแค่วิดีโอก็ได้",
+    en: "Best: pictures 2560 px on the long side · videos 1920 px on the long side, any ratio incl. 9:16 · a video alone is fine",
+    zh: "建议：图片长边 2560 px · 视频长边 1920 px，任意比例（含 9:16 竖屏）· 只上传视频也可以",
+  },
+
   // upload/useWorkUploads.ts
   wuTooBig: { th: "ไฟล์เกิน 20 MB", en: "File is over 20 MB", zh: "文件超过 20 MB" },
   wuFailed: { th: "อัปโหลดไม่สำเร็จ", en: "Upload failed", zh: "上传失败" },
@@ -93,6 +100,8 @@ export const UP = {
   bePick: { th: "เลือกไฟล์", en: "Choose files", zh: "选择文件" },
   beCaption: { th: "ข้อความประกอบ", en: "Caption text", zh: "配文" },
   beCover: { th: "COVER", en: "COVER", zh: "封面" },
+  beClipMaking: { th: "กำลังทำคลิปสำหรับการ์ด…", en: "Making the card clip…", zh: "正在制作卡片短片…" },
+  beClipFailed: { th: "ทำคลิปสำหรับการ์ดไม่สำเร็จ การ์ดจะแสดงภาพนิ่ง", en: "Couldn't make the card clip. The card shows a picture.", zh: "卡片短片制作失败，卡片将显示图片。" },
   beSetCover: { th: "ตั้งเป็นปก", en: "Set as cover", zh: "设为封面" },
   beCoverTip: { th: "Cover", en: "Cover", zh: "封面" },
   beMoveUp: { th: "ย้ายขึ้น", en: "Move up", zh: "上移" },
@@ -193,7 +202,7 @@ export const UP = {
   mfTerms: { th: "เงื่อนไขการใช้งาน", en: "Terms of use", zh: "使用条件" },
   mfTermsPh: { th: "ใช้ในโซเชียลได้ แต่ห้ามพิมพ์ขายนะ", en: "OK on social media, but no printing to sell", zh: "可用于社交媒体，但不可印刷销售" },
   mfAiNone: { th: "ไม่ใช้", en: "None", zh: "未使用" },
-  mfAiInfo: { th: "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ ป้ายนี้จะขึ้นในงาน", en: "Did AI help make this? Let viewers know. This label shows on the work.", zh: "有没有用 AI 辅助？告诉观众吧，这个标签会显示在作品上。" },
+  mfAiInfo: { th: "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ จะขึ้นในคำอธิบายของหน้าผลงาน ไม่ขึ้นบนการ์ด", en: "Did AI help make this? Let viewers know. It shows in the work page's description, not on cards.", zh: "有没有用 AI 辅助？告诉观众吧，只显示在作品页的说明中，不会出现在卡片上。" },
   mfAiNoneDesc: { th: "ทำเองทั้งหมด", en: "All done by me", zh: "完全由自己完成" },
   mfCreateFail: { th: "สร้างไม่สำเร็จ ลองอีกครั้งนะ", en: "Couldn't create it. Try again.", zh: "创建失败，请再试一次" },
   mfNew: { th: "+ New", en: "+ New", zh: "+ 新建" },

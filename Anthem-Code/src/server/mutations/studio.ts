@@ -43,7 +43,7 @@ export async function saveStudioProfile(userId: string, patch: StudioProfilePatc
 
 /** A new profile picture into `project-media` (old pipeline: HEIC, compression, quota). Returns its URL. */
 export function uploadAvatar(file: File, userId: string, tier: Tier): Promise<string> {
-  return uploadProjectImage(file, userId, "avatar", tier, { fastQuotaCheck: true });
+  return uploadProjectImage(file, userId, "avatar", tier);
 }
 
 // ---------- catalogs (project_series) ----------

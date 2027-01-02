@@ -13,6 +13,7 @@ import PeopleRow from "./PeopleRow";
 import { coverOf, editHref, ratioOf } from "./StudioWorks";
 import { interestWords, rankOpenCalls } from "./forYou";
 import { splitPeriods, useInsights } from "./StudioInsights";
+import CoverClip from "../main/CoverClip";
 
 export type StudioTab = "overview" | "profile" | "works" | "event" | "catalogs" | "documents" | "insights";
 
@@ -113,6 +114,7 @@ export default function StudioOverview({ uid, profile, works, followers, goTab }
             {coverOf(latest) ? (
               <img className="pf-art" src={proxiedImageUrl(coverOf(latest), 828)} srcSet={proxiedImageSrcSet(coverOf(latest), [384, 640, 828]) || undefined} sizes="(max-width: 900px) 100vw, 480px" {...imageLoadingProps("high")} alt="" style={ratioOf(latest) ? undefined : { objectFit: "contain" }} />
             ) : null}
+            <CoverClip src={latest.cover_clip_url} />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <span className="ms-stc ms-stc-latest">{ts("ovLatest")}</span>
             <span className="pf-tt">

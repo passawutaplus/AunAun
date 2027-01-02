@@ -11,7 +11,7 @@
  * <img> back to the original URL.
  */
 
-export const IMAGE_PROXY_WIDTHS = [128, 256, 384, 640, 828, 1080, 1200, 1920] as const;
+export const IMAGE_PROXY_WIDTHS = [128, 256, 384, 640, 828, 1080, 1200, 1920, 2560] as const;
 export const IMAGE_PROXY_QUALITIES = [70, 75, 80, 85] as const;
 
 /** Same host as images.remotePatterns in vercel.json. */

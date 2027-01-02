@@ -28,11 +28,11 @@ export class Market {
     return row?.v;
   }
 
-  /** Pay without Stripe. PromptPay fee 1.65 % + VAT, cleared after 7 days. @param {string} checkoutId @returns {Promise<string>} */
+  /** Pay without Stripe, at Stripe's prices + VAT (PromptPay 1.65 %, Thai card 3.65 % + ฿10), cleared after 7 days. @param {string} checkoutId @returns {Promise<string>} */
   async pay(checkoutId, event = `evt_sim_${crypto.randomUUID()}`, ref = `pi_sim_${checkoutId}`) {
-    const [c] = await this.q("service", "select total_satang from checkouts where id = $1", [checkoutId]);
+    const [c] = await this.q("service", "select total_satang, method from checkouts where id = $1", [checkoutId]);
     if (!c) throw new Error("not_found");
-    const fee = Math.round(c.total_satang * 0.0165 * 1.07);
+    const fee = Math.round((c.method === "card" ? c.total_satang * 0.0365 + 1000 : c.total_satang * 0.0165) * 1.07);
     const [r] = await this.q("service", "select payment_succeeded($1, $2, $3, $4, 'thb', $5, clock() + interval '7 days') as v", [event, checkoutId, ref, c.total_satang, fee]);
     return r.v;
   }

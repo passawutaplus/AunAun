@@ -1,0 +1,134 @@
+/* Tablets: a touch screen wider than a phone, in the app and in a browser. Like the main site's styles/tablet.css: the person on top of
+   the page at every turn of the screen, the phone's bar at the bottom, centred. Starts from the computer rules in market.css (tables,
+   panes, forms in columns). Upright = the filters in a sheet, three works a row. On its side = filters beside the works, one-line heading,
+   and the buyer's orders beside a conversation. */
+@media (min-width: 601px) and (hover: none) {
+  .sc-app .mk {
+    padding: 38px 28px calc(132px + env(safe-area-inset-bottom));
+
+    .pv { position: static; min-height: 44px; margin-bottom: 18px; }
+    .pv > button { min-height: 44px; }
+
+    /* who is here, what they do most, and the sections */
+    .lay { display: block; }
+    .side:not(.filter-side) { position: static; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; padding: 0 0 18px; text-align: left; justify-items: start; }
+    .side:not(.filter-side) .face { grid-row: 1 / 3; width: 56px; height: 56px; font-size: 22px; }
+    .side:not(.filter-side) .area, .in-detail .area { grid-area: 1 / 2; margin: 0; font-size: 28px; }
+    .side:not(.filter-side) .handle { grid-area: 2 / 2; margin: 0; padding: 0; background: none; color: var(--ink-3); }
+    .side .side-do { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: row-reverse; width: auto; margin: 0; }
+    .side .tabs { grid-column: 1 / -1; display: flex; gap: 4px; width: calc(100% + 56px); margin: 18px -28px 0; padding: 0 28px; overflow-x: auto; scrollbar-width: none; }
+    .side .tabs a { flex: none; gap: 8px; min-height: 44px; padding: 0 16px; font-size: 15px; }
+    .side .tabs .count { margin-left: 2px; }
+    .side .tabs svg { display: none; }
+    .lay .card { padding: 28px; border-radius: 32px; }
+    .lay .card h2 { font-size: 21px; }
+    .area { margin: 0 0 14px; font-size: 34px; }
+
+    /* fingers */
+    .chips button, .chips select, .filters input[type="search"] { height: 44px; min-height: 44px; }
+    .pick button, .link, .copy { min-height: 44px; }
+    .back { min-height: 48px; padding-right: 16px; }
+    .qty > button:not(.link) { width: 44px; height: 44px; }
+    .info { min-width: 44px; min-height: 44px; }
+    h2 .info { margin-block: -12px; }
+    .kv dt .info { min-width: 28px; margin-block: -12px; } .kv dt { flex-shrink: 0; }
+    .kv dd { flex-shrink: 1; min-width: 0; }
+    .line > div > :is(a:not(.link):not(.btn), button:not(.link):not(.btn)) { display: block; margin: -10px 0; padding: 10px 0; }
+    .field > .info { top: -14px; }
+    .thumbs span button { width: 32px; height: 32px; }
+    .orders .row, .own { min-height: 76px; }
+    .orders .cols, .orders .row { grid-template-columns: 48px minmax(0, 1fr) 72px 140px 84px; gap: 14px; }
+
+    /* the main button is on the page: only phones pin it */
+    .art { grid-template-columns: 1fr 1fr; gap: 36px 28px; }
+    .two.wide > .card { position: sticky; top: 84px; }
+    .art .hero img { max-height: calc(100dvh - 240px); }
+    .two.wide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    .two.wide > .stack { min-width: 0; }
+    .pay { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 28px; max-width: none; width: 100%; margin: 0; }
+    .detail, .narrow { max-width: none; }
+    .narrow { width: min(560px, 100%); }
+    .pockets { grid-template-columns: repeat(4, 1fr); }
+    .else { grid-template-columns: repeat(4, 1fr); }
+    .shop-top { flex-wrap: wrap; }
+    .shop-top > .acts { flex: none; }
+
+
+    .sheet:not(.page) { width: min(560px, calc(100vw - 56px)); }
+    .sheet.guide { width: min(600px, calc(100vw - 56px)); }
+    .sheet.wide { width: min(1000px, calc(100vw - 56px)); }
+    .sheet.drop { margin: 72px 24px auto auto; width: 400px; }
+    .toast { bottom: calc(108px + env(safe-area-inset-bottom)); }
+  }
+
+  /* ---------- upright ---------- */
+  @media (orientation: portrait) {
+    .sc-app .mk {
+      .lay.shop { display: block; }
+      .filter-side { display: none; }
+      .chips .phone { display: inline-block; } .chips .phone:has(svg) { display: flex; }
+      .found { display: none; }
+      .filters { flex-wrap: wrap; }
+      .filters input[type="search"], .filters .chips { width: 100%; }
+      .chips select { margin-left: auto; }
+      .shop .grid, .grid { grid-template-columns: repeat(3, 1fr); gap: 28px 16px; }
+      .shop-top > .acts { width: 100%; }
+      .shop-top > .acts .btn { flex: 1; }
+      .art .acts .btn { flex: 1 1 100%; }
+    }
+  }
+
+  /* ---------- on its side: height is scarce ---------- */
+  @media (orientation: landscape) {
+    .sc-app .mk {
+      .side:not(.filter-side) { grid-template-columns: 44px auto minmax(0, 1fr) auto; column-gap: 12px; padding-bottom: 14px; }
+      .side:not(.filter-side) .face { width: 44px; height: 44px; font-size: 18px; }
+      .side:not(.filter-side) .area, .in-detail .area { font-size: 20px; line-height: 24px; white-space: nowrap; }
+      .side:not(.filter-side) .handle { font-size: 12px; line-height: 18px; }
+      .side .tabs { grid-area: 1 / 3 / 3 / 4; gap: 0; width: 100%; margin: 0; padding: 0; }
+      .side .tabs a { padding: 0 13px; }
+      .side .side-do { grid-area: 1 / 4 / 3 / 5; }
+      .side .side-do .ghost { display: none; }
+
+      .lay.shop { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 24px; }
+      .filter-side .by-cat { display: none; }
+      .filter-side { top: 80px; max-height: calc(100dvh - 190px); overflow-y: auto; scrollbar-width: none; gap: 14px; padding: 0 0 8px; }
+      .filters { flex-wrap: nowrap; }
+      .filters input[type="search"] { flex: 1; width: auto; min-width: 0; }
+      .filters .chips { flex: none; flex-wrap: nowrap; }
+      .shop .grid, .grid { grid-template-columns: repeat(4, 1fr); gap: 28px 16px; }
+      .area:not(.side .area) { font-size: 26px; margin-bottom: 10px; }
+
+      .art { grid-template-columns: 1.15fr 1fr; gap: 28px; }
+      .ticket-qr { gap: 6px; padding: 14px 16px 4px; }
+      .ticket-qr svg, .ticket-qr img { width: 210px; }
+      .ticket .big { font-size: 26px; }
+      .ticket dl { padding: 4px 16px 10px; }
+      .sheet:not(.page) { max-height: 92dvh; }
+    }
+  }
+
+  /* the app's header is lower than the website's */
+  html[data-native-app] .sc-app .mk { padding-top: 40px; }
+
+  /* ---------- header: the bar has the rest ---------- */
+  .sc-app .mk-hd a.sc-hd-text { display: none; } .sc-app:not([data-tab="off"]) .mk-hd .mk-cart { display: none; }
+  .sc-app .mk-hd .sc-hd-in { padding-inline: 28px; }
+
+  /* ---------- the phone's bar in a browser. In the app it comes from app-wide.css and app-rail.css ---------- */
+  html:not([data-native-app]) .sc-app[data-tab="on"] .mk-tb {
+    position: fixed; z-index: 40; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 0;
+    display: flex; align-items: center; gap: 12px; width: min(520px, calc(100% - 24px)); height: 64px;
+
+    .sc-tb-bg { display: none; }
+    .sc-tb-pill, a[data-k="add"] { background: rgba(255, 255, 255, .92); backdrop-filter: blur(20px); box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 10px 32px rgba(40, 41, 41, .14); }
+    .sc-tb-pill { display: flex; flex: 1; justify-content: space-between; align-items: center; box-sizing: border-box; height: 64px; padding: 0 8px; border-radius: 999px; }
+    a { position: relative; display: flex; justify-content: center; align-items: center; gap: 8px; box-sizing: border-box; min-width: 56px; height: 48px; padding: 0 16px; border-radius: 999px; color: #4a4b4a; text-decoration: none; }
+    a[data-k="add"] { flex: none; width: 64px; height: 64px; padding: 0; border-radius: 50%; }
+    a[aria-current="page"] { background: #282929; color: #fff; }
+    .sc-tb-lb { display: none; font-size: 14px; white-space: nowrap; }
+    a[aria-current="page"] .sc-tb-lb { display: inline; }
+    .sc-tb-bd { position: absolute; top: 3px; right: 6px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--sc-red); color: #fff; font-size: 11px; }
+    a[aria-current="page"] .sc-tb-bd { top: -4px; right: 0; }
+  }
+}

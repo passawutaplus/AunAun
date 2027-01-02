@@ -6,6 +6,7 @@ import {
 } from "@/lib/projectContentBlocks";
 import type { ShowcaseRow } from "@/server/queries/showcase";
 import type { WorkRow } from "@/server/queries/work";
+import { parseAiUseLevel, type AiUseLevel } from "@/lib/aiDisclosure";
 import { formatDate, getLang } from "@/lib/i18n";
 import { tw, type WorkKey } from "../text/work";
 
@@ -118,6 +119,14 @@ export function workDateLine(createdAt: string, views: number | null): string {
   const date = Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: zh ? "long" : "short", year: "numeric" }, zh ? "zh" : "en");
   const v = tw("wnViews", { n: (views ?? 0).toLocaleString("en-US") });
   return date ? `${date} · ${v}` : v;
+}
+
+const AI_WORDS: Record<AiUseLevel, WorkKey> = { assist: "wkAiAssist", partial: "wkAiPartial", full: "wkAiFull" };
+
+/** What Upload's AI answer says, for the description only: no badge on cards (owner 2027-01-02). `null` = no AI. */
+export function aiLine(assisted: boolean | null | undefined, note: string | null | undefined): string | null {
+  const level = parseAiUseLevel(note, !!assisted);
+  return level ? tw(AI_WORDS[level]) : null;
 }
 
 /**

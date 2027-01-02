@@ -11,6 +11,7 @@ type Row = {
   cover_width?: number | null;
   cover_height?: number | null;
   sc_category?: string | null;
+  cover_clip_url?: string | null;
 };
 
 /** Rows of works as home-grid tiles ("Category · Artist"), like Main's Showcase. `cover` overrides the work's cover (similar pictures). */
@@ -25,7 +26,7 @@ export function useTiles(rows: ReadonlyArray<Row & { picture?: string; ratio?: n
         const who = r.owner_id ? profiles?.map[r.owner_id] : undefined;
         const artist = who?.display_name?.trim() || who?.username || "";
         const ratio = r.picture ? r.ratio ?? null : r.cover_width && r.cover_height ? r.cover_width / r.cover_height : null;
-        return [{ id: r.id, title: r.title?.trim() || "", artist, sub: [r.sc_category, artist].filter(Boolean).join(" · "), cover, ratio }];
+        return [{ id: r.id, title: r.title?.trim() || "", artist, sub: [r.sc_category, artist].filter(Boolean).join(" · "), cover, ratio, clip: r.picture ? null : r.cover_clip_url ?? null }];
       }),
     [rows, profiles],
   );

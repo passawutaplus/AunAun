@@ -438,7 +438,6 @@ export default function ServiceEditorDialog({
     try {
       const url = await uploadProjectImage(file, user.id, "creator-services", "free", {
         skipCompression: true,
-        fastQuotaCheck: true,
       });
       setForm((f) => ({ ...f, cover_url: url }));
     } catch (e) {
@@ -467,7 +466,6 @@ export default function ServiceEditorDialog({
         } else if (isAllowedPortfolioImage(file)) {
           added.push(
             await uploadProjectImage(file, user.id, "creator-services", "free", {
-              fastQuotaCheck: true,
             }),
           );
         } else {

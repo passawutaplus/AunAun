@@ -108,7 +108,7 @@ const HireInviteForm = ({
     try {
       const added: string[] = [];
       for (const file of Array.from(files).slice(0, slots)) {
-        const url = await uploadProjectImage(file, userId, "hire-brief", "free", { fastQuotaCheck: true });
+        const url = await uploadProjectImage(file, userId, "hire-brief", "free");
         added.push(url);
       }
       setForm((f) => ({ ...f, attachmentUrls: [...f.attachmentUrls, ...added] }));

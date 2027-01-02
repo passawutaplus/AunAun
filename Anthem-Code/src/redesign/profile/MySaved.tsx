@@ -10,6 +10,7 @@ import { OnlyYou } from "./MyFollowing";
 import { count, toTile, type Tile } from "./tiles";
 import { ALL_SAVED, useMySaved } from "./useMyProfile";
 import { tp } from "../text/profile";
+import CoverClip from "../main/CoverClip";
 
 const Globe = ({ size = 16, stroke = "currentColor" }: { size?: number; stroke?: string }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={size < 16 ? 1.5 : 1.4} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17" /></svg>
@@ -320,6 +321,7 @@ function SavedPin({ tiles, selecting, picked, onPick }: { tiles: SavedTile[]; se
               alt=""
               {...imageLoadingProps(i < 6 ? "eager" : "lazy")}
             />
+            <CoverClip src={t.clip} />
             <span className="pf-art pf-shade" aria-hidden="true" />
             <Link to={`/showcase/${t.id}`} state={linkState} aria-label={tp("pfOpen", { title: t.title })} className="pf-open" />
             <span className="pf-tt">

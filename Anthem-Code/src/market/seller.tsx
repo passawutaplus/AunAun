@@ -1,271 +1,413 @@
-import { useState } from "react";
-import { Back, DisputeCard, Money, OrderRow, Track } from "./buyer";
+import { Fragment, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Apply, InReview } from "./apply";
+import { chatWithBuyer, Latest, Messages } from "./chat";
+import { AddressBook } from "./address";
+import { Docs } from "./docs";
+import { MARKET_LINKS } from "./flag";
+import { LabelSheet } from "./label";
+import { Discounts } from "./deals";
+import { GiftNote, TheirText, useExtra } from "./extra";
+import { Numbers } from "./numbers";
+import { draftOf, dropDraft, ListingForm } from "./listing";
 import type { Row } from "./market";
-import { Ask, Btn, Card, Empty, Field, Icon, KV, Sheet, Status, useApp, useRows } from "./ui";
-import { AI, baht, day, dayTime, KIND, STATUS } from "./words";
-
+import { spread } from "./options";
+import { NotifySettings } from "./notify";
+import { Glance, Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
+import { Lines, Parcel, ShipSheet } from "./parcel";
+import { PhotoInput, SAMPLE, shrink } from "./photos";
+import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Gone, Help, Icon, Info, KV, Sheet, Status, wrongBank, useApp, useRows } from "./ui";
+import { SellIntro } from "./sell";
+import { SettingsPage } from "./settings";
+import { save } from "./tax";
+import { ReviewList } from "./reviews";
+import { asked, catName, kindName, CATEGORIES, fitsKind, categoryOf, clean, filled, mediumText, sizeText, wrong, type Specs } from "./specs";
+import { free as freeOf, ShelfEdit, SignAs, stockCsv } from "./stock";
+import { AI, baht, day, dayTime, FILE_LINK, FILE_TYPES, FILES, grams, KIND, KINDS, num, statusLine, toSatang, tx } from "./words";
 
 export function SellerApp() {
-  const { me, path, m, act } = useApp();
-  const shop = useRows("shop", [me])?.[0];
-  if (!shop) return null;
-  if (shop.status === "invited") return <Apply />;
-  if (shop.status === "in_review")
-    return <Empty text="ส่งข้อมูลแล้ว รอทีม SAMECOR ตรวจ (สลับเป็น Admin เพื่อกดอนุมัติ)" />;
-  if (shop.status === "suspended") return <Empty text="ร้านถูกพักการขาย ติดต่อ support@samecor.com" />;
+  const { me, path, login } = useApp();
+  const rows = useRows(me ? "shop" : null, [me]);
+  if (!me) return <SellIntro onApply={() => login(MARKET_LINKS.studio)} />;
+  if (!rows) return null;
+  const shop = rows[0];
+  if (!shop || shop.status === "invited") return <Apply shop={shop} />;
+  if (shop.status === "in_review") return <InReview shop={shop} />;
+  const paused = shop.status === "suspended";
   return (
     <>
+      {paused && <div className="banner" role="alert"><span>{tx("ร้านถูกพักการขาย", "Your shop is paused")}{shop.review_note && `: ${shop.review_note}`}<small>{tx("ออเดอร์ที่ลูกค้าจ่ายแล้วยังต้องส่ง ถอนเงินได้เมื่อร้านเปิดอีกครั้ง", "Orders already paid still need to ship. You can withdraw once it opens again")}</small></span></div>}
       {shop.vacation_until && (
         <div className="banner">
-          <span>{shop.away ? "On vacation" : "Vacation planned"} · {day(shop.vacation_from)} – {day(shop.vacation_until)}<small>ออเดอร์ที่ค้างต้องส่งตามกำหนดเดิม</small></span>
-          <Btn kind="line" onClick={() => act(() => m.call(me, "vacation_end"), shop.away ? "เปิดร้านแล้ว" : "ยกเลิกพักร้อนแล้ว")}>{shop.away ? "Open now" : "Cancel"}</Btn>
+          <span>{shop.away ? "On vacation" : "Vacation planned"} · {day(shop.vacation_from)} – {day(shop.vacation_until)}</span>
+          <EndVacation shop={shop} />
         </div>
       )}
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
-        : path[0] === "works" ? <Works /> : path[0] === "wallet" ? <Wallet /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview />}
+        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
     </>
   );
 }
 
-function BankFields({ f, setF }: { f: Row; setF: (f: any) => void }) {
-  return (
-    <>
-      <Field label="Bank"><select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{["KBank", "SCB", "Bangkok Bank", "Krungthai", "Krungsri", "ttb"].map((b) => <option key={b}>{b}</option>)}</select></Field>
-      <Field label="Account name" hint="ต้องตรงกับชื่อที่ยืนยันตัวตน"><input value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
-      <Field label="Last 4 digits" hint="พรีวิวไม่เก็บเลขบัญชีเต็ม ใส่เลขสมมติได้"><input inputMode="numeric" maxLength={4} value={f.last4} onChange={(e) => setF({ ...f, last4: e.target.value.replace(/\D/g, "") })} /></Field>
-    </>
-  );
-}
+const EndVacation = ({ shop }: { shop: Row }) => {
+  const { m, me } = useApp();
+  return shop.away ? <Ask label="Open now" title="Open your shop now?" sub={tx("ลูกค้าซื้อได้ทันที จะพักอีกต้องแจ้งล่วงหน้า 24 ชม.", "Buyers can buy at once. Going away again needs 24 hours notice")} ok="Open now" run={() => m.call(me, "vacation_end")} done={tx("เปิดร้านแล้ว", "Your shop is open")} />
+    : <Ask label="Cancel" title="Cancel your vacation?" sub={tx("ร้านเปิดตามปกติ ลูกค้าที่รอของได้รับแจ้ง", "Your shop stays open, and waiting buyers are told")} ok="Yes, cancel" run={() => m.call(me, "vacation_end")} done={tx("ยกเลิกแล้ว", "Cancelled")} />;
+};
 
-function Apply() {
-  const { m, me, act } = useApp();
-  const [f, setF] = useState({ name: "Ploy Ceramics", bio: "", bank: "KBank", holder: "Ploy", last4: "", id: false });
-  return (
-    <div className="narrow">
-      <Card title="Open your shop" sub="คุณได้รับเชิญ กรอก 2 ส่วนนี้แล้วเราจะตรวจให้">
-        <Field label="Shop name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="About"><textarea rows={2} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
-        <label className="check"><input type="checkbox" checked={f.id} onChange={(e) => setF({ ...f, id: e.target.checked })} />ยืนยันตัวตนแล้ว (จำลอง ไม่ต้องส่งบัตรจริง)</label>
-        <BankFields f={f} setF={setF} />
-        <div className="acts"><Btn disabled={!f.id} onClick={() => act(() => m.call(me, "shop_apply", f.name, f.bio, f.bank, f.holder, f.last4), "ส่งให้ทีมตรวจแล้ว")}>Send for review</Btn></div>
-      </Card>
-    </div>
-  );
-}
+const useWallet = () => useRows("wallet")?.[0];
 
-function useWallet() {
-  return useRows("wallet")?.[0];
-}
-
-function Overview() {
+function Overview({ shop }: { shop: Row }) {
   const { me, go, now } = useApp();
   const w = useWallet();
   const rows = useRows("sellerTodo", [me]);
+  const reviews = useRows("reviewsOfShop", [me]);
   if (!w || !rows) return null;
   return (
     <div className="stack">
-      <section className="card three">
+      <section className="card tiles">
         <button type="button" onClick={() => go("orders")}><b>{rows.length}</b><small>To do</small></button>
         <button type="button" onClick={() => go("wallet")}><b>{baht(w.available)}</b><small>Can withdraw</small></button>
-        <button type="button" onClick={() => go("wallet")}><b>{baht(w.held + w.clearing)}</b><small>On the way</small></button>
+        <button type="button" onClick={() => go("wallet")}><b>{baht(w.held + w.clearing)}</b><small>In progress</small></button>
+        <button type="button" onClick={() => go("works")}><b>{reviews?.length ? (reviews.reduce((n, r) => n + r.stars, 0) / reviews.length).toFixed(1) : "–"}</b><small>Rating</small></button>
       </section>
-      <Card title="To do" sub="เรียงตามกำหนดส่ง">
-        {rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={o.status === "disputed" ? "ตอบลูกค้า" : new Date(o.ship_by) < now ? "เลยกำหนดส่ง" : `ส่งภายใน ${day(o.ship_by)}`} />)}
-        {!rows.length && <p className="th">ไม่มีอะไรค้าง</p>}
+      {!shop.profile && <div className="banner"><span>{tx("ผูกโปรไฟล์ SAMECOR ให้โพสต์ของคุณมีปุ่มซื้อ", "Connect your SAMECOR profile and your posts get a buy button")}</span><Btn onClick={() => go("settings/profile")}>Connect</Btn></div>}
+      <Card title="To do" info="ship">
+        {rows.length ? <OrderTable sum="You get">{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
+          : <p className="th">{tx("ไม่มีอะไรค้าง", "All done")}</p>}
       </Card>
+      {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
+      <Latest side="shop" />
+      {!!reviews?.length && <Card title="Reviews"><ReviewList rows={reviews.slice(0, 4)} work cols mine /></Card>}
+      <Elsewhere profile={shop.profile} />
     </div>
   );
 }
 
+/** What the artist owes this order, and by when. */
+const isLate = (o: Row, now: Date) => ["paid", "preparing"].includes(o.status) && new Date(o.ship_by) < now;
+const due = (o: Row, now: Date) => o.status === "disputed" ? o.back === "sent" ? tx("ของกำลังกลับมา ได้แล้วกดรับคืน", "Coming back, confirm when you have it") : o.back === "asked" ? tx("รอลูกค้าส่งคืน", "Waiting for the buyer to send it back") : ["offered", "resent"].includes(o.part) ? tx("รอลูกค้าตอบ", "Waiting for the buyer") : o.part === "team" || o.replied ? tx("รอทีมงานสรุป", "Our team decides") : tx("ลูกค้าแจ้งปัญหา ตอบได้เลย", "Problem reported, answer it") : !["paid", "preparing"].includes(o.status) ? "" : new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Late") : `${tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}`;
+
 function SellerOrders() {
-  const { me } = useApp();
+  const { me, now } = useApp();
   const rows = useRows("sellerOrders", [me]);
+  const [show, setShow] = useState("");
+  const [labels, setLabels] = useState(false);
   if (!rows) return null;
-  if (!rows.length) return <Empty text="ยังไม่มีออเดอร์ (สลับเป็น Buyer แล้วลองซื้องานของร้านนี้)" />;
-  return <Card title="Orders">{rows.map((o) => <OrderRow key={o.id} o={o} who={o.buyer} to={`orders/${o.id}`} />)}</Card>;
+  if (!rows.length) return <Empty text={tx("ยังไม่มีออเดอร์", "No orders yet")} />;
+  // What must ship first is on top, by date; the rest stays newest first.
+  const urgent = (o: Row) => (["paid", "preparing"].includes(o.status) ? +new Date(o.ship_by) : Infinity);
+  const sorted = [...rows].sort((a, b) => (urgent(a) === urgent(b) ? 0 : urgent(a) - urgent(b)));
+  const kinds: [string, string, string[]][] = [["", "All", []], ["ship", "To ship", ["paid", "preparing"]], ["way", "On the way", ["shipped", "delivered", "received"]], ["bad", "Problems", ["disputed"]], ["done", "Done", ["completed", "cancelled", "refunded"]]];
+  const inKind = (k: string) => sorted.filter((o) => !k || kinds.find((x) => x[0] === k)![2].includes(o.status));
+  const parcels = sorted.filter((o) => ["paid", "preparing"].includes(o.status) && !o.digital).map((o) => o.id as string);
+  return (
+    <Card title="Orders" side={parcels.length > 1 && <Btn kind="line" onClick={() => setLabels(true)}>Print {Math.min(parcels.length, 20)} labels</Btn>}>
+      {labels && <LabelSheet ids={parcels.slice(0, 20)} onClose={() => setLabels(false)} />}
+      <div className="chips">{kinds.map(([k, l]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l} · {inKind(k).length}</button>)}</div>
+      {inKind(show).length ? <OrderTable sum="You get">{inKind(show).map((o) => <OrderRow key={o.id} o={o} who={[o.buyer, due(o, now)].filter(Boolean).join(" · ")} late={isLate(o, now)} to={`orders/${o.id}`} />)}</OrderTable> : <p className="th">{tx("ไม่มีออเดอร์ในกลุ่มนี้", "Nothing here")}</p>}
+    </Card>
+  );
 }
 
 function SellerOrder({ id }: { id: string }) {
-  const { m, me, act } = useApp();
-  const o = useRows("sellerOrder", [id])?.[0];
+  const { m, me, act, go, now } = useApp();
+  const found = useRows("sellerOrder", [id]), o = useExtra(found?.[0]);
   const to = useRows("shipTo", [id])?.[0];
   const d = useRows("disputeOf", [id])?.[0];
   const certs = useRows("certificatesOf", [id]);
   const [ship, setShip] = useState(false);
-  if (!o) return null;
+  const [label, setLabel] = useState(false);
+  const [back, setBack] = useState(true);
+  if (!o) return found && <Gone to="orders" />;
   const open = ["paid", "preparing"].includes(o.status);
   return (
     <>
       <Back to="orders" label="Orders" />
       <div className="two wide">
         <div className="stack">
-          <Card title={o.no} sub={STATUS[o.status][1]} side={<Status s={o.status} />}>
-            <Track o={o} />
-            {open && <p className="box">ส่งภายใน {day(o.ship_by)} ถ้าเลยกำหนด ลูกค้ายกเลิกได้</p>}
-            {o.status === "completed" && <p className="box">{o.money === "released" ? "เงินเข้ากระเป๋าแล้ว" : "รอ Stripe เคลียร์เงิน แล้วจะเข้ากระเป๋าเอง"}</p>}
+          {!!d && !d.outcome && <Problem d={d} o={o} as="shop" />}
+          <Card title={o.no} info={open ? "ship" : undefined} side={<Status s={o.status} />}
+            sub={open ? `${new Date(o.ship_by) < now ? tx("เลยกำหนดส่ง", "Was due") : tx("ส่งภายใน", "Ship by")} ${day(o.ship_by)}` : o.status === "completed" ? (o.money === "released" ? tx("เงินเข้ากระเป๋าแล้ว", "The money is in your wallet") : tx("รอ Stripe เคลียร์เงิน", "Waiting for Stripe to clear the money")) : statusLine(o.status)}>
+            <Glance o={o} />
             {open && (
               <div className="acts">
-                <Ask label="Can't fulfil" title="Cancel this order?" sub="ลูกค้าจะได้เงินคืนเต็มจำนวน และงานกลับไปขาย" field="Reason" run={(t) => m.call(me, "order_reject", id, t)} done="ยกเลิกแล้ว" />
-                {o.status === "paid" ? <Btn onClick={() => act(() => m.call(me, "order_accept", id), "รับออเดอร์แล้ว")}>Accept order</Btn> : <Btn onClick={() => setShip(true)}>Ship it</Btn>}
+                <Btn onClick={() => setShip(true)}>Ship it</Btn>
+                {o.status === "paid" ? <Btn kind="line" onClick={() => act(() => m.call(me, "order_accept", id), tx("รับออเดอร์แล้ว ลูกค้ายกเลิกเองไม่ได้แล้ว", "Accepted. The buyer can't cancel by themselves now"))}>Accept, ship later</Btn>
+                  : !o.packed_at && <Btn kind="line" onClick={() => act(() => m.call(me, "order_packed", id), tx("ลูกค้าเห็นว่าแพ็กแล้ว", "The buyer sees it is packed"))}>Packed</Btn>}
+                <Ask label="Can't fulfil" title="Cancel this order?" sub={tx("ลูกค้าได้เงินคืนเต็มจำนวน และเห็นเหตุผลนี้", "The buyer gets a full refund and sees this reason")} field="Reason" run={(t) => m.call(me, "order_reject", id, t, back)} done={tx("ยกเลิกแล้ว", "Cancelled")}>
+                  <div className="roles">
+                    <button type="button" aria-pressed={back} onClick={() => setBack(true)}><b>Keep it on sale</b><small>{tx("งานยังดีอยู่ คนอื่นซื้อได้", "The work is fine, others can buy it")}</small></button>
+                    <button type="button" aria-pressed={!back} onClick={() => setBack(false)}><b>Don't sell this copy</b><small>{tx("เสียหายหรือไม่มีของแล้ว", "Damaged, or I don't have it")}</small></button>
+                  </div>
+                </Ask>
               </div>
             )}
+            <Track o={o} as="shop" />
           </Card>
-          {d && <DisputeCard d={d} />}
-          {d && !d.outcome && <Card title="Your side"><Ask kind="main" label={d.shop_reply ? "Edit reply" : "Reply"} title="Your side" sub="ลูกค้าและทีมงานจะเห็นข้อความนี้" field="Reply" run={(t) => m.call(me, "dispute_reply", id, t)} done="ส่งคำตอบแล้ว" ok="Send" /></Card>}
-          <Card title="Works">
-            {o.items.map((i: Row) => <div className="line" key={i.id}><img src={i.image} alt="" /><div><b>{i.title}</b><small>{KIND[i.kind]}{i.qty > 1 && ` × ${i.qty}`}</small>
-              {certs?.some((c) => c.title === i.title) && <small>เซ็นเลข {certs.filter((c) => c.title === i.title).map((c) => `No. ${c.edition_no}`).join(", ")}</small>}</div><span>{baht(i.unit * i.qty)}</span></div>)}
+          {!!d?.outcome && <Problem d={d} o={o} as="shop" />}
+          <Parcel o={o} mine />
+          <GiftNote o={o} shop />
+          <Card title="Works" info={certs?.length ? "certificate" : undefined}>
+            <Lines items={o.items} extra={(i) => { return <><TheirText i={i} />{certs?.filter((c) => c.order_item_id === i.id && c.status !== "void").map((c) => <SignAs key={c.id + c.edition_no} c={open ? c : { ...c, status: "" }} />)}</>; }} />
           </Card>
         </div>
         <div className="stack">
-          {to && <Card title="Ship to"><KV rows={[["Name", to.name], ["Phone", to.phone], ["Address", to.address]]} /></Card>}
-          <Card title="Your money"><Money o={o} mine /></Card>
+          <Card title={to ? "Ship to" : o.buyer}>
+            {to && <p>{to.name}<br />{to.phone}<br />{to.address}</p>}
+            <div className="acts">{to && ["paid", "preparing", "shipped"].includes(o.status) && <Btn kind="line" onClick={() => setLabel(true)}>Print label</Btn>}{to && <Btn kind="line" onClick={() => act(() => navigator.clipboard.writeText(`${to.name}\n${to.phone}\n${to.address}`), tx("คัดลอกที่อยู่แล้ว", "Address copied"))}>Copy address</Btn>}<Btn kind="line" onClick={() => go(chatWithBuyer(o.buyer_id))}>Message {o.buyer}</Btn></div>
+          </Card>
+          <Card title="Your money"><Money o={o} /></Card>
         </div>
       </div>
+      {label && <LabelSheet ids={[id]} onClose={() => setLabel(false)} />}
       {ship && <ShipSheet o={o} onClose={() => setShip(false)} />}
     </>
   );
 }
 
-function ShipSheet({ o, onClose }: { o: Row; onClose: () => void }) {
-  const { m, me, act } = useApp();
-  const need = o.goods_satang > 100000;
-  const [f, setF] = useState({ carrier: "Flash Express", tracking: "", proof: "", insured: false });
-  return (
-    <Sheet title="Ship this order" sub={need ? "งานเกิน ฿1,000 ต้องมีรูปแพ็กและประกันขนส่ง" : undefined} onClose={onClose}>
-      <Field label="Carrier"><select value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })}>{["Flash Express", "Thailand Post EMS", "J&T Express", "SPX Express", "Messenger"].map((c) => <option key={c}>{c}</option>)}</select></Field>
-      <Field label="Tracking number"><input value={f.tracking} onChange={(e) => setF({ ...f, tracking: e.target.value })} placeholder="TH0123456789" /></Field>
-      <Field label={need ? "Packing photo" : "Packing photo (optional)"} hint="พรีวิวเก็บแค่ชื่อไฟล์ รูปไม่ถูกส่งออกจากเครื่อง"><input type="file" accept="image/*" onChange={(e) => setF({ ...f, proof: e.target.files?.[0]?.name ?? "" })} /></Field>
-      {!f.proof && <button type="button" className="link" onClick={() => setF({ ...f, proof: "sample-pack.jpg" })}>Use a sample photo</button>}
-      {f.proof && <p className="th">{f.proof}</p>}
-      <label className="check"><input type="checkbox" checked={f.insured} onChange={(e) => setF({ ...f, insured: e.target.checked })} />ซื้อประกันขนส่งแล้ว</label>
-      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
-        <Btn onClick={async () => { if (await act(() => m.call(me, "order_ship", o.id, f.carrier, f.tracking, f.proof, f.insured), "แจ้งส่งแล้ว")) onClose(); }}>Mark as shipped</Btn></div>
-    </Sheet>
-  );
-}
+/** None left now. A print may come back, so it is only sold out when the whole edition is gone. */
+const soldOut = (l: Row) => l.edition_total != null && l.sold >= l.edition_total;
 
-const ART = ["tide", "suns", "hills", "grain", "grid", "vessel", "garden", "loop"].map((a) => `/images/market/${a}.webp`);
-function Works() {
-  const { m, me, act } = useApp();
+/** A draft without a picture yet. */
+const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'%3E%3Cpath fill='%23e6e6e2' d='M0 0h4v5H0z'/%3E%3C/svg%3E";
+
+function Works({ shop }: { shop: Row }) {
+  const { m, me, act, go } = useApp();
+  const { search } = useLocation();
+  const asked = new URLSearchParams(search);
+  const post = asked.get("post");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
+  const [draft, setDraft] = useState(() => draftOf(me));
   const rows = useRows("myWorks", [me]);
+  // "Sell this work" on a post opens the form with that post, "Edit this work" on a work opens that one, "Add a work" an empty one.
+  const wanted = asked.get("edit");
+  useEffect(() => { if (post || asked.has("new")) setEdit("new"); else if (wanted && rows) setEdit(rows.find((l) => l.id === wanted) ?? null); }, [search, !rows]);
+  const shelf = useRows("myStock", [me]) ?? [];
+  const [find, setFind] = useState("");
+  const [show, setShow] = useState("");
+  const [open, setOpen] = useState("");
   if (!rows) return null;
+  const shelfOf = (l: Row) => { const own = (l.variants?.map((v: Row) => v.id) ?? [l.id]) as string[]; return own.flatMap((id) => shelf.find((x) => x.id === id) ?? []); };
+  const kinds: [string, string, (l: Row) => boolean][] = [["", "All", () => true], ["low", "Almost gone", (l) => shelfOf(l).some((x) => { const n = freeOf(x); return x.kind === "print" && n !== null && n > 0 && n <= 2; })], ["out", "None left", (l) => shelfOf(l).some((x) => freeOf(x) === 0)]];
+  const words = find.trim().toLowerCase();
+  const seen = rows.filter((l) => kinds.find((k) => k[0] === show)![2](l) && `${l.title} ${shelfOf(l).map((x) => x.sku).join(" ")}`.toLowerCase().includes(words));
   return (
-    <Card title="Works" sub="งานที่ลงขาย" side={<button type="button" className="round dark" aria-label="Add a work" onClick={() => setEdit("new")}><Icon name="plus" /></button>}>
-      {rows.map((l) => (
-        <div className="line" key={l.id}>
-          <img src={l.image} alt="" />
-          <div><b>{l.title}</b><small>{KIND[l.kind]} · ขายแล้ว {l.sold}{l.edition_total ? ` จาก ${l.edition_total}` : ""}{l.status === "hidden" && " · ซ่อนอยู่"}</small>
-            <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
-              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? "แสดงแล้ว" : "ซ่อนแล้ว")}>{l.status === "hidden" ? "Show" : "Hide"}</button></span></div>
-          <span>{baht(l.price_satang)}</span>
+    <Card title="Works" info="stock" side={<span className="not-beside"><Btn onClick={() => setEdit("new")}>Add a work</Btn></span>}>
+      {rows.length > 3 && (
+        <div className="stock-tools"><input type="search" aria-label="Search your works" placeholder="Work or code" value={find} onChange={(e) => setFind(e.target.value)} />
+          <div className="chips">{kinds.map(([k, name, is]) => <button type="button" key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{name} · {rows.filter(is).length}</button>)}</div>
+          <button type="button" className="link" onClick={() => stockCsv(shelf)}>Download CSV</button></div>
+      )}
+      {draft && !edit && (
+        <div className="line own" key="draft">
+          <img src={draft.image || BLANK} alt="" />
+          <div><b>{draft.title || tx("ยังไม่มีชื่อ", "No title yet")}</b><small>{tx("ร่าง เก็บในเครื่องนี้", "Draft, on this device")}</small></div>
+          <span className="qty"><button type="button" className="link" onClick={() => setEdit("new")}>Continue</button><button type="button" className="link" onClick={() => { dropDraft(me); setDraft(null); }}>Delete</button></span>
         </div>
+      )}
+      {seen.map((l) => (
+        <Fragment key={l.id}>
+        <div className="line own">
+          <img src={l.image} alt="" />
+          <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{kindName(l)}{l.edition_size && !l.variants ? ` · Edition of ${l.edition_size}` : ""}{l.variants && ` · ${l.variants.length} ${tx("แบบ", "options")}`}{l.status === "hidden" && " · Hidden"}{l.pinned_at && <span className="tag">Pinned</span>}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}<Complete l={l} onEdit={() => setEdit(l)} /></div>
+          <span className="own-stock">{l.kind !== "digital" && <button type="button" aria-expanded={open === l.id} aria-label={`Stock of ${l.title}`} onClick={() => setOpen(open === l.id ? "" : l.id)}><b className={soldOut(l) ? "none" : undefined}>{freeOf(l) ?? "∞"} left</b><Icon name="down" /></button>}<small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small></span>
+          <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
+          <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "Pinned. It comes first in your profile's Store tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
+              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
+          <span>{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
+        </div>
+        {open === l.id && <ShelfEdit rows={shelfOf(l)} name={(x) => l.variants?.find((v: Row) => v.id === x.id)?.pick.join(", ")} />}
+        </Fragment>
       ))}
-      {!rows.length && <p className="th">ยังไม่มีงาน กด + เพื่อลงชิ้นแรก</p>}
-      {edit && <WorkSheet l={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {!seen.length && !!rows.length && <p className="th">{tx("ไม่พบงานที่ตรง", "Nothing matches")}</p>}
+      {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
+      {edit && <ListingForm key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); setDraft(draftOf(me)); if (search) go("works"); }} />}
     </Card>
   );
 }
 
-function WorkSheet({ l, onClose }: { l: Row | null; onClose: () => void }) {
-  const { m, me, act } = useApp();
-  const [f, setF] = useState({
-    kind: l?.kind ?? "print", title: l?.title ?? "", story: l?.story ?? "", medium: l?.medium ?? "", size: l?.size ?? "", image: l?.image ?? ART[0],
-    ai: l?.ai_use ?? "none", price: l ? String(l.price_satang / 100) : "", ship: l ? String(l.shipping_satang / 100) : "60", of: l?.edition_total ? String(l.edition_total) : "", file: l?.kind === "digital" ? "artwork.zip" : "",
-  });
-  const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const satang = (v: string) => Math.round((Number(v) || 0) * 100);
-  const price = satang(f.price);
-  const digital = f.kind === "digital";
-  return (
-    <Sheet title={l ? "Edit work" : "Add a work"} onClose={onClose}>
-      <span className="lab">Type</span>
-      <div className="chips">{Object.entries(KIND).map(([k, v]) => <button type="button" key={k} disabled={!!l?.sold} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{v}</button>)}</div>
-      <span className="lab">Picture</span>
-      <div className="pics">{ART.map((a) => <button type="button" key={a} aria-label={a.slice(5, -5)} aria-pressed={f.image === a} onClick={() => setF({ ...f, image: a })}><img src={a} alt="" /></button>)}</div>
-      <Field label="Title"><input value={f.title} maxLength={120} onChange={on("title")} /></Field>
-      <Field label="Story"><textarea rows={2} value={f.story} onChange={on("story")} /></Field>
-      <Field label="Medium"><input value={f.medium} onChange={on("medium")} placeholder="Giclée on cotton paper" /></Field>
-      {digital ? <Field label="File name"><input value={f.file} onChange={on("file")} placeholder="poster.pdf" /></Field>
-        : <Field label="Size"><input value={f.size} onChange={on("size")} placeholder="A3 · 29.7 × 42 cm" /></Field>}
-      {f.kind === "print" && <Field label="Copies" hint="เว้นว่าง = ไม่จำกัดจำนวน"><input inputMode="numeric" value={f.of} onChange={on("of")} /></Field>}
-      <Field label="Price (THB)" hint={price ? `คุณได้ ${baht(price - Math.round(price / 10))} หลังหักค่าคอม 10%` : undefined}><input inputMode="decimal" value={f.price} onChange={on("price")} /></Field>
-      {!digital && <Field label="Shipping (THB)" hint="ค่าส่งเป็นของคุณทั้งหมด"><input inputMode="decimal" value={f.ship} onChange={on("ship")} /></Field>}
-      <Field label="AI use" hint="บอกลูกค้าตรง ๆ ช่วยให้เชื่อใจ"><select value={f.ai} onChange={on("ai")}>{Object.entries(AI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-      <div className="acts"><Btn kind="line" onClick={onClose}>Back</Btn>
-        <Btn onClick={async () => {
-          if (await act(() => m.call(me, "listing_save", l?.id ?? null, {
-            kind: f.kind, title: f.title, story: f.story, medium: f.medium, size: digital ? "" : f.size, image: f.image, file_name: digital ? f.file : "", ai_use: f.ai,
-            price_satang: price, shipping_satang: digital ? 0 : satang(f.ship), edition_total: f.kind === "print" && Number(f.of) ? Math.floor(Number(f.of)) : null,
-          }), "บันทึกแล้ว")) onClose();
-        }}>Save</Btn></div>
-    </Sheet>
-  );
+/** How much of what buyers ask is answered. Quiet once it is complete. */
+function Complete({ l, onEdit }: { l: Row; onEdit: () => void }) {
+  const c = categoryOf(l.category);
+  const all = c ? asked(c, l.specs) : [];
+  const n = all.filter((x) => filled(x, l.specs)).length;
+  return c && n >= all.length * 0.8 ? null : <button type="button" className="link" onClick={onEdit}>{c ? `${tx("รายละเอียด", "Details")} ${n}/${all.length} · ${tx("เติม", "Add more")}` : tx("เลือกหมวด", "Choose a category")}</button>;
 }
 
-function Wallet() {
-  const { m, me, act } = useApp();
+function Wallet({ paused }: { paused?: boolean }) {
+  const { m, me, act, go, now } = useApp();
   const w = useWallet();
   const bank = useRows("bank", [me])?.[0];
   const rows = useRows("payouts", [me]);
+  const orders = useRows("walletOrders");
+  const opens = useRows("bankOpens", [me])?.[0]?.t;
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [request, setRequest] = useState("");
-  if (!w || !bank || !rows) return null;
+  if (!w || !bank || !rows || !orders) return null;
+  const amountOk = toSatang(amount) >= 50000 && toSatang(amount) <= w.available;
+  const pockets: [string, string, number][] = [["clock", "In progress", w.held], ["lock", "Clearing", w.clearing], ["bank", "Requested", w.pending], ["check", "Paid to you", w.paid]];
   return (
     <div className="stack">
-      <Card title="You can withdraw">
-        <p className="big">{baht(w.available)}</p>
-        <KV rows={[["Orders in progress", baht(w.held)], ["Waiting for Stripe", baht(w.clearing)], ["Being transferred", baht(w.pending)], ["Paid to you", baht(w.paid)]]} />
-        <p className="th">ถอนได้เมื่อลูกค้ารับของและ Stripe เคลียร์เงินแล้ว เราโอนภายใน 3 วันหลังกดถอน</p>
-        <div className="acts"><Btn disabled={w.available < 50000} onClick={() => { setAmount(String(w.available / 100)); setRequest(crypto.randomUUID()); setOpen(true); }}>{w.available < 50000 ? "Minimum ฿500" : "Withdraw"}</Btn></div>
-      </Card>
-      {!!rows.length && <Card title="Withdrawals">{rows.map((p) => (
-        <div className="line" key={p.id}><div><b>{baht(p.amount_satang)}</b><small>{p.bank_label}</small><small>{p.status === "requested" ? `โอนภายใน ${dayTime(p.due_at)}` : p.reference}</small></div><span className="tag">{p.status === "requested" ? "In progress" : p.status === "paid" ? "Paid" : "Returned"}</span></div>
-      ))}</Card>}
+      <section className="card wallet">
+        <div><span className="lab">Can withdraw</span><p className="big">{baht(w.available)}</p><p className="th">{bank.bank_name} ••{bank.account_last4}{w.available > 0 && w.available < 50000 && ` · ${tx("อีก", "")} ${baht(50000 - w.available)} ${tx("ถอนได้", "more to go")}`}</p></div>
+        <div className="acts"><Btn disabled={paused || w.available < 50000 || !!opens} onClick={() => { setAmount(String(w.available / 100)); setRequest(crypto.randomUUID()); setOpen(true); }}>{opens ? `Locked until ${dayTime(opens)}` : w.available < 50000 ? "From ฿500" : "Withdraw"}</Btn></div>
+      </section>
+      <Card title="Where your money is" info="wallet"><div className="pockets">{pockets.map(([icon, l, n]) => <div key={l} className={n ? "" : "none"}><Icon name={icon} /><b>{baht(n)}</b><small>{l}</small></div>)}</div></Card>
+      <div className="two">
+        <Card title="By order">{orders.length ? orders.map((o) => (
+          <button type="button" className="line thin" key={o.id} onClick={() => go(`orders/${o.id}`)}><div><b>{o.works}</b><small>{o.no} · {o.money === "released" ? tx("เข้ากระเป๋าแล้ว", "In your wallet") : o.status === "disputed" ? tx("พักไว้ ลูกค้าแจ้งปัญหา", "On hold, a problem was reported") : o.status !== "completed" ? o.expected && !["paid", "preparing"].includes(o.status) && new Date(o.expected) > now ? `${tx("เข้ากระเป๋าอย่างช้า", "In your wallet by")} ${day(o.expected)}` : ["paid", "preparing"].includes(o.status) ? tx("เริ่มนับเมื่อคุณส่งของ", "The clock starts when you ship") : tx("หลังลูกค้าได้รับของ", "After the buyer has it") : `${tx("เข้ากระเป๋า", "In your wallet")} ${o.clears_at ? day(o.clears_at) : ""}`}</small></div><span>{baht(o.net_satang)}</span></button>
+        )) : <p className="th">{tx("ยังไม่มียอดขาย", "No sales yet")}</p>}</Card>
+        <Card title="Withdrawals">{rows.length ? rows.map((p) => (
+          <div className="line thin" key={p.id}><div><b>{baht(p.amount_satang)}</b><small>{p.bank_label}</small><small className={p.status === "requested" && new Date(p.due_at) < now ? "warn" : ""}>{p.status !== "requested" ? p.reference : new Date(p.due_at) < now ? tx("เลยกำหนดแล้ว ขอโทษด้วย ทีมงานกำลังโอน", "Late, sorry. Our team is on it") : `${tx("โอนภายใน", "Sent by")} ${dayTime(p.due_at)}`}</small></div><span className="tag">{p.status === "requested" ? "Requested" : p.status === "paid" ? "Paid" : "Returned"}</span></div>
+        )) : <p className="th">{tx("ยังไม่เคยถอน", "None yet")}</p>}</Card>
+      </div>
+      <div className="two">
+        <Income />
+        <Bank bank={bank} />
+      </div>
+      <Docs name="myDocs" args={[me, "seller"]} title="Receipts and statements" />
       {open && (
-        <Sheet title="Withdraw" sub={`เข้าบัญชี ${bank.bank_name} ••${bank.account_last4} ${bank.account_name}`} onClose={() => setOpen(false)}>
-          <Field label="Amount (THB)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          <div className="acts"><Btn kind="line" onClick={() => setOpen(false)}>Back</Btn>
-            <Btn onClick={async () => { if (await act(() => m.call(me, "payout_request", Math.round((Number(amount) || 0) * 100), request), "ส่งคำขอถอนแล้ว")) setOpen(false); }}>Withdraw</Btn></div>
+        <Sheet title="Withdraw" sub={`${bank.bank_name} ••${bank.account_last4} ${bank.account_name}`} info="wallet" onClose={() => setOpen(false)}>
+          <Field label="Amount (THB)" bad={!amountOk && `฿500 – ${baht(w.available)}`} hint={`฿500 – ${baht(w.available)} · ${tx("โอนภายใน 3 วัน", "sent within 3 days")}`}><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <div className="acts"><BackBtn />
+            <Btn disabled={!amountOk} onClick={async () => { if (await act(() => m.call(me, "payout_request", toSatang(amount), request), tx("ส่งคำขอถอนแล้ว", "On its way"))) setOpen(false); }}>Withdraw</Btn></div>
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** What the artist earned, month by month, for their own tax return. Counted when an order completes, refunds taken off. */
+function Income() {
+  const { me, now } = useApp();
+  const done = useRows("sellerOrders", [me])?.filter((o) => o.status === "completed" && o.completed_at);
+  const at = (d: string | Date) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
+  const thisYear = Number(at(now).slice(0, 4));
+  const [year, setYear] = useState(thisYear);
+  if (!done) return null;
+  const own = done.filter((o) => at(o.completed_at).startsWith(String(year)));
+  const sums = (rows: Row[]) => ({ orders: rows.length, sold: rows.reduce((n, o) => n + o.goods_satang + o.shipping_satang, 0), fee: rows.reduce((n, o) => n + o.commission_satang, 0), net: rows.reduce((n, o) => n + o.net_satang, 0) });
+  const months = [...new Set(own.map((o) => at(o.completed_at).slice(0, 7)))].sort().map((k) => ({ k, ...sums(own.filter((o) => at(o.completed_at).startsWith(k))) }));
+  const all = sums(own);
+  const years = [...new Set([thisYear, ...done.map((o) => Number(at(o.completed_at).slice(0, 4)))])].sort((a, b) => b - a);
+  const money = (n: number) => (n / 100).toFixed(2);
+  const csv = () => save(`samecor-income-${year}.csv`, [
+    ["Completed", "Order", "Buyer", "Works", "Sold incl. shipping", "SAMECOR 10%", "You got"],
+    ...[...own].sort((a, b) => (a.completed_at < b.completed_at ? -1 : 1)).map((o) => [at(o.completed_at), o.no, o.buyer, o.items.map((i: Row) => `${i.title}${i.qty > 1 ? ` x ${i.qty}` : ""}`).join("; "), money(o.goods_satang + o.shipping_satang), money(o.commission_satang), money(o.net_satang)]),
+    ["Total", "", "", "", money(all.sold), money(all.fee), money(all.net)],
+  ]);
+  return (
+    <Card title="Income" sub={tx("ใช้ยื่นภาษีได้ นับเมื่อออเดอร์เสร็จ หักยอดคืนแล้ว", "For your tax return. Counted when an order completes, refunds taken off")} side={<span className="chips">{years.map((y) => <button type="button" key={y} aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}</span>}>
+      {months.length ? <>
+        <KV rows={[["Sold, with shipping", baht(all.sold)], ["SAMECOR 10%", `−${baht(all.fee)}`], ["You got", <b>{baht(all.net)}</b>]]} />
+        <table className="months income"><thead><tr><th>Month</th><th>Orders</th><th>Sold</th><th>You got</th></tr></thead>
+          <tbody>{months.map((x) => <tr key={x.k}><td>{new Date(`${x.k}-15`).toLocaleDateString("en-GB", { month: "short" })}</td><td>{x.orders}</td><td>{baht(x.sold)}</td><td>{baht(x.net)}</td></tr>)}</tbody></table>
+        <div className="acts"><Btn kind="line" onClick={csv}>Download CSV</Btn></div>
+      </> : <p className="th">{tx("ปีนี้ยังไม่มีออเดอร์ที่เสร็จ", "No completed orders this year")}</p>}
+    </Card>
   );
 }
 
 function Settings({ shop }: { shop: Row }) {
-  const { m, me, act, now } = useApp();
+  const { m, me, act } = useApp();
+  const from = useRows("addresses", [me, "shop"]);
   const bank = useRows("bank", [me])?.[0];
+  const main = from?.find((a) => a.main) ?? from?.[0];
+  return <SettingsPage rows={[
+    { key: "shop", icon: "shop", label: "Your shop", say: shop.name, body: <ShopWords shop={shop} /> },
+    { key: "profile", icon: "user", label: "SAMECOR profile", say: shop.profile ? `@${shop.profile}` : tx("ยังไม่ได้ผูก", "Not connected"), body: <ProfileLink shop={shop} /> },
+    { key: "sender", icon: "pin", label: "Sender address", say: main ? main.address : from ? tx("ยังไม่ได้ใส่ ใช้พิมพ์ใบปะหน้า", "None yet. Labels need one") : "", body: <AddressBook side="shop" /> },
+    { key: "vacation", icon: "sun", label: "Vacation mode", say: shop.vacation_until ? `${day(shop.vacation_from)} – ${day(shop.vacation_until)}` : tx("ปิด ร้านเปิดตามปกติ", "Off, your shop is open"), body: <Vacation shop={shop} /> },
+    { key: "cards", icon: "card", label: "Credit cards", say: shop.card ? tx("รับบัตร คุณได้เงินเท่ากับ PromptPay", "On. You get the same as with PromptPay") : tx("รับ PromptPay เท่านั้น", "Off, PromptPay only"),
+      side: <><Info about="cards" /><button type="button" role="switch" className="switch" aria-label="Take credit cards" aria-checked={shop.card} onClick={() => act(() => m.call(me, "shop_card", !shop.card), shop.card ? tx("ปิดรับบัตรแล้ว", "Cards are off") : tx("เปิดรับบัตรแล้ว", "Cards are on"))}><i /></button></> },
+    { key: "bank", icon: "bank", label: "Bank account", say: bank && `${bank.bank_name} ••${bank.account_last4} · ${tx("อยู่ใน Wallet", "in your Wallet")}`, to: "wallet" },
+    { key: "notifications", icon: "bell", label: "Notifications", say: tx("แจ้งเตือน เมล และภาษา", "Push, e-mail and language"), body: <NotifySettings /> },
+  ]} />;
+}
+
+function Vacation({ shop }: { shop: Row }) {
+  const { m, me, act, go, now } = useApp();
   const used = useRows("vacationDays")?.[0]?.n;
   const [days, setDays] = useState("7");
+  const waiting = useRows("sellerTodo", [me])?.filter((o) => ["paid", "preparing"].includes(o.status));
+  // Bangkok's calendar. The first day possible is 24 hours from now, any later one starts at midnight.
+  const first = new Date(+now + 864e5).toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
+  const [from, setFrom] = useState("");
+  const span = num(days);
+  const spanOk = Number.isInteger(span) && span >= 1 && span <= 30;
+  const dateOk = !from || (from >= first && from <= new Date(+now + 365 * 864e5).toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" }));
   const [note, setNote] = useState("");
-  const [b, setB] = useState({ bank: "KBank", holder: "", last4: "" });
-  const [open, setOpen] = useState(false);
   return (
-    <div className="two wide">
-      <Card title="Vacation mode" sub="งานยังโชว์อยู่ แต่ซื้อไม่ได้จนกว่าร้านจะเปิด">
-        {shop.vacation_until ? <p className="box">{day(shop.vacation_from)} – {day(shop.vacation_until)}</p> : <>
-          <Field label="Days" hint={`ครั้งละไม่เกิน 30 วัน ปีนี้เหลือ ${Math.floor(60 - (used ?? 0))} วัน`}><input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></Field>
-          <Field label="Note to buyers"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ไปทะเล กลับมาส่งของวันที่ 12" /></Field>
-          <p className="th">เริ่มใน 24 ชม. ({dayTime(new Date(+now + 864e5))}) ออเดอร์ที่ค้างต้องส่งตามกำหนดเดิม</p>
-          <div className="acts"><Btn onClick={() => act(async () => {
-            const [{ t }] = await m.q(me, "tomorrow");
-            await m.call(me, "vacation_set", t, Math.floor(Number(days) || 0), note);
-          }, "ตั้งพักร้อนแล้ว")}>Plan vacation</Btn></div>
-        </>}
-      </Card>
-      <Card title="Bank account">
-        {bank && <KV rows={[["Bank", bank.bank_name], ["Name", bank.account_name], ["Account", `•• ${bank.account_last4}`]]} />}
-        <div className="acts"><Btn kind="line" onClick={() => setOpen(true)}>Change</Btn></div>
-      </Card>
+    <Card title="Vacation mode" info="vacation">
+            {shop.vacation_until ? <><p className="box">{day(shop.vacation_from)} – {day(shop.vacation_until)}{shop.vacation_note && <small>“{shop.vacation_note}”</small>}</p><div className="acts"><EndVacation shop={shop} /></div></> : <>
+              <div className="two-up">
+                <Field label="Days" bad={!spanOk && tx("วันเต็ม 1–30", "Whole days, 1 to 30")} hint={`${tx("ปีนี้เหลือ", "Left this year")} ${Math.floor(60 - (used ?? 0))}`}><input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></Field>
+                <Field label="First day off" bad={!dateOk && tx("เลือกวันภายใน 1 ปี", "Pick a day within a year")}><input type="date" min={first} value={from || first} onChange={(e) => setFrom(e.target.value)} /></Field>
+              </div>
+              <Field label="Note to buyers"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx("ไปทะเล กลับวันที่ 12", "At the sea, back on the 12th")} /></Field>
+              {!!waiting?.length && <div className="box">{tx("ยังต้องส่งตามกำหนดเดิม", "Still to ship on time")}{" "}{waiting.map((o) => <button type="button" className="link" key={o.id} onClick={() => go(`orders/${o.id}`)}>{o.no} · {day(o.ship_by)}</button>)}</div>}
+              <div className="acts"><Btn disabled={!spanOk || !dateOk} onClick={() => act(async () => {
+                const start = from > first ? `${from}T00:00:00+07:00` : (await m.q(me, "tomorrow"))[0].t;
+                await m.call(me, "vacation_set", start, span, note);
+              }, tx("ตั้งพักร้อนแล้ว", "Vacation planned"))}>Plan vacation</Btn></div>
+            </>}
+    </Card>
+  );
+}
+
+/** Where withdrawals go. */
+function Bank({ bank }: { bank: Row }) {
+  const { m, me, act } = useApp();
+  const [b, setB] = useState({ bank: "KBank", holder: "", account: "" });
+  const [tried, setTried] = useState(false);
+  const sending = useRows("payouts", [me])?.filter((p) => p.status === "requested") ?? [];
+  const [open, setOpen] = useState(false);
+  const bad = wrongBank(b);
+  return (
+    <Card title="Bank account" info="bank" side={<Btn kind="line" onClick={() => { setB({ bank: bank.bank_name ?? "KBank", holder: bank.account_name ?? "", account: "" }); setTried(false); setOpen(true); }}>Change</Btn>}>
+      <KV rows={[["Bank", bank.bank_name], ["Name", bank.account_name], ["Account", bank.account_no || `•• ${bank.account_last4}`]]} />
       {open && (
-        <Sheet title="Change bank account" sub="เพื่อกันคนอื่นแอบเปลี่ยน จะถอนเงินไม่ได้ 72 ชม. หลังเปลี่ยน" onClose={() => setOpen(false)}>
-          <BankFields f={b} setF={setB} />
-          <div className="acts"><Btn kind="line" onClick={() => setOpen(false)}>Back</Btn><Btn onClick={async () => { if (await act(() => m.call(me, "bank_change", b.bank, b.holder, b.last4), "เปลี่ยนบัญชีแล้ว")) setOpen(false); }}>Change</Btn></div>
+        <Sheet title="Change bank account" info="bank" sub={tx("ถอนเงินไม่ได้ 72 ชม. หลังเปลี่ยน", "No withdrawals for 72 hours after")} dirty={!!b.account} onClose={() => setOpen(false)}>
+          {!!sending.length && <p className="box">{baht(sending.reduce((n, p) => n + p.amount_satang, 0))} {tx("ที่ขอถอนไว้แล้ว ยังไปบัญชีเดิม", "you already asked for still goes to the old account")} {sending[0].bank_label}</p>}
+          <BankFields f={b} setF={setB} tried={tried} />
+          <div className="acts"><BackBtn /><Btn onClick={async () => { setTried(true); if (bad.holder || bad.account) return; if (await act(() => m.call(me, "bank_change", b.bank, b.holder, b.account), tx("เปลี่ยนบัญชีแล้ว", "Account changed"))) setOpen(false); }}>Change</Btn></div>
         </Sheet>
       )}
-    </div>
+    </Card>
+  );
+}
+
+function ShopWords({ shop }: { shop: Row }) {
+  const { m, me, act } = useApp();
+  const [f, setF] = useState({ name: shop.name, bio: shop.bio });
+  return (
+    <Card title="Your shop">
+      <Field label="Shop name"><input value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <Field label="About"><textarea rows={3} maxLength={300} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
+      <div className="acts"><Btn onClick={() => act(() => m.call(me, "shop_edit", f.name, f.bio), tx("บันทึกแล้ว", "Saved"))}>Save</Btn></div>
+    </Card>
+  );
+}
+
+/** Ties the shop to the artist's profile on the main site, both ways. */
+function ProfileLink({ shop }: { shop: Row }) {
+  const { m, me, act } = useApp();
+  const [handle, setHandle] = useState<string>(shop.profile);
+  // A whole link to the profile works too.
+  const name = handle.trim().replace(/^.*samecor\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  const [wrong, setWrong] = useState("");
+  const posts = useRows("myWorks", [me])?.filter((l) => l.post).length ?? 0;
+  return (
+    <Card title="SAMECOR profile" info="post" side={shop.profile && <span className="tag ok">Connected</span>}>
+      <Field label="Handle" bad={wrong} hint={tx("เว็บจริงใช้โปรไฟล์ที่คุณล็อกอินอยู่เท่านั้น", "On samecor.com this is only ever your own, the one you are logged in to")}><input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@yourname" autoComplete="off" /></Field>
+      <div className="acts">
+        {shop.profile && posts > 0 && name && name !== shop.profile
+          ? <Ask label="Change" title={`Change to @${name}?`} sub={tx(`${posts} โพสต์ของ @${shop.profile} จะไม่มีปุ่มซื้อ ต้องใส่ลิงก์ใหม่ทีละงาน`, `${posts} ${posts === 1 ? "post" : "posts"} of @${shop.profile} will lose the buy button. You would link them again one by one`)} ok="Change" run={() => m.call(me, "shop_profile", name)} done={tx("บันทึกแล้ว", "Saved")} />
+          : <Btn kind="line" disabled={!name || name === shop.profile} onClick={async () => { setWrong(""); await m.call(me, "shop_profile", name).then(() => act(async () => {}, tx("บันทึกแล้ว", "Saved")), (e) => setWrong(errorText(e))); }}>{shop.profile ? "Change" : "Connect"}</Btn>}
+        {shop.profile && <Ask label="Disconnect" title={`Disconnect @${shop.profile}?`} sub={tx(`${posts} โพสต์จะไม่มีปุ่มซื้อ ผูกกลับแล้วต้องใส่ลิงก์ใหม่ งานยังขายในร้านตามปกติ`, `${posts} ${posts === 1 ? "post loses its" : "posts lose their"} buy button, and you would link them again. The works stay in your shop`)} ok="Disconnect" run={async () => { await m.call(me, "shop_profile", ""); setHandle(""); }} done={tx("ยกเลิกแล้ว", "Disconnected")} />}
+      </div>
+    </Card>
   );
 }

@@ -4,7 +4,7 @@ import handler from "../api/market.js";
 
 const [port = "8788", site = "http://127.0.0.1:4179"] = process.argv.slice(2);
 http.createServer(async (req, res) => {
-  if (req.url !== "/api/market") {
+  if (!/^\/api\/market($|\?)/.test(req.url)) {
     const to = http.request(new URL(req.url, site), { method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
     to.on("error", () => res.writeHead(502).end());
     return req.pipe(to);

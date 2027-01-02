@@ -4,12 +4,14 @@ import { measureImage } from "@/lib/imageSize";
 import { isGifFile } from "@/lib/uploadProjectGif";
 import { UPLOAD_STAGE } from "@/lib/uploadProgress";
 import { isVideoFile } from "@/lib/videoAccept";
+import { WORK_IMAGE_MAX_SIDE } from "@/lib/uploadImage";
 import { uploadWorkFile } from "@/server/mutations/upload";
+import { captureException } from "@/lib/errorMonitoring";
 import { tu } from "../text/upload";
 import type { Media } from "./model";
 
-/** Longest side after the old pipeline's compression (lib/uploadImage: maxWidthOrHeight 1920). */
-const COMPRESSED_MAX = 1920;
+/** Longest side a work's picture is stored at (lib/uploadImage WORK_IMAGE_MAX_SIDE). */
+const COMPRESSED_MAX = WORK_IMAGE_MAX_SIDE;
 const UPLOAD_LABELS: ReadonlySet<string> = new Set([UPLOAD_STAGE.uploadingImage, UPLOAD_STAGE.uploadingVideo, UPLOAD_STAGE.uploadingGif]);
 
 const scaled = (s: [number, number], gif: boolean): [number, number] => {
@@ -112,7 +114,8 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
         .then(async (res) => {
           if (ac.signal.aborted) return;
           // HEIC and some formats do not open as a blob in every browser: measure the uploaded copy then.
-          const size = res.kind === "image" ? measured ?? (await measureImage(res.url)) : null;
+          // A video's size is its first frame's, so it can be a cover of the right shape (owner 2027-01-01).
+          const size = res.kind === "image" ? measured ?? (await measureImage(res.url)) : res.poster ? await measureImage(res.poster) : null;
           if (ac.signal.aborted) return;
           patch(id, { kind: res.kind, url: res.url, ...(res.poster ? { poster: res.poster } : {}), size, progress: null, error: undefined });
         })
@@ -136,6 +139,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
   /** The block or slot of `id` is gone: stop its upload; the row shows "ยกเลิกแล้ว" + Retry if Undo brings it back. */
   const cancel = useCallback(
     (id: string) => {
+      if (id.startsWith("clip:")) return stop(id);
       if (!aborts.current.has(id)) return;
       stop(id);
       patch(id, { progress: null, error: tu("wuCancelled") });
@@ -145,8 +149,8 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
 
   /** Publish cancelled: every upload still running stops (each row: "ยกเลิกแล้ว" + Retry). */
   const cancelAll = useCallback(() => {
-    [...aborts.current.keys()].forEach(cancel);
-  }, [cancel]);
+    [...aborts.current.keys()].forEach((k) => (k.startsWith("clip:") ? stop(k) : cancel(k)));
+  }, [cancel, stop]);
 
   const retry = useCallback(
     (id: string) => {
@@ -154,6 +158,59 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
       if (f) start(id, f);
     },
     [start],
+  );
+
+  /**
+   * The video `id` became the cover: make its home-card clip (lib/videoCoverClip) from the file picked here, or
+   * from the uploaded copy of an opened work. Publish waits for it like an upload; a clip that cannot be made
+   * leaves the card on the video's first frame, so nothing is blocked.
+   */
+  const makeClip = useCallback(
+    (id: string) => {
+      const m = now.current[id];
+      if (!m || m.kind !== "video" || !m.url || m.clip || jobs.current.has(`clip:${id}`)) return;
+      const key = `clip:${id}`;
+      const ac = new AbortController();
+      aborts.current.set(key, ac);
+      patch(id, { clipState: "making" });
+      let step = "wait";
+      const job = (async () => {
+        // One transcoder for the page: let the uploads still running finish first.
+        const others = [...jobs.current.entries()].filter(([k]) => !k.startsWith("clip:")).map(([, j]) => j);
+        await Promise.allSettled(others);
+        if (ac.signal.aborted) return;
+        const local = files.current.get(id);
+        step = "download";
+        // no-store: the page's <video> already fetched this file without CORS, and a cached copy of that
+        // answer (no Access-Control-Allow-Origin) makes this fetch fail in Chrome.
+        const source =
+          local ?? (await fetch(m.url, { signal: ac.signal, cache: "no-store" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`)))));
+        step = "encode";
+        const { makeCoverClip, storeCoverClip } = await import("@/lib/videoCoverClip");
+        const clip = await makeCoverClip(source, ac.signal);
+        step = "upload";
+        const url = await storeCoverClip(clip, uid, folderRef.current, tier, ac.signal);
+        if (ac.signal.aborted) return;
+        // Still the same video (not replaced meanwhile).
+        if (now.current[id]?.url === m.url) patch(id, { clip: url, clipState: undefined });
+      })()
+        .catch((e: unknown) => {
+          if (ac.signal.aborted) return;
+          // The card keeps its picture; the editor says so and offers to try again (owner 2027-01-01).
+          if (now.current[id]?.url === m.url) patch(id, { clipState: "failed" });
+          // The reason goes in the context: a "Failed to fetch" message would be dropped as a network failure.
+          const reason = e instanceof Error ? e.message : String(e);
+          console.warn("[cover-clip]", step, reason);
+          captureException(new Error(`Cover clip failed at ${step}`), { where: "cover-clip", step, reason: reason.slice(0, 300) });
+        })
+        .finally(() => {
+          if (ac.signal.aborted && now.current[id]?.clipState === "making") patch(id, { clipState: undefined });
+          if (aborts.current.get(key) === ac) aborts.current.delete(key);
+          jobs.current.delete(key);
+        });
+      jobs.current.set(key, job);
+    },
+    [uid, tier, patch],
   );
 
   /** Waits for every upload that is still running (Publish, leaving). */
@@ -175,5 +232,5 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
   const latest = useCallback(() => now.current, []);
 
   const uploading = Object.values(media).some((m) => m.progress != null);
-  return { media, latest, start, retry, cancel, cancelAll, settle, replaceAll, uploading };
+  return { media, latest, start, retry, cancel, cancelAll, settle, replaceAll, uploading, makeClip };
 }

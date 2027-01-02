@@ -18,7 +18,7 @@ export function applyAnthemPlanOverlay(plans: VendoredPlan[]): VendoredPlan[] {
         highlights: [
           "ทุกอย่างใน Pro",
           "AI 2,000 เครดิต/รอบบิล",
-          "So1o 10 GB · SAMECOR 8 GB",
+          "So1o 10 GB · SAMECOR ไม่จำกัด",
           "Multi-user Workspace · Team Roles · Shared Asset Library (เร็วๆ นี้)",
           "Centralized Billing · Priority Support สำหรับทีม",
           "ขั้นต่ำ 2 ที่นั่ง · สูงสุด 50",

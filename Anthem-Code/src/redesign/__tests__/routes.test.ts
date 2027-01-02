@@ -210,6 +210,7 @@ const TABLE: Record<string, string> = {
   "/studio/new": "404",
   "/studio/invites": "404",
   "/studio/manage": "404",
+  "/survey/results": "old",
   // Unknown URLs.
   "/no/such/page": "404",
   "/showcase": "404",

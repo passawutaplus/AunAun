@@ -62,7 +62,7 @@ export async function getProfilePage(slug: string): Promise<ProfilePageRow | nul
   return (data as unknown as ProfilePageRow | null) ?? null;
 }
 
-export const PROFILE_WORK_SELECT = "id, title, cover_url, gallery_urls, cover_width, cover_height, sc_category, tools, tags";
+export const PROFILE_WORK_SELECT = "id, title, cover_url, gallery_urls, cover_width, cover_height, sc_category, tools, tags, cover_clip_url";
 
 export type ProfileWorkRow = {
   id: string;
@@ -74,6 +74,8 @@ export type ProfileWorkRow = {
   sc_category: string | null;
   tools: string[] | null;
   tags: string[] | null;
+  /** The cover is a video: its small silent clip, looped on the card (owner 2027-01-01). */
+  cover_clip_url?: string | null;
 };
 
 /** Published works of one person in the order the owner set (pinned, then their order, then newest). */
