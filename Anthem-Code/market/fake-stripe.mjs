@@ -4,6 +4,10 @@ import http from "node:http";
 const port = Number(process.argv[2] ?? 8790);
 const intents = new Map();
 const byKey = new Map();
+/** Money that came in on top of a payment: POST /extra/<satang>. */
+const extra = [];
+/** POST /slow/<ms>: answer late; over 2000, late and with an error. */
+let slow = 0;
 const flat = { data: "FAKE STRIPE: not a payment", image_url_png: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", hosted_instructions_url: "" };
 const ready = (i) => {
   i.status = "requires_action";
@@ -17,6 +21,10 @@ http.createServer(async (req, res) => {
   const say = (code, data) => res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(data));
   const [, , kind, id, verb] = pathname.split("/");
 
+  if (kind === "balance_transactions") return say(200, { data: extra });
+  if (pathname.startsWith("/extra/")) { extra.push({ id: `txn_fake${extra.length + 1}_${Date.now()}`, type: "payment_unreconciled", amount: Number(kind), currency: "thb", available_on: Math.floor(Date.now() / 1000) + 7 * 86400, description: "Excess funds" }); return say(200, {}); }
+  if (pathname.startsWith("/slow/")) { slow = Number(kind); return say(200, {}); }
+  if (slow && pathname.startsWith("/v1/")) { await new Promise((ok) => setTimeout(ok, slow)); if (slow > 2000) return say(500, { error: { type: "api_error" } }); }
   if (pathname.startsWith("/card/")) {
     const s = intents.get(kind);
     if (req.method === "POST" && s.status === "open") {
@@ -41,15 +49,21 @@ http.createServer(async (req, res) => {
     // /v1/checkout/sessions[/id[/expire]]: a card page. Pay with POST /card/<id>.
     const [, , , , sid, what] = pathname.split("/");
     if (!sid) {
+      const key = req.headers["idempotency-key"];
+      if (byKey.has(key)) return say(200, byKey.get(key));
       const s = { id: `cs_fake${intents.size + 1}_${Date.now()}`, livemode: false, status: "open", payment_status: "unpaid", amount: Number(p.get("line_items[0][price_data][unit_amount]")), back: p.get("success_url"),
         metadata: { kind: p.get("metadata[kind]"), checkout_id: p.get("metadata[checkout_id]") } };
       s.url = `http://127.0.0.1:${port}/card/${s.id}`;
       intents.set(s.id, s);
+      byKey.set(key, s);
       return say(200, s);
     }
     const s = intents.get(sid);
     if (!s) return say(404, { error: { code: "resource_missing" } });
-    if (what === "expire") s.status = "expired";
+    if (what === "expire") {
+      if (s.status === "complete") return say(400, { error: { code: "resource_invalid" } });
+      s.status = "expired";
+    }
     return say(200, s);
   }
   if (kind === "refunds") return say(200, { id: `re_fake${Date.now()}`, livemode: false, amount: Number(p.get("amount")) });

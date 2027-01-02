@@ -35,7 +35,7 @@ Tracking: the artist picks the carrier, types the number and adds a packing phot
 ## Phone, tablet and computer
 
 Three layouts from one set of pages: `market.css` (phones, and computers from 1000 px) and `market-tablet.css` (wider than 600 px and used by touch, at any size). Phones: bottom bar, a strip of tabs, stacked cards. Computers follow the main site's profile and chat pages: a left column with the person, main action and sections (`Side`), filters beside the works, orders and works as tables, list + conversation + orders in Messages, the work form as one long page with its sections listed on the left (on phones the sections are rows that open one at a time), notifications under the bell. Tablets keep the phone's bottom bar, centred, at both turns of the screen, like the main site. Upright: three works a row, filters in a sheet, name and main button above a strip of tabs. On its side: filters beside four works a row, everything on one heading line, Messages in three panes.
-Paying (`pay.tsx`): the Thai QR ticket with amount, payee, reference and time left; "Save QR" draws the same ticket as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay.
+Paying (`pay.tsx`, `pay.css`): a popup over the cart, one column on phones and two from 680 px. "Save QR" draws the QR with amount, payee and time as a picture, for the share sheet on phones and a download on computers. Without Stripe the code is a sentence no bank can pay. Check it with `node market/pay.cjs <url> [phone|ipad|wide|pc]` against `fake-stripe.mjs`.
 
 ## Chat and the main site
 
@@ -68,6 +68,15 @@ Part of the money (`008_part_refund.sql`): a damaged work the buyer keeps (10, 3
 ## Paying: PromptPay, cards, codes
 
 `bill_quote()` works out every bill and `checkout_pay()` refuses a total that differs from it. PromptPay's fee is on the bill and taken off again: we pay it. A card's fee is added, less what PromptPay would have cost us. Artists get the same either way and can switch cards off. A shipping code takes a set amount off the shipping; we pay it, never the artist, once per buyer. The rates are in `settings` (`qr_bps`, `card_bps`, `card_fixed_satang`, `fee_vat_bps`) and came from public search results: check them against Stripe's own, foreign cards cost more, and ask Stripe whether adding a card fee is allowed before real money.
+
+The payment popup (`sql/022_pay_popup.sql`; until it is installed the way to pay is chosen at checkout and can't be changed after):
+
+- One address per payment, `/market/pay/<checkout>`. Closing it cancels nothing: the cart says Payment waiting. A refresh finds the same QR, and the time comes from our server.
+- One way to pay is open at a time. Changing between QR and card closes the old one at Stripe first (`shut()` in `stripe.js`), then `checkout_switch()` opens the next `turn`. A QR that arrives late for an old turn is refused by `checkout_intent()` and closed.
+- Cancelling, starting again and paying for a new cart ask Stripe first. Paid already? That payment is shown. No answer from Stripe? Nothing changes and the popup says Still checking.
+- Money on top of a payment (`overpaid`): a second payment for the same bill is owed to its buyer at once; money Stripe reports without a payment (the same QR scanned twice) goes to our team, who say whose it is under To do › Paid twice. It goes back by transfer.
+- Part of a card order refunded gives back its share of the card fee too (`orders.back_fee_satang`), out of our side.
+- **Cards with the added fee are for test money only** (`card_guard`), until Stripe says in writing that we may: its card terms, 3(e), forbid it unless the law and the card networks allow it.
 
 Either side can report a conversation; our team can read it until it is closed with a sentence about what was done, which the reporter gets. Our team can stop an unshipped or lost order and refund it (`order_stop`).
 

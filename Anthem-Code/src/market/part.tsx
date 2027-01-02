@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { feeBack } from "./bill";
 import type { Row } from "./market";
 import { CARRIERS } from "./parcel";
 import { PhotoInput, SAMPLE } from "./photos";
@@ -52,6 +53,8 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
   const full = String(d.outcome).startsWith("refund");
   const [title, amount] = d.outcome ? ["Refund", paid ? o.back_satang : full ? o.paid_satang : 0] : at === "offered" ? ["The artist offers", d.part_satang] : at === "back" ? ["Full refund, once it is back", o.paid_satang] : ["Asked for", d.asked_satang || d.part_satang];
   const asked = d.asked_satang || d.part_satang;
+  // What the card fee adds, for the one who paid it. Before 022_pay_popup.sql there is none.
+  const more = as === "buyer" && m.turns && !full && at !== "back" ? feeBack(o, amount) : 0;
   const say = {
     asked: as === "shop" ? tx(`ตอบภายใน ${by} ${d.part_auto ? "ไม่ตอบ ระบบคืนให้เอง" : "ไม่ตอบ ทีมงานตัดสินให้"}`, `Answer by ${by}. After that ${d.part_auto ? "it is refunded by itself" : "our team decides"}`) : tx(`ศิลปินตอบภายใน ${by} ไม่ตอบ ${d.part_auto ? "คุณได้เงินคืนเอง" : "ทีมงานตัดสินให้"}`, `The artist answers by ${by}. After that ${d.part_auto ? "you get it by itself" : "our team decides"}`),
     offered: as === "buyer" ? tx(`ตอบภายใน ${by} ไม่ตอบ คุณได้ยอดนี้`, `Answer by ${by}. After that you get this amount`) : tx(`รอลูกค้าตอบภายใน ${by}`, `The buyer answers by ${by}`),
@@ -61,7 +64,7 @@ export function Part({ d, o, as }: { d: Row; o: Row; as: "buyer" | "shop" | "adm
   }[at] ?? "";
   return (
     <div className="box part">
-      <div><span className="lab">{title}</span><b className="big">{baht(amount)}</b>{amount !== asked && asked > 0 && <small>{tx("ขอไว้", "Asked for")} {baht(asked)}</small>}{at === "back" && !d.outcome && !!d.offer_level && <small>{tx(`ศิลปินเสนอ ${baht(d.part_satang)} ลูกค้าไม่รับ`, `The artist offered ${baht(d.part_satang)}, not taken`)}</small>}</div>
+      <div><span className="lab">{title}</span><b className="big">{baht(amount)}</b>{more > 0 && amount > 0 && <small>{tx(`+ ค่าบัตรส่วนนี้ ${baht(more)} = ${baht(amount + more)}`, `+ ${baht(more)} of the card fee = ${baht(amount + more)}`)}</small>}{amount !== asked && asked > 0 && <small>{tx("ขอไว้", "Asked for")} {baht(asked)}</small>}{at === "back" && !d.outcome && !!d.offer_level && <small>{tx(`ศิลปินเสนอ ${baht(d.part_satang)} ลูกค้าไม่รับ`, `The artist offered ${baht(d.part_satang)}, not taken`)}</small>}</div>
       <p>{named(o, d)}<small>{d.reason === "missing" ? missingSum(d.asked_satang || d.part_satang, d.part_ship_satang) : `${level}% · ${levelName(level)}${level !== d.part_level ? tx(` (ลูกค้าเลือก ${d.part_level}%)`, ` (the buyer chose ${d.part_level}%)`) : ""}`}</small></p>
       {d.offer_why && <p>“{d.offer_why}”</p>}
       {d.part_tracking && <p>{d.part_carrier} <span className="num">{d.part_tracking}</span></p>}

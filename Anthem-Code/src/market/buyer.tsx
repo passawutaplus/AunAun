@@ -15,7 +15,7 @@ import { MARKET_LINKS } from "./flag";
 import type { Topic } from "./guide";
 import type { Remote, Row } from "./market";
 import { Stars } from "./order";
-import { Pay, Unpaid } from "./pay";
+import { Pay, Unpaid, usePayPopup } from "./pay";
 import { Face } from "./face";
 import { ReviewList, ReviewSum } from "./reviews";
 import { Big, Gallery } from "./photos";
@@ -42,10 +42,10 @@ export function BuyerApp() {
   switch (path[0]) {
     case "work": return <Work key={path[1]} id={path[1]} />;
     case "shop": return <ShopPage id={path[1]} />;
-    case "cart": return <Cart />;
+    // A payment lies over the cart, so closing it or going back lands there.
+    case "cart": case "pay": return <><Cart paying={path[0] === "pay"} />{path[0] === "pay" && path[1] && <Pay key={path[1]} id={path[1]} />}</>;
     case "checkout": return <Checkout />;
     case "rules": return <Rules />;
-    case "pay": return <Pay id={path[1]} />;
     case "certificate": return path[1] ? <Certificate code={path[1]} /> : <CheckCode />;
     default: return <Shop />;
   }
@@ -296,7 +296,7 @@ function Work({ id }: { id: string }) {
             buying={[
               ...(!digital && l.shipping_extra_satang != null ? [["Each extra piece", `+${baht(l.shipping_extra_satang)}`] as [string, string]] : []),
               ...(!digital && !gone && !l.away && leaves ? [["Leaves the artist", `${tx("ไม่เกิน", "by")} ${day(leaves)}`] as [string, string]] : []),
-              ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay", "pay"],
+              ["Payment", l.card ? tx("PromptPay หรือบัตรเครดิต", "PromptPay or card") : "PromptPay only", "pay"],
               ...((l.weight_g || l.parcel) && !missing.length ? [["Packed", [l.weight_g && grams(l.weight_g), l.parcel].filter(Boolean).join(" · ")] as [string, string]] : []),
             ]}
             artist={(l.profile || !!said?.length) && <p className="facts">{!!said?.length && <span><Icon name="star" />Shop {(said.reduce((n, r) => n + r.stars, 0) / said.length).toFixed(1)} ({said.length})</span>}{l.profile && <Link className="link" to={`/@${l.profile}`}>@{l.profile}</Link>}</p>}
@@ -342,13 +342,14 @@ function ShopPage({ id }: { id: string }) {
   );
 }
 
-function Cart() {
+function Cart({ paying }: { paying: boolean }) {
   const { m, me, act, go, login } = useApp();
   const setCart = useSetCart();
   const { rows, aside, list, goods, ship, fullShip, full, codes, offers } = useCart();
   const { gone } = useCartCount();
   const [asked, setAsked] = useState(false);
   if (!rows) return null;
+  const noCard = [...new Set(list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop))];
   const taken = !!gone && <div className="banner"><span>{gone} {tx("งานในตะกร้าไม่ได้ขายแล้ว", gone > 1 ? "works in your cart left the shop" : "work in your cart left the shop")}</span><Btn kind="line" onClick={() => act(() => m.call(me, "cart_tidy"))}>Remove</Btn></div>;
   const why = (l: Row) => ({ gone: goneWord(l), away: `${tx("ร้านพักร้อนถึง", "On vacation until")} ${day(l.vacation_until)}`, few: tx(`เหลือ ${left(l)} คุณเลือก ${l.qty}`, `Only ${left(l)} left, you chose ${l.qty}`), busy: tx("มีคนกำลังจ่าย ว่างอีกครั้งใน 30 นาทีถ้าเขาไม่จ่าย", "Someone is paying. Free again within 30 minutes if they don't") })[l.stop as Exclude<ReturnType<typeof stops>, "">];
   const later = !!aside.length && (
@@ -361,11 +362,11 @@ function Cart() {
       ))}
     </Card>
   );
-  if (!rows.length) return <><Unpaid />{taken}{later}<Empty text={aside.length ? tx("ยังไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing here can be paid right now") : tx("ตะกร้ายังว่าง", "Your cart is empty")} action={<Btn onClick={() => go("")}>Browse works</Btn>} /></>;
+  if (!rows.length) return <><Unpaid watch={!paying} />{taken}{later}<Empty text={aside.length ? tx("ยังไม่มีชิ้นที่จ่ายได้ตอนนี้", "Nothing here can be paid right now") : tx("ตะกร้ายังว่าง", "Your cart is empty")} action={<Btn onClick={() => go("")}>Browse works</Btn>} /></>;
   return (
     <div className="two wide">
       <div className="stack">
-        <Unpaid />
+        <Unpaid watch={!paying} />
         {taken}
         {list.map((g) => (
           <Card key={g.items[0].id} title={g.shop} info={g.digital ? undefined : "shipping"} side={<small>{g.digital ? "Files" : `Shipping ${baht(g.ship)}`}</small>}>
@@ -396,7 +397,7 @@ function Cart() {
         <KV rows={[["Works", baht(full)], ...(full > goods ? [["Discount", `−${baht(full - goods)}`] as [string, string]] : []), ["Shipping", fullShip ? baht(fullShip) : "–", "shipping"], ...(fullShip > ship ? [["Shipping coupon", `−${baht(fullShip - ship)}`] as [string, string]] : [])]} />
         <p className="big">{baht(goods + ship)}</p>
         <div className="acts stick pay-bar"><span className="only-phone"><small>Total</small><b>{baht(goods + ship)}</b></span><Btn onClick={() => { if (rows.some(needsText)) { setAsked(true); document.querySelector(".ask-line.bad, .ask-line[data-needed]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return act(async () => { throw new Error("text_needed"); }); } return me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`); }}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
-        <p className="note-i">{tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
+        <p className="note-i">{noCard.length ? tx(`${noCard.join(", ")} รับเฉพาะ PromptPay`, `${noCard.join(", ")} takes PromptPay only`) : tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
       </Card>
     </div>
   );
@@ -421,6 +422,7 @@ export const payChoice = {
 
 function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
   const { m, me, act, go } = useApp();
+  const popup = usePayPopup();
   const { rows, list, goods, ship, fullShip, codes, offers } = useCart();
   // Kept for this tab, so coming back from a payment page finds the same choices.
   const kept = payChoice.read();
@@ -428,7 +430,8 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
   const [typed, setTyped] = useState(kept.code);
   const [code, setCode] = useState(kept.code);
   const noCard = list.filter((g) => g.items.some((l) => !l.card)).map((g) => g.shop);
-  const card = wantsCard && !noCard.length;
+  // With 022_pay_popup.sql the way to pay is chosen in the popup; before that, here.
+  const card = !m.turns && wantsCard && !noCard.length;
   const [gift, setGift] = useState(kept.gift);
   const [codeBad, setCodeBad] = useState("");
   useEffect(() => payChoice.set({ card: wantsCard, code, gift }), [wantsCard, code, gift]);
@@ -465,11 +468,11 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
           </Card>
         ) : <Card title="Digital only"><p>{tx("ดาวน์โหลดได้ทันทีหลังจ่าย", "Download as soon as you have paid")}</p></Card>}
         <Card title="Payment" info="pay">
-          <div className="roles two-up">
+          {!m.turns && <div className="roles two-up">
             <button type="button" aria-pressed={!card} onClick={() => setCard(false)}><b>PromptPay</b><small>{tx("ไม่มีค่าธรรมเนียม", "No fee")}</small></button>
             <button type="button" aria-pressed={card} disabled={!!noCard.length} onClick={() => setCard(true)}><b>Card</b><small>{noCard.length ? tx(`${noCard[0]} ไม่รับบัตร`, `${noCard[0]} takes no cards`) : cardQuote ? `+${baht(cardQuote.fee - cardQuote.help)}` : tx("มีค่าธรรมเนียม", "With a fee")}</small></button>
-          </div>
-          {wantsCard && !!noCard.length && <p className="box">{tx(`${noCard[0]} ไม่รับบัตร เปลี่ยนเป็น PromptPay ให้แล้ว`, `${noCard[0]} takes no cards, so this is PromptPay now`)}</p>}
+          </div>}
+          {!m.turns && wantsCard && !!noCard.length && <p className="box">{tx(`${noCard[0]} ไม่รับบัตร เปลี่ยนเป็น PromptPay ให้แล้ว`, `${noCard[0]} takes no cards, so this is PromptPay now`)}</p>}
           {moved.map((l) => <p className="box warn" role="status" key={l.id}>{tx(`${l.title} เปลี่ยนราคาจาก ${baht(first[l.id])} เป็น ${baht(l.price_satang)}`, `${l.title} went from ${baht(first[l.id])} to ${baht(l.price_satang)}`)}</p>)}
           {list.filter((g) => !g.digital).map(({ items: [{ shop_id: shop }] }) => <ShopCoupons key={shop} shop={shop} used={codes.filter((c) => c.shop_id === shop)} offers={offers.filter((c) => c.shop_id === shop)} />)}
           {(code && !bill?.wrong
@@ -495,9 +498,11 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
             <Btn onClick={async () => {
               setTried(true);
               let id = "";
-              if (await act(async () => { if (missing) throw new Error("missing_fields"); if (parcel && to.keep) await m.call(me, "address_save", null, "buyer", ...addressArgs(f), false); id = await m.call(me, "checkout_pay", request, ...(parcel ? addressArgs(f) : ["", "", ""]), total, card ? "card" : "qr", bill?.wrong ? "" : code); if (parcel && gift !== null) await m.call(me, "gift_set", id, gift); })) go(`pay/${id}`);
+              if (await act(async () => { if (missing) throw new Error("missing_fields"); if (parcel && to.keep) await m.call(me, "address_save", null, "buyer", ...addressArgs(f), false); id = await m.call(me, "checkout_pay", request, ...(parcel ? addressArgs(f) : ["", "", ""]), total, card ? "card" : "qr", bill?.wrong ? "" : code); // Not the one just asked for? Then an earlier payment turned out to be paid: show that one, and leave it as it is.
+                const [made] = await m.q(me, "checkout", [id]); if (parcel && gift !== null && made?.request_id === request) await m.call(me, "gift_set", id, gift); })) popup(id);
             }} disabled={!quote || quote !== bill}>Pay {baht(total)}</Btn>
           </div>
+          {m.turns && <p className="note-i">{noCard.length ? tx(`${noCard[0]} รับเฉพาะ PromptPay`, `${noCard[0]} takes PromptPay only`) : tx("เลือก QR หรือบัตรในหน้าถัดไป", "Choose QR or card next")}<Info about="pay" /></p>}
           {parcel && leaves && <p className="note-i"><Icon name="clock" /><span><Arrives by={leaves} say={tx("ของถึงราว", "Arrives around")} /></span></p>}
           {parcel && !wrongAddress(f).zip && <p className="note-i"><Icon name="truck" />{tx("ส่งไป", "Ships to")} {province(f.zip)}, Thailand</p>}
           <p className="note-i"><Icon name="lock" />{tx("เราพักเงินไว้จนกว่าคุณจะได้ของ", "We hold the money until you have the work")}<Info about="protection" /></p>

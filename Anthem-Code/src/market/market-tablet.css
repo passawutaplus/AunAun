@@ -45,7 +45,6 @@
     .art .hero img { max-height: calc(100dvh - 240px); }
     .two.wide { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .two.wide > .stack { min-width: 0; }
-    .pay { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 28px; max-width: none; width: 100%; margin: 0; }
     .detail, .narrow { max-width: none; }
     .narrow { width: min(560px, 100%); }
     .pockets { grid-template-columns: repeat(4, 1fr); }
@@ -100,10 +99,6 @@
       .area:not(.side .area) { font-size: 26px; margin-bottom: 10px; }
 
       .art { grid-template-columns: 1.15fr 1fr; gap: 28px; }
-      .ticket-qr { gap: 6px; padding: 14px 16px 4px; }
-      .ticket-qr svg, .ticket-qr img { width: 210px; }
-      .ticket .big { font-size: 26px; }
-      .ticket dl { padding: 4px 16px 10px; }
       .sheet:not(.page) { max-height: 92dvh; }
     }
   }

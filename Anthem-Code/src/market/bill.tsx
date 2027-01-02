@@ -45,9 +45,12 @@ export const feeGroup = (fee: number, help: number, card: boolean): BillGroup[] 
   title: "Payment fee", sum: fee - help, free: fee === help, lines: [[card ? "Card payment fee" : "PromptPay payment fee", fee], [card ? "Paid by SAMECOR" : "PromptPay discount", -help]],
 }] : [];
 
+/** By card: what comes back of the buyer's fee when `satang` of the order is refunded. The same sum as part_pay() in 022_pay_popup.sql. */
+export const feeBack = (o: Row, satang: number) => o.method !== "card" ? 0 : o.back_fee || Math.round(((o.fee_satang - o.help_satang) * satang) / Math.max(1, o.goods_satang + o.shipping_satang - o.off_satang));
+
 /** One order, as its buyer, its artist or our team sees it. An order's own amounts are what is left after a part refund, so that is added back first. */
 export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" }) {
-  const cut = o.ship_sale ?? 0, ship = o.shipping_satang + o.back_ship_satang + cut;
+  const cut = o.ship_sale ?? 0, fee = o.back_fee ?? 0, ship = o.shipping_satang + o.back_ship_satang + cut;
   const back: BillGroup[] = o.back_satang ? [{ title: "Refund to the buyer", sum: -o.back_satang, ...(o.back_ship_satang ? { lines: [["Works", o.back_ship_satang - o.back_satang], ["Shipping", -o.back_ship_satang]] as [string, number][] } : {}) }] : [];
   if (as === "shop") {
     const [s, ...less] = shippingGroup(o.items, ship, 0, "", cut, o.ship_code);
@@ -61,9 +64,11 @@ export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" })
     );
   }
   const card = o.method === "card";
-  const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0), ...shippingGroup(o.items, ship, o.off_satang, o.code, cut, o.ship_code), ...feeGroup(o.fee_satang, o.help_satang, card), ...back]} />;
+  // By card, the fee on what is refunded goes back too. That part is ours, not the artist's.
+  if (back[0] && fee) Object.assign(back[0], { sum: back[0].sum - fee, lines: [...(back[0].lines ?? [["Works", back[0].sum]]), ["Card fee, its share", -fee]] });
+  const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0), ...shippingGroup(o.items, ship, o.off_satang, o.code, cut, o.ship_code), ...feeGroup(o.fee_satang + fee, o.help_satang, card), ...back]} />;
   if (as === "buyer" || o.money === "refunded" || o.money === "none") return bill;
-  return <>{bill}<Bill label="Left for us" total={o.commission_satang - o.help_satang - o.off_satang} groups={[
-    { title: "Our 10%", sum: o.commission_satang }, { title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }, ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
+  return <>{bill}<Bill label="Left for us" total={o.commission_satang - o.help_satang - o.off_satang - fee} groups={[
+    { title: "Our 10%", sum: o.commission_satang }, { title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }, ...(fee ? [{ title: "Card fee given back", sum: -fee }] : []), ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
   ]} /><Bill label="Artist gets" total={o.net_satang} groups={[]} /></>;
 }

@@ -84,7 +84,7 @@ const G = {
     lines: [
       ["บันทึก QR ลงเครื่อง เปิดแอปธนาคารไหนก็ได้ เลือกสแกน แล้วเลือกรูปนั้น หรือสแกนจากจอคอม", "Save the QR, open any Thai bank app, choose scan, then pick the picture. Or scan it from your computer."],
       ["ชื่อผู้รับคือ STRIPE PAYMENTS (THAILAND) LTD ซึ่งรับเงินแทน SAMECOR ยอดต้องตรงกับหน้านี้", "The payee is STRIPE PAYMENTS (THAILAND) LTD, who collects for SAMECOR. The amount must match this page."],
-      ["QR ใช้ได้ 30 นาที ระหว่างนั้นเราจองงานไว้ให้ หมดเวลาแล้วขอใหม่ได้ อย่าสแกนรูปเก่า", "It works for 30 minutes and we keep your works for you. After that ask for a new one, don't scan an old picture."],
+      ["QR ใช้ได้ 30 นาที ระหว่างนั้นเราจองงานไว้ให้ หมดเวลาแล้วขอใหม่ได้ อย่าสแกนรูปเก่า ปิดหน้าจ่ายแล้วกลับมาจ่ายต่อจากตะกร้าได้", "It works for 30 minutes and we keep your works for you. After that ask for a new one, don't scan an old picture."],
       ["จ่ายแล้วไม่ต้องส่งสลิป หน้านี้ไปต่อเอง ไม่มีแอปธนาคารไทย ใช้บัตรได้", "No slip needed: the page moves on by itself. No Thai bank app? Pay by card."],
     ],
   },
@@ -96,7 +96,7 @@ const G = {
       ["PromptPay ฟรี มีค่าธรรมเนียม ฿24.19 เราออกให้หมด", "PromptPay is free. It costs ฿24.19 and we pay all of it."],
       ["บัตรมีค่าธรรมเนียม ฿65.83 เราช่วยออก ฿24.19 เท่ากับ PromptPay คุณจ่ายส่วนที่เหลือ ฿41.64", "A card costs ฿65.83. We pay ฿24.19 of it, the same as for PromptPay, and you pay the other ฿41.64."],
       ["ศิลปินได้เงินเท่ากันทั้งสองทาง บางร้านไม่รับบัตร", "The artist gets the same either way. Some shops don't take cards."],
-      ["ยกเลิกหรือคืนของแล้วได้เงินเต็ม เราคืนค่าธรรมเนียมบัตรให้ด้วย เข้าบัตรใบเดิม", "On a full refund you get the card fee back too, to the same card."],
+      ["ยกเลิกหรือคืนของแล้วได้เงินเต็ม เราคืนค่าธรรมเนียมบัตรให้ด้วย เข้าบัตรใบเดิม คืนบางส่วนก็คืนตามสัดส่วน", "On a full refund you get the card fee back too, to the same card. On part of it, its share."],
       ["ใส่เลขบัตรบนหน้าของ Stripe เท่านั้น เราไม่เห็นและไม่เก็บ", "You type your card on Stripe's page only. We never see or keep it."],
     ],
   },
