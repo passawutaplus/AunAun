@@ -129,15 +129,6 @@ export function aiLine(assisted: boolean | null | undefined, note: string | null
   return level ? tw(AI_WORDS[level]) : null;
 }
 
-/** "2 Jan 2027, 12:19" in the reader's own time; `null` before the database knows it. */
-export function firstPostedLine(at: string | null | undefined): string | null {
-  const d = new Date(at ?? "");
-  if (Number.isNaN(d.getTime())) return null;
-  const zh = getLang() === "zh";
-  const day = formatDate(d, { day: "numeric", month: zh ? "long" : "short", year: "numeric" }, zh ? "zh" : "en");
-  return `${day}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 /**
  * The licence line. The mock only has "All rights reserved"; the two other licences of the old
  * site have no wording in the new design yet (question for Beam), so they show no line for now.

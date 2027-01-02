@@ -74,7 +74,7 @@ export const WORK = {
   wmSpam: { th: "สแปม / โฆษณา", en: "Spam / advertising", zh: "垃圾信息 / 广告" },
   wmHarassment: { th: "คุกคาม / Hate speech", en: "Harassment / hate speech", zh: "骚扰 / 仇恨言论" },
   wmNsfw: { th: "18+ / ไม่เหมาะสม", en: "18+ / inappropriate", zh: "18+ / 不当内容" },
-  wmCopyright: { th: "ละเมิดลิขสิทธิ์", en: "Copyright infringement", zh: "侵犯版权" },
+  wmCopyright: { th: "ก๊อปงานคนอื่น / ละเมิดลิขสิทธิ์", en: "Copied work / copyright", zh: "抄袭 / 侵犯版权" },
   wmScam: { th: "หลอกลวง / Scam", en: "Scam / fraud", zh: "诈骗" },
   wmImpersonation: { th: "ปลอมเป็นคนอื่น", en: "Impersonation", zh: "冒充他人" },
   wmOther: { th: "อื่นๆ", en: "Other", zh: "其他" },
@@ -85,8 +85,6 @@ export const WORK = {
   wkAiAssist: { th: "ใช้ AI ช่วยบางขั้นตอน", en: "AI helped with some steps", zh: "部分步骤使用了 AI 辅助" },
   wkAiPartial: { th: "มี AI เป็นส่วนหนึ่งของผลงาน", en: "AI made part of this work", zh: "作品的一部分由 AI 生成" },
   wkAiFull: { th: "สร้างด้วย AI ทั้งชิ้น", en: "Made entirely with AI", zh: "完全由 AI 生成" },
-  wkFirstPosted: { th: "First posted on SAMECOR", en: "First posted on SAMECOR", zh: "SAMECOR 首次发布" },
-  wkCopied: { th: "Report a copied work", en: "Report a copied work", zh: "举报抄袭作品" },
   wmCopiedDetails: { th: "ลิงก์หรือที่มาของงานต้นฉบับ", en: "Link to, or source of, the original work", zh: "原作链接或出处" },
   wmReportComment: { th: "รายงานคอมเมนต์นี้", en: "Report this comment", zh: "举报这条评论" },
   wmReportNote: {

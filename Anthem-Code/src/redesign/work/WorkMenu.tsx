@@ -230,10 +230,11 @@ export function ConfirmBox({
 
 /** Reasons the review team sorts by (the old dialog's list; the RPC takes these codes). */
 const REASONS: { key: WorkReportReason; label: WorkKey }[] = [
+  // First: what artists worry about most (owner 2027-01-02). The field below then asks for the original.
+  { key: "copyright", label: "wmCopyright" },
   { key: "spam", label: "wmSpam" },
   { key: "harassment", label: "wmHarassment" },
   { key: "nsfw", label: "wmNsfw" },
-  { key: "copyright", label: "wmCopyright" },
   { key: "scam", label: "wmScam" },
   { key: "impersonation", label: "wmImpersonation" },
   { key: "other", label: "wmOther" },
@@ -245,12 +246,9 @@ export function ReportBox({
   ownerId,
   ownerName,
   canBlock,
-  copied = false,
   onDone,
   onClose,
 }: {
-  /** Opened by "Report a copied work": the reason is chosen and the field asks for the original. */
-  copied?: boolean;
   target: { type: "project" | "comment"; id: string };
   ownerId: string | null;
   ownerName: string;
@@ -263,7 +261,7 @@ export function ReportBox({
   const ensureVerified = useEnsureSensitiveAction();
   const report = useSendReport();
   const block = useBlockPerson();
-  const [reason, setReason] = useState<WorkReportReason | null>(copied ? "copyright" : null);
+  const [reason, setReason] = useState<WorkReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [error, setError] = useState("");
@@ -294,7 +292,7 @@ export function ReportBox({
   };
 
   return (
-    <Box titleId={id} title={tw(copied ? "wkCopied" : target.type === "project" ? "wmReportWork" : "wmReportComment")} onClose={() => !busy && onClose()}>
+    <Box titleId={id} title={tw(target.type === "project" ? "wmReportWork" : "wmReportComment")} onClose={() => !busy && onClose()}>
       <p className="wk-dlg-p">{tw("wmReportNote")}</p>
       <div className="wk-dlg-reasons" role="radiogroup" aria-label={tw("wmReason")}>
         {REASONS.map((r) => (
@@ -304,7 +302,7 @@ export function ReportBox({
         ))}
       </div>
       <label className="wk-dlg-field">
-        <span>{tw(copied && reason === "copyright" ? "wmCopiedDetails" : "wmDetails")}</span>
+        <span>{tw(reason === "copyright" ? "wmCopiedDetails" : "wmDetails")}</span>
         <textarea rows={3} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
       </label>
       {canBlock ? (

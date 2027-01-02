@@ -20,7 +20,7 @@ create policy "anthem media admin read" on storage.objects for select to authent
 
 -- 2. ------------------------------------------------------------------------------------------------------------
 alter table anthem.projects add column if not exists published_at timestamptz;
-comment on column anthem.projects.published_at is 'First time the work went public. Set by guard_project_counters only.';
+comment on column anthem.projects.published_at is 'First time the work went public; used to tell which of two alike works came first. Set by guard_project_counters only.';
 
 create or replace function anthem.guard_project_counters()
 returns trigger
