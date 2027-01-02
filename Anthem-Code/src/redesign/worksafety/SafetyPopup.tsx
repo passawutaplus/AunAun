@@ -89,8 +89,12 @@ export default function SafetyPopup({ name, first, onClose }: { name: string; fi
     if (cur === 0 && document.activeElement === document.body) next.current?.focus();
   }, [cur]);
 
-  useEffect(() => {
+  // With the popup's first paint, never after it: closing at once must leave the focus on the shield.
+  useLayoutEffect(() => {
     card.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
     const el = deck.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     // Turning the phone: keep the same slide in view.

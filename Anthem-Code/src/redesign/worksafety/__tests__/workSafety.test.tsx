@@ -43,6 +43,23 @@ describe("work safety on New Work", () => {
   });
   afterEach(cleanup);
 
+  it("gives the focus back to the shield, also when it is closed the moment it appears", async () => {
+    show();
+    const closed = new Promise<void>((done) => {
+      const mo = new MutationObserver(() => {
+        const x = popup()?.querySelector<HTMLButtonElement>(".ws-x");
+        if (!x) return;
+        mo.disconnect();
+        x.click();
+        done();
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    });
+    await closed;
+    await waitFor(() => expect(popup()).toBeNull());
+    expect(document.activeElement).toBe(shield());
+  });
+
   it("comes by itself for a first-time poster, then never again", async () => {
     show();
     expect(popup()).toBeNull();
