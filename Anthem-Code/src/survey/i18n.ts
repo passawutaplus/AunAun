@@ -101,7 +101,6 @@ const EN: Record<string, string> = {
   "ฟรีแลนซ์หรือโปรเจกต์": "Freelance or project",
   "ฝึกงาน": "Internship",
   "อะไรสำคัญที่สุดในประกาศงาน": "What matters most in a job post",
-  "เลือกได้สูงสุด 2 ข้อ": "Pick up to 2",
   "บอกเงินชัดเจน": "Clear pay",
   "ผู้จ้างยืนยันตัวตน": "Verified employer",
   "งานผ่านการคัดแล้ว": "Jobs checked before posting",
