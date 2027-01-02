@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MARKET_LINKS } from "./flag";
-import { Btn, Icon, useApp } from "./ui";
+import { FeeInfo, feeOn, useFee, year } from "./fee";
+import { Btn, Icon, Info, useApp } from "./ui";
 import { baht, tx } from "./words";
 import "./sell.css";
 
@@ -22,8 +23,10 @@ function Part({ words, strong, text, children, className = "", h1 }: { words: st
 /** My Store before there is a store: what selling here is, on one page to scroll, in the look of the app's first-open intro (shell/AppIntro). */
 export function SellIntro({ onApply }: { onApply: () => void }) {
   const { me, go } = useApp();
-  const start = <div className="acts"><Btn onClick={onApply}>{me ? "Apply to sell" : "Log in to apply"}<Icon name="right" /></Btn></div>;
+  const start = <div className="acts"><Btn onClick={onApply}>{me ? "Apply to sell" : "Log in to apply"}<Icon name="right" /></Btn><FeeInfo /></div>;
   const price = 129000, ship = 8000;
+  // Before there is a shop, all of the free part is left.
+  const fee = useFee(), takes = feeOn(price, fee), pct = (bps: number) => `${bps / 100}%`;
   return (
     <div className="sell-intro">
       <Part h1 className="si-hero" words="Your art deserves" strong="a new home." text={tx("เปิดร้านขายต้นฉบับและพริ้นท์ของคุณ เราดูแลเรื่องเงินให้", "Open a store for your originals and prints. We take care of the money")}>
@@ -35,11 +38,13 @@ export function SellIntro({ onApply }: { onApply: () => void }) {
         {start}
       </Part>
 
-      <Part words="You keep" strong="90%." text={tx("เราหัก 10% รวมค่ารับชำระเงินแล้ว ค่าส่งเป็นของคุณเต็มจำนวน", "Our 10% includes the payment costs. All of the shipping is yours")}>
+      <Part words={fee.free ? "Keep all of" : "You keep"} strong={fee.free ? `your first ${baht(fee.free)}.` : `${pct(10000 - fee.bps)}.`} text={fee.free
+        ? tx(`${fee.days ? `ใช้ได้ ${fee.days} วันนับจากขายชิ้นแรก` : "ไม่มีวันหมดอายุ"} หลังจากนั้นคิด ${pct(fee.bps)}${fee.later.map((r) => ` ปี ${year(r.at).replace(/\D/g, "")} ${pct(r.bps)}`).join("")} ค่าส่งเป็นของคุณเต็มจำนวน`, `${fee.days ? `For ${fee.days} days from your first sale` : "It never runs out"}. After that we take ${pct(fee.bps)}${fee.later.map((r) => `, ${pct(r.bps)} from ${year(r.at)}`).join("")}. All of the shipping is yours`)
+        : tx(`เราหัก ${pct(fee.bps)} รวมค่ารับชำระเงินแล้ว ค่าส่งเป็นของคุณเต็มจำนวน`, `Our ${pct(fee.bps)} includes the payment costs. All of the shipping is yours`)}>
         <div className="si-card si-money">
           <div className="si-row"><img src={pic("suns")} alt="" /><span><b>Suns, A3 print</b><small>{baht(price)} + {tx("ค่าส่ง", "shipping")} {baht(ship)}</small></span></div>
-          <div className="si-bar" aria-hidden="true"><i /><i /></div>
-          <dl><div><dt>You get</dt><dd>{baht(price * 0.9 + ship)}</dd></div><div><dt>SAMECOR 10%</dt><dd>{baht(price * 0.1)}</dd></div></dl>
+          <div className="si-bar" aria-hidden="true"><i />{takes > 0 && <i />}</div>
+          <dl><div><dt>You get</dt><dd>{baht(price - takes + ship)}</dd></div><div><dt>SAMECOR fee<Info about="commission" /></dt><dd>{baht(takes)}</dd></div></dl>
         </div>
       </Part>
 

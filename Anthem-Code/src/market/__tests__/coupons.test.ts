@@ -31,7 +31,7 @@ describe("an amount off", () => {
     await put(buyer, "Seven Suns"); await put(buyer, "Quiet Hills", 2); // 1,290 + 2 × 690 = 2,670
     await m.call(buyer, "shop_code_use", "NOK200");
     const [o] = await buy(buyer);
-    expect(o).toMatchObject({ goods_satang: 247000, sale_satang: 20000, sale_code: "NOK200", commission_satang: 24700 });
+    expect(o).toMatchObject({ goods_satang: 247000, sale_satang: 20000, sale_code: "NOK200", commission_satang: 0 });
     const rows = await items(o);
     expect(rows.reduce((n, i) => n + i.unit_satang * i.qty, 0)).toBe(o.goods_satang);
     for (const i of rows) expect(i.unit_satang % 100).toBe(0);
@@ -74,7 +74,7 @@ describe("shipping", () => {
     for (const c of ["NOK200", "NOKSHIP"]) await m.call(buyer, "shop_code_use", c);
     expect((await offers()).NOKSHIP).toMatchObject({ used: true, off: full, wrong: "" });
     const [o] = await buy(buyer);
-    expect(o).toMatchObject({ goods_satang: 247000, shipping_satang: 0, ship_sale_satang: full, ship_code: "NOKSHIP", sale_code: "NOK200", total_satang: 247000, net_satang: 247000 - 24700 });
+    expect(o).toMatchObject({ goods_satang: 247000, shipping_satang: 0, ship_sale_satang: full, ship_code: "NOKSHIP", sale_code: "NOK200", total_satang: 247000, net_satang: 247000 });
     const r = await receipt();
     expect(r.lines.find((l) => l[0] === "Shipping")?.[1]).toBe(full);
     expect(r.lines.find((l) => l[0] === "Shipping coupon NOKSHIP")?.[1]).toBe(-full);

@@ -102,7 +102,7 @@ function Answer({ d, o }: { d: Row; o: Row }) {
   const amount = worth(o, d);
   const go = async (work: () => Promise<unknown>, done: string) => { if (await act(work, done)) setOpen(""); };
   const less = level !== null && level < d.part_level;
-  // Our 10% of what is refunded comes back too.
+  // Our fee on what is refunded comes back too.
   const keep = (back: number) => o.net_satang - (back - Math.round((o.commission_satang * (back - d.part_ship_satang)) / o.goods_satang));
   const left = keep(d.part_satang);
   return (
