@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isAudioTool, normalizeToolKey, useToolSuggestions } from "@/hooks/useToolSuggestions";
 import { AI_USE_LEVEL_META, AI_USE_LEVELS, type AiUseLevel } from "@/lib/aiDisclosure";
-import { getLicensePickerOptions, isLicenseType, type LicenseType } from "@/lib/licenses";
 import { resolveToolIconSlug } from "@/lib/toolIcons";
 import { tu } from "../text/upload";
 import { FieldInfo } from "./FieldInfo";
 import { UpSelect } from "./UpSelect";
-import { LICENSE_NOTE_MAX, TOOLS_MAX } from "./model";
+import { TOOLS_MAX } from "./model";
 import { TOOL_GLYPHS } from "./toolGlyphs";
 
 /** Flat one-colour brand mark before a tool's name (owner 2026-12-11); unknown tools get a plain square. */
@@ -21,7 +20,7 @@ function ToolGlyph({ name }: { name: string }) {
 }
 
 /**
- * Upload's TOOLS, LICENSE, AI and CATALOG fields: the old editor's ToolPicker, LicensePicker,
+ * Upload's TOOLS, AI and CATALOG fields: the old editor's ToolPicker,
  * AiDisclosureToggle and series picker (same columns), in the Upload look. Styles: upload.css `.up-tool*`, `.up-opt*`.
  */
 
@@ -121,65 +120,6 @@ export function ToolsField({
             </button>
           ))}
         </div>
-      ) : null}
-    </div>
-  );
-}
-
-export function LicenseField({
-  value,
-  note,
-  missing,
-  onChange,
-  onNote,
-}: {
-  value: LicenseType;
-  note: string;
-  missing: boolean;
-  onChange: (v: LicenseType) => void;
-  onNote: (v: string) => void;
-}) {
-  const options = getLicensePickerOptions(value);
-  return (
-    <div className="up-f">
-      <div className="up-labrow">
-        <span id="up-license-l" className={missing ? "up-lab up-lab-miss" : "up-lab"}>
-          {tu("mfLicense")}
-        </span>
-        <FieldInfo title={tu("mfLicenseTitle")}>
-          <p>{tu("mfLicenseInfo")}</p>
-          <dl className="up-info-dl">
-            {options.map((o) => (
-              <div key={o.id}>
-                <dt>{o.shortLabel}</dt>
-                <dd>{o.description}</dd>
-              </div>
-            ))}
-          </dl>
-        </FieldInfo>
-      </div>
-      <UpSelect
-        id="up-license"
-        labelledBy="up-license-l"
-        value={value}
-        options={options.map((o) => ({ value: o.id, label: o.shortLabel }))}
-        onChange={(v) => {
-          if (isLicenseType(v)) onChange(v);
-        }}
-      />
-      {value === "custom" ? (
-        <textarea
-          id="up-license-note"
-          className={missing ? "up-ta up-fld-miss" : "up-ta"}
-          rows={2}
-          maxLength={LICENSE_NOTE_MAX}
-          value={note}
-          aria-label={tu("mfTerms")}
-          aria-required="true"
-          aria-invalid={missing || undefined}
-          onChange={(e) => onNote(e.target.value)}
-          placeholder={tu("mfTermsPh")}
-        />
       ) : null}
     </div>
   );

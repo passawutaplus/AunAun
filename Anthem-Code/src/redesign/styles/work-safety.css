@@ -1,0 +1,441 @@
+/* Work safety: the shield on New Work and its popup of six pictures (redesign/worksafety). */
+
+/* ---------- the shield (owner 2027-01-02: icon only, grey, no background) ---------- */
+.sc-app .ws-spot {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.sc-app .ws-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  color: #868683;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color .25s;
+}
+
+@media (hover: hover) {
+  .sc-app .ws-btn:hover {
+    color: #282929;
+  }
+}
+
+.sc-app .ws-hint::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid #868683;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ws-hint 1.1s ease-out 2 both;
+}
+
+@keyframes ws-hint {
+  from { opacity: 1; transform: scale(.96); }
+  to { opacity: 0; transform: scale(1.12); }
+}
+
+/* ---------- the popup ---------- */
+.sc-app .ws-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #282929;
+}
+
+.sc-app .ws-wrap * {
+  box-sizing: border-box;
+}
+
+.sc-app .ws-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(242, 242, 240, .6);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: wsm-fade .25s both;
+}
+
+.sc-app .ws-card {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  height: min(540px, 100%);
+  border-radius: 38px;
+  overflow: hidden;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(40, 41, 41, .08), 0 24px 64px rgba(40, 41, 41, .18);
+  animation: ws-in .45s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.sc-app .ws-card:focus,
+.sc-app .ws-deck:focus {
+  outline: none;
+}
+
+.sc-app .ws-wrap button:focus-visible,
+.sc-app .ws-btn:focus-visible {
+  outline: 2px solid #282929;
+  outline-offset: 2px;
+}
+
+.sc-app .ws-defs {
+  position: absolute;
+}
+
+.sc-app .ws-x {
+  appearance: none;
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #F2F2F0;
+  color: #282929;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.sc-app .ws-deck {
+  height: 100%;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sc-app .ws-deck::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-app .ws-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+}
+
+.sc-app .ws-pic {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.sc-app .ws-pic svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-family: inherit;
+}
+
+.sc-app .ws-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 48px 112px;
+}
+
+.sc-app .ws-words h2 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.08;
+  font-weight: 400;
+  letter-spacing: -.01em;
+  color: #282929;
+}
+
+.sc-app .ws-words h2 b {
+  display: block;
+  font-weight: 600;
+}
+
+.sc-app .ws-words p {
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #4A4A4A;
+}
+
+.sc-app .ws-words .ws-note {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #5A5A58;
+}
+
+.sc-app .ws-words p svg {
+  display: inline-block;
+  vertical-align: -.25em;
+  color: #282929;
+}
+
+.sc-app .ws-nb {
+  white-space: nowrap;
+}
+
+.sc-app .ws-foot {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: 49%;
+  padding: 0 32px 32px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sc-app .ws-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sc-app .ws-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9px;
+  background: #C8C8C5;
+  transition: width .3s, background .3s;
+}
+
+.sc-app .ws-dots .ws-dot-on {
+  width: 20px;
+  background: #282929;
+}
+
+.sc-app .ws-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.sc-app .ws-nav button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  height: 48px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.sc-app .ws-nav .ws-back {
+  width: 48px;
+  padding: 0;
+  background: #F2F2F0;
+  color: #282929;
+  display: grid;
+  place-items: center;
+}
+
+.sc-app .ws-nav .ws-next {
+  min-width: 96px;
+  padding: 0 24px;
+  background: #282929;
+  color: #FFFFFF;
+}
+
+.sc-app .ws-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* narrow side-by-side (small tablets) and low screens (a phone on its side) */
+@media (min-width: 601px) and (max-width: 800px), (min-width: 601px) and (max-height: 520px) {
+  .sc-app .ws-words {
+    padding: 28px 32px 92px;
+  }
+
+  .sc-app .ws-words h2 {
+    font-size: 28px;
+  }
+
+  .sc-app .ws-words p {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .sc-app .ws-words .ws-note {
+    margin-top: 8px;
+  }
+
+  .sc-app .ws-foot {
+    padding: 0 24px 24px 32px;
+  }
+}
+
+@media (min-width: 601px) and (max-height: 520px) {
+  .sc-app .ws-wrap {
+    padding: 8px 24px;
+  }
+
+  .sc-app .ws-card {
+    border-radius: 28px;
+  }
+
+  .sc-app .ws-words {
+    padding: 16px 64px 72px 28px;
+  }
+
+  .sc-app .ws-words h2 {
+    font-size: 24px;
+  }
+
+  .sc-app .ws-foot {
+    padding: 0 20px 12px 28px;
+  }
+}
+
+/* phones: a sheet from the bottom, picture on top */
+@media (max-width: 600px) {
+  .sc-app .ws-spot {
+    margin-right: -6px;
+  }
+
+  .sc-app .ws-wrap {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sc-app .ws-card {
+    height: min(620px, 92%);
+    border-radius: 28px 28px 0 0;
+    animation-name: ws-up;
+  }
+
+  .sc-app .ws-slide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .sc-app .ws-pic {
+    margin: 12px 12px 0;
+    border-radius: 20px;
+  }
+
+  .sc-app .ws-x {
+    top: 20px;
+    right: 20px;
+    background: #FFFFFF;
+  }
+
+  .sc-app .ws-words {
+    min-height: 292px;
+    padding: 22px 24px calc(104px + env(safe-area-inset-bottom, 0px));
+    justify-content: flex-start;
+  }
+
+  .sc-app .ws-words h2 {
+    font-size: 30px;
+  }
+
+  .sc-app .ws-words p {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+
+  .sc-app .ws-words .ws-note {
+    margin-top: 8px;
+  }
+
+  .sc-app .ws-foot {
+    width: 100%;
+    padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@keyframes ws-in {
+  from { opacity: 0; transform: translateY(16px) scale(.98); }
+}
+
+@keyframes ws-up {
+  from { transform: translateY(100%); }
+}
+
+/* ---------- each picture plays once when its slide is in place, then rests (3 seconds at most) ---------- */
+.sc-app .ws-pic [class^="wsm-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sc-app .ws-slide:not(.ws-now) [class^="wsm-"] {
+  opacity: 0;
+}
+
+.sc-app .ws-now .wsm-fade { animation: wsm-fade .5s both; }
+.sc-app .ws-now .wsm-pop { animation: wsm-pop .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+.sc-app .ws-now .wsm-rise { animation: wsm-rise .7s cubic-bezier(.22, 1, .36, 1) both; }
+.sc-app .ws-now .wsm-left { animation: wsm-left .8s cubic-bezier(.22, 1, .36, 1) both; }
+.sc-app .ws-now .wsm-right { animation: wsm-right .8s cubic-bezier(.22, 1, .36, 1) both; }
+.sc-app .ws-now .wsm-draw { stroke-dasharray: 1; animation: wsm-draw .9s ease-out both; }
+.sc-app .ws-now .wsm-ring { animation: wsm-ring 1s ease-out both; }
+.sc-app .ws-now .wsm-scan { animation: wsm-scan 1.3s ease-in-out both; }
+.sc-app .ws-now .wsm-press { animation: wsm-press .5s ease both; }
+
+@keyframes wsm-fade { from { opacity: 0; } }
+@keyframes wsm-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes wsm-rise { from { opacity: 0; transform: translateY(36px); } }
+@keyframes wsm-left { from { opacity: 0; transform: translateX(-60px); } }
+@keyframes wsm-right { from { opacity: 0; transform: translateX(60px); } }
+@keyframes wsm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes wsm-ring { from { opacity: 1; transform: scale(.3); } to { opacity: .35; transform: none; } }
+@keyframes wsm-press { 50% { transform: scale(.94); } }
+@keyframes wsm-scan {
+  0% { opacity: 0; transform: translateY(0); }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(190px); }
+}
+
+/* less motion: everything is simply there */
+@media (prefers-reduced-motion: reduce) {
+  .sc-app .ws-veil,
+  .sc-app .ws-card,
+  .sc-app .ws-now [class^="wsm-"],
+  .sc-app .ws-hint::after {
+    animation: none;
+  }
+
+  .sc-app .ws-now .wsm-scan,
+  .sc-app .ws-hint::after {
+    opacity: 0;
+  }
+
+  .sc-app .ws-dots i {
+    transition: none;
+  }
+}

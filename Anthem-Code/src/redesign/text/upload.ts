@@ -43,7 +43,7 @@ export const UP = {
   upSaveEdits: { th: "บันทึกการแก้ไข", en: "Save changes", zh: "保存修改" },
   upPublish: { th: "Publish", en: "Publish", zh: "发布" },
   // A work of videos only can be posted too, the video as its cover (owner 2027-01-01, tyni.friends' ask).
-  upChkImage: { th: "ภาพหรือวิดีโอ", en: "Picture or video", zh: "图片或视频" },
+  upChkImage: { th: "Picture or video", en: "Picture or video", zh: "图片或视频" },
   upChkTitle: { th: "Title", en: "Title", zh: "标题" },
   upChkCategory: { th: "Category", en: "Category", zh: "分类" },
   upEditWork: { th: "Edit Work", en: "Edit Work", zh: "编辑作品" },
@@ -78,12 +78,6 @@ export const UP = {
   upMissing: { th: "ยังไม่มี", en: "missing", zh: "未填写" },
   upPreview: { th: "Preview", en: "Preview", zh: "预览" },
   upSaveDraft: { th: "Save draft", en: "Save draft", zh: "存为草稿" },
-
-  upHintSize: {
-    th: "แนะนำ: ภาพด้านยาว 2560 px · วิดีโอด้านยาว 1920 px ได้ทุกสัดส่วน รวม 9:16 แนวตั้ง · ลงแค่วิดีโอก็ได้",
-    en: "Best: pictures 2560 px on the long side · videos 1920 px on the long side, any ratio incl. 9:16 · a video alone is fine",
-    zh: "建议：图片长边 2560 px · 视频长边 1920 px，任意比例（含 9:16 竖屏）· 只上传视频也可以",
-  },
 
   // upload/useWorkUploads.ts
   wuTooBig: { th: "ไฟล์เกิน 20 MB", en: "File is over 20 MB", zh: "文件超过 20 MB" },
@@ -196,11 +190,6 @@ export const UP = {
   mfRemove: { th: "เอา {name} ออก", en: "Remove {name}", zh: "移除 {name}" },
   mfToolsFull: { th: "ครบ {n} อย่างแล้ว", en: "Max {n} tools", zh: "最多 {n} 个工具" },
   mfSuggest: { th: "เลือกจากที่ใช้บ่อย", en: "Often used", zh: "从常用中选择" },
-  mfLicense: { th: "LICENSE", en: "LICENSE", zh: "授权" },
-  mfLicenseTitle: { th: "License", en: "License", zh: "授权" },
-  mfLicenseInfo: { th: "บอกคนดูว่าเอางานนี้ไปใช้ได้แค่ไหน", en: "Tell viewers how they may use this work", zh: "告诉观众这件作品可以怎样使用" },
-  mfTerms: { th: "เงื่อนไขการใช้งาน", en: "Terms of use", zh: "使用条件" },
-  mfTermsPh: { th: "ใช้ในโซเชียลได้ แต่ห้ามพิมพ์ขายนะ", en: "OK on social media, but no printing to sell", zh: "可用于社交媒体，但不可印刷销售" },
   mfAiNone: { th: "ไม่ใช้", en: "None", zh: "未使用" },
   mfAiInfo: { th: "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ จะขึ้นในคำอธิบายของหน้าผลงาน ไม่ขึ้นบนการ์ด", en: "Did AI help make this? Let viewers know. It shows in the work page's description, not on cards.", zh: "有没有用 AI 辅助？告诉观众吧，只显示在作品页的说明中，不会出现在卡片上。" },
   mfAiNoneDesc: { th: "ทำเองทั้งหมด", en: "All done by me", zh: "完全由自己完成" },

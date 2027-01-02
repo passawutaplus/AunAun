@@ -207,7 +207,7 @@ export type Draft = {
   tools: string[];
   /** CATALOG: every catalog the work is in — a work may be in many (owner 2026-11-28). */
   catalogIds: string[];
-  /** More: LICENSE (`license_type`, `license_note` when "custom") and AI (`ai_assisted` + `ai_disclosure_note`; null = no AI). */
+  /** LICENSE (`license_type`, `license_note` when "custom"): all rights reserved for every new work, no field to change it (owner 2027-01-02); an older work keeps its own. More: AI (`ai_assisted` + `ai_disclosure_note`; null = no AI). */
   license: LicenseType;
   licenseNote: string;
   ai: AiUseLevel | null;
@@ -305,12 +305,10 @@ export function readiness(mode: Mode, d: Draft, media: Record<string, Media>) {
   const hasImage = !!coverMediaId(mode, d, media);
   const hasTitle = !!d.title.trim();
   const hasCategory = !!d.category;
-  const hasLicense = d.license !== "custom" || !!d.licenseNote.trim();
-  return { hasImage, hasTitle, hasCategory, hasLicense, ready: hasImage && hasTitle && hasCategory && hasLicense };
+  return { hasImage, hasTitle, hasCategory, ready: hasImage && hasTitle && hasCategory };
 }
 
 export const TOOLS_MAX = 20;
-export const LICENSE_NOTE_MAX = 500;
 
 /** Anything worth keeping as a draft (mock hasContent). */
 export const hasContent = (d: Draft) => d.blocks.length > 0 || Object.keys(d.fills).length > 0 || !!d.title.trim();

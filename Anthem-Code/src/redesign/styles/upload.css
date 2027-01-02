@@ -1485,6 +1485,11 @@
   gap: 18px;
 }
 
+/* one line, also in English on a narrow phone */
+.sc-app .up-checks > * {
+  white-space: nowrap;
+}
+
 .sc-app .up-ck {
   display: inline-flex;
   align-items: center;
@@ -2614,3 +2619,13 @@
   font-size: 12px;
 }
 
+@media (max-width: 600px) {
+  .sc-app .up-checks {
+    gap: clamp(6px, 2.6vw, 14px);
+  }
+
+  .sc-app .up-checks .up-ck {
+    gap: 4px;
+    letter-spacing: 0;
+  }
+}

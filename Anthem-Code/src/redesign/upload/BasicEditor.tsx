@@ -3,14 +3,8 @@ import { tu } from "../text/upload";
 import type { Block, Media, TextStyle } from "./model";
 import TextBox, { type TextMenu } from "./TextBox";
 
-export const HINT = "JPG · PNG · GIF · MP4 · MOV · ≤ 20 MB";
-/** The sizes kept sharp (owner 2027-01-01, 1A): a picture up to 2560 px on the long side, a video up to 1920 px. */
-const HintLines = () => (
-  <>
-    <span className="up-hint">{HINT}</span>
-    <span className="up-hint">{tu("upHintSize")}</span>
-  </>
-);
+/** Formats only (owner 2027-01-02): a file that is too big says so, with its limit, in its own row. */
+const HINT = "JPG · PNG · GIF · MP4 · MOV";
 
 /** What the editor shows for a picture: the local copy when it was picked here, else a resized copy. */
 export const mediaSrc = (m: Media | undefined, width = 1600) =>
@@ -96,7 +90,7 @@ export default function BasicEditor(p: Props) {
         <ImageAddIcon size={44} />
         <span className="up-drop-t">{tu("beDrop")}</span>
         <span className="up-drop-btn">{tu("bePick")}</span>
-        <HintLines />
+        <span className="up-hint">{HINT}</span>
       </button>
     );
   }
@@ -226,7 +220,7 @@ export default function BasicEditor(p: Props) {
       <button type="button" className="up-drop up-drop-end" onClick={() => p.onPick(null)}>
         <ImageAddIcon size={28} />
         <span className="up-drop-t2">{tu("beDrop")}</span>
-        <HintLines />
+        <span className="up-hint">{HINT}</span>
       </button>
     </>
   );
