@@ -5,7 +5,7 @@
  * It reads the main site's sign-in on this browser (same site, same storage key) and never signs anyone in.
  */
 import { createClient } from "@supabase/supabase-js";
-import { DASH_KEYS, dashboard, type Stats } from "./dash";
+import { ADMIN_KEYS, DASH_KEYS, dashboard, type Stats } from "./dash";
 import { SECTIONS } from "./questions";
 import { L, T } from "./i18n";
 import "./survey.css";
@@ -77,7 +77,7 @@ function page(a: Admin, stats: Stats) {
     (days.length ? `<p class="qt">${L("คนตอบต่อวัน", "Answers per day")}</p><div class="ad-days">${days.map((x) => `<div><span class="ad-n">${x.n}</span><i style="height:${Math.max(6, Math.round((x.n / maxDay) * 80))}px"></i><span>${esc(day(x.d))}</span></div>`).join("")}</div>` : "") +
     (a.by_source.length ? `<p class="qt">${L("มาจากลิงก์ไหน", "Where they came from")}</p><p class="hint">${a.by_source.map((x) => `${esc(x.s || L("เปิดลิงก์ตรง", "direct"))} ${x.n}`).join(" · ")}</p>` : "") +
     `<p class="hint small">${L("อัปเดตเองทุก 1 นาที", "Updates itself every minute")}</p></div>` +
-    `<div id="dash">${dashboard({ stats, mine: {}, exact: true, counts: true }, IS_TEST)}</div>` +
+    `<div id="dash">${dashboard({ stats, mine: {}, exact: true, counts: true, all: true }, IS_TEST)}</div>` +
     `<section class="card dsec"><div class="dh"><div><h2>${L("ข้อความที่คนพิมพ์", "What people typed")}</h2><p class="hint">${L("ช่องอื่นๆ และข้อเสนอแนะ ใหม่สุดอยู่บน", "Other boxes and feedback, newest first")}</p></div></div>${texts || `<p class="hint">${L("ยังไม่มีคนพิมพ์ข้อความ", "Nobody has typed anything yet")}</p>`}</section>` +
     `<section class="card dsec"><div class="dh"><div><h2>${L("อีเมลที่ขอให้แจ้งตอน Marketplace เปิด", "Emails for the Marketplace launch")} <span class="hint">${emails.length}</span></h2><p class="hint">${L("ใช้แจ้งตอน Marketplace เปิดเท่านั้น ตามที่บอกคนตอบไว้", "Only for the Marketplace launch note, as the survey promised")}</p></div></div>${
       emails.length
@@ -111,7 +111,7 @@ async function load() {
     );
   const [adm, ...parts] = await Promise.all([
     sb.rpc("survey_admin_results", { _test: IS_TEST }),
-    ...DASH_KEYS.map((keys) => sb.rpc("survey_stats", { _keys: keys, _test: IS_TEST, _min: 1 })),
+    ...[...DASH_KEYS, ...ADMIN_KEYS].map((keys) => sb.rpc("survey_stats", { _keys: keys, _test: IS_TEST, _min: 1 })),
   ]);
   if (adm.error) {
     if (adm.error.code === "42501") return card(L("บัญชีนี้ไม่มีสิทธิ์ดูหน้านี้", "This account can't see this page"), `<p class="lead">${L("หน้านี้ดูได้เฉพาะแอดมิน SAMECOR", "Only SAMECOR admins can see it.")}</p>`);
