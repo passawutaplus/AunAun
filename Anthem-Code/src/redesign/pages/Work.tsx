@@ -33,7 +33,7 @@ import SharePanel from "../work/SharePanel";
 import WorkComments from "../work/WorkComments";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "../work/WorkMenu";
 import { useBlockPerson, useHiddenWorks, useImageLikes, useOwnerWorks, useWork, useWorkCatalog, useWorkCredits } from "../work/useWork";
-import { formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
+import { aiLine, firstPostedLine, formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
 import { useDeleteWork } from "../studio/useStudio";
 import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
@@ -425,7 +425,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   const { data: iBlocked } = useUserBlocks(user?.id);
   const block = useBlockPerson();
   const del = useDeleteWork(user?.id ?? "");
-  const [modal, setModal] = useState<"delete" | "block" | "report" | null>(null);
+  const [modal, setModal] = useState<"delete" | "block" | "report" | "copied" | null>(null);
   // After hiding or blocking, the toast shows a moment, then the work closes.
   const leaveTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
@@ -496,6 +496,8 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Awards of the work (anthem.projects.awards; missing before its migration).
   const awards = parseAwards(row.awards);
   const licence = licenceLine(row.license_type, handle);
+  const ai = aiLine(row.ai_assisted, row.ai_disclosure_note);
+  const firstPosted = row.status === "Published" ? firstPostedLine(row.published_at) : null;
 
   const tile = (w: ShowcaseRow, withArtist: boolean) => {
     const cover = w.cover_url || w.gallery_urls?.[0] || "";
@@ -667,7 +669,12 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 </div>
               ) : null}
 
-              {text ? <p className="wk-desc">{text}</p> : null}
+              {text || ai ? (
+                <div className="wk-desc">
+                  {text}
+                  {ai ? <p className="wk-ai">{ai}</p> : null}
+                </div>
+              ) : null}
 
               {igUrl || mailUrl || webUrl ? (
                 <div className="wk-contact">
@@ -760,6 +767,21 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                   <dd>{licence}</dd>
                 </div>
               ) : null}
+              {firstPosted ? (
+                <div>
+                  <dt>{tw("wkFirstPosted")}</dt>
+                  <dd>{firstPosted}</dd>
+                </div>
+              ) : null}
+              {isOwn ? null : (
+                <div>
+                  <dd>
+                    <button type="button" className="wk-tool wk-copied" onClick={() => (user ? setModal("copied") : toLogin())}>
+                      {tw("wkCopied")}
+                    </button>
+                  </dd>
+                </div>
+              )}
               {catalog ? (
                 <div className="wk-cat">
                   <div className="wk-cat-hd">
@@ -892,9 +914,10 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
           }}
         />
       ) : null}
-      {modal === "report" ? (
+      {modal === "report" || modal === "copied" ? (
         <ReportBox
           target={{ type: "project", id }}
+          copied={modal === "copied"}
           ownerId={ownerId}
           ownerName={ownerName}
           canBlock={!!ownerId && !ownerBlocked}

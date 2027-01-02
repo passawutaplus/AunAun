@@ -347,6 +347,26 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   flex-wrap: wrap;
 }
 
+.sc-app .wk-ai {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
+.sc-app button.wk-copied {
+  padding: 0;
+  border-width: 0 0 1px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+  cursor: pointer;
+}
+
+.sc-app button.wk-copied:hover {
+  color: var(--sc-ink);
+}
+
 .sc-app .wk-clink {
   height: 36px;
   padding: 0 14px;

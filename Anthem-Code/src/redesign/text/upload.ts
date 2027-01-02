@@ -202,7 +202,7 @@ export const UP = {
   mfTerms: { th: "เงื่อนไขการใช้งาน", en: "Terms of use", zh: "使用条件" },
   mfTermsPh: { th: "ใช้ในโซเชียลได้ แต่ห้ามพิมพ์ขายนะ", en: "OK on social media, but no printing to sell", zh: "可用于社交媒体，但不可印刷销售" },
   mfAiNone: { th: "ไม่ใช้", en: "None", zh: "未使用" },
-  mfAiInfo: { th: "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ ป้ายนี้จะขึ้นในงาน", en: "Did AI help make this? Let viewers know. This label shows on the work.", zh: "有没有用 AI 辅助？告诉观众吧，这个标签会显示在作品上。" },
+  mfAiInfo: { th: "ใช้ AI ช่วยทำไหม บอกไว้ให้คนดูรู้นะ จะขึ้นในคำอธิบายของหน้าผลงาน ไม่ขึ้นบนการ์ด", en: "Did AI help make this? Let viewers know. It shows in the work page's description, not on cards.", zh: "有没有用 AI 辅助？告诉观众吧，只显示在作品页的说明中，不会出现在卡片上。" },
   mfAiNoneDesc: { th: "ทำเองทั้งหมด", en: "All done by me", zh: "完全由自己完成" },
   mfCreateFail: { th: "สร้างไม่สำเร็จ ลองอีกครั้งนะ", en: "Couldn't create it. Try again.", zh: "创建失败，请再试一次" },
   mfNew: { th: "+ New", en: "+ New", zh: "+ 新建" },

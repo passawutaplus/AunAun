@@ -82,6 +82,12 @@ export const WORK = {
   wmReportBlocked: { th: "ส่งรายงานและบล็อก แล้ว", en: "Reported and blocked", zh: "已举报并屏蔽" },
   wmReported: { th: "ส่งรายงานแล้ว ขอบคุณนะ", en: "Report sent. Thank you!", zh: "举报已提交，谢谢！" },
   wmReportWork: { th: "รายงานผลงานนี้", en: "Report this work", zh: "举报此作品" },
+  wkAiAssist: { th: "ใช้ AI ช่วยบางขั้นตอน", en: "AI helped with some steps", zh: "部分步骤使用了 AI 辅助" },
+  wkAiPartial: { th: "มี AI เป็นส่วนหนึ่งของผลงาน", en: "AI made part of this work", zh: "作品的一部分由 AI 生成" },
+  wkAiFull: { th: "สร้างด้วย AI ทั้งชิ้น", en: "Made entirely with AI", zh: "完全由 AI 生成" },
+  wkFirstPosted: { th: "First posted on SAMECOR", en: "First posted on SAMECOR", zh: "SAMECOR 首次发布" },
+  wkCopied: { th: "Report a copied work", en: "Report a copied work", zh: "举报抄袭作品" },
+  wmCopiedDetails: { th: "ลิงก์หรือที่มาของงานต้นฉบับ", en: "Link to, or source of, the original work", zh: "原作链接或出处" },
   wmReportComment: { th: "รายงานคอมเมนต์นี้", en: "Report this comment", zh: "举报这条评论" },
   wmReportNote: {
     th: "ทีมงานจะดูให้นะ คนที่โดนรายงานจะไม่รู้ว่าใครส่ง",

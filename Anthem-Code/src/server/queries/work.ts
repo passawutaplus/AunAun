@@ -36,6 +36,11 @@ export type WorkRow = {
   /** The cover is a video (migration 20270101160000); undefined until it runs. */
   cover_video_url?: string | null;
   cover_clip_url?: string | null;
+  /** First time the work went public (migration 20270102060000), set by the database; undefined until it runs. */
+  published_at?: string | null;
+  /** Upload's AI answer (lib/aiDisclosure). */
+  ai_assisted?: boolean | null;
+  ai_disclosure_note?: string | null;
   /** Credits (old ProjectSidePanel / ProjectCreditsBlock): made together with, team credits, the studio. */
   collab_user_ids?: string[] | null;
   credited_user_ids?: string[] | null;
@@ -46,10 +51,12 @@ export type WorkRow = {
 };
 
 /** Credits and attachments, the same columns the old page read. */
-const WORK_EXTRA_SELECT = "collab_user_ids, credited_user_ids, studio_id, project_assets, external_links";
+const WORK_EXTRA_SELECT = "collab_user_ids, credited_user_ids, studio_id, project_assets, external_links, ai_assisted, ai_disclosure_note";
 
 /** Columns that newer migrations add, newest first; each group is left out when one of its columns is missing. */
 const WORK_OPTIONAL_GROUPS: ReadonlyArray<readonly string[]> = [
+  // migration 20270102060000
+  ["published_at"],
   // migration 20270101160000
   ["cover_video_url", "cover_clip_url"],
   // migration 20261212100000
