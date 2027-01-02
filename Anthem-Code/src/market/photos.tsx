@@ -5,13 +5,25 @@ import { tx } from "./words";
 export const SAMPLE = { pack: "/images/market/sample-pack.webp", damage: "/images/market/sample-damage.webp", id: "/images/market/sample-id.webp", face: "/images/market/sample-selfie.webp" };
 
 /** A photo small enough to keep in the preview's database. The real shop will put it in private storage. */
-export async function shrink(file: File, most = 900, good = 0.7): Promise<string> {
+export async function shrink(file: File, most = 900, good = 0.7, /** A picture that is cut out already stays so. */ clear = false): Promise<string> {
   const pic = await createImageBitmap(file).catch(() => { throw new Error("photo_wrong"); });
   const k = Math.min(1, most / Math.max(pic.width, pic.height));
   const c = document.createElement("canvas");
   c.width = Math.round(pic.width * k);
   c.height = Math.round(pic.height * k);
-  c.getContext("2d")!.drawImage(pic, 0, 0, c.width, c.height);
+  const g = c.getContext("2d")!;
+  g.drawImage(pic, 0, 0, c.width, c.height);
+  if (clear && /png|webp|avif|gif/.test(file.type)) {
+    const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 20) n++;
+    if (n > d.length / 200) for (let s = c, size = 1; ; size *= 0.8) {
+      const url = s.toDataURL("image/webp", 0.9);
+      if (url.length < 560000 || size < 0.2) return url;
+      s = document.createElement("canvas"); s.width = Math.round(c.width * size * 0.8); s.height = Math.round(c.height * size * 0.8); s.getContext("2d")!.drawImage(c, 0, 0, s.width, s.height);
+    }
+  }
+  // JPEG has no see-through: what was clear would turn black.
+  g.globalCompositeOperation = "destination-over"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", good);
 }
 

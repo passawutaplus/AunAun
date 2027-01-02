@@ -21,8 +21,8 @@ import { ReviewList, ReviewSum } from "./reviews";
 import { Big, Gallery } from "./photos";
 import { Rules } from "./rules";
 import { Follow, Like, Share } from "./social";
-import { InPlace, PLACES, placeOf } from "./place";
-import { Back, Btn, Card, Empty, Field, Gone, Icon, Info, KV, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
+import { InPlace, PLACES, placeOf, sizeOf } from "./place";
+import { Back, Btn, Card, Empty, Field, Gone, Icon, Info, KV, LeaveBtn, LoginFirst, Sheet, errorText, useApp, useRows } from "./ui";
 import { AI, baht, copyNo, day, dayYear, grams, KIND, KINDS, tx } from "./words";
 
 /** Nothing left: gone for good, or the artist may print or bring more. */
@@ -211,7 +211,7 @@ function Work({ id }: { id: string }) {
   const others = useRows(l ? "worksOfShop" : null, [l?.shop_id])?.filter((x) => x.id !== w!.id && left(x) > 0).slice(0, 4);
   const waiting = useRows(me ? "openCheckout" : null, [me])?.[0];
   const leaves = useRows("leavesBy")?.[0]?.t;
-  const inCart = useCart(true).rows?.some((x) => x.id === l?.id);
+  const cart = useCart(true).rows, inCart = cart?.some((x) => x.id === l?.id);
   const extra = useRows(w ? "extraOf" : null, [w?.id])?.[0];
   const place = l ? placeOf(l) : "";
   const views = (useRows(place ? "viewsOf" : null, [w?.id])?.[0]?.views ?? []) as string[];
@@ -227,14 +227,32 @@ function Work({ id }: { id: string }) {
   const own = l.shop_id === me;
   const pics: string[] = [chosen ? l.image : cover ?? l.image, ...(l.photos ?? [])];
   const chat = chatWithShop(l.shop_id, l.id);
-  const addBtn = <Btn disabled={l.away || busy} onClick={() => { if (extra?.ask_must && !text.trim()) { setNoText(true); document.querySelector<HTMLElement>(".ask-text input, .ask-text textarea")?.focus(); return; } return act(async () => { await setCart(l, 1); if (text.trim()) await setNote(l.id, text); }, tx("ใส่ตะกร้าแล้ว", "Added to cart")); }}>{l.away ? `On vacation until ${day(l.vacation_until)}` : busy ? "Someone is paying" : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(l.price_satang)}</span></>}</Btn>;
+  const write = () => { setNoText(true); document.querySelector<HTMLElement>(".ask-text input, .ask-text textarea")?.focus(); };
+  const choose = () => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); };
+  const taken = (x: Row) => left(x) > 0 && x.edition_total != null && left(x) - x.reserved <= 0;
+  const add = (x: Row, name = "") => <Btn disabled={x.away || taken(x)} onClick={() => (extra?.ask_must && !text.trim() ? write() : act(async () => { await setCart(x, 1); if (text.trim()) await setNote(x.id, text); }, tx("ใส่ตะกร้าแล้ว", "Added to cart")))}>{x.away ? `On vacation until ${day(x.vacation_until)}` : taken(x) ? "Someone is paying" : name ? `Add ${name} to cart · ${baht(x.price_satang)}` : <>Add to cart<span className="only-phone" aria-hidden="true"> · {baht(x.price_satang)}</span></>}</Btn>;
+  /* "See it in place" has the sizes too. They are the same choice as here, so what is on the wall is what goes in the cart. */
+  const sized = (size: string) => variants.filter((v) => (sizeOf(v) || sizeOf(w)) === size);
+  const pickFor = (size: string) => kinds.map((_, i) => { const all = [...new Set(sized(size).map((v) => v.pick[i] as string))]; return all.length === 1 ? all[0] : all.find((v) => v === pick[i]); });
+  const fitting = [...new Set(variants.filter((v) => kinds.every((_, i) => !pick[i] || v.pick[i] === pick[i])).map((v) => sizeOf(v) || sizeOf(w)))];
+  const pickSize = (size: string) => { if (!sized(size).length) return; const p = pickFor(size), v = variants.find((x) => x.pick[0] === p[0] && x.image); setPicked(p); setCover(v ? v.image : null); setAt(0); };
+  const buyOf = (size: string) => {
+    if (own || l.for_buyer) return undefined;
+    const p = kinds.length ? pickFor(size) : [], v = variants.find((x) => kinds.every((_, i) => x.pick[i] === p[i])), x = kinds.length ? v && ({ ...w, ...v, image: v.image ?? w.image } as Row) : l;
+    const lacks = kinds.filter((_, i) => !p[i]).map((o) => o.name.toLowerCase());
+    if (!x) return <LeaveBtn then={() => { pickSize(size); setTimeout(choose, 60); }}>Choose {lacks.length === 1 ? lacks[0] : "options"}</LeaveBtn>;
+    if (cart?.some((c) => c.id === x.id)) return <Btn kind="line" onClick={() => go("cart")}>In your cart · View</Btn>;
+    if (left(x) <= 0) return <Btn disabled>{goneWord(x)}</Btn>;
+    if (extra?.ask_must && !text.trim()) return <LeaveBtn then={write}>Add your text first</LeaveBtn>;
+    return add(x, x.pick?.[0] ? kinds.map((k, i) => (k.values.length > 1 ? x.pick[i] : "")).filter(Boolean).join(" · ") : "");
+  };
   return (
     <>
       <Back to="" label="Shop" />
       <div className="two art">
         <div className="hero-side"><Gallery pics={pics} at={at} onAt={setAt} label={l.title} onZoom={() => setZoom(true)} />
           {pics.length > 1 && <div className="thumbs">{pics.map((src, i) => <button type="button" key={i} aria-label={`Picture ${i + 1}`} aria-pressed={at === i} onClick={() => setAt(i)}><img src={src} alt="" /></button>)}</div>}</div>
-        {wall && <InPlace l={l} variants={variants} views={views} buy={own || gone || busy || l.away || l.for_buyer || missing.length > 0 || (extra?.ask_must && !text.trim()) ? undefined : inCart ? <Btn kind="line" onClick={() => go("cart")}>In your cart · View</Btn> : addBtn} onClose={() => setWall(false)} />}
+        {wall && <InPlace l={l} variants={variants} views={views} size={fitting.length === 1 ? fitting[0] : sizeOf(l)} onSize={pickSize} buy={buyOf} onClose={() => setWall(false)} />}
         {zoom && <Big src={pics[0]} pics={pics} at={at} onAt={setAt} label={l.title} onClose={() => setZoom(false)} />}
         <div className="buy-side">
           <Card look="buy">
@@ -250,8 +268,8 @@ function Work({ id }: { id: string }) {
             {!own && !l.for_buyer && !gone && <Codes shop={l.shop_id} work={w.id} price={l.price_satang} />}
             {!own && extra?.ask && !gone && !inCart && <AskText ask={extra} value={text} onChange={(t) => { setText(t); setNoText(false); }} bad={noText} />}
             <div className="acts stick">
-              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : (gone || busy) && !inCart && !l.for_buyer && !mine ? <Notify l={l} say={gone ? goneWord(l) : "Someone is paying"} /> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={() => { const row = document.querySelector<HTMLElement>(".options [data-missing] button"); row?.scrollIntoView({ block: "center", behavior: "smooth" }); row?.focus({ preventScroll: true }); }}>Choose {missing.length > 1 ? "options" : missing[0]}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
-                : addBtn}
+              {own ? <Btn onClick={() => go(`${MARKET_LINKS.studio}/works?edit=${w.id}`)}>Edit this work</Btn> : (gone || busy) && !inCart && !l.for_buyer && !mine ? <Notify l={l} say={gone ? goneWord(l) : "Someone is paying"} /> : gone ? <Btn disabled>{goneWord(l)}</Btn> : !own && missing.length > 0 ? <Btn onClick={choose}>Choose {missing.length > 1 ? "options" : missing[0]}</Btn> : inCart ? <Btn onClick={() => go("cart")}>In your cart · View</Btn>
+                : add(l)}
               {!own && (
                 <span className="pair">
                   <button type="button" aria-label="Ask the artist" title="Ask the artist" onClick={() => (me ? go(chat) : login(chat))}><Icon name="chat" /></button>

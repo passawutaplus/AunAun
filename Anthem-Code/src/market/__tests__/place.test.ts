@@ -6,8 +6,8 @@ import { Market } from "../../../api/_market/market.js";
 import { WHO } from "../../../api/_market/people.js";
 import { QUERIES } from "../../../api/_market/queries.js";
 import { seed } from "../../../api/_market/seed.js";
-import { boxOf, cornersOf, piecesOf } from "../cutout";
-import { placeOf } from "../place";
+import { boxOf, cornersOf, fromPaper, patchy, piecesOf } from "../cutout";
+import { asListed, countOf, onSheet, placeOf } from "../place";
 
 const dir = resolve(__dirname, "../../../market/sql"), files = readdirSync(dir).sort();
 const read = (names: string[]) => names.map((f) => readFileSync(resolve(dir, f), "utf8")).join("\n");
@@ -71,7 +71,40 @@ describe("cutting out", () => {
     expect(piecesOf(d, W, H).map((p) => p.box.slice(0, 2).map((n) => Math.round(n / 10)))).toEqual([[1, 2], [7, 2], [1, 9]]);
     // The artist says two: the nearest two are one.
     expect(piecesOf(d, W, H, 2)).toHaveLength(2);
+    // Close together: one blob at first, two once the artist says two.
+    const near = paper([250, 250, 248, 255]); draw(near, 15, 40, 30, 30); draw(near, 47, 40, 30, 30);
+    expect(piecesOf(near, W, H)).toHaveLength(1);
+    expect(piecesOf(near, W, H, 2)).toHaveLength(2);
     const full = paper([250, 250, 248, 255]); draw(full, 0, 0, W, 60);
     expect(piecesOf(full, W, H)).toEqual([]);
+  });
+  it("on one plain colour keeps all that isn't that colour, also what it encloses", () => {
+    const d = paper([255, 255, 255, 255]);
+    draw(d, 30, 40, 50, 60); for (let y = 60; y < 80; y++) for (let x = 45; x < 65; x++) d.set([255, 255, 255, 255], (y * W + x) * 4);
+    const mask = fromPaper(d, W, H)!;
+    expect([mask[0], mask[40 * W + 30], mask[70 * W + 55]]).toEqual([0, 255, 255]);
+    expect(patchy(d, W, H)).toBe(false);
+    const busy = paper([0, 0, 0, 255]); for (let i = 0; i < W * H; i++) busy.set([(i * 97) % 255, (i * 31) % 255, (i * 57) % 255, 255], i * 4);
+    expect(fromPaper(busy, W, H)).toBeNull();
+    expect(patchy(busy, W, H)).toBe(true);
+  });
+});
+
+describe("the size it is shown at", () => {
+  it("never stretches a picture", () => {
+    expect(asListed(0.75, 30, 40)).toEqual({ w: 30, h: 40 });
+    expect(asListed(4 / 3, 30, 40)).toEqual({ w: 40, h: 30 });
+    const a = asListed(0.8, 29.7, 42);
+    expect(a.w / a.h).toBeCloseTo(0.8); expect(a.w * a.h).toBeCloseTo(29.7 * 42); expect(a.rough).toBeUndefined();
+    expect(asListed(1, 20, 40)).toMatchObject({ w: 40, h: 40, rough: true });
+  });
+  it("measures stickers by their sheet, also with room around it", () => {
+    const at = (x: number, y: number) => ({ src: "", w: 10, h: 10, part: 0.2, at: [x, y] as [number, number] });
+    expect(onSheet([at(0.1, 0.1), at(0.7, 1)], 14.8 / 21, 14.8, 21)[0].w).toBeCloseTo(2.96);
+    // A square photo with the sheet in the middle: the two together still fit the sheet.
+    expect(onSheet([at(0.3, 0.3), at(0.5, 0.5)], 1, 20, 40)[0].w).toBeCloseTo(10);
+  });
+  it("knows how many come in a set", () => {
+    expect([{ title: "Set of 4 Plates" }, { title: "เข็มกลัด ชุด 3" }, { title: "สติกเกอร์แมว 9 ดวง" }, { title: "Low Tide 1/1" }, { title: "Cats", specs: { pieces: "12" } }].map(countOf)).toEqual([4, 3, 9, 0, 12]);
   });
 });

@@ -198,6 +198,8 @@ export const KV = ({ rows }: { rows: [string, ReactNode, Topic?][] }) => (
 
 const Close = createContext<() => void>(() => undefined);
 /** Closes the sheet it is in, asking first when something was typed. */
+/** Closes the dialog it is in, then does the rest on the page. */
+export function LeaveBtn({ children, then }: { children: ReactNode; then: () => void }) { const close = useContext(Close); return <Btn onClick={() => { close(); setTimeout(then, 60); }}>{children}</Btn>; }
 export const BackBtn = ({ label = "Back" }: { label?: string }) => <Btn kind="line" onClick={useContext(Close)}>{label}</Btn>;
 
 /**
@@ -240,6 +242,8 @@ export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack
           </button>
         </header>
         <Close.Provider value={close}>{children}</Close.Provider>
+        {/* While a dialog is open nothing outside it is read aloud, so what the page says is said in here too. */}
+        <p className="unseen said" role="status" />
         {sure && (
           <div className="sure" role="alertdialog" aria-label="Leave without saving?">
             <span>{tx("ยังไม่ได้บันทึก ทิ้งที่พิมพ์ไว้ไหม", "Not saved yet. Throw it away?")}</span>
