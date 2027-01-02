@@ -248,7 +248,3 @@ export function CatChips({ cats, on, onChange }: { cats: Row[]; on: string[]; on
       {!cats.length && <p className="th">{tx("สร้างหมวดได้ที่ My Store › Shop page", "Make them under My Store › Shop page")}</p>}</div>
   );
 }
-export const DropWork = ({ l, done }: { l: Row; done?: () => void }) => {
-  const { m, me } = useApp();
-  return <Ask link label="Delete" title={`Delete ${l.title}?`} sub={tx("ลบแล้วเอาคืนไม่ได้ ถ้าแค่พักขาย กด Hide", "It can't be brought back. To pause it, press Hide")} ok="Delete" run={async () => { await m.call(me, "listing_drop", l.id); done?.(); }} done={tx("ลบแล้ว", "Deleted")} />;
-};

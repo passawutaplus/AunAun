@@ -7,7 +7,7 @@ import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { LabelSheet } from "./label";
 import { Discounts, percentOff, useDeals, wasPrice } from "./deals";
-import { DropWork, StorePage } from "./storefront";
+import { StorePage } from "./storefront";
 import { GiftNote, TheirText, useExtra } from "./extra";
 import { Numbers } from "./numbers";
 import { draftOf, dropDraft, ListingForm } from "./listing";
@@ -226,8 +226,9 @@ function Works({ shop }: { shop: Row }) {
   const shelf = useRows("myStock", [me]) ?? [];
   const [find, setFind] = useState("");
   const [show, setShow] = useState("");
-  const [open, setOpen] = useState("");
+  const [open, setOpen] = useState(""), [menu, setMenu] = useState("");
   if (!rows) return null;
+  const picked = rows.find((l) => l.id === menu);
   const shelfOf = (l: Row) => { const own = (l.variants?.map((v: Row) => v.id) ?? [l.id]) as string[]; return own.flatMap((id) => shelf.find((x) => x.id === id) ?? []); };
   const kinds: [string, string, (l: Row) => boolean][] = [["", "All", () => true], ["low", "Almost gone", (l) => shelfOf(l).some((x) => { const n = freeOf(x); return x.kind === "print" && n !== null && n > 0 && n <= 2; })], ["out", "None left", (l) => shelfOf(l).some((x) => freeOf(x) === 0)]];
   const words = find.trim().toLowerCase();
@@ -253,8 +254,7 @@ function Works({ shop }: { shop: Row }) {
           <div><button type="button" onClick={() => go(`/market/work/${l.id}`)}><b>{l.title}</b></button><small>{kindName(l)}{l.edition_size && !l.variants ? ` · Edition of ${l.edition_size}` : ""}{l.variants && ` · ${l.variants.length} ${tx("แบบ", "options")}`}{l.status === "hidden" && " · Hidden"}{l.pinned_at && <span className="tag">Pinned</span>}{soldOut(l) && <span className="tag">{l.kind === "print" && (l.edition_size == null || l.sold < l.edition_size) ? "Out of stock" : "Sold out"}</span>}</small>{l.post && <Link className="link" to={`/showcase/${l.post}`}>See post</Link>}<Complete l={l} onEdit={() => setEdit(l)} /></div>
           <span className="own-stock">{l.kind !== "digital" && <button type="button" aria-expanded={open === l.id} aria-label={`Stock of ${l.title}`} onClick={() => setOpen(open === l.id ? "" : l.id)}><b className={soldOut(l) ? "none" : undefined}>{freeOf(l) ?? "∞"} left</b><Icon name="down" /></button>}<small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small></span>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
-          <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "Pinned. It comes first in your profile's Store tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
-              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button>{!l.sold && !l.reserved && <DropWork l={l} />}</span>
+          <span className="qty"><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button><button type="button" className="dots" aria-label={`More for ${l.title}`} aria-haspopup="dialog" onClick={() => setMenu(l.id)}><Icon name="more" /></button></span>
           <span>{spread(l) && <small>from </small>}{baht(l.price_satang)}{deals?.get(l.id) && <small><s>{baht(wasPrice(deals.get(l.id)!, l))}</s> {percentOff(deals.get(l.id)!)}</small>}</span>
         </div>
         {open === l.id && <ShelfEdit rows={shelfOf(l)} name={(x) => l.variants?.find((v: Row) => v.id === x.id)?.pick.join(", ")} />}
@@ -263,8 +263,26 @@ function Works({ shop }: { shop: Row }) {
       {down.map((l) => <div className="line own" key={l.id}><img src={l.image || BLANK} alt="" /><div><b>{l.title}</b><small><span className="tag">Taken down</span></small>{l.why && <small>{String(l.why).slice(l.title.length + 2)}</small>}</div></div>)}
       {!seen.length && !!rows.length && <p className="th">{tx("ไม่พบงานที่ตรง", "Nothing matches")}</p>}
       {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
+      {picked && <WorkMenu l={picked} onClose={() => setMenu("")} />}
       {edit && <ListingForm key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); setDraft(draftOf(me)); if (search) go("works"); }} />}
     </Card>
+  );
+}
+
+/** Behind the … of a work: what is done now and then. Deleting asks first, in the same sheet. */
+function WorkMenu({ l, onClose }: { l: Row; onClose: () => void }) {
+  const { m, me, act } = useApp();
+  const [sure, setSure] = useState(false), hidden = l.status === "hidden";
+  const run = async (fn: string, args: unknown[], said: string) => { if (await act(() => m.call(me, fn, ...args), said)) onClose(); };
+  if (sure) return <Sheet title="Delete this work?" sub={`${l.title} · ${tx("ลบแล้วเอาคืนไม่ได้ ถ้าแค่พักขาย กด Hide", "It can't be brought back. To pause it, press Hide")}`} onClose={onClose}><div className="acts"><Btn kind="line" onClick={() => setSure(false)}>Back</Btn><Btn onClick={() => run("listing_drop", [l.id], tx("ลบแล้ว", "Deleted"))}>Delete</Btn></div></Sheet>;
+  return (
+    <Sheet title={l.title} onClose={onClose}>
+      <ul className="work-menu">
+        <li><button type="button" onClick={() => run("listing_pin", [l.id, !l.pinned_at], l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "Pinned. It comes first in your profile's Store tab"))}><b>{l.pinned_at ? "Unpin" : "Pin"}</b><small>{tx("ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "First in your profile's Store tab")}</small></button></li>
+        <li><button type="button" onClick={() => run("listing_show", [l.id, hidden], hidden ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}><b>{hidden ? "Show" : "Hide"}</b><small>{hidden ? tx("กลับมาขายในร้าน", "Back on sale in your shop") : tx("ลูกค้าไม่เห็น เปิดใหม่ได้", "Buyers don't see it. You can show it again")}</small></button></li>
+        {!l.sold && !l.reserved && <li><button type="button" className="warn" onClick={() => setSure(true)}><b>Delete</b></button></li>}
+      </ul>
+    </Sheet>
   );
 }
 
