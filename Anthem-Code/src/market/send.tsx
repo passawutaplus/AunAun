@@ -17,16 +17,15 @@ export function SendSheet({ buyer, shop, side, onText, onPhoto, onOffer, onClose
   const { m, me, act } = useApp();
   const [tab, setTab] = useState<Tab>("works");
   const tabs = TABS.filter(([k]) => side === "shop" || k === "works" || k === "photo");
-  const send = async (card: Row) => { if (await act(() => m.call(me, "card_send", buyer, shop, card), tx("ส่งแล้ว", "Sent"))) onClose(); };
+  const send = async (card: Row) => { if (await act(() => m.call(me, "card_send", buyer, shop, card))) onClose(); };
   return (
     <Sheet title="Send" look="wide" onClose={onClose}>
-      <div className="send-tabs" data-n={tabs.length} role="tablist" aria-label="What to send" onKeyDown={(e) => { const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (by) ((by > 0 ? document.activeElement?.nextElementSibling : document.activeElement?.previousElementSibling) as HTMLElement | null)?.focus(); }}>{tabs.map(([k, name, icon]) => <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => (k === "offer" ? onOffer() : setTab(k))}><i><Icon name={icon} /></i>{name}</button>)}</div>
+      <div className="send-tabs" data-n={tabs.length} role="tablist" aria-label="What to send" onKeyDown={(e) => { const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (by) ((by > 0 ? document.activeElement?.nextElementSibling : document.activeElement?.previousElementSibling) as HTMLElement | null)?.focus(); }}>{tabs.map(([k, name, icon]) => k === "photo" ? <label key={k}><i><Icon name={icon} /></i>{name}<input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => onPhoto(await shrink(file))); }} /></label> : <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => (k === "offer" ? onOffer() : setTab(k))}><i><Icon name={icon} /></i>{name}</button>)}</div>
       <div className="send-body" role="tabpanel" aria-label={tabs.find((t) => t[0] === tab)?.[1]}>
         {tab === "works" ? <Works shop={shop} onSend={(works) => send({ kind: "works", works })} />
           : tab === "posts" ? <Posts onSend={(id) => send({ kind: "post", id })} />
           : tab === "codes" ? <Coupons onSend={(code) => send({ kind: "code", code })} />
-          : tab === "replies" ? <Replies onPick={onText} />
-          : <label className="add send-photo"><Icon name="camera" /><small>{tx("เลือกรูป", "Choose a photo")}</small><input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => onPhoto(await shrink(file))); }} /></label>}
+          : <Replies onPick={onText} />}
       </div>
     </Sheet>
   );

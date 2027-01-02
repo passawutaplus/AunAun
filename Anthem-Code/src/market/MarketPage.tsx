@@ -343,7 +343,9 @@ function Side({ area, here, name, detail }: { area: Area; here: string; name: st
     if (on) strip.current!.scrollLeft = on.offsetLeft - 40;
   }, [here, ready]);
   return (
-    <aside className={detail ? "side in-detail" : "side"}>
+    <aside className={detail ? "side in-detail" : "side"} data-store={selling && ready && !paused ? (here ? "part" : "home") : undefined}>
+      {selling && ready && !paused && !!here && <Link to={MARKET_LINKS.studio} className="back to-store"><Icon name="back" />My Store</Link>}
+      {selling && ready && !paused && ["wallet", "numbers", "page", "discounts"].includes(here) && <h2 className="part-name">{TABS.studio.find(([p]) => p === here)![1]}</h2>}
       <Face src={(shop ?? self)?.avatar} name={shop?.name ?? name} />
       <h1 className="area">{TITLE[area]}</h1>
       <p className="handle">{shop?.name ?? name}</p>

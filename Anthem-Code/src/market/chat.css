@@ -55,11 +55,11 @@
   .mch .talk .mch-mid { align-self: center; align-items: center; gap: 6px; margin: 14px 0 8px; font-size: 12px; color: var(--ink-3); text-align: center; }
   .mch-mid svg { flex: none; width: 14px; height: 14px; } .mch-mid .link { min-height: 32px; font-size: inherit; }
   .mch-orig { min-height: 24px; font-size: 12px; color: var(--ink-3); }
-  .mch-work { display: grid; width: min(260px, 100%); padding: 10px; border-radius: 20px; box-shadow: inset 0 0 0 1px #ececea; text-align: left; font-size: 14px; }
+  .mch-work { display: grid; width: 260px; max-width: 100%; padding: 10px; border-radius: 20px; box-shadow: inset 0 0 0 1px #ececea; text-align: left; font-size: 14px; }
   .mch-work img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 8px; border-radius: 14px; }
   .mch-work > :not(img) { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mch-work small { font-size: 12px; } .mch-work > :last-child { padding-bottom: 4px; }
-  .mch .chat-pic img { width: min(260px, 100%); max-width: none; max-height: 320px; object-fit: cover; border-radius: 20px; }
-  .mch .offer-card { width: min(300px, 100%); border: 0; box-shadow: inset 0 0 0 1px #d4d4d1; }
+  .mch .chat-pic { width: 260px; max-width: 100%; } .mch .chat-pic img { width: 100%; max-width: none; max-height: 320px; object-fit: cover; border-radius: 20px; }
+  .mch .offer-card { width: 300px; max-width: 100%; border: 0; box-shadow: inset 0 0 0 1px #d4d4d1; }
 
   .mch .safe { padding: 0 32px 4px; font-size: 12px; } .mch .safe.risky { margin: 0 24px; padding: 8px 14px; }
   .mch .count-left { padding: 0 32px; }
@@ -82,10 +82,10 @@
   .mch-sec { border-top: 1px solid #ececea; } .mch-sec > b { display: block; line-height: 48px; }
   .mch-sec .row { grid-template-columns: 48px minmax(0, 1fr); } .mch-sec .row > img { width: 48px; height: 60px; } .mch-sec .row > span:last-child { display: none; }
 
-  /* not enough width for three columns: the details lie over the room, under its header */
+  /* not enough width for three columns: the details take the place of the list */
   @media (max-width: 1399px) {
     .mch, .mch:has(> .mch-info) { grid-template-columns: 300px minmax(0, 1fr); }
-    .mch-info { position: absolute; z-index: 6; top: 81px; right: 0; bottom: 0; width: min(340px, 100%); box-shadow: -12px 0 32px rgba(40, 41, 41, .08); }
+    .mch:has(> .mch-info) { grid-template-columns: minmax(0, 1fr) 300px; } .mch:has(> .mch-info) .mch-list { display: none; }
   }
   /* tablets */
   @media (min-width: 601px) and (max-width: 1400px) and (hover: none) {

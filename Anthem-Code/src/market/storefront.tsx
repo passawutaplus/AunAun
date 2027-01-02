@@ -52,7 +52,7 @@ export function ShopPage({ id }: { id: string }) {
   const all = useShopRows(id);
   const reviews = useRows("reviewsOfShop", [id]);
   const [about, setAbout] = useState(false);
-  const tabs = useRef<HTMLDivElement>(null), went = useRef(false);
+  const tabs = useRef<HTMLDivElement>(null), main = useRef<HTMLDivElement>(null), went = useRef(false);
   const asked = new URLSearchParams(search).get("in") ?? "", at = `${id} ${asked}`;
   const [look2, setLook2] = useState(kept.get(at) ?? { sort: "new", words: "" }), { sort, words } = look2;
   const pick = (next: Partial<typeof look2>) => { const v = { ...look2, ...next }; kept.set(at, v); setLook2(v); };
@@ -63,11 +63,13 @@ export function ShopPage({ id }: { id: string }) {
   if (!shop || !all) return null;
   const { works, rows, look } = all;
   const row = rows.find((r) => r.key === asked), here = row ? row.key : asked === "all" || (asked === "reviews" && reviews?.length) ? asked : "";
+  // Further down already: the chosen part starts at its first work, not in the middle.
+  const toList = () => { const el = main.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView(); };
   // Into a part of the shop is a step, so Back leads to the shop again; from part to part is not.
-  const open = (key: string) => { went.current = true; if (key !== here || asked !== here) navigate(`${pathname}${key ? `?in=${key}` : ""}`, { replace: !!here || asked !== here, preventScrollReset: true }); };
+  const open = (key: string) => { went.current = true; if (key !== here || asked !== here) navigate(`${pathname}${key ? `?in=${key}` : ""}`, { replace: !!here || asked !== here, preventScrollReset: true }); toList(); };
   // A few works need no rows of a few works each.
   const small = works.length < 7, stars = reviews?.length ? reviews.reduce((n, r) => n + r.stars, 0) / reviews.length : 0;
-  const list: [string, string][] = [["", "Shop"], ...(small ? [] : [["all", "All works"] as [string, string]]), ...rows.map((r) => [r.key, r.title] as [string, string]), ...(reviews?.length ? [["reviews", "Reviews"] as [string, string]] : [])];
+  const list: [string, string][] = [["", small ? "All works" : "Shop"], ...(small ? [] : [["all", "All works"] as [string, string]]), ...rows.map((r) => [r.key, r.title] as [string, string]), ...(reviews?.length ? [["reviews", "Reviews"] as [string, string]] : [])];
   const first = rows.find((r) => r.key === "deals")?.works ?? [], chosen = row?.works ?? (here ? works : [...first, ...works.filter((l) => !first.includes(l))]), shown = sort === "new" && !words.trim() ? chosen : byTitle(find(chosen, { ...ALL, sort, words }).shown, sort === "new" ? words : "");
   const grid = (
     <section>
@@ -110,20 +112,27 @@ export function ShopPage({ id }: { id: string }) {
         {shop.bio && <p className="sf-bio">{shop.bio}</p>}
       </header>
       <Away l={shop} />
-      {id !== me && <Codes shop={id} />}
       {!!asked && !here && <p className="box" role="status">{asked === "deals" ? tx("ดีลจบแล้ว", "The deals have ended") : tx("หมวดนี้ไม่มีแล้ว", "This category is gone")}</p>}
-      {list.length > 2 && <nav className="sf-tabs" aria-label={shop.name} ref={tabs}>{list.map(([k, name]) => <button type="button" key={k} aria-current={here === k ? "page" : undefined} onClick={() => { kept.delete(`${id} ${k}`); open(k); }}>{name}</button>)}</nav>}
+      {/* Computers: the parts of the shop and its coupons stand on the left. Phones and tablets: a line of coupons and a strip. */}
+      <div className="sf-body">
+      <aside className="sf-side">
+        {id !== me && <Codes shop={id} side />}
+        {list.length > 2 && <nav className="sf-tabs" aria-label={shop.name} ref={tabs}>{list.map(([k, name], i) => <button type="button" key={k} data-own={(i && rows.find((r) => r.key === k)?.auto === false && rows.find((r) => r.key === list[i - 1][0])?.auto !== false) || undefined} aria-current={here === k ? "page" : undefined} onClick={() => { kept.delete(`${id} ${k}`); open(k); }}><span>{name}</span>{(!!k || small) && <small aria-hidden="true">{!k || k === "all" ? works.length : k === "reviews" ? reviews!.length : rows.find((r) => r.key === k)!.works.length}</small>}</button>)}</nav>}
+      </aside>
+      <div className="sf-main" ref={main}>
       {here === "reviews" ? <Card title="Reviews"><ReviewSum rows={reviews!} /><ReviewList rows={reviews!} work cols mine={id === me} /></Card>
         : here || small ? grid
         : <>
           <div className="sf-rows">{rows.map((r) => (
             <section className="sf-row" key={r.key} data-few={r.works.length < 3 || undefined}>
-              <header><h2>{r.title}</h2><button type="button" className="link" aria-label={`See all in ${r.title}`} onClick={() => { open(r.key); scrollTo({ top: 0 }); }}>See all</button></header>
+              <header><h2>{r.title}</h2><button type="button" className="link" aria-label={`See all in ${r.title}`} hidden={r.works.length < 3} onClick={() => open(r.key)}>See all</button></header>
               <Grid rows={r.works.slice(0, 8)} bare />
             </section>
           ))}</div>
-          <div className="sf-more"><Btn kind="line" onClick={() => { open("all"); scrollTo({ top: 0 }); }}>All {works.length} works</Btn></div>
+          <div className="sf-more"><Btn kind="line" onClick={() => open("all")}>All {works.length} works</Btn></div>
         </>}
+      </div>
+      </div>
       {about && (
         <Sheet title={shop.name} onClose={() => setAbout(false)}>
           {shop.bio && <p className="pre">{shop.bio}</p>}
@@ -214,7 +223,7 @@ function CatForm({ c, works, onClose }: { c: Row; works: Row[]; onClose: () => v
       <Field label="Name" hint={title.length > 28 ? `${title.length} / 40` : undefined} bad={tried && !title.trim() && tx("ตั้งชื่อหมวดก่อน", "Give it a name")}><input value={title} maxLength={40} placeholder={tx("เช่น สติกเกอร์", "Stickers")} onChange={(e) => setTitle(e.target.value)} data-first={c.id ? undefined : ""} /></Field>
       {works.length > 8 && <input type="search" className="set-find" aria-label="Search your works" placeholder="Search" value={words} onChange={(e) => setWords(e.target.value)} />}
       {works.length ? <PickWorks works={shown} on={on} onChange={setOn} /> : <p className="th">{tx("ลงงานชิ้นแรกก่อน แล้วค่อยใส่ในหมวด", "Add your first work, then put it in here")}</p>}
-      <div className="acts end">{c.id && <Ask label="Delete" title={`Delete ${c.title}?`} sub={tx("งานข้างในยังขายตามปกติ", "The works in it stay on sale")} ok="Delete" run={async () => { await m.call(me, "shop_cat_remove", c.id); setTimeout(onClose, 50); }} done={tx("ลบแล้ว", "Deleted")} />}<BackBtn />
+      <div className="acts end">{c.id && <Ask link label="Delete" title={`Delete ${c.title}?`} sub={tx("งานข้างในยังขายตามปกติ", "The works in it stay on sale")} ok="Delete" run={async () => { await m.call(me, "shop_cat_remove", c.id); setTimeout(onClose, 50); }} done={tx("ลบแล้ว", "Deleted")} />}<BackBtn />
         <Btn onClick={async () => { setTried(true); if (title.trim() && (await act(() => m.call(me, "shop_cat_save", c.id ?? null, title, on, ...(c.id ? [c.works] : [])), tx("บันทึกแล้ว", "Saved")))) onClose(); }}>{on.length ? `Save · ${on.length}` : "Save"}</Btn></div>
     </Sheet>
   );
