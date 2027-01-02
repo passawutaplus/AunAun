@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { FeeRule } from "./fee";
 import { MARKET_LINKS } from "./flag";
 import { Btn, Icon, Sheet, useApp } from "./ui";
 import { pick } from "./words";
@@ -90,11 +91,11 @@ const G = {
   },
   pay: {
     title: "Ways to pay",
-    art: () => <div className="g-bell">{([["qr", ["PromptPay", "PromptPay"], ["฿1,370", "฿1,370"]], ["card", ["บัตรเครดิต", "Card"], ["฿1,411.64", "฿1,411.64"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
+    art: () => <div className="g-bell">{([["qr", ["PromptPay", "PromptPay"], ["฿1,370", "฿1,370"]], ["card", ["บัตรเครดิต", "Card"], ["฿1,436.81", "฿1,436.81"]]] as [string, Two, Two][]).map(([icon, a, b]) => <div key={icon}><Icon name={icon} /><b>{pick(a)}</b><small>{pick(b)}</small></div>)}</div>,
     lines: [
       ["ตัวอย่าง: งาน ฿1,290 ค่าส่ง ฿80 รวม ฿1,370", "Example: a ฿1,290 work with ฿80 shipping, ฿1,370 in all."],
       ["PromptPay ฟรี มีค่าธรรมเนียม ฿24.19 เราออกให้หมด", "PromptPay is free. It costs ฿24.19 and we pay all of it."],
-      ["บัตรมีค่าธรรมเนียม ฿65.83 เราช่วยออก ฿24.19 เท่ากับ PromptPay คุณจ่ายส่วนที่เหลือ ฿41.64", "A card costs ฿65.83. We pay ฿24.19 of it, the same as for PromptPay, and you pay the other ฿41.64."],
+      ["บัตรมีค่าธรรมเนียมธนาคาร ฿66.81 คุณเป็นคนจ่ายส่วนนี้", "A card costs ฿66.81 in bank fees, and you pay that part."],
       ["ศิลปินได้เงินเท่ากันทั้งสองทาง บางร้านไม่รับบัตร", "The artist gets the same either way. Some shops don't take cards."],
       ["ยกเลิกหรือคืนของแล้วได้เงินเต็ม เราคืนค่าธรรมเนียมบัตรให้ด้วย เข้าบัตรใบเดิม คืนบางส่วนก็คืนตามสัดส่วน", "On a full refund you get the card fee back too, to the same card. On part of it, its share."],
       ["ใส่เลขบัตรบนหน้าของ Stripe เท่านั้น เราไม่เห็นและไม่เก็บ", "You type your card on Stripe's page only. We never see or keep it."],
@@ -110,7 +111,7 @@ const G = {
       ["ไม่ตอบใน 3 วัน ยอดไม่เกิน ฿1,000 และไม่เกิน 30% ระบบคืนให้เอง มากกว่านั้นทีมงานตัดสิน", "No answer in 3 days: up to 30% and ฿1,000 is refunded by itself, anything more goes to our team."],
       ["ถ้าศิลปินเสนอน้อยกว่า ลูกค้าเลือกรับ ส่งคืนแล้วได้เต็ม หรือให้ทีมงานตัดสิน ใน 3 วัน ไม่ตอบ ได้ยอดที่เสนอ", "If the artist offers less, the buyer has 3 days to take it, send the work back for everything, or ask our team. No answer means the offer stands."],
       ["ได้ผิดชิ้นหรือไม่ตรงกับที่ลงไว้ ต้องส่งคืนและได้เงินเต็ม", "The wrong work, or not as described, goes back for a full refund."],
-      ["SAMECOR คืนค่าคอม 10% ของส่วนที่คืนด้วย ศิลปินไม่ต้องออกแทน", "SAMECOR gives back its 10% on the refunded part too, so the artist doesn't pay it."],
+      ["SAMECOR คืนค่าธรรมเนียมของส่วนที่คืนด้วย ศิลปินไม่ต้องออกแทน", "SAMECOR gives back its fee on the refunded part too, so the artist doesn't pay it."],
     ],
   },
   addresses: {
@@ -240,15 +241,15 @@ const G = {
     art: () => <Flow steps={[["badge", ["สมัคร เราตรวจ", "Apply, we review"]], ["image", ["ลงงาน ส่งของ", "Add works, ship"]], ["wallet", ["ถอนเงิน", "Withdraw"]]]} />,
     lines: [
       ["สมัครด้วยชื่อร้าน บัตร และบัญชีชื่อเดียวกัน ทีมงานตรวจแล้วแจ้งผลทางเมลและกระดิ่ง", "Apply with a shop name, your ID and a bank account in your name. We tell you by mail and in the bell."],
-      ["หักค่าคอม 10% จากราคางาน ค่าส่งเป็นของคุณทั้งหมด", "We keep 10% of the work's price. Shipping is all yours."],
+      ["ขาย ฿100,000 แรกไม่มีค่าธรรมเนียม ภายใน 365 วันนับจากขายชิ้นแรก หลังจากนั้นเริ่มที่ 3% ของราคางาน ค่าส่งเป็นของคุณทั้งหมด", "No fee on your first ฿100,000 within 365 days of your first sale. After that it starts at 3% of the work's price. Shipping is all yours."],
       ["ถอนเงินขั้นต่ำ ฿500 เราโอนภายใน 3 วัน", "Withdraw from ฿500. We transfer within 3 days."],
     ],
   },
   cards: {
     title: "Credit cards",
-    art: () => <Split parts={[[3, "฿1,241", ["คุณได้ PromptPay", "You get, PromptPay"]], [3, "฿1,241", ["คุณได้ บัตร", "You get, card"]]]} />,
+    art: () => <Split parts={[[3, "฿1,050", ["คุณได้ PromptPay", "You get, PromptPay"]], [3, "฿1,050", ["คุณได้ บัตร", "You get, card"]]]} />,
     lines: [
-      ["คุณได้เงินเท่ากันทั้งสองทาง ลูกค้าเป็นคนจ่ายค่าธรรมเนียมบัตรที่เกินจาก PromptPay", "You get the same either way. The buyer pays what a card costs beyond PromptPay."],
+      ["คุณได้เงินเท่ากันทั้งสองทาง ลูกค้าเป็นคนจ่ายค่าธรรมเนียมบัตร", "You get the same either way. The buyer pays the card fee."],
       ["เปิดไว้ช่วยให้คนที่ไม่มีแอปธนาคารไทยซื้อได้", "Leave it on and people without a Thai bank app can buy too."],
       ["ปิดแล้ว ตะกร้าที่มีงานของคุณจ่ายได้ด้วย PromptPay เท่านั้น ออเดอร์เดิมไม่เปลี่ยน", "Off, and a cart with your work takes PromptPay only. Orders already paid don't change."],
     ],
@@ -326,8 +327,8 @@ const G = {
     title: "Your discounts",
     art: () => <Split parts={[[8, "฿900", ["ลูกค้าจ่าย", "Buyer pays"]], [2, "฿100", ["คุณลดให้", "You take off"]]]} />,
     lines: [
-      ["คุณเป็นคนออกส่วนลด ราคางานลดลง และเราคิด 10% จากราคาที่ลดแล้ว", "The discount is yours: the price goes down, and our 10 % counts from the lower price."],
-      ["คูปองส่งฟรีหรือลดค่าส่ง คุณออกค่าส่งส่วนนั้นเอง เราไม่คิด 10% จากค่าส่ง", "With free or cheaper shipping, you pay that part. We take no 10 % of shipping."],
+      ["คุณเป็นคนออกส่วนลด ราคางานลดลง และค่าธรรมเนียมคิดจากราคาที่ลดแล้ว", "The discount is yours: the price goes down, and our fee counts from the lower price."],
+      ["คูปองส่งฟรีหรือลดค่าส่ง คุณออกค่าส่งส่วนนั้นเอง เราไม่คิดค่าธรรมเนียมจากค่าส่ง", "With free or cheaper shipping, you pay that part. We take no fee on shipping."],
       ["ลูกค้าใช้ได้ทีละ 2 ใบ: ของงาน 1 ใบ ของค่าส่ง 1 ใบ ใบละครั้งต่อคน", "A buyer can use two together: one for the works, one for the shipping. Each once per person."],
       ["คืนเงินเมื่อไร ลูกค้าได้คืนเท่าที่จ่ายจริง", "A refund is what the buyer really paid."],
       ["ส่งให้คนที่ถูกใจงานได้สัปดาห์ละครั้ง คุณเห็นแค่จำนวนคน", "You can send one to people who liked a work once a week. You see how many, never who."],
@@ -364,18 +365,17 @@ const G = {
     title: "Shipping codes",
     art: () => <Split parts={[[7, "฿70", ["ลูกค้าจ่าย", "Buyer pays"]], [3, "฿30", ["เราออก", "We pay"]]]} />,
     lines: [
-      ["ค่าส่ง ฿100 โค้ด ฿30: ลูกค้าจ่าย ฿70 ศิลปินได้ ฿100 เต็ม เราออก ฿30 จาก 10% ของเรา", "฿100 shipping with a ฿30 code: the buyer pays ฿70, the artist still gets ฿100, and ฿30 comes out of our 10%."],
+      ["ค่าส่ง ฿100 โค้ด ฿30: ลูกค้าจ่าย ฿70 ศิลปินได้ ฿100 เต็ม เราออก ฿30", "฿100 shipping with a ฿30 code: the buyer pays ฿70, the artist still gets ฿100, and we pay the ฿30."],
       ["ลดได้ไม่เกินค่าส่งจริง คนละ 1 ครั้งต่อโค้ด ถ้าจ่ายไม่สำเร็จ หรือได้เงินคืนเต็ม โค้ดใช้ใหม่ได้", "It never takes off more than the shipping. Once per member; if the payment doesn't go through or is refunded in full, it can be used again."],
-      ["ตั้งยอดขั้นต่ำให้พอ: ฿20 เริ่มที่ ฿300 และ ฿30 เริ่มที่ ฿500 เรายังไม่ขาดทุน", "Set a high enough minimum: ฿20 from ฿300 and ฿30 from ฿500 still leave us something."],
+      ["ร้านที่ยังอยู่ใน ฿100,000 แรก เราไม่ได้ค่าธรรมเนียม โค้ดทั้งหมดจึงเป็นเงินเรา ใส่จำนวนครั้งไว้เสมอ", "On a shop's first ฿100,000 we earn no fee, so the whole code is our own money. Always limit how many times it works."],
     ],
   },
   commission: {
-    title: "What you get",
-    art: () => <Split parts={[[9, "฿1,161", ["ของคุณ 90%", "Yours, 90%"]], [2, "฿129", ["SAMECOR 10%", "SAMECOR 10%"]], [2, "฿80", ["ค่าส่ง ของคุณ", "Shipping, yours"]]]} />,
+    title: "What SAMECOR takes",
+    art: () => <FeeRule />,
     lines: [
-      ["ตัวอย่าง: งาน ฿1,290 ค่าส่ง ฿80 คุณได้ ฿1,241", "Example: a ฿1,290 work with ฿80 shipping gives you ฿1,241."],
-      ["10% นี้รวมค่าธรรมเนียมรับเงิน ระบบพักเงิน และการช่วยเหลือแล้ว ไม่มีค่าอื่น", "The 10% covers payment fees, holding the money and support. There is nothing else."],
-      ["คืนเงินลูกค้า = ไม่คิดค่าคอม", "No commission on refunded orders."],
+      ["หมดช่วงฟรีแล้ว คิดตามปีที่ขายได้ ค่าส่งเป็นของคุณทั้งหมด", "After the free part it depends on the year you sell. Shipping is all yours."],
+      ["คืนเงินลูกค้า = ไม่คิดค่าธรรมเนียม และยอดนั้นไม่ถูกนับในส่วนฟรี", "No fee on refunded orders, and they don't use up your free part."],
     ],
   },
   wallet: {
@@ -475,7 +475,7 @@ const G = {
   },
   books: {
     title: "Reading the books",
-    art: () => <Split parts={[[7, "Artists", ["ของศิลปิน", "Theirs"]], [2, "10%", ["ของเรา", "Ours"]], [2, "Stripe", ["ค่าธรรมเนียม", "Fees"]]]} />,
+    art: () => <Split parts={[[7, "Artists", ["ของศิลปิน", "Theirs"]], [2, "Fee", ["ของเรา", "Ours"]], [2, "Stripe", ["ค่าธรรมเนียม", "Fees"]]]} />,
     lines: [
       ["ทุกบาทมีเจ้าของ: ศิลปิน ลูกค้าที่รอคืนเงิน หรือเรา ระบบตรวจว่ายอดตรงกันทุกครั้งที่เปิดหน้านี้", "Every baht has an owner: an artist, a buyer waiting for a refund, or us. The books are checked each time you open this page."],
       ["Commission, earned เท่านั้นที่เป็นรายได้ของเรา ที่เหลือคือเงินคนอื่นที่เราพักไว้", "Only Commission, earned is ours. The rest is other people's money we hold."],

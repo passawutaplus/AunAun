@@ -258,6 +258,22 @@
   .g-pieces { display: flex; gap: 10px; }
   .g-pieces span { display: grid; justify-items: center; gap: 6px; flex: 1; max-width: 84px; }
   .g-pieces img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 5px; }
+  .free-part { display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--seg); accent-color: var(--ink); appearance: none; }
+  .free-part::-webkit-progress-bar { background: var(--seg); } .free-part::-webkit-progress-value { border-radius: 4px; background: var(--ink); } .free-part::-moz-progress-bar { background: var(--ink); }
+  .g-art:has(.g-fee) { padding: 20px 14px 14px; }
+  .g-fee { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; text-align: center; }
+  .g-fee p { font-size: 17px; }
+  .g-fee ul { position: relative; display: flex; gap: 8px; }
+  .g-fee ul[data-or]::after { content: attr(data-or); position: absolute; left: 50%; top: 17px; translate: -50%; font-size: 14px; color: var(--ink-2); }
+  .g-fee li { flex: 1; display: grid; align-content: start; justify-items: center; gap: 2px; }
+  .g-fee li > span:has(> svg:only-child) { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border-radius: 50%; background: var(--card); }
+  .g-fee ul[data-or] li:first-child > span { background: var(--ink); color: #fff; }
+  .g-fee table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; border-radius: 16px; background: var(--card); }
+  .g-fee th, .g-fee td { white-space: nowrap; padding: 8px 10px; border-top: 1px solid var(--divider); font-weight: 400; text-align: right; }
+  .g-fee th:first-child { text-align: left; }
+  .g-fee thead th { border: 0; font-size: 12px; color: var(--ink-2); }
+  .g-fee .free > * { background: #fdecea; } .g-fee .free td:nth-child(2) { color: #b3261a; } .g-fee .free svg { margin-right: 8px; vertical-align: -6px; }
+  .g-fee .how-paid li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--card); text-align: left; line-height: 1.3; } .g-fee .how-paid small { display: block; }
   .g-carton { position: relative; display: grid; justify-items: center; gap: 4px; }
   .g-carton::before { content: "→"; position: absolute; left: -24px; top: 28px; color: var(--ink-3); }
   .g-carton svg { width: 84px; height: 84px; stroke-width: .8; }

@@ -17,6 +17,7 @@ import { NotifySettings } from "./notify";
 import { Glance, Money, OrderRow, OrderTable, Problem, Stars, Track } from "./order";
 import { Lines, Parcel, ShipSheet } from "./parcel";
 import { PhotoInput, SAMPLE, shrink } from "./photos";
+import { FreePart } from "./fee";
 import { Ask, Back, BackBtn, BankFields, Btn, Card, Elsewhere, Empty, errorText, Field, Gone, Help, Icon, Info, KV, Sheet, Status, wrongBank, useApp, useRows } from "./ui";
 import { SellIntro } from "./sell";
 import { SettingsPage } from "./settings";
@@ -107,6 +108,7 @@ function Overview({ shop }: { shop: Row }) {
         {rows.length ? <OrderTable sum="You get">{rows.map((o) => <OrderRow key={o.id} o={o} to={`orders/${o.id}`} who={`${o.buyer} · ${due(o, now)}`} late={isLate(o, now)} />)}</OrderTable>
           : <p className="th">{tx("ไม่มีอะไรค้าง", "All done")}</p>}
       </Card>
+      <FreePart />
       {!shop.profile && <div className="banner"><span>{tx("ผูกโปรไฟล์ SAMECOR ให้โพสต์ของคุณมีปุ่มซื้อ", "Connect your SAMECOR profile and your posts get a buy button")}</span><Btn onClick={() => go("settings/profile")}>Connect</Btn></div>}
       {(shop.followers > 0 || shop.fans > 0) && <Card title="Followers" info="follows"><p className="facts"><span>{shop.followers} {tx("ติดตามร้าน", "follow the shop")}</span><span>{shop.fans} {tx("ติดตามศิลปิน", "follow the artist")}</span></p></Card>}
       <Latest side="shop" />
@@ -311,6 +313,7 @@ function Wallet({ paused }: { paused?: boolean }) {
         <div><span className="lab">Can withdraw</span><p className="big">{baht(w.available)}</p><p className="th">{bank.bank_name} ••{bank.account_last4}{w.available > 0 && w.available < 50000 && ` · ${tx("อีก", "")} ${baht(50000 - w.available)} ${tx("ถอนได้", "more to go")}`}</p></div>
         <div className="acts"><Btn disabled={paused || w.available < 50000 || !!opens} onClick={() => { setAmount(String(w.available / 100)); setRequest(crypto.randomUUID()); setOpen(true); }}>{opens ? `Locked until ${dayTime(opens)}` : w.available < 50000 ? "From ฿500" : "Withdraw"}</Btn></div>
       </section>
+      <FreePart />
       <Card title="Where your money is" info="wallet"><div className="pockets">{pockets.map(([icon, l, n]) => <div key={l} className={n ? "" : "none"}><Icon name={icon} /><b>{baht(n)}</b><small>{l}</small></div>)}</div></Card>
       <div className="two">
         <Card title="By order">{orders.length ? orders.map((o) => (
@@ -351,14 +354,14 @@ function Income() {
   const years = [...new Set([thisYear, ...done.map((o) => Number(at(o.completed_at).slice(0, 4)))])].sort((a, b) => b - a);
   const money = (n: number) => (n / 100).toFixed(2);
   const csv = () => save(`samecor-income-${year}.csv`, [
-    ["Completed", "Order", "Buyer", "Works", "Sold incl. shipping", "SAMECOR 10%", "You got"],
+    ["Completed", "Order", "Buyer", "Works", "Sold incl. shipping", "SAMECOR fee", "You got"],
     ...[...own].sort((a, b) => (a.completed_at < b.completed_at ? -1 : 1)).map((o) => [at(o.completed_at), o.no, o.buyer, o.items.map((i: Row) => `${i.title}${i.qty > 1 ? ` x ${i.qty}` : ""}`).join("; "), money(o.goods_satang + o.shipping_satang), money(o.commission_satang), money(o.net_satang)]),
     ["Total", "", "", "", money(all.sold), money(all.fee), money(all.net)],
   ]);
   return (
     <Card title="Income" sub={tx("ใช้ยื่นภาษีได้ นับเมื่อออเดอร์เสร็จ หักยอดคืนแล้ว", "For your tax return. Counted when an order completes, refunds taken off")} side={<span className="chips">{years.map((y) => <button type="button" key={y} aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}</span>}>
       {months.length ? <>
-        <KV rows={[["Sold, with shipping", baht(all.sold)], ["SAMECOR 10%", `−${baht(all.fee)}`], ["You got", <b>{baht(all.net)}</b>]]} />
+        <KV rows={[["Sold, with shipping", baht(all.sold)], ["SAMECOR fee", `−${baht(all.fee)}`], ["You got", <b>{baht(all.net)}</b>]]} />
         <table className="months income"><thead><tr><th>Month</th><th>Orders</th><th>Sold</th><th>You got</th></tr></thead>
           <tbody>{months.map((x) => <tr key={x.k}><td>{new Date(`${x.k}-15`).toLocaleDateString("en-GB", { month: "short" })}</td><td>{x.orders}</td><td>{baht(x.sold)}</td><td>{baht(x.net)}</td></tr>)}</tbody></table>
         <div className="acts"><Btn kind="line" onClick={csv}>Download CSV</Btn></div>

@@ -36,7 +36,7 @@ describe("shop codes", () => {
     const [cut] = await m.q(buyer, QUERIES.cartSale);
     expect(cut).toMatchObject({ price: 129000, cut: 116100, wrong: "", code: "NOK10" });
     const [o] = await buy(buyer);
-    expect(o).toMatchObject({ goods_satang: 116100, sale_satang: 12900, sale_code: "NOK10", commission_satang: 11610 });
+    expect(o).toMatchObject({ goods_satang: 116100, sale_satang: 12900, sale_code: "NOK10", commission_satang: 0 });
     const [r] = await m.q(buyer, QUERIES.myDocs, [buyer, "buyer"]);
     const lines = r.data.lines as [string, number, string][];
     expect(lines.find((l) => l[0] === "Shop code NOK10")?.[1]).toBe(-12900);

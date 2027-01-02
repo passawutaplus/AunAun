@@ -209,7 +209,7 @@ function Popup({ id, c, orders, items, prices, extra, alive, now, close, toCart,
       {!!c.bill.ship && <Row_ a="Shipping" b={baht(c.bill.ship)} />}
       {!!c.bill.off && <Row_ a={`Code ${c.code}`} sub={tx("SAMECOR ออกให้", "Paid by SAMECOR")} b={`−${baht(c.bill.off)}`} look="p-less" />}
       {!!bill.fee && (card
-        ? <Row_ a="Payment fee" sub={<>{tx(`ค่าบัตร ${baht(bill.fee)} SAMECOR ช่วยออก ${baht(bill.help)}`, `Card fee ${baht(bill.fee)}, SAMECOR pays ${baht(bill.help)}`)}<br />{tx(`ส่วนที่คุณจ่าย ${pct(bill as Row)}% ของ ${baht(bill.base)}`, `Your part is ${pct(bill as Row)}% of ${baht(bill.base)}`)}</>} b={baht(more)} />
+        ? <Row_ a="Payment fee" sub={<>{!!bill.help && <>{tx(`ค่าบัตร ${baht(bill.fee)} SAMECOR ช่วยออก ${baht(bill.help)}`, `Card fee ${baht(bill.fee)}, SAMECOR pays ${baht(bill.help)}`)}<br /></>}{tx(`ส่วนที่คุณจ่าย ${pct(bill as Row)}% ของ ${baht(bill.base)}`, `Your part is ${pct(bill as Row)}% of ${baht(bill.base)}`)}</>} b={baht(more)} />
         : <Row_ a="Payment fee" sub={tx(`ค่าพร้อมเพย์ ${baht(bill.fee)} ส่วนลด −${baht(bill.help)}`, `PromptPay fee ${baht(bill.fee)}, discount −${baht(bill.help)}`)} b={tx("ฟรี", "Free")} look="p-less" />)}
       <Row_ a="Total" b={baht(bill.total)} look="p-total" />{ref}
     </dl></details>

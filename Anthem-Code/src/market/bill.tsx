@@ -40,9 +40,9 @@ export function shippingGroup(items: Row[], ship: number, off = 0, code = "", sa
     ...(sale ? [{ title: `Shipping coupon ${saleCode}`, sum: -sale, less: true }] : []), ...(off ? [{ title: `Code ${code}`, sum: -off, less: true }] : []),
   ] : [];
 }
-/** PromptPay costs the buyer nothing: we pay it. For a card we pay as much, they pay the rest. */
+/** PromptPay costs the buyer nothing: we pay it. A card's fee is theirs; `help` is what we paid of it on orders from before 024_first_free.sql. */
 export const feeGroup = (fee: number, help: number, card: boolean): BillGroup[] => fee ? [{
-  title: "Payment fee", sum: fee - help, free: fee === help, lines: [[card ? "Card payment fee" : "PromptPay payment fee", fee], [card ? "Paid by SAMECOR" : "PromptPay discount", -help]],
+  title: "Payment fee", sum: fee - help, free: fee === help, lines: [[card ? "Card payment fee" : "PromptPay payment fee", fee], ...(help ? [[card ? "Paid by SAMECOR" : "PromptPay discount", -help] as [string, number]] : [])],
 }] : [];
 
 /** By card: what comes back of the buyer's fee when `satang` of the order is refunded. The same sum as part_pay() in 022_pay_popup.sql. */
@@ -59,7 +59,7 @@ export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" })
         worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0),
         ...(s ? [{ ...s, note: o.off_satang ? tx(`ลูกค้าใช้โค้ดลดค่าส่ง ${baht(o.off_satang)} เราออกให้ คุณได้เต็ม`, `The buyer used a code for ${baht(o.off_satang)}. We pay it, you get all of it`)  : undefined }, ...less] : []),
         ...back,
-        { title: "SAMECOR 10%", sum: -o.commission_satang, note: tx("รวมค่ารับชำระเงินแล้ว ไม่มีค่าอื่น", "Payment costs included, nothing else to pay"), info: "commission" },
+        { title: "SAMECOR fee", sum: -o.commission_satang, note: o.commission_satang ? tx("รวมค่ารับชำระเงินแล้ว ไม่มีค่าอื่น", "Payment costs included, nothing else to pay") : tx("ฟรี อยู่ในยอดขายส่วนแรกของร้าน", "Free: part of your shop's first sales"), info: "commission" },
       ]} />
     );
   }
@@ -69,6 +69,6 @@ export function OrderBill({ o, as }: { o: Row; as: "buyer" | "shop" | "admin" })
   const bill = <Bill label={o.back_satang ? "Paid, after refund" : "Total"} total={o.paid_satang} groups={[worksGroup(o.items), ...saleGroup(o.sale_code, o.sale ?? 0), ...shippingGroup(o.items, ship, o.off_satang, o.code, cut, o.ship_code), ...feeGroup(o.fee_satang + fee, o.help_satang, card), ...back]} />;
   if (as === "buyer" || o.money === "refunded" || o.money === "none") return bill;
   return <>{bill}<Bill label="Left for us" total={o.commission_satang - o.help_satang - o.off_satang - fee} groups={[
-    { title: "Our 10%", sum: o.commission_satang }, { title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }, ...(fee ? [{ title: "Card fee given back", sum: -fee }] : []), ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
+    { title: "Our fee", sum: o.commission_satang }, ...(o.help_satang ? [{ title: card ? "Our part of the card fee" : "PromptPay fee", sum: -o.help_satang }] : []), ...(fee ? [{ title: "Card fee given back", sum: -fee }] : []), ...(o.off_satang ? [{ title: `Code ${o.code}`, sum: -o.off_satang }] : []),
   ]} /><Bill label="Artist gets" total={o.net_satang} groups={[]} /></>;
 }
