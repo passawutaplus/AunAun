@@ -329,6 +329,7 @@ function Cart({ paying }: { paying: boolean }) {
   const setCart = useSetCart();
   const { rows, aside, list, goods, ship, fullShip, full, codes, offers } = useCart();
   const { gone } = useCartCount();
+  const waiting = !!useRows(me ? "openCheckout" : null, [me])?.length;
   const [asked, setAsked] = useState(false), [before] = useState(seenPrices), deals = useDeals();
   useEffect(() => { if (rows) try { localStorage.setItem(SEEN, JSON.stringify(Object.fromEntries(rows.map((l) => [l.id, l.price_satang])))); } catch { /* storage is off */ } }, [rows]);
   if (!rows) return null;
@@ -382,7 +383,7 @@ function Cart({ paying }: { paying: boolean }) {
       <Card title="Total" info="protection">
         <KV rows={[["Works", baht(full)], ...(full > goods ? [["Discount", `−${baht(full - goods)}`] as [string, string]] : []), ["Shipping", fullShip ? baht(fullShip) : "–", "shipping"], ...(fullShip > ship ? [["Shipping coupon", `−${baht(fullShip - ship)}`] as [string, string]] : [])]} />
         <p className="big">{baht(goods + ship)}</p>
-        <div className="acts stick pay-bar"><span className="only-phone"><small>Total</small><b>{baht(goods + ship)}</b></span><Btn onClick={() => { if (rows.some(needsText)) { setAsked(true); document.querySelector(".ask-line.bad, .ask-line[data-needed]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return act(async () => { throw new Error("text_needed"); }); } return me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`); }}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
+        <div className="acts stick pay-bar"><span className="only-phone"><small>Total</small><b>{baht(goods + ship)}</b></span><Btn kind={waiting ? "line" : undefined} onClick={() => { if (rows.some(needsText)) { setAsked(true); document.querySelector(".ask-line.bad, .ask-line[data-needed]")?.scrollIntoView({ block: "center", behavior: "smooth" }); return act(async () => { throw new Error("text_needed"); }); } return me ? go("checkout") : login(`${MARKET_LINKS.shop}/checkout`); }}>{me ? "Checkout" : "Log in to pay"}</Btn></div>
         <p className="note-i">{noCard.length ? tx(`${noCard.join(", ")} รับเฉพาะ PromptPay`, `${noCard.join(", ")} takes PromptPay only`) : tx("PromptPay ไม่มีค่าธรรมเนียม", "PromptPay has no fee")}<Info about="pay" /></p>
       </Card>
     </div>
@@ -409,6 +410,7 @@ export const payChoice = {
 function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
   const { m, me, act, go } = useApp();
   const popup = usePayPopup();
+  const waiting = useRows("openCheckout", [me])?.[0];
   const { rows, list, goods, ship, fullShip, codes, offers } = useCart();
   // Kept for this tab, so coming back from a payment page finds the same choices.
   const kept = payChoice.read();
@@ -480,6 +482,7 @@ function CheckoutForm({ last, saved }: { last?: Row; saved: Row[] }) {
             ...shippingGroup(rows.map((l) => ({ ...l, ship: list.flatMap((g) => g.items).find((x) => x.id === l.id)?.ship })), fullShip, bill?.off, code, fullShip - ship, codes.filter((c) => c.slot === "ship" && c.off).map((c) => c.code).join(" ")),
             ...(bill ? feeGroup(bill.fee, bill.help, card) : []),
           ]} />
+          {waiting && <p className="note-i"><Icon name="clock" /><span>{tx(`แทนที่ยอดที่รอจ่าย ${baht(waiting.total_satang)} QR เดิมจะใช้ไม่ได้`, `Takes the place of the ${baht(waiting.total_satang)} payment waiting. Its QR stops working`)}</span></p>}
           <div className="acts stick">
             <Btn onClick={async () => {
               setTried(true);

@@ -13,7 +13,7 @@ import { ROUNDS, seedMock } from "./_market/mock.js";
 import { cookieOf, gate, setCookie, TESTER_OPS } from "./_market/pass.js";
 import { postBelongs, postsOf, profileOf } from "./_market/samecor.js";
 import { SELLS_FILES } from "../src/market/sells.js";
-import { cardPage, findExtra, qrFor, refundCards, shut, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
+import { cardPage, findExtra, onlyOne, paidAlready, qrFor, refundCards, shut, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
 const PEOPLE = new Set(Object.values(WHO));
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -42,14 +42,6 @@ async function round(m, ask, now = Date.now()) {
 /** Changing the way to pay needs 022_pay_popup.sql. Until then a checkout keeps the one it started with. @type {boolean | undefined} */
 let turns;
 const canTurn = async (/** @type {Market} */ m) => (turns ||= (await m.q("service", "select to_regprocedure('mkt_preview.checkout_switch(uuid, text, text)') is not null v"))[0].v);
-
-/** Before this person pays for anything new: is something they already paid for still on its way here? Answers with that payment.
- * What can still be paid is closed first. @param {Market} m @param {import("./_market/stripe.js").Ask | null} ask @param {string} who @param {unknown} request */
-async function paidAlready(m, ask, who, request) {
-  for (const c of await m.q("service", "select * from checkouts where buyer_id = $1 and request_id <> $2 and (status = 'pending' or intent_open) order by created_at desc limit 5", [who, request]))
-    if ((await shut(m, ask, c)) === "paid") return c.id;
-  return null;
-}
 
 /** Nobody changes things forty times in ten seconds by hand. Each server counts for itself, so this slows a script down; it is not a wall. @type {Map<string, number[]>} */
 const lately = new Map();
@@ -155,6 +147,7 @@ async function run(b, site, pass) {
       throw e;
     });
     if (!pass.owner && actor) await teamFor(m, b.name, actor, v);
+    if (actor && /^checkout_(pay|start)$/.test(b.name) && UUID.test(String(list[0]))) return onlyOne(m, ask, actor, list[0], v);
     // Whatever just started a refund to a card: send it now, not on the next round.
     if (/^(order_|part_|dispute_|return_|shop_refund)/.test(b.name)) await refundCards(m, ask);
     return v;
@@ -226,6 +219,8 @@ async function run(b, site, pass) {
     const paid = (await shut(m, ask, c)) === "paid" ? c.id : await paidAlready(m, ask, actor, b.request);
     if (paid) return paid;
     const id = await m.call(actor, "checkout_pay", b.request, c.ship_name, c.ship_phone, c.ship_address, c.total_satang, c.method ?? "qr", c.code);
+    const one = await onlyOne(m, ask, actor, b.request, id);
+    if (one !== id) return one;
     const [gift] = await m.q("service", "select to_jsonb(o)->>'gift' v from orders o where checkout_id = $1 and to_jsonb(o)->>'gift' is not null limit 1", [c.id]).catch(() => []);
     if (gift) await m.call(actor, "gift_set", id, gift.v);
     return id;
