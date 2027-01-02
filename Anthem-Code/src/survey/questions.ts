@@ -27,7 +27,11 @@ export type Question = {
   /** A small label over the question: whose side it asks about. */
   side?: string;
   /** A looping picture on an info card (demo.ts). */
-  demo?: "fan" | "gift";
+  demo?: "fan" | "gift" | "jobs";
+  /** A big line under the heading of an info card (the job board slogan, owner 2027-01-02). */
+  slogan?: string;
+  /** A small line under an info card's picture, e.g. that it is a sample. */
+  note2?: string;
   /** A gift picture beside a choice (key in demo.ts GIFT_ICON). */
   pics?: Record<string, string>;
   /** Choices that stand alone: ticking one clears the rest, ticking another clears it. */
@@ -67,6 +71,8 @@ export const FAN_YES = INTEREST;
 export const GIFT_YES = INTEREST;
 export const NO_ART = "ไม่ได้ทำงานศิลปะเอง";
 export const OPEN_YES = [...INTEREST, NO_ART];
+/** Job board (owner 2027-01-02, asked 2 Jan): who it is for. Asked only of people who answered after that. */
+export const JOB_IN = ["หางาน", "หาคนทำงาน", "ทั้งสองอย่าง", "ไม่สนใจ"];
 const FAN_SIDE = "ฝั่งคนสนับสนุน";
 const ART_SIDE = "ฝั่งศิลปิน";
 const SELL_SIDE = "ฝั่งคนขาย";
@@ -157,6 +163,11 @@ export const SECTIONS: Section[] = [
       { id: "fan_open", side: ART_SIDE, q: "ถ้าคุณทำงานศิลปะ อยากเปิดรับแฟนคลับรายเดือนไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
       { id: "gift_open", side: ART_SIDE, q: "ถ้าคุณทำงานศิลปะ อยากเปิดรับของขวัญจากคนดูไหม", t: "one", req: true, hideIf: { id: "role", values: [BUYER] }, o: OPEN_YES },
       { id: "future_how", q: "ถ้ามีสองฟีเจอร์นี้ อยากให้เป็นยังไง", hint: "ไม่บังคับ", t: "text", note: PRIVATE_NOTE },
+      { id: "jb_info", q: "บอร์ดหางานสายศิลปะและออกแบบ", t: "info", demo: "jobs", slogan: "งานที่ดี ดึงดูดคนที่ใช่", hint: "รวมงานประจำ พาร์ทไทม์ ฟรีแลนซ์ และฝึกงาน ของสายศิลปะและออกแบบไว้ในที่เดียว", note2: "ภาพตัวอย่างดีไซน์ ยังไม่เปิดใช้จริง" },
+      { id: "jb_in", q: "ถ้า SAMECOR มีบอร์ดหางานสายศิลปะและออกแบบ คุณสนใจไหม", t: "one", req: true, o: JOB_IN },
+      { id: "jb_type", q: "งานแบบไหนที่คุณสนใจ", hint: "เลือกได้หลายข้อ ถ้าหาคนทำงาน เลือกแบบที่อยากลงประกาศ", t: "many", hideIf: { id: "jb_in", values: [JOB_IN[3]] }, o: ["งานประจำ", "พาร์ทไทม์", "ฟรีแลนซ์หรือโปรเจกต์", "ฝึกงาน"] },
+      { id: "jb_need", side: "ฝั่งคนหางาน", q: "อะไรสำคัญที่สุดในประกาศงาน", hint: "เลือกได้สูงสุด 2 ข้อ", t: "many", max: 2, hideIf: { id: "jb_in", values: [JOB_IN[1], JOB_IN[3]] }, o: ["บอกเงินชัดเจน", "ผู้จ้างยืนยันตัวตน", "งานผ่านการคัดแล้ว", "สมัครด้วยโปรไฟล์ที่มีผลงานและ CV", "คุยกับผู้จ้างก่อนสมัครได้", "งานตรงสาย"] },
+      { id: "jb_pay", side: "ฝั่งคนจ้าง", q: "ถ้าลงประกาศฟรี คุณจะจ่ายเพิ่มให้คนเห็นประกาศมากขึ้นไหม", t: "one", hideIf: { id: "jb_in", values: [JOB_IN[0], JOB_IN[3]] }, o: ["จ่าย", "ขอดูก่อน", "ไม่จ่าย"] },
     ],
   },
   {

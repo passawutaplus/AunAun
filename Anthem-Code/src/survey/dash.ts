@@ -18,6 +18,7 @@ type Value = string | string[];
 export const DASH_KEYS = [
   ["type", "mk_fee_ok", "mk_fee_max", "mk_sell", "mk_need", "mk_budget", "mk_buy_need", "fan_like", "fan_open", "gift_like"],
   ["gift_open", "gift_amt", "fan_price", "ev_kind", "ev_news"],
+  ["jb_in", "jb_type", "jb_need", "jb_pay"],
 ];
 
 const esc = (s: unknown) =>
@@ -201,6 +202,7 @@ const IC = {
   shop: I('<path d="M3.5 9.5L5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.1 2.1 0 004.2 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.3 0 2.1 2.1 0 004.2 0"/><path d="M5 11.8v7.7h14v-7.7"/>'),
   bag: I('<path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 10V7a3 3 0 016 0v3"/>'),
   heart: I('<path d="M12 18s-7-4.3-7-9.2A3.8 3.8 0 0112 6.5a3.8 3.8 0 017 2.3c0 4.9-7 9.2-7 9.2z"/>'),
+  job: I('<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v1.5M3.5 12.5h17"/>'),
   ticket: I('<path d="M3.5 8.5A1.5 1.5 0 015 7h14a1.5 1.5 0 011.5 1.5v2a2 2 0 000 4v2A1.5 1.5 0 0119 18H5a1.5 1.5 0 01-1.5-1.5v-2a2 2 0 000-4z"/>'),
 };
 
@@ -249,6 +251,16 @@ export function dashboard(c: Ctx, test: boolean): string {
         cols(c, "fan_price", L("แฟนคลับจ่ายได้เดือนละ", "What fans would pay a month"), (l) => l.replace(" ขึ้นไป", "+")) +
         versus(c, "gift_like", "gift_open", GIFT_YES, L("ส่งของขวัญให้ศิลปิน", "Gifts to artists")) +
         cols(c, "gift_amt", L("ส่งของขวัญครั้งละ", "Amount per gift"), (l) => l.replace("ของขวัญชิ้นใหญ่ ", "").replace(" ขึ้นไป", "+").split(" ").pop() ?? l),
+    ),
+    section(
+      IC.job,
+      L("บอร์ดหางาน", "Job board"),
+      // Added on 2 Jan 2027: each question counts only the people who were asked it (survey_stats n).
+      L("เพิ่มวันที่ 2 ม.ค. 2027 นับเฉพาะคนที่ได้ตอบข้อนี้", "Added on 2 Jan 2027, counts only people who were asked"),
+      cols(c, "jb_in", L("สนใจบอร์ดหางานไหม", "Would people use a job board"), (l) => T(l)) +
+        bars(c, "jb_type", L("งานแบบไหนที่สนใจ", "Kinds of work people want")) +
+        bars(c, "jb_need", L("สิ่งที่คนหางานอยากเห็นในประกาศ", "What job seekers want in a post")) +
+        cols(c, "jb_pay", L("คนจ้างจะจ่ายเพิ่มให้ประกาศเห็นมากขึ้นไหม", "Would hirers pay to reach more people"), (l) => T(l)),
     ),
     section(IC.ticket, "Events", L("อีเวนต์ที่อยากเห็น และช่องทางที่อยากรู้ข่าว", "Events people want, and how they want to hear"), bars(c, "ev_kind", L("อีเวนต์ที่อยากเห็น", "Events people want to see")) + bars(c, "ev_news", L("อยากรู้ข่าวทางไหน", "How to hear about events"), 6)),
     `<p class="hint small center">${c.exact ? "" : `${L("แสดงเฉพาะคำตอบที่มีคนเลือกตั้งแต่ 3 คนขึ้นไป", "Only answers picked by 3 or more people are shown")} · `}${L(`คำว่า ${ME_()} คือคำตอบของคุณ`, `${ME_()} marks your answer`)}${test ? L(" · เว็บทดลอง นับเฉพาะคำตอบทดสอบ", " · Test site, test answers only") : ""}</p>`,
