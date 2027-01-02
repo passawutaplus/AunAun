@@ -80,7 +80,7 @@ function Lines({ k }: { k: PagesKey }) {
 }
 
 export default function GetInTouch() {
-  usePageSeo({ title: "Get in Touch", description: "รู้จัก SAMECOR พื้นที่โชว์ผลงานของครีเอเตอร์ไทย You Create. We Connect.", path: SC_LINKS.getInTouch }); // i18n-ok: SEO meta stays as is (owner decides SEO language)
+  usePageSeo({ title: "รู้จัก SAMECOR พื้นที่โชว์ผลงานของครีเอเตอร์ไทย", description: "SAMECOR คือพื้นที่โชว์ผลงานของครีเอเตอร์ไทย ลงงาน สร้างโปรไฟล์ ติดตามคนทำงานสร้างสรรค์ และค้นหานิทรรศการกับเวิร์กช็อปได้ในที่เดียว", path: SC_LINKS.getInTouch }); // i18n-ok: SEO meta stays as is (owner decides SEO language)
   const { user } = useAuth();
   const works = useTouchWorks();
   const lang = getLang();

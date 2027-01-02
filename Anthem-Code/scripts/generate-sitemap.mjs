@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, existsSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { JOURNAL_ARTICLES } from "../src/data/journal/articles.js";
-import { buildSitemapBundles, buildSitemapUrls, eventPath, isTestHandle, isTestId } from "./sitemap-lib.mjs";
+import { buildSitemapBundles, buildSitemapUrls, eventPath, isEndedEvent, isTestHandle, isTestId } from "./sitemap-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const base = (process.env.VITE_SITE_URL || process.env.SITE_URL || "https://samecor.com").replace(
@@ -55,14 +55,14 @@ async function fetchEvents(rest, anthemHeaders) {
   const q = (cols) =>
     `${rest}/events?select=${cols}&status=eq.published&order=updated_at.desc&limit=500`;
   try {
-    let res = await fetch(q("id,slug,cover_url,title,updated_at"), { headers: anthemHeaders });
-    if (!res.ok) res = await fetch(q("id,cover_url,title,updated_at"), { headers: anthemHeaders });
+    let res = await fetch(q("id,slug,cover_url,title,updated_at,starts_on,ends_on"), { headers: anthemHeaders });
+    if (!res.ok) res = await fetch(q("id,cover_url,title,updated_at,starts_on,ends_on"), { headers: anthemHeaders });
     if (!res.ok) {
       console.warn(`events fetch ${res.status} — skipping event URLs`);
       return [];
     }
     const rows = await res.json();
-    return Array.isArray(rows) ? rows.filter((e) => e && e.id) : [];
+    return Array.isArray(rows) ? rows.filter((e) => e && e.id && !isEndedEvent(e)) : [];
   } catch (err) {
     console.warn(`events fetch failed — skipping event URLs (${err.message})`);
     return [];

@@ -1,18 +1,26 @@
 /** Pure helpers for sitemap generation — shared by CLI and unit tests. */
 import { JOURNAL_ARTICLES } from "../src/data/journal/articles.js";
+import { isTestHandle } from "../src/data/testAccounts.js";
+
+export { isTestHandle };
 
 /**
- * Demo / test data must never reach Google: seed UUIDs (00000000-0000-0000-…) and
- * handles that look like test accounts.
+ * Demo / test data must never reach Google: seed UUIDs (00000000-0000-0000-…) here,
+ * test accounts in src/data/testAccounts.js.
  */
 export function isTestId(id) {
   return typeof id === "string" && /^00000000-0000-0000-/.test(id);
 }
 
-export function isTestHandle(handle) {
-  return typeof handle === "string" && /^(test|demo|qa|dummy|sample)([_.\-0-9]|$)/i.test(handle);
+/**
+ * Whether an event is over in Thailand: its last day is before today. Its page stays online, only the
+ * sitemap drops it. No dates: kept. The sitemap is rebuilt on every deploy.
+ */
+export function isEndedEvent(e, now = new Date()) {
+  const last = String(e?.ends_on || e?.starts_on || "").slice(0, 10);
+  if (!last) return false;
+  return last < new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 }
-
 
 /**
  * Public static routes that are indexable under launch-minimal.
@@ -139,7 +147,7 @@ export function catalogProjectId(i) {
  *   serviceIds?: string[],
  *   objectIds?: string[],
  *   explorePaths?: string[],
- *   events?: { id: string, slug?: string | null, updated_at?: string | null }[],
+ *   events?: { id: string, slug?: string | null, updated_at?: string | null, starts_on?: string | null, ends_on?: string | null }[],
  *   images?: { loc: string, imageLoc: string, title?: string }[],
  * }} [opts]
  */
@@ -168,7 +176,7 @@ export function buildSitemapUrls(opts = {}) {
   const objectIds = opts.objectIds || [];
   const jobIds = hiringBoard ? opts.jobIds || [] : [];
   const explorePaths = opts.explorePaths || [];
-  const events = (opts.events || []).filter((e) => e && (e.slug || e.id));
+  const events = (opts.events || []).filter((e) => e && (e.slug || e.id) && !isEndedEvent(e));
 
   const staticPaths = STATIC_PATHS.map((p) => ({ ...p }));
   if (hiringBoard) {
