@@ -200,7 +200,8 @@ const AdminCollectionsPage = lazy(
 const AdminPackagesPage = lazy(() => import("./pages/admin/AdminPackagesPage"));
 const AdminObjectsPage = lazy(() => import("./pages/admin/AdminObjectsPage"));
 const AdminGiftsPage = lazy(() => import("./pages/admin/AdminGiftsPage"));
-const AdminGiftPayoutsPage = lazy(() => import("./pages/admin/AdminGiftPayoutsPage"));
+// Gifts, wallet and identity check: only in the preview build (src/redesign/gift/flag.ts), written out so other builds leave the files out.
+const AdminGiftPayoutsPage = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./pages/admin/AdminGiftPayoutsPage")) : null;
 const AdminNotificationsPage = lazy(
   () => import("./pages/admin/AdminNotificationsPage"),
 );
@@ -456,9 +457,9 @@ const RedesignChat = lazy(() => import("./redesign/pages/Chat.tsx"));
 const RedesignNotifications = lazy(() => import("./redesign/pages/Notifications.tsx"));
 const RedesignStudioPeople = lazy(() => import("./redesign/pages/StudioPeople.tsx"));
 const RedesignFuture = lazy(() => import("./redesign/future/FuturePage.tsx"));
-const RedesignGift = lazy(() => import("./redesign/pages/Gift.tsx"));
-const RedesignWallet = lazy(() => import("./redesign/pages/Wallet.tsx"));
-const RedesignVerify = lazy(() => import("./redesign/pages/Verify.tsx"));
+const RedesignGift = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./redesign/pages/Gift.tsx")) : null;
+const RedesignWallet = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./redesign/pages/Wallet.tsx")) : null;
+const RedesignVerify = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./redesign/pages/Verify.tsx")) : null;
 // Written out here (not MARKET_ON) so builds without the flag leave the marketplace's files out altogether.
 const MarketPage = import.meta.env.VITE_MARKET_PREVIEW === "true" ? lazy(() => import("./market/MarketPage.tsx")) : null;
 const RedesignRouteGate = lazy(() => import("./redesign/shell/RouteGate.tsx"));
@@ -661,10 +662,10 @@ const App = () => (
                         <Route path="/notifications" element={<RedesignNotifications />} />
                         {/* Future tab (owner 2026-12-15): Desk and Shops (Jobs parked 2026-12-16), coming in 2027, with their waitlist. */}
                         <Route path="/future" element={<RedesignFuture />} />
-                        {/* Creator gifts (owner 2026-12-25): these pages are a 404 while gifts are closed for the person. */}
-                        <Route path="/gift/:userId" element={<RedesignGift />} />
-                        <Route path="/wallet" element={<RedesignWallet />} />
-                        <Route path="/verify" element={<RedesignVerify />} />
+                        {/* Creator gifts (owner 2026-12-25): preview build only; there a 404 while gifts are closed for the person. */}
+                        {RedesignGift ? <Route path="/gift/:userId" element={<RedesignGift />} /> : null}
+                        {RedesignWallet ? <Route path="/wallet" element={<RedesignWallet />} /> : null}
+                        {RedesignVerify ? <Route path="/verify" element={<RedesignVerify />} /> : null}
                         {MarketPage ? <Route path="/market/*" element={<MarketPage />} /> : null}
                         <Route path="/u/:userId" element={<RedesignProfile />} />
                         <Route path="/:vanityHandle" element={<RedesignProfile />} />
@@ -1487,7 +1488,7 @@ const App = () => (
                             element={<AdminInspirePage />}
                           />
                           <Route path="gifts" element={<AdminGiftsPage />} />
-                          <Route path="gift-payouts" element={<AdminGiftPayoutsPage />} />
+                          {AdminGiftPayoutsPage ? <Route path="gift-payouts" element={<AdminGiftPayoutsPage />} /> : null}
                           <Route path="aml" element={<AdminAmlPage />} />
                           <Route path="kyc" element={<AdminKycPage />} />
                           <Route path="ads" element={<AdminAdsPage />} />

@@ -16,6 +16,7 @@ import AboutPanel from "../profile/AboutPanel";
 import { ProfileCover, SocialIcons } from "../profile/ProfileExtras";
 import { hasSocials, NO_SOCIALS, socialsOf } from "../profile/socials";
 import { count, toTile, toolsOf, type Tile } from "../profile/tiles";
+import { GIFTS_ON } from "../gift/flag";
 import { useCanSendGift } from "../gift/gifts";
 import EmptyNote from "../main/EmptyNote";
 import ScLoader from "../main/ScLoader";
@@ -226,7 +227,7 @@ function ProfileView({ slug, byId }: { slug: string; byId: boolean }) {
                 </svg>
                 {tp("pfGreet")}
               </button>
-              {canGift && uid ? (
+              {GIFTS_ON && canGift && uid ? (
                 <Link className="pf-gift" to={`/gift/${uid}`}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.33" strokeLinejoin="round">
                     <path d="M4 9h16v4H4zM5.5 13h13v7.5h-13zM12 9v11.5M12 9C9 9 7.5 7.8 7.5 6.2S9 3.8 10 4.5 12 9 12 9zM12 9c3 0 4.5-1.2 4.5-2.8S15 3.8 14 4.5 12 9 12 9z" />

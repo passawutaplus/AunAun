@@ -137,9 +137,10 @@ const TABLE: Record<string, string> = {
   "/chat/x": "page:chat",
   "/notifications": "page:notifications",
   "/future": "page:future",
-  "/gift/x": "page:gift",
-  "/wallet": "page:wallet",
-  "/verify": "page:verify",
+  // Gifts, wallet and identity check: preview build only.
+  "/gift/x": "404",
+  "/wallet": "404",
+  "/verify": "404",
   "/auth/callback": "old",
   "/invite/creator/x": "old",
   "/invite/creator/x/form": "old",

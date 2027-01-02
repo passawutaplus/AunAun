@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { publicDb, supabase } from "@/integrations/supabase/client";
 import { isNativeApp } from "@/lib/appShell";
+import { GIFTS_ON } from "./flag";
 
 /** Names stay in English, as the design. Prices must match shared.money_gift_price (checked by a test). */
 export const GIFTS = [
@@ -64,7 +65,7 @@ export function useGiftAccess() {
   const { user } = useAuth();
   return useQuery({
     queryKey: ["money-gift-access", user?.id],
-    enabled: !!user,
+    enabled: GIFTS_ON && !!user,
     staleTime: 10 * 60_000,
     retry: false,
     queryFn: () => rpc<GiftAccess>("money_gift_access"),

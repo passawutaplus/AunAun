@@ -5,7 +5,7 @@
  * Any error answers 5xx, so Stripe sends the event again.
  */
 import { json, readEnv, supabaseServiceConfig } from "./_helpers.js";
-import { applyIntent, getIntent, GIFT_KIND, stripeKeyFor, verifyStripeSignature } from "./_stripe-gift.js";
+import { applyIntent, getIntent, GIFT_KIND, giftsOn, stripeKeyFor, verifyStripeSignature } from "./_stripe-gift.js";
 
 /** Keep the exact bytes Stripe signed. */
 export const config = { api: { bodyParser: false } };
@@ -21,6 +21,7 @@ async function readRawBody(req) {
 
 export default async function handler(req, res) {
   try {
+    if (!giftsOn(req)) return json(res, 404, { error: "not_found" });
     if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
     const raw = await readRawBody(req);
     const signature = req.headers["stripe-signature"];
