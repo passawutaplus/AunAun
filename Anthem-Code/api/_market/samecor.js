@@ -19,8 +19,17 @@ export async function profileOf(raw) {
 /** A post may be sold only by the profile that made it. @param {string} post @param {string} profile the shop's own handle */
 export async function postBelongs(post, profile) {
   if (!profile) throw new Error("profile_first");
-  const [w] = await read(`projects?select=owner_id,status&id=eq.${encodeURIComponent(post)}`, "anthem");
+  const [w] = await read(`projects?select=owner_id,status,title,cover_url&id=eq.${encodeURIComponent(post)}`, "anthem");
   if (!w) throw new Error("post_missing");
   const [p] = await read(`profiles_public?select=username&user_id=eq.${w.owner_id}`, "public");
   if (p?.username?.toLowerCase() !== profile.toLowerCase()) throw new Error("post_not_yours");
+  return { title: String(w.title ?? ""), image: /^https:/.test(w.cover_url ?? "") ? w.cover_url : "" };
+}
+
+/** What this profile shows everybody, newest first. @param {string} profile @returns {Promise<{ id: string, title: string, image: string }[]>} */
+export async function postsOf(profile) {
+  const [p] = await read(`profiles_public?select=user_id&username=ilike.${encodeURIComponent(profile.replace(/_/g, "\\_"))}&limit=1`, "public");
+  if (!p) return [];
+  const rows = await read(`projects?select=id,title,cover_url&owner_id=eq.${p.user_id}&status=eq.Published&order=created_at.desc&limit=60`, "anthem");
+  return rows.map((/** @type {any} */ w) => ({ id: w.id, title: w.title ?? "", image: /^https:/.test(w.cover_url ?? "") ? w.cover_url : "" }));
 }

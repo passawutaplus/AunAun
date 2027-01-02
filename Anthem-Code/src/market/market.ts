@@ -47,6 +47,8 @@ export class Remote {
   call = <T = any>(actor: string | null, name: string, ...args: unknown[]) => this.post<T>({ op: "call", actor, name, args });
   /** Is this post on samecor.com, and is it this shop's? Throws when not. */
   checkPost = (actor: string | null, post: string) => this.post<null>({ op: "post_check", actor, post });
+  /** This shop's own posts on samecor.com. */
+  posts = (actor: string | null) => this.post<{ id: string; title: string; image: string }[]>({ op: "posts", actor });
   /** With Stripe: the QR to show. Without: paid, simulated. */
   pay = (actor: string | null, id: string) => this.post<PayCode | null>({ op: "pay", actor, id });
   sync = (actor: string | null, id: string) => this.post<PayState>({ op: "sync", actor, id });

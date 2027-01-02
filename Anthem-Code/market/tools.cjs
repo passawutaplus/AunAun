@@ -23,7 +23,7 @@ const problems = [];
   const press = (name, at = page) => at.getByRole("button", { name, exact: true }).click();
   const at = async (who, path = "") => { await page.waitForTimeout(150); await page.goto(`${url}/market${path && `/${path}`}${path.includes("?") ? "&" : "?"}as=${who}`); await page.locator(".mk-page > *").first().waitFor(); };
   const works = () => page.locator(".grid .work").count();
-  const open = async (who, title) => { await at(who); await page.locator(".work", { hasText: title }).first().click(); await page.locator(".hero").waitFor(); };
+  const open = async (who, title) => { await at(who); const w = (await api({ op: "read", actor: null, name: "shopWindow", args: [] })).v.find((x) => x.title === title); if (w) await at(who, `work/${w.id}`); else await page.locator(".work", { hasText: title }).first().click(); await page.locator(".hero").waitFor(); await page.waitForTimeout(900); };
   const want = (what, is, should) => { if (is !== should) problems.push(`${what}: ${is}, should be ${should}`); };
   const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
   const step = async (name, run) => { if (only && !name.includes(only)) return; const t = Date.now(); try { await run(); console.log(`ok   ${name} ${Date.now() - t} ms`); } catch (e) { problems.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" ")}`); if (out) await page.screenshot({ path: `${out}/FAIL-${name.replace(/\W+/g, "-")}.png` }); console.log(`FAIL ${name}`); } };
@@ -31,6 +31,8 @@ const problems = [];
   await page.goto(`${url}/market?as=buyer`);
   await api({ op: "reset" });
   await api({ op: "mock", round: 2 }); await api({ op: "mock", round: 5 });
+  // The made-up deals would change the sums below.
+  for (const d of (await api({ op: "read", actor: null, name: "deals", args: [] })).v ?? []) await api({ op: "call", actor: d.shop_id, name: "deal_end", args: [d.id] });
   await page.reload();
   await page.getByRole("button", { name: /Essential only|เฉพาะที่จำเป็น/ }).click({ timeout: 4000 }).catch(() => undefined);
 
@@ -69,7 +71,8 @@ const problems = [];
     if (await place() === was) problems.push("the work on the wall didn't move");
     // 60 cm of a 320 cm wall.
     const svg = await sheet.locator(".wall-view > svg").boundingBox(), vb = (await sheet.locator(".wall-view > svg").getAttribute("viewBox")).split(" ").map(Number), per = Math.min(svg.width / vb[2], svg.height / vb[3]);
-    if (Math.abs(box.width / per - 60) > 3) problems.push(`60 cm shows as ${box.width / per}`);
+    const art = await sheet.locator(".wall-work image").first().boundingBox();
+    if (Math.abs(art.width / per - 60) > 2.5) problems.push(`60 cm shows as ${art.width / per}`);
     // With a finger, far and slowly, as a browser sees it: it must keep up to the end, not hand the finger over to scrolling.
     if (touch) { const a = await sheet.locator(".wall-work").boundingBox(), x0 = a.x + a.width / 2, y0 = a.y + a.height / 2; await finger(x0, y0, x0 - 90, y0 + 24); const e = await sheet.locator(".wall-work").boundingBox(), went = [Math.round(e.x - a.x), Math.round(e.y - a.y)]; if (Math.abs(went[0] + 90) > 4 || Math.abs(went[1] - 24) > 4) problems.push(`the finger went -90,24 and the work ${went}`); }
     await press("Bed", sheet); await shot("wall-bed");

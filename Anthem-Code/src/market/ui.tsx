@@ -21,7 +21,7 @@ export type App = {
   /** Something could not be read; the page says so instead of showing an empty list. */
   lost: () => void;
   /** Ask to sign in, then go on to `next`. */
-  login: (next: string) => void;
+  login: (next: string, then?: (who: string) => Promise<unknown>) => void;
   /** Open the picture and the full words about something. */
   explain: (topic: Topic) => void;
   lang: string;
@@ -52,6 +52,16 @@ export function useRows(name: Query | null, params: unknown[] = []): Row[] | nul
     return () => void (live = false);
   }, [key, version]);
   return state?.key === key ? state.rows : null;
+}
+
+/** This page, with what is open on it, but not who was looking. */
+export const here = () => { const q = new URLSearchParams(location.search); q.delete("as"); return `${location.pathname}${q.size ? `?${q}` : ""}`; };
+/** Inside a popup, until its list is here. The page's own message about a lost connection is behind it. */
+export function Wait() {
+  const { act } = useApp();
+  const [long, setLong] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLong(true), 5000); return () => clearTimeout(t); }, [long]);
+  return <div className="send-none" role="status"><p>{long ? tx("โหลดไม่สำเร็จ", "We couldn't load this") : tx("กำลังโหลด", "Loading")}</p>{long && <Btn kind="line" onClick={async () => { await act(async () => undefined); setLong(false); }}>Try again</Btn>}</div>;
 }
 
 const PATHS: Record<string, string> = {
@@ -211,7 +221,12 @@ export function Sheet({ title, sub, onClose, children, look, dirty, info, onBack
   const ref = useRef<HTMLDialogElement>(null);
   const [sure, setSure] = useState(false);
   const [opener] = useState(() => document.activeElement);
-  useEffect(() => { ref.current?.showModal(); if (!ref.current?.querySelector("[autofocus]")) ref.current?.focus(); }, []);
+  useEffect(() => {
+    ref.current?.showModal();
+    (ref.current?.querySelector<HTMLElement>("[data-first]") ?? ref.current)?.focus();
+    // However it goes away, the keyboard is back where it was.
+    return () => void setTimeout(() => { if (document.activeElement === document.body && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); });
+  }, []);
   const close = () => (dirty && !sure ? setSure(true) : ref.current?.close());
   // The phone's Back button goes one step back inside it, or closes it; never the page under it.
   const page = look === "page";
@@ -276,7 +291,7 @@ export const Help = ({ about }: { about?: string }) => (
 export const LoginFirst = ({ title, text }: { title: string; text: string }) => {
   const { login } = useApp();
   return (
-    <div className="narrow"><Card title={title} sub={text}><div className="acts"><Btn onClick={() => login(location.pathname)}>Log in</Btn></div></Card></div>
+    <div className="narrow"><Card title={title} sub={text}><div className="acts"><Btn onClick={() => login(here())}>Log in</Btn></div></Card></div>
   );
 };
 
@@ -316,7 +331,7 @@ export function Ask({ label, title, sub, field, least = 3, run, done, kind = "li
       {link ? <button type="button" className="link" onClick={() => setOpen(true)}>{label}</button> : <Btn kind={kind} onClick={() => setOpen(true)}>{label}</Btn>}
       {open && (
         <Sheet title={title} sub={sub} info={info} onClose={() => setOpen(false)}>
-          {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>}
+          {field && <Field label={field}><input value={text} onChange={(e) => setText(e.target.value)} data-first="" /></Field>}
           {children}
           <div className="acts">
             <BackBtn />

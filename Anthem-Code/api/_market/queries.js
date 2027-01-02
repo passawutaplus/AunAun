@@ -36,7 +36,7 @@ export const QUERIES = {
       (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
-  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, w.edition_total - w.sold < 1 gone, l.options from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
+  thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, to_jsonb(m)->'card' card, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, l.offer_of, w.edition_total - w.sold < 1 gone, l.options from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,
   translations: "select t.message_id id, t.body from translations t join messages m on m.id = t.message_id where m.buyer_id = $1 and m.shop_id = $2 and t.lang = $3 and t.body <> ''",
   photo: "select photo from messages where id = $1",
   unreadChats: "select count(*)::int n from messages where sender <> $1 and not read and case when $2 then buyer_id else shop_id end = $1",
@@ -66,6 +66,13 @@ export const QUERIES = {
   codesFor: "select * from codes_for($1::uuid, $2::uuid)",
   waiting: "select listing_id id from waits where user_id = $1",
   myWaits: `select ${LISTING}, k.listing_id waits_for from waits k join listings x on x.id = k.listing_id join listings l on l.id = coalesce(x.variant_of, x.id) join shops s on s.id = l.shop_id where k.user_id = $1 and l.status = 'active' order by k.at desc`,
+  // The shop's own page and its chat: 023_shop_front.sql.
+  shopLook: "select shop_id, cover, cover_y, hide from shop_look where shop_id = $1",
+  shopCats: "select id, title, works from shop_cats where shop_id = $1 order by place, created_at",
+  shopBest: "select * from shop_best($1)",
+  deals: "select listing_id id, shop_id, pct, was, ends_at from deals where ended_at is null and ends_at > clock()",
+  replies: "select * from my_replies()",
+  chatCodes: "select * from chat_codes($1, $2)",
   cartSale: "select * from cart_sale()",
   // The next two need 020_coupons.sql.
   cartOffers: "select * from cart_offers() order by off desc, min_satang",
@@ -82,7 +89,7 @@ export const QUERIES = {
       where c.code in (o.sale_code, to_jsonb(o)->>'ship_code') and o.shop_id = c.shop_id and o.money in ('held', 'released')) u where c.shop_id = $1 order by c.created_at desc`,
   // The page of an option is the page of its work.
   work: `select ${LISTING}, l.photos, ${VARIANTS} from listings l join shops s on s.id = l.shop_id where l.id = (select coalesce(x.variant_of, x.id) from listings x where x.id = $1)`,
-  worksOfShop: `select ${LISTING}, l.pinned_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
+  worksOfShop: `select ${LISTING}, l.pinned_at, l.created_at from listings l join shops s on s.id = l.shop_id where l.shop_id = $1 and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
   reviewsOfWork: `select r.*, p.avatar, ${MEDIA} from reviews r join people p on p.id = r.buyer_id where r.listing_id in (select x.id from listings x where $1 in (x.id, x.variant_of)) and not r.hidden order by r.created_at desc`,
   reviewMedia: "select data from review_media where id = $1",
   shop: `select *, on_vacation(id) away, (select f.since from shop_facts(shops.id) f) since, (select f.done from shop_facts(shops.id) f) done, (select handle from people p where p.id = shops.id) handle, (select avatar from people p where p.id = shops.id) avatar,
@@ -138,6 +145,8 @@ export const QUERIES = {
   shipTo: "select * from ship_to($1)",
   workPhotos: "select photos from listings where id = $1",
   myWorks: `select l.id, l.kind, l.title, l.story, l.medium, l.size, l.category, l.specs, l.pinned_at, cardinality(l.photos) photo_count, l.image, l.ai_use, l.price_satang, l.shipping_satang, l.shipping_extra_satang, l.weight_g, l.parcel, ${COUNTS}, ${ALL("away")}, l.sku, l.number_order, l.number_from, l.number_look, l.status, l.post, like_count(l.id) likes, (select f.file_name from my_files() f where f.listing_id = l.id) file_name, ${VARIANTS} from listings l where l.shop_id = $1 and l.status <> 'removed' and l.for_buyer is null and l.variant_of is null order by l.created_at desc`,
+  // Taken down by our team; the reason is in the notice about it. What the artist deleted is hidden by a rule in 023.
+  myDown: `select l.id, l.title, l.image, (select n.body from notices n where n.user_id = $1 and n.kind = 'listing.removed' and n.body like l.title || ': %' order by n.id desc limit 1) why from listings l where l.shop_id = $1 and l.status = 'removed' and l.for_buyer is null and l.variant_of is null order by l.created_at desc limit 20`,
   // What lies on the shelf: every option by itself.
   myStock: `select l.id, l.kind, l.title, l.image, l.price_satang, l.edition_total, l.edition_size, l.sold, l.reserved, l.away, l.sku, l.number_order, l.number_from, l.number_look, l.status from listings l left join listings w on w.id = l.variant_of where l.shop_id = $1 and l.status <> 'removed' and l.for_buyer is null and l.options = '[]' order by coalesce(w.created_at, l.created_at) desc, l.created_at, length(l.sku), l.sku`,
   stockLog: "select * from stock_log($1::uuid)",
@@ -172,4 +181,4 @@ export const QUERIES = {
 };
 
 /** Read from tables 019_decide_and_tools.sql makes: until it is installed there is nothing, and the rest of the shop goes on as before. */
-export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes", "viewsOf", "checkoutPrices", "overpaidOf", "overpaidIn", "overpaidTodo"]);
+export const LATER = new Set(["extras", "extraOf", "sets", "codesFor", "waiting", "myWaits", "cartSale", "cartCodes", "asks", "notesOfCart", "orderExtra", "numbers", "shopCodes", "cartOffers", "myCodes", "viewsOf", "checkoutPrices", "overpaidOf", "overpaidIn", "overpaidTodo", "shopLook", "shopCats", "shopBest", "deals", "replies", "chatCodes"]);

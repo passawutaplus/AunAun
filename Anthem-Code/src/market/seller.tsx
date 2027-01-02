@@ -6,7 +6,8 @@ import { AddressBook } from "./address";
 import { Docs } from "./docs";
 import { MARKET_LINKS } from "./flag";
 import { LabelSheet } from "./label";
-import { Discounts } from "./deals";
+import { Discounts, percentOff, useDeals, wasPrice } from "./deals";
+import { DropWork, StorePage } from "./storefront";
 import { GiftNote, TheirText, useExtra } from "./extra";
 import { Numbers } from "./numbers";
 import { draftOf, dropDraft, ListingForm } from "./listing";
@@ -44,7 +45,7 @@ export function SellerApp() {
         </div>
       )}
       {path[0] === "orders" ? (path[1] ? <SellerOrder id={path[1]} /> : <SellerOrders />)
-        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
+        : path[0] === "messages" ? <Messages side="shop" /> : paused ? (path[0] === "wallet" ? <Wallet paused /> : <><SellerOrders /><Help about={shop.name} /></>) : path[0] === "works" ? <Works shop={shop} /> : path[0] === "wallet" ? <Wallet /> : path[0] === "page" ? <StorePage shop={shop} /> : path[0] === "discounts" ? <Discounts /> : path[0] === "numbers" ? <Numbers /> : path[0] === "settings" ? <Settings shop={shop} /> : <Overview shop={shop} />}
     </>
   );
 }
@@ -179,7 +180,7 @@ function Works({ shop }: { shop: Row }) {
   const post = asked.get("post");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const [draft, setDraft] = useState(() => draftOf(me));
-  const rows = useRows("myWorks", [me]);
+  const rows = useRows("myWorks", [me]), down = useRows("myDown", [me]) ?? [], deals = useDeals();
   // "Sell this work" on a post opens the form with that post, "Edit this work" on a work opens that one, "Add a work" an empty one.
   const wanted = asked.get("edit");
   useEffect(() => { if (post || asked.has("new")) setEdit("new"); else if (wanted && rows) setEdit(rows.find((l) => l.id === wanted) ?? null); }, [search, !rows]);
@@ -214,12 +215,13 @@ function Works({ shop }: { shop: Row }) {
           <span className="own-stock">{l.kind !== "digital" && <button type="button" aria-expanded={open === l.id} aria-label={`Stock of ${l.title}`} onClick={() => setOpen(open === l.id ? "" : l.id)}><b className={soldOut(l) ? "none" : undefined}>{freeOf(l) ?? "∞"} left</b><Icon name="down" /></button>}<small>{tx("ขายแล้ว", "Sold")} {l.sold}{l.reserved > 0 && ` · ${l.reserved} ${tx("กำลังจ่าย", "being paid")}`}{l.likes > 0 && <span className="likes"><Icon name="heart" />{l.likes}</span>}</small></span>
           <small>{l.kind === "digital" ? "File" : <>{tx("ค่าส่ง", "Shipping")} {baht(l.shipping_satang)}{l.weight_g && ` · ${grams(l.weight_g)}`}</>}</small>
           <span className="qty"><button type="button" className="link" aria-pressed={!!l.pinned_at} onClick={() => act(() => m.call(me, "listing_pin", l.id, !l.pinned_at), l.pinned_at ? tx("เลิกปักหมุดแล้ว", "Unpinned") : tx("ปักหมุดแล้ว ขึ้นก่อนในแท็บ Store ของโปรไฟล์", "Pinned. It comes first in your profile's Store tab"))}>{l.pinned_at ? "Unpin" : "Pin"}</button><button type="button" className="link" onClick={() => setEdit(l)}>Edit</button>
-              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button></span>
-          <span>{spread(l) && <small>from </small>}{baht(l.price_satang)}</span>
+              <button type="button" className="link" onClick={() => act(() => m.call(me, "listing_show", l.id, l.status === "hidden"), l.status === "hidden" ? tx("แสดงแล้ว", "Showing") : tx("ซ่อนแล้ว", "Hidden"))}>{l.status === "hidden" ? "Show" : "Hide"}</button>{!l.sold && !l.reserved && <DropWork l={l} />}</span>
+          <span>{spread(l) && <small>from </small>}{baht(l.price_satang)}{deals?.get(l.id) && <small><s>{baht(wasPrice(deals.get(l.id)!, l))}</s> {percentOff(deals.get(l.id)!)}</small>}</span>
         </div>
         {open === l.id && <ShelfEdit rows={shelfOf(l)} name={(x) => l.variants?.find((v: Row) => v.id === x.id)?.pick.join(", ")} />}
         </Fragment>
       ))}
+      {down.map((l) => <div className="line own" key={l.id}><img src={l.image || BLANK} alt="" /><div><b>{l.title}</b><small><span className="tag">Taken down</span></small>{l.why && <small>{String(l.why).slice(l.title.length + 2)}</small>}</div></div>)}
       {!seen.length && !!rows.length && <p className="th">{tx("ไม่พบงานที่ตรง", "Nothing matches")}</p>}
       {!rows.length && <p className="th">{tx("ยังไม่มีงาน ลงชิ้นแรกได้เลย", "Nothing here yet. Add your first work")}</p>}
       {edit && <ListingForm key={edit === "new" ? "new" : edit.id} others={rows} l={edit === "new" ? null : edit} post={post} profile={shop.profile} onClose={() => { setEdit(null); setDraft(draftOf(me)); if (search) go("works"); }} />}

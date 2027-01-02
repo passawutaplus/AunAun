@@ -11,7 +11,7 @@ import { WHO } from "./_market/people.js";
 import { seed, seedTester } from "./_market/seed.js";
 import { ROUNDS, seedMock } from "./_market/mock.js";
 import { cookieOf, gate, setCookie, TESTER_OPS } from "./_market/pass.js";
-import { postBelongs, profileOf } from "./_market/samecor.js";
+import { postBelongs, postsOf, profileOf } from "./_market/samecor.js";
 import { SELLS_FILES } from "../src/market/sells.js";
 import { cardPage, findExtra, qrFor, refundCards, shut, stripeWith, syncAll, syncOne } from "./_market/stripe.js";
 
@@ -51,6 +51,25 @@ async function paidAlready(m, ask, who, request) {
   return null;
 }
 
+/** Nobody changes things forty times in ten seconds by hand. Each server counts for itself, so this slows a script down; it is not a wall. @type {Map<string, number[]>} */
+const lately = new Map();
+function calm(/** @type {string | null} */ who, now = Date.now()) {
+  if (!who) return;
+  const at = (lately.get(who) ?? []).filter((t) => now - t < 10_000);
+  if (at.length >= 40) throw new Error("slow_down");
+  lately.set(who, [...at, now]);
+  if (lately.size > 5000) lately.clear();
+}
+/** What calls itself a picture must begin like one. @param {unknown} v */
+function realPictures(v) {
+  if (Array.isArray(v)) return v.forEach(realPictures);
+  if (v && typeof v === "object") return Object.values(v).forEach(realPictures);
+  const [, type, data] = typeof v === "string" ? v.match(/^data:image\/(\w+);base64,([A-Za-z0-9+/=]{0,24})/) ?? [] : [];
+  if (!type) return;
+  const head = Buffer.from(data, "base64").toString("latin1");
+  if (!(type === "jpeg" ? head.startsWith("\xff\xd8\xff") : type === "png" ? head.startsWith("\x89PNG") : type === "webp" && head.startsWith("RIFF") && head.slice(8, 12) === "WEBP")) throw new Error("photo_wrong");
+}
+
 const db = () => (market ??= new Market(connect(process.env.MARKET_DATABASE_URL ?? "")));
 
 /** Pictures of real ID cards and real bank accounts have no place in a trial. @param {any} p */
@@ -71,6 +90,7 @@ async function run(b, site, pass) {
   if (actor !== null && !(pass.owner ? PEOPLE.has(actor) : actor === pass.buyer || actor === pass.artist)) throw new Error("not_allowed");
   if (!pass.owner && !TESTER_OPS.has(b.op)) throw new Error("not_allowed");
   const list = Array.isArray(b.args) ? b.args : [];
+  if (b.op === "call") { calm(actor); realPictures(list); }
 
   if (b.op === "start") {
     if (!(await m.q("service", "select 1 from people limit 1")).length) await seed(m);
@@ -99,6 +119,15 @@ async function run(b, site, pass) {
     const [shop] = await m.q(actor, QUERIES.shop, [actor]);
     await postBelongs(post, shop?.profile ?? "");
     if (b.op === "post_check") return null;
+  }
+  // The artist's own posts, to send into a chat. What is sent is looked up here again: the page says only which one.
+  if (b.op === "posts" || (b.op === "call" && b.name === "card_send" && list[2]?.kind === "post")) {
+    const [shop] = actor ? await m.q(actor, QUERIES.shop, [actor]) : [];
+    if (!shop?.profile) throw new Error("profile_first");
+    if (b.op === "posts") return postsOf(shop.profile);
+    const post = String(list[2].id).toLowerCase();
+    if (!UUID.test(post)) throw new Error("post_wrong");
+    list[2] = { kind: "post", id: post, ...(await postBelongs(post, shop.profile)) };
   }
   if (b.op === "call" && b.name === "listing_save" && !SELLS_FILES) {
     if (typeof list[1] !== "object") throw new Error("bad_request");

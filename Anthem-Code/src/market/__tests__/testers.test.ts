@@ -49,7 +49,7 @@ describe("a tester", () => {
   it("mock works fill eight shops once, in silence", async () => {
     await m.q("service", "delete from outbox where sent_at is null");
     const add = async () => { let n = 0; for (let r = 0; r < ROUNDS; r++) n += await seedMock(m, r); return n; };
-    expect(await add()).toBe(48);
+    expect(await add()).toBe(58);
     expect(await add()).toBe(0);
     expect(await waiting()).toEqual([]);
     const all = await m.q(null, "select id from people where handle like 'mock%'").catch(() => []);
