@@ -41,14 +41,13 @@ export async function uploadWorkFile(
   tier: Tier,
   reporter: UploadStageReporter,
   signal: AbortSignal,
-  watermark?: { artistName: string },
 ): Promise<UploadedWorkFile> {
   if (isVideoFile(file)) return uploadWorkVideo(file, userId, folder, tier, reporter, signal);
   if (isGifFile(file)) {
     const g = await uploadProjectGif(file, userId, folder, tier, reporter, signal);
     return { kind: g.isVideo ? "video" : "image", url: g.url };
   }
-  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, workQuality: true, watermark });
+  const url = await uploadProjectImage(file, userId, folder, tier, { reporter, signal, workQuality: true });
   return { kind: "image", url };
 }
 

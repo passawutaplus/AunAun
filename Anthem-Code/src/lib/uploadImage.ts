@@ -1,6 +1,5 @@
 import type { Tier } from "@/core/subscription/useSubscription";
-import { uploadAnthemMedia, uploadPrivateOriginal } from "@/lib/sharedMediaUpload";
-import { watermarkImage } from "@/lib/artworkWatermark";
+import { uploadAnthemMedia } from "@/lib/sharedMediaUpload";
 import { assertRealImage } from "@/lib/imageSignature";
 import { normalizeImageForUpload } from "@/lib/normalizeImageUpload";
 import { UPLOAD_STAGE, type UploadStageReporter } from "@/lib/uploadProgress";
@@ -28,11 +27,6 @@ export type UploadProjectImageOptions = {
   workQuality?: boolean;
   /** Cancel in-flight upload (checked between stages / retries). */
   signal?: AbortSignal;
-  /**
-   * Layer 3 (owner 2027-01-01): put the artist's mark on the public picture at full quality and keep the clean
-   * file privately (`private-media/originals/<user>/…`). The public file is what visitors can reach.
-   */
-  watermark?: { artistName: string };
 };
 
 function canSkipCompression(file: File): boolean {
@@ -123,18 +117,10 @@ export async function uploadProjectImage(
   // A work's picture can now be stored untouched, so a JPEG keeps its own type.
   const isPng = compressed.type === "image/png";
   const isJpeg = compressed.type === "image/jpeg";
-  const ext = isPng ? "png" : isJpeg ? "jpg" : "webp";
-  const contentType = isPng ? "image/png" : isJpeg ? "image/jpeg" : "image/webp";
-  let publicFile: File = compressed;
-  if (options?.watermark) {
-    // The clean copy goes first: if it cannot be kept, nothing public is created and the artist can retry.
-    await uploadPrivateOriginal(compressed, userId, ext, contentType);
-    publicFile = await watermarkImage(compressed, options.watermark.artistName);
-  }
   return uploadAnthemMedia({
-    file: publicFile,
-    ext,
-    contentType: publicFile.type || contentType,
+    file: compressed,
+    ext: isPng ? "png" : isJpeg ? "jpg" : "webp",
+    contentType: isPng ? "image/png" : isJpeg ? "image/jpeg" : "image/webp",
     userId,
     folder,
     tier,

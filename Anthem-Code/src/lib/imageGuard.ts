@@ -1,7 +1,7 @@
 /**
- * Layer 1 of artwork download protection (owner decision 2027-01-01): make the quick ways of saving
- * a work's picture unavailable. It does NOT change any picture (size and sharpness stay as uploaded)
- * and cannot stop a screenshot. It only blocks the browser's own "save / drag / long-press" routes.
+ * Artwork download protection (owner decision 2027-01-02): nobody can save a work's picture from the site. Right-click,
+ * drag and the phone's long-press menu are off, and there is no download button. Pages show the picture as uploaded,
+ * so a screenshot, or someone who digs the file's address out of the page, still gets it.
  *
  * Covers every <img>/<video> whose source is in the shared media bucket (directly or through the
  * Vercel image optimizer), so new screens are protected without touching each component.
@@ -24,13 +24,43 @@ export function isProtectedMedia(target: EventTarget | null): boolean {
   return PROTECTED_SOURCE.test(sourceOf(target));
 }
 
+/** A press on one of these is the page's own (a button, a field). */
+const NOT_A_PICTURE = "button, input, textarea, select, [contenteditable]";
+
+/**
+ * The protected picture under a press: the target itself, or the picture that a link or shade lies over (cards).
+ * Only a cover about the size of the picture counts, so a dialog above a page never offers what is behind it.
+ */
+export function pictureAt(target: EventTarget | null, x: number, y: number): HTMLImageElement | null {
+  if (!(target instanceof Element)) return null;
+  if (target instanceof HTMLImageElement) return isProtectedMedia(target) ? target : null;
+  if (target.closest(NOT_A_PICTURE)) return null;
+  for (const el of document.elementsFromPoint?.(x, y) ?? []) {
+    if (!(el instanceof HTMLImageElement) || !isProtectedMedia(el)) continue;
+    const r = el.getBoundingClientRect();
+    let box = el.parentElement;
+    for (let up = 0; box && up < 4; up++, box = box.parentElement) {
+      const b = box.getBoundingClientRect();
+      if (b.width > r.width * 1.25 || b.height > r.height * 1.25) break;
+      if (box.contains(target)) return el;
+    }
+  }
+  return null;
+}
+
 export function installImageGuard(): void {
   if (typeof document === "undefined") return;
-  const block = (event: Event) => {
+  document.addEventListener(
+    "contextmenu",
+    (event) => {
+      // Also a picture under a card's link: Chrome's menu for the link offers "Save image" for what is beneath it.
+      if (isProtectedMedia(event.target) || pictureAt(event.target, event.clientX, event.clientY)) event.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener("dragstart", (event) => {
     if (isProtectedMedia(event.target)) event.preventDefault();
-  };
-  document.addEventListener("contextmenu", block, true);
-  document.addEventListener("dragstart", block, true);
+  }, true);
 
   // iOS long-press callout and text/image selection handles; CSS cannot match by source host.
   const mark = (root: ParentNode) => {

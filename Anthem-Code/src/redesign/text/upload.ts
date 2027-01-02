@@ -87,8 +87,6 @@ export const UP = {
 
   // upload/useWorkUploads.ts
   wuTooBig: { th: "ไฟล์เกิน 20 MB", en: "File is over 20 MB", zh: "文件超过 20 MB" },
-  wmTitle: { th: "Watermark", en: "Watermark", zh: "Watermark" },
-  wmSub: { th: "ใส่ลายน้ำบนภาพใหม่ ภาพที่แสดงยังคมเท่าเดิม ต้นฉบับเก็บไว้ให้คุณ", en: "Marks new pictures. They stay sharp, and your clean originals are kept for you.", zh: "为新图片加水印,画质不变,原图为您私密保存。" },
   wuFailed: { th: "อัปโหลดไม่สำเร็จ", en: "Upload failed", zh: "上传失败" },
   wuCancelled: { th: "ยกเลิกแล้ว", en: "Cancelled", zh: "已取消" },
 

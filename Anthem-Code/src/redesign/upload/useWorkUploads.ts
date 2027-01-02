@@ -32,8 +32,6 @@ export type WorkUploadOptions = {
   tooBig?: string;
   /** Another pipeline for the bytes (EventPost: pictures only, into the events folder). */
   upload?: typeof uploadWorkFile;
-  /** Artist's mark on new pictures (clean copy kept privately). Off unless the artist turns it on. */
-  watermark?: { artistName: string } | null;
 };
 
 export function useWorkUploads(uid: string, folder: string, initial: Record<string, Media> = {}, opts: WorkUploadOptions = {}) {
@@ -112,7 +110,7 @@ export function useWorkUploads(uid: string, folder: string, initial: Record<stri
           patch(id, { progress: Math.round(sending ? 40 + p * 0.6 : p * 0.4) });
         },
       };
-      const job = (optsRef.current.upload ?? uploadWorkFile)(file, uid, folderRef.current, tier, reporter, ac.signal, optsRef.current.watermark ?? undefined)
+      const job = (optsRef.current.upload ?? uploadWorkFile)(file, uid, folderRef.current, tier, reporter, ac.signal)
         .then(async (res) => {
           if (ac.signal.aborted) return;
           // HEIC and some formats do not open as a blob in every browser: measure the uploaded copy then.
