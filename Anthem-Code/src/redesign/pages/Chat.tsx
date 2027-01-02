@@ -295,12 +295,31 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
     if (el) el.scrollTop = el.scrollHeight;
   }, [logKey]);
 
+  // Keyboard opens / closes or the box grows: keep the newest message above the input bar.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const keep = () => {
+      const el = logRef.current;
+      if (el && document.activeElement === inRef.current) el.scrollTop = el.scrollHeight;
+    };
+    vv?.addEventListener("resize", keep);
+    const ta = inRef.current;
+    const onFocus = () => window.setTimeout(keep, 300);
+    ta?.addEventListener("focus", onFocus);
+    return () => {
+      vv?.removeEventListener("resize", keep);
+      ta?.removeEventListener("focus", onFocus);
+    };
+  }, [cur?.id]);
+
   // The text box grows with the lines (Shift+Enter), up to its max height in chat.css.
   useLayoutEffect(() => {
     const el = inRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
+    const log = logRef.current;
+    if (log && document.activeElement === el) log.scrollTop = log.scrollHeight;
   }, [draft, cur?.id]);
 
   useEffect(() => (embedded && onClose ? onEscape(onClose) : undefined), [embedded, onClose]);
@@ -522,7 +541,10 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
       setAtQ(null);
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    // Phones/tablets (touch keyboard): Enter = new line, the arrow button sends.
+    // Computers: Enter sends, Shift+Enter = new line.
+    const touchKeyboard = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    if (e.key === "Enter" && !e.shiftKey && !touchKeyboard && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
     }
@@ -1412,7 +1434,7 @@ export function ChatView({ embedded = false, onClose, initialRoomId = null, gree
             onKeyDown={onKey}
             placeholder={t("typeMessage")}
             autoComplete="off"
-            enterKeyHint="send"
+            enterKeyHint="enter"
           />
           <button type="button" aria-label={t("send")} className="ch-send" data-on={draft.trim() ? "" : undefined} onClick={send}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
