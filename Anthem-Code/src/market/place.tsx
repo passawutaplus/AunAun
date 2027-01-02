@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { cutOut, sheetPieces } from "./cutout";
+import { cutOut, hanging, off, sheetPieces, type Piece } from "./cutout";
 import type { Row } from "./market";
 import { asData, shrink } from "./photos";
 import { Btn, Icon, Sheet, useApp } from "./ui";
@@ -66,7 +66,7 @@ const ROOMS: Record<string, Room> = {
     {([[24, 3, 22, "#54716f"], [27.500, 2.400, 20, "#d9c48d"], [30.400, 3.600, 24, "#c25b43"], [34.500, 2.200, 21, "#8d8578"], [37.200, 3, 23, "#39424e"]] as const).map(([x, w, h, c]) => <rect key={x} x={x} y={-46 - h} width={w} height={h} rx=".4" fill={c} />)}
     {([[-48, 3.400, 23, "#39424e"], [-44, 2.600, 20, "#e0a14d"], [-41, 3, 22, "#9aa5a0"]] as const).map(([x, w, h, c]) => <rect key={x} x={x} y={-h} width={w} height={h} rx=".4" fill={c} />)}{mug(40)}
   </g> },
-  close: { name: "Close up", on: ["table"], wide: 44, high: 30, eye: 8, tops: [-2], below: "#a98765", say: ["แก้วสูง 9.5 ซม. ปากกายาว 14 ซม.", "The mug is 9.5 cm high, the pen 14 cm long"], draw: <g>{mug(14)}<path d="M-20 1.800h12.500" stroke="#39424e" strokeWidth=".9" strokeLinecap="round" /><path d="M-7.400 1.800h1.400" stroke="#d9c48d" strokeWidth=".6" strokeLinecap="round" /></g> },
+  close: { name: "Close up", on: ["table"], wide: 44, high: 30, eye: 8, tops: [-2], below: "#a98765", say: ["แก้วสูง 9.5 ซม. ปากกายาว 14 ซม.", "The mug is 9.5 cm high, the pen 14 cm long"], draw: <g>{mug(12)}<path d="M-20 1.800h12.500" stroke="#39424e" strokeWidth=".9" strokeLinecap="round" /><path d="M-7.400 1.800h1.400" stroke="#d9c48d" strokeWidth=".6" strokeLinecap="round" /></g> },
   laptop: { name: "Laptop", on: ["thing"], wide: 46, high: 36, eye: 16, free: [-11.5, 11.5, 9, 22.5], back: "#b99a79", say: ["โน้ตบุ๊ก 14 นิ้ว กว้าง 32 ซม.", "A 14 inch laptop, 32 cm wide"], draw: <g>
     <rect x="-15.600" y="-26.600" width="32" height="22.400" rx="1.400" fill="#000" opacity=".18" /><rect x="-16" y="-27" width="32" height="22.400" rx="1.400" fill="#c9cccf" /><rect x="-15.700" y="-26.700" width="31.400" height="21.800" rx="1.200" fill="#d8dbdd" /><rect x="-5" y="-5.200" width="10" height=".6" rx=".3" fill="#b4b8bb" />
   </g> },
@@ -92,64 +92,96 @@ const ROOMS: Record<string, Room> = {
 
 const LEAST = 0.2, MOST = 6;
 type Spot = [number, number];
-type Photo = { src: string; wide: number; high: number; /** Its scale was measured, not guessed. */ real?: boolean };
+type Photo = { src: string; wide: number; high: number; /** Its scale was measured, not guessed. */ real?: boolean; /** Very long: this is the middle of it. */ part?: boolean };
 /** Things most photos have one of, in cm. */
 const KNOWN: [string, number][] = [["Door 200", 200], ["A4 paper 29.7", 29.7], ["Bank card 8.6", 8.56]];
 /** A picture of the work and its size in cm. `sheet` = a flat thing with straight sides. */
-type Look = { src: string; w: number; h: number; sheet?: boolean };
-type Item = { look: number; at: Spot | null; zoom: number; angle: number };
+type Look = { src: string; w: number; h: number; sheet?: boolean; /** There is more in the picture than the work, so its size is only about right. */ rough?: boolean };
+type Item = { look: number; at: Spot | null; zoom: number; angle: number; /** Lying on its back, as a plate does. */ lie?: boolean };
+/** How much of its height a lying thing shows, seen from the side. */
+const LYING = 0.3;
+/** 29,7 is how half the world writes it. */
+const cmOf = (s: string) => Number(s.replace(",", "."));
+export const sizeOf = (l: Row) => (Number(l.specs?.w) > 0 && Number(l.specs?.h) > 0 ? `${Number(l.specs.w)} × ${Number(l.specs.h)}` : "");
+/** How many come together: as the artist filled it in, or as the title says. */
+export const countOf = (l: { title?: string; specs?: Record<string, unknown> | null }) => { const t = /(?:set of|pack of|ชุด|แพ็ก)\s*(\d+)|(\d+)\s*(?:ดวง|ชิ้น|ใบ|pcs)/i.exec(l.title ?? ""), n = Number(l.specs?.pieces) || Number(t?.[1] ?? t?.[2]) || 0; return n <= 100 ? n : 0; };
 const apart = (a: Spot, b: Spot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const slant = (a: Spot, b: Spot) => (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI;
 const between = (least: number, v: number, most: number) => Math.max(least, Math.min(most, v));
-const ratioOf = async (src: string) => { const p = new Image(); p.src = src; await p.decode(); return p.naturalWidth / p.naturalHeight; };
+export const ratioOf = async (src: string) => { const p = new Image(); p.src = src; await p.decode(); return p.naturalWidth / p.naturalHeight; };
+/** A flat thing in the shape its picture has, never stretched: as large as the size it is listed with, lying or upright. */
+export function asListed(ratio: number, w: number, h: number): { w: number; h: number; rough?: boolean } {
+  const [W, H] = off(ratio, w / h) <= off(ratio, h / w) ? [w, h] : [h, w], d = off(ratio, W / H), long = Math.max(w, h);
+  if (d < 0.02) return { w: W, h: H };
+  if (d < 0.25) return { w: Math.sqrt(W * H * ratio), h: Math.sqrt((W * H) / ratio) };
+  return { w: ratio >= 1 ? long : long * ratio, h: ratio >= 1 ? long / ratio : long, rough: true };
+}
+/** The stickers on a sheet at their own size. `ratio` = the shape of the picture: the sheet itself, or the stickers with any room around them. */
+export function onSheet(pieces: Piece[], ratio: number, w: number, h: number): Look[] {
+  const [W, H] = off(ratio, w / h) <= off(ratio, h / w) ? [w, h] : [h, w], ends = (i: 0 | 1, size: (p: Piece) => number) => Math.max(...pieces.map((p) => p.at[i] + size(p))) - Math.min(...pieces.map((p) => p.at[i]));
+  const k = off(ratio, W / H) < 0.15 ? W : Math.min(W / ends(0, (p) => p.part), H / ends(1, (p) => (p.part * p.h) / p.w));
+  return pieces.map((p) => ({ src: p.src, w: p.part * k, h: (p.part * k * p.h) / p.w }));
+}
 
 const FLAT = new Set(["book", "card"]);
+/** They hang, but not as a straight sheet: tassels and a rod, a round mirror. */
+export const SHAPED = new Set(["textile", "object"]);
 /** What to show of it: the pictures the artist made for this, or the cover with its background taken away. */
-function useLooks(l: Row, place: Place, all: string[], [w, h]: readonly [number, number]): [Look[], boolean] {
-  const views = all.slice(0, PLACES[place].most), plain: Look = { src: l.image, w, h, sheet: true };
-  const [found, setFound] = useState<{ key: string; looks: Look[] } | null>(null);
-  const key = `${l.image.slice(-80)} ${w} ${h} ${views.map((v) => v.length)}`;
+function useLooks(l: Row, place: Place, all: string[], [w, h]: readonly [number, number]): { looks: Look[]; state: "busy" | "slow" | "failed" | ""; again: () => void } {
+  const views = all.slice(0, PLACES[place].most), plain: Look = { src: l.image, w, h, rough: true };
+  const [found, setFound] = useState<{ key: string; looks: Look[]; failed?: boolean } | null>(null), [slow, setSlow] = useState(""), [tries, setTries] = useState(0);
+  const key = `${l.image.length} ${l.image.slice(-80)} ${w} ${h} ${views.map((v) => `${v.length}${v.slice(-20)}`)} ${tries}`;
   useEffect(() => {
     let live = true;
-    const say = (looks: Look[]) => live && setFound({ key, looks });
+    const say = (looks: Look[], failed?: boolean) => live && setFound({ key, looks, failed }), late = setTimeout(() => live && setSlow(key), 10000);
     void (async () => {
-      const what = String(l.specs?.what ?? ""), count = Number(l.specs?.pieces) || 0, one = Number(/\d+(\.\d+)?/.exec(String(l.specs?.each ?? ""))?.[0]) || 0;
-      /** A flat thing has the size it is listed with, lying or upright as it is in the picture. */
-      const sheet = (src: string, r: number): Look => { const [W, H] = Math.abs(Math.log(r / (w / h))) <= Math.abs(Math.log((r * w) / h)) ? [w, h] : [h, w]; return Math.abs(Math.log(r / (W / H))) < 0.2 ? { src, w: W, h: H, sheet: true } : { src, w: r >= 1 ? Math.max(w, h) : Math.max(w, h) * r, h: r >= 1 ? Math.max(w, h) / r : Math.max(w, h), sheet: true }; };
+      const what = String(l.specs?.what ?? ""), count = countOf(l), one = Number(/\d+(\.\d+)?/.exec(String(l.specs?.each ?? ""))?.[0]) || 0, cloth = SHAPED.has(l.category);
+      const sheet = (src: string, ratio: number): Look => ({ src, ...asListed(ratio, w, h), sheet: true });
+      const hung = async (src: string): Promise<Look> => {
+        // Cut by the artist already, or not yet.
+        const x = src.startsWith("data:image/webp") ? { src, ratio: await ratioOf(src), near: true, whole: false } : await hanging(src, w / h, cloth);
+        return cloth && !x.whole ? { src: x.src, ...within(x.ratio) } : { ...sheet(x.src, x.ratio), ...(x.near ? {} : { rough: true }) };
+      };
+      /** A cloth with its rod and tassels: inside the size it is listed with. */
+      const within = (ratio: number) => (ratio > w / h ? { w, h: w / ratio } : { w: h * ratio, h });
       /** The stickers of a sheet, or the pins on a card, one by one. */
       const apartOf = async (src: string): Promise<Look[]> => {
         const pin = place === "bag" && /pin/i.test(what);
         if (!pin && place !== "thing") return [];
         const pieces = await sheetPieces({ src }, count || undefined);
-        if (!pieces.length || (pieces.length < 2 && !pin && count !== 1)) return [];
-        // A pin is listed by its own size, a sheet by the sheet's.
-        // Pins that touch come as one, so the short side is a pin.
-        const k = pin || count === 1 ? Math.max(w, h) / Math.max(...pieces.map((p) => (pin ? Math.min(p.w, p.h) : Math.max(p.w, p.h)))) : 0;
-        return pieces.map((p) => (k ? { src: p.src, w: p.w * k, h: p.h * k } : { src: p.src, w: p.part * w, h: (p.part * w * p.h) / p.w }));
+        if (!pieces.length || (pieces.length < 2 && count !== 1 && !pin)) return [];
+        if (!pin && count !== 1) return onSheet(pieces, await ratioOf(src), w, h);
+        // A pin is listed by its own size, a sheet by the sheet's. Pins that touch come as one, so the short side is a pin.
+        const k = Math.max(w, h) / Math.max(...pieces.map((p) => (pin ? Math.min(p.w, p.h) : Math.max(p.w, p.h))));
+        return pieces.map((p) => ({ src: p.src, w: p.w * k, h: p.h * k }));
       };
       if (views.length) {
         const each = place === "thing" && count > 1 ? one || w / 3 : 0;
         return say((await Promise.all(views.map(async (src): Promise<Look[]> => {
+          if (place === "wall") return [await hung(src)];
           const several = await apartOf(src), r = await ratioOf(src);
           if (several.length) return several;
+          // One sticker, unless it has the shape of the whole sheet.
+          if (each && off(w / h, 1) > 0.15 && off(r, w / h) < 0.06) return [{ src, w, h: w / r }];
           if (each) return [{ src, w: r >= 1 ? each : each * r, h: r >= 1 ? each / r : each }];
-          return [place === "wall" ? { ...sheet(src, r), sheet: undefined } : what === "Bag" ? { src, w, h: w / r } : { src, w: h * r, h }];
+          return [place === "thing" ? { src, ...within(r) } : what === "Bag" ? { src, w, h: w / r } : { src, w: h * r, h }];
         }))).flat());
       }
-      // A picture with the sheet's own shape is the work and nothing else.
-      if (place === "wall" && Math.abs(Math.log((await ratioOf(l.image)) / (w / h))) < 0.04) { const c = await cutOut(l.image).catch(() => null); return say([c?.flat && c.fill * c.w * c.h > 0 && !c.doubtful && c.flat.w > 200 ? sheet(c.flat.src, c.flat.w / c.flat.h) : plain]); }
+      if (place === "wall") return say([await hung(l.image)]);
+      // The sheet itself first: once its background is gone, so is the colour that tells the stickers apart.
+      if (place === "thing") { const several = await apartOf(l.image); if (several.length > 1) return say(several); }
       const cut = await cutOut(l.image), r = cut.w / cut.h, flat = cut.flat;
       if (cut.doubtful) return say([plain]);
       const several = await apartOf(flat?.src ?? cut.src);
       if (several.length) return say(several);
-      if (flat && (place === "wall" || place === "thing" || place === "rail" || FLAT.has(l.category))) return say([sheet(flat.src, flat.w / flat.h)]);
-      if (place === "wall" && cut.fill < 0.86 && l.category !== "textile") return say([plain]);
+      if (flat && (place === "thing" || place === "rail" || FLAT.has(l.category))) return say([sheet(flat.src, flat.w / flat.h)]);
       // Turned a little in the photo or not, it keeps its real height. A bag's height leaves its handles out.
-      say([place === "wall" || place === "thing" || what === "Bag" ? { src: cut.src, w, h: w / r } : { src: cut.src, w: h * r, h }]);
-    })().catch(() => say([plain]));
-    return () => void (live = false);
+      say([place === "thing" ? { src: cut.src, ...within(r) } : what === "Bag" ? { src: cut.src, w, h: w / r } : { src: cut.src, w: h * r, h }]);
+    })().catch(() => say([plain], true)).finally(() => clearTimeout(late));
+    return () => { live = false; clearTimeout(late); };
   }, [key]);
-  return found?.key === key ? [found.looks, false] : [[plain], true];
+  const done = found?.key === key ? found : null;
+  return { looks: done?.looks ?? [{ ...plain, rough: undefined }], state: !done ? (slow === key ? "slow" : "busy") : done.failed ? "failed" : "", again: () => setTries(tries + 1) };
 }
 
 /** What is on the screen as a picture file, made in the browser: nothing is sent or kept. */
@@ -175,34 +207,38 @@ async function savePicture(from: SVGSVGElement, title: string) {
  * The work at its real size in a drawn place, or on a photo of the person's own. The photo stays in this page: nothing is
  * sent, and closing forgets it. `views` = the artist's own pictures for this.
  */
-export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; variants: Row[]; views?: string[]; onClose: () => void; /** The way to the cart, for a buyer. */ buy?: ReactNode }) {
+export function InPlace({ l, variants, views = [], onClose, buy, size: asked, onSize }: { l: Row; variants: Row[]; views?: string[]; onClose: () => void; /** The size picked on the work's page, and the way back to it. */ size?: string; onSize?: (size: string) => void; /** The way to the cart for the size in view. */ buy?: (size: string) => ReactNode }) {
   const { act } = useApp();
   const place = placeOf(l) as Place, words = PLACES[place];
-  const sizes = [...new Map([l, ...variants].filter((v) => v.specs?.w > 0 && v.specs?.h > 0).map((v) => [`${Number(v.specs.w)} × ${Number(v.specs.h)}`, [Number(v.specs.w), Number(v.specs.h)] as const])).entries()].sort((a, b) => a[1][0] - b[1][0]);
-  const [size, setSize] = useState(`${Number(l.specs.w)} × ${Number(l.specs.h)}`);
-  const real = sizes.find(([k]) => k === size)![1];
-  const [looks, busy] = useLooks(l, place, views, real);
+  const sizes = [...new Map([l, ...variants].filter(sizeOf).map((v) => [sizeOf(v), [Number(v.specs.w), Number(v.specs.h)] as const])).entries()].sort((a, b) => a[1][0] - b[1][0]);
+  const [size, setSize] = useState(asked || sizeOf(l));
+  const real = (sizes.find(([k]) => k === size) ?? sizes[0])[1];
+  const { looks, state, again } = useLooks(l, place, views, real);
   const rooms = Object.entries(ROOMS).filter(([, r]) => r.on.includes(place));
   const [room, setRoom] = useState(() => (place === "wall" ? (Math.max(...real) <= 45 ? "near" : "sofa") : place === "table" && Math.max(...real) <= 13 ? "close" : place === "bag" && Math.max(...real) <= 9 ? "clip" : rooms[0][0]));
   const [photo, setPhoto] = useState<Photo | null>(null);
   /** The size it came onto the photo with. */
   const [first, setFirst] = useState(1);
-  const [items, setItems] = useState<Item[]>([{ look: 0, at: null, zoom: 1, angle: 0 }]);
+  /** Plates lie, and a set of four is four of them. */
+  const plate = place === "table" && !views.length && /plate|dish|tray|จาน|ถาด/i.test(`${l.title} ${l.specs.what ?? ""}`) && off(real[0], real[1]) < 0.6, set = place === "table" && ["ceramic", "object"].includes(l.category) ? between(1, countOf(l), 6) : 1;
+  const [items, setItems] = useState<Item[]>(() => Array.from({ length: set }, () => ({ look: 0, at: null, zoom: 1, angle: 0, lie: plate })));
   const [on, setOn] = useState(0);
   /** How they were left in every place. */
   const kept = useRef<Record<string, { items: Item[]; on: number }>>({});
-  const [rule, setRule] = useState<{ ends: [Spot, Spot]; cm: string } | null>(null);
+  const [rule, setRule] = useState<{ ends: [Spot, Spot]; cm: string; /** They put it on something. */ moved?: boolean } | null>(null);
   const own = room === "photo" ? photo : null, r = ROOMS[room] ?? ROOMS[rooms[0][0]];
   const many = place === "thing" || (place === "bag" && looks.length > 1 && !views.length), stands = place === "table" || place === "floor", turns = !stands && place !== "rail" && place !== "stand";
   const look = (i: Item) => looks[i.look] ?? looks[0];
   /** Its own width and height, and those of the upright box around it once it is turned. */
   const box = (i: Item) => {
-    const { w, h } = look(i), k = own ? i.zoom : 1, a = (i.angle * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const { w, h: up } = look(i), h = up * (i.lie ? LYING : 1), k = own ? i.zoom : 1, a = (i.angle * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
     return { w: w * k, h: h * k, W: (w * c + h * s) * k, H: (w * s + h * c) * k };
   };
-  const big = box(items[on]), now = items[on];
+  const big = box(items[on]), now = items[on], row = set > 1 ? items.length * big.W * 1.06 : big.W;
+  /** The top of what stands below a work on the wall. */
+  const over = ({ bed: 118, sofa: 90, near: 30, desk: 108 } as Record<string, number>)[room] ?? 84;
   // A work bigger than the room makes the room bigger, never the work smaller.
-  const wide = own?.wide ?? Math.max(r.wide, big.W + (stands ? 30 : place === "wall" ? 60 : 4)), high = own?.high ?? Math.max(r.high, big.H + (place === "wall" ? Math.max(40, r.eye - big.H / 2 + 20) : room === "shelf" ? 52 : 12));
+  const wide = own?.wide ?? Math.max(r.wide, row + (stands ? 30 : place === "wall" ? 60 : 4)), high = own?.high ?? Math.max(r.high, big.H + (place === "wall" ? Math.max(r.eye - big.H / 2, over + 8) + 14 : room === "shelf" ? 52 : 12));
   const clamp = ([x, y]: Spot, { W, H }: { W: number; H: number }): Spot => {
     // On a photo it may run over the edge, as long as its middle stays in the picture.
     if (own || place === "thing" || place === "bag") return [between(-wide / 2, x, wide / 2), between(0, y, high)];
@@ -213,20 +249,21 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
   };
   /** Where it is before anybody moves it. */
   const start = (b: { W: number; H: number }, k: number): Spot => {
-    if (own) return [k * 4, high * (stands ? 0.45 : place === "wall" ? 0.72 : 0.5)];
-    if (place === "wall") return [0, Math.max(r.eye, (room === "bed" ? 118 : room === "sofa" ? 90 : room === "near" ? 30 : 84) + b.H / 2 + 8)];
+    if (own) return [set > 1 ? (k - (items.length - 1) / 2) * b.W * 1.06 : k * 4, high * (stands ? 0.45 : place === "wall" ? 0.72 : 0.5)];
+    if (place === "wall") return [0, Math.max(r.eye, over + b.H / 2 + 8)];
     if (place === "floor") return [-128, b.H / 2];
     if (place === "rail") return [0, 161 - b.H / 2];
     if (place === "stand") return [0, 15.2 - b.H / 2];
     if (place === "bag") return /keyring|charm/i.test(String(l.specs.what)) ? (room === "clip" ? [-6, 19 - b.H / 2] : [-10, 50 - b.H / 2]) : room === "clip" ? [5, 8] : [6, 34];
+    if (set > 1) return [(k - (items.length - 1) / 2) * b.W * 1.06, b.H / 2];
     return [((k * 7) % 19) - (k ? 9 : 0), stands ? b.H / 2 : r.eye + (k ? ((k * 5) % 9) - 4 : 0)];
   };
   const spot = (i: Item, k: number) => { const b = box(i); return clamp(i.at ?? start(b, k), b); };
   /** The emptiest spot for one more sticker: on a thing, or around the last one on a photo. */
   const emptiest = (taken: Spot[], where = own ? null : r, [W, H] = [wide, high]): Spot => {
-    const [cx, cy] = taken[taken.length - 1], n = Math.max(big.W, big.H) * 2.4, [x0, x1, y0, y1] = where?.free ?? [cx - n, cx + n, cy - n, cy + n];
+    const [cx, cy] = taken[taken.length - 1], side = Math.max(big.W, big.H), n = side * (2 + taken.length * 0.3), [x0, x1, y0, y1] = where?.free ?? [cx - n, cx + n, cy - n, cy + n];
     let best: Spot = [cx, cy], far = -Infinity;
-    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { const p: Spot = [x0 + ((x1 - x0) * i) / 6, y0 + ((y1 - y0) * j) / 4], d = Math.min(...taken.map((t) => apart(t, p))) - apart(p, [cx, cy]) * 0.15; if (d > far && (where || (Math.abs(p[0]) < W * 0.46 && p[1] > H * 0.04 && p[1] < H * 0.96))) { far = d; best = p; } }
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { const p: Spot = [x0 + ((x1 - x0) * i) / 6, y0 + ((y1 - y0) * j) / 4], d = Math.min(...taken.map((t) => apart(t, p))) - apart(p, [cx, cy]) * (taken.length > 4 ? 0.03 : 0.15); if (d > far && (where || (Math.abs(p[0]) < W / 2 - side * 0.55 && p[1] > side * 0.55 && p[1] < H * 0.86 - side * 0.5))) { far = d; best = p; } }
     return best;
   };
   const change = (k: number, more: Partial<Item>) => setItems((all) => all.map((i, j) => (j === k ? { ...i, ...more } : i)));
@@ -236,13 +273,20 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
   const hold = useRef<{ how: "move"; dx: number; dy: number } | { how: "size"; from: number; zoom: number; tilt: number; angle: number } | { how: "rule"; end: 0 | 1; dx: number; dy: number } | null>(null);
   const resize = (z: number) => change(on, { zoom: between(LEAST, z, MOST) });
   /** The line is as long as they say, so the whole photo is that much bigger or smaller, and the work its real size. */
+  const span = rule ? apart(...rule.ends) : 0, long = cmOf(rule?.cm ?? ""), turnsInto = photo && span > 0 && long > 0 ? (photo.wide * long) / span : 0;
+  /** What is still wrong with the line, if anything. */
+  const wrong = !rule ? "" : !rule.moved ? "wait" : !(long > 0) ? "number" : span < Math.max(wide, high) * 0.04 ? "short" : turnsInto < 3 || turnsInto > 3000 ? "odd" : "";
   const measure = () => {
-    const long = Number(rule?.cm);
-    if (!rule || !photo || !(long > 0)) return;
-    const k = long / Math.max(0.01, apart(...rule.ends));
+    if (!rule || !photo || wrong) return;
+    const k = long / span;
     setPhoto({ ...photo, wide: photo.wide * k, high: photo.high * k, real: true });
     setItems(items.map((i, n) => { const [x, y] = spot(i, n); return { ...i, at: [x * k, y * k], zoom: 1 }; }));
     setFirst(1); setRule(null);
+  };
+  const stretch = (end: number, to: Spot) => setRule((was) => was && { ...was, moved: true, ends: was.ends.map((e, i) => (i === end ? [between(-wide / 2, to[0], wide / 2), between(0, to[1], high)] : e)) as [Spot, Spot] });
+  const endKeys = (e: KeyboardEvent, end: number) => {
+    const d = (wide / 200) * (e.shiftKey ? 8 : 1), by = ({ ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] } as Record<string, Spot>)[e.key];
+    if (by && rule) { e.preventDefault(); e.stopPropagation(); stretch(end, [rule.ends[end][0] + by[0], rule.ends[end][1] + by[1]]); }
   };
   const cm = (e: PointerEvent): Spot => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x, -p.y]; };
   const down = (e: PointerEvent<SVGSVGElement>) => {
@@ -262,7 +306,7 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
     const p = cm(e), g = hold.current;
     fingers.current.set(e.pointerId, p);
     const two = [...fingers.current.values()];
-    if (g?.how === "rule" && rule) setRule({ ...rule, ends: rule.ends.map((was, i) => (i === g.end ? [between(-wide / 2, p[0] - g.dx, wide / 2), between(0, p[1] - g.dy, high)] : was)) as [Spot, Spot] });
+    if (g?.how === "rule" && rule) stretch(g.end, [p[0] - g.dx, p[1] - g.dy]);
     if (g?.how === "move") change(on, { at: clamp([p[0] - g.dx, p[1] - g.dy], box(now)) });
     if (g?.how === "size" && g.from > 0) {
       if (two.length === 2) change(on, { ...(own ? { zoom: between(LEAST, (g.zoom * apart(two[0], two[1])) / g.from, MOST) } : {}), ...(many ? { angle: g.angle + slant(two[0], two[1]) - g.tilt } : {}) });
@@ -303,27 +347,47 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
       return { ...i, at, zoom: fresh?.zoom ?? 1 };
     }));
   };
-  const load = (file?: File) => file && void act(async () => {
-    const src = await shrink(file, 1800, 0.88), pic = new Image();
-    pic.src = src; await pic.decode();
-    const k = words.wide / Math.max(pic.naturalWidth, pic.naturalHeight), p = { src, wide: pic.naturalWidth * k, high: pic.naturalHeight * k };
-    const { w, h } = look(now), most = many || place === "bag" ? 0.4 : 0.7, z = between(LEAST, Math.min(1, (p.wide * most) / w, (p.high * most) / h), MOST);
-    setPhoto(p); setFirst(z); pick("photo", { photo: p, zoom: z });
-  });
+  const turn = useRef(0);
+  const load = (file?: File) => {
+    if (!file) return;
+    const mine = ++turn.current;
+    void act(async () => {
+      let src = await shrink(file, 1800, 0.88);
+      const pic = new Image(); pic.src = src; await pic.decode();
+      let W = pic.naturalWidth, H = pic.naturalHeight;
+      // The whole of a panorama is a strip too low to put anything on.
+      const part = W / H > 2.2 || H / W > 2.2;
+      if (part) { const c = document.createElement("canvas"), w = Math.min(W, H * 2), h = Math.min(H, W * 2); c.width = w; c.height = h; c.getContext("2d")!.drawImage(pic, (w - W) / 2, (h - H) / 2); src = c.toDataURL("image/jpeg", 0.88); W = w; H = h; }
+      // A photo picked after this one is the one they want.
+      if (mine !== turn.current) return;
+      const k = words.wide / Math.max(W, H), p: Photo = { src, wide: W * k, high: H * k, part };
+      const { w, h } = look(now), most = many || place === "bag" ? 0.4 : 0.7, z = between(LEAST, Math.min(1, (p.wide * most) / (w * set), (p.high * most) / h), MOST);
+      setPhoto(p); setFirst(z); pick("photo", { photo: p, zoom: z });
+    });
+  };
   const add = (label: string, icon: "camera" | "image", camera: boolean) => (
     <label className={`btn ghost file-btn${camera ? " by-touch" : ""}`}><span><Icon name={icon} />{label}</span><input type="file" accept="image/*" capture={camera ? "environment" : undefined} aria-label={label} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; e.target.blur(); load(file); }} /></label>
   );
   const grip = Math.max(wide, high) / 45, strip = own || (!r.below && r.back) ? 0 : r.below ? high * 0.14 : FLOOR;
   const [x, y] = spot(now, on);
   const spins = !many && place !== "wall" && looks.length > 1;
-  const canTurn = turns;
+  const asIs = items.every((i) => Math.abs(i.zoom - 1) < 0.005), rough = items.some((i) => look(i).rough);
+  const says = own ? (photo?.real && asIs ? (rough ? "about" : "true") : Math.abs(now.zoom - first) < 0.005 && !photo?.real ? "guess" : "yours") : rough ? "about" : "true";
+  const nameOf = (k: number) => `${l.title}${items.length > 1 ? ` ${k + 1}/${items.length}` : ""}`;
+  // A button that goes away takes the keyboard with it: on to the work, or the line.
+  const root = useRef<HTMLDivElement>(null), fresh = useRef(true);
+  useEffect(() => {
+    if (fresh.current) { fresh.current = false; return; }
+    if (document.activeElement === document.body) root.current?.querySelector<HTMLElement>(rule ? ".wall-end" : `.wall-work[data-i="${on}"]`)?.focus({ preventScroll: true });
+  }, [room, photo, !!rule, items.length, state]);
   return (
-    <Sheet title={words.title} sub={own && !photo?.real ? `${size} ${tx("ซม. ย่อขยายให้พอดีกับภาพ", "cm, sized by you")}` : `${size} ${tx("ซม. ขนาดจริงเทียบกับของรอบ ๆ", "cm, true to scale")}`} info="wall" look="wide" onClose={onClose}>
-      <div className="wall" data-place={place} data-busy={busy ? "" : undefined}>
-        <button type="button" className="wall-save" disabled={saving || busy} onClick={async () => { setSaving(true); await act(() => savePicture(svg.current!, l.title), tx("เซฟลงเครื่องแล้ว", "Saved to your device")); setSaving(false); }}><Icon name="save" />Save</button>
-        {own && !rule && <button type="button" className="wall-save wall-true" aria-label="Set the real size" aria-pressed={!!photo?.real} onClick={() => setRule({ ends: [[-wide * 0.2, high * 0.75], [-wide * 0.2, high * 0.3]], cm: "200" })}><Icon name="ruler" />Real size</button>}
-        {busy && <span className="wall-busy" role="status">{tx("กำลังตัดพื้นหลัง", "Cutting it out")}</span>}
-        <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + strip}`} role="img" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, ${r.name.toLowerCase()}`}
+    <Sheet title={words.title} sub={`${size} ${{ true: tx("ซม. ขนาดจริงเทียบกับของรอบ ๆ", "cm, true to scale"), about: tx("ซม. ขนาดโดยประมาณ", "cm, about this size"), guess: tx("ซม. ยังไม่ได้ตั้งขนาดจริง", "cm, not to scale yet"), yours: tx("ซม. คุณย่อขยายเอง", "cm, sized by you") }[says]}`} info="wall" look="wide" onClose={onClose}>
+      <div className="wall" ref={root} data-place={place} data-rule={rule ? "" : undefined} data-busy={state === "busy" || state === "slow" ? "" : undefined}>
+       <div className="wall-view">
+        {!rule && <button type="button" className="wall-save" aria-disabled={saving || undefined} onClick={async () => { if (saving) return; setSaving(true); await act(() => savePicture(svg.current!, l.title), tx("เซฟลงเครื่องแล้ว", "Saved to your device")); setSaving(false); }}><Icon name="save" /><span>Save</span></button>}
+        {own && !rule && <button type="button" className="wall-save wall-true" aria-label="Set the real size" aria-pressed={!!photo?.real} onClick={() => setRule({ ends: [[-wide * 0.2, high * 0.75], [-wide * 0.2, high * 0.3]], cm: ["wall", "floor", "rail"].includes(place) ? "200" : "29.7" })}><Icon name="ruler" /><span>Real size</span></button>}
+        {state === "failed" ? <button type="button" className="wall-busy" data-still="" onClick={again}>{tx("ตัดพื้นหลังไม่ได้", "Not cut out")} · <b>Try again</b></button> : state && <span className="wall-busy" role="status">{state === "slow" ? tx("เน็ตช้า ใช้ภาพปกไปก่อน", "Slow connection: the cover for now") : tx("กำลังตัดพื้นหลัง", "Cutting it out")}</span>}
+        <svg ref={svg} className={own ? "own" : undefined} viewBox={`${-wide / 2} ${-high} ${wide} ${high + strip}`} role="group" aria-label={own ? `${l.title}, on your photo` : `${l.title}, ${size} cm, ${r.name.toLowerCase()}`}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
           {own ? <image className="wall-photo" href={own.src} x={-wide / 2} y={-high} width={wide} height={high} /> : <>
             <rect x={-wide * 3} y={-high * 1.5} width={wide * 6} height={high * 1.5 + (strip ? 0 : high)} fill={r.back ?? "#f4f2ed"} />
@@ -334,43 +398,50 @@ export function InPlace({ l, variants, views = [], onClose, buy }: { l: Row; var
           {items.map((i, k) => {
             const b = box(i), v = look(i), [X, Y] = spot(i, k);
             return (
-              <g key={k} className="wall-work" data-i={k} tabIndex={0} role="button" aria-label={own ? tx("ลากเพื่อย้าย ปุ่มลูกศรก็ได้ + และ - ปรับขนาด", "Drag to move it, or use the arrow keys. + and - change the size") : tx("ลากเพื่อย้าย หรือใช้ปุ่มลูกศร", "Drag to move it, or use the arrow keys")} transform={`translate(${X} ${-Y})`} onFocus={() => setOn(k)} onKeyDown={(e) => keys(e, k)}>
+              <g key={k} className="wall-work" data-i={k} tabIndex={0} role="button" aria-label={`${nameOf(k)}. ${own ? tx("ลากเพื่อย้าย ปุ่มลูกศรก็ได้ + และ - ปรับขนาด", "Drag to move it, or use the arrow keys. + and - change the size") : tx("ลากเพื่อย้าย หรือใช้ปุ่มลูกศร", "Drag to move it, or use the arrow keys")}`} transform={`translate(${X} ${-Y})`} onFocus={() => setOn(k)} onKeyDown={(e) => keys(e, k)}>
                 {stands && <><ellipse cx={b.w * 0.03} cy={b.h / 2} rx={b.w * 0.52} ry={Math.max(b.w * 0.06, 0.3)} fill="#000" opacity=".13" /><ellipse cx={b.w * 0.02} cy={b.h / 2 - b.w * 0.01} rx={b.w * 0.4} ry={Math.max(b.w * 0.035, 0.2)} fill="#000" opacity=".2" /></>}
                 {place === "wall" && v.sheet && <rect x={-b.W / 2 + b.w * 0.02} y={-b.H / 2 + b.w * 0.03} width={b.W} height={b.H} fill="#000" opacity=".22" />}
-                <image href={v.src} x={-b.w / 2} y={-b.h / 2} width={b.w} height={b.h} transform={i.angle ? `rotate(${i.angle})` : undefined} preserveAspectRatio={v.sheet ? "none" : "xMidYMid meet"} />
-                {many && items.length > 1 && k === on && <rect className="wall-mark" x={-b.w / 2 - 0.3} y={-b.h / 2 - 0.3} width={b.w + 0.6} height={b.h + 0.6} rx=".4" transform={i.angle ? `rotate(${i.angle})` : undefined} />}
+                {i.lie ? <><ellipse cx="0" cy={b.w * 0.03} rx={b.w * 0.47} ry={b.h * 0.49} fill="#a9a296" /><image href={v.src} x={-b.w / 2} y={-b.h / 2 / LYING} width={b.w} height={b.h / LYING} transform={`scale(1 ${LYING})`} /></>
+                  : <image href={v.src} x={-b.w / 2} y={-b.h / 2} width={b.w} height={b.h} transform={i.angle ? `rotate(${i.angle})` : undefined} />}
+                {(many || set > 1) && items.length > 1 && k === on && <rect className="wall-mark" x={-b.w / 2 - 0.3} y={-b.h / 2 - 0.3} width={b.w + 0.6} height={b.h + 0.6} rx=".4" transform={i.angle ? `rotate(${i.angle})` : undefined} />}
               </g>
             );
           })}
           {own && rule && <g className="wall-rule">
             <path d={`M${rule.ends[0][0]} ${-rule.ends[0][1]}L${rule.ends[1][0]} ${-rule.ends[1][1]}`} strokeWidth={grip * 0.5} stroke="#282929" /><path d={`M${rule.ends[0][0]} ${-rule.ends[0][1]}L${rule.ends[1][0]} ${-rule.ends[1][1]}`} strokeWidth={grip * 0.25} stroke="#fff" />
-            {rule.ends.map(([X, Y], i) => <g key={i} transform={`translate(${X} ${-Y})`}><circle r={grip * 2.4} fill="#fff" opacity=".25" /><circle r={grip * 0.7} fill="#fff" stroke="#282929" strokeWidth={grip * 0.16} /></g>)}
+            {rule.ends.map(([X, Y], i) => <g key={i} className="wall-end" tabIndex={0} role="button" aria-label={tx(`ปลายเส้นข้างที่ ${i + 1} ใช้ปุ่มลูกศรเลื่อน`, `End ${i + 1} of the line. Move it with the arrow keys`)} onKeyDown={(e) => endKeys(e, i)} transform={`translate(${X} ${-Y})`}><circle r={grip * 2.4} fill="#fff" opacity=".25" /><circle r={grip * 0.7} fill="#fff" stroke="#282929" strokeWidth={grip * 0.16} /></g>)}
           </g>}
           {own && !rule && <g className="wall-grip" transform={`translate(${x + big.W / 2 + grip * 0.5} ${-y + big.H / 2 + grip * 0.5})`}><circle r={Math.min(grip * 2, Math.min(big.W, big.H) / 3 + grip * 0.8)} fill="transparent" /><circle r={grip * 0.8} fill="#fff" stroke="#282929" strokeWidth={grip * 0.16} /></g>}
         </svg>
+       </div>
+       <div className="wall-side">
         {own && rule && <div className="wall-measure">
           <p>{tx("ลากปลายเส้นสองข้างให้ตรงกับของที่รู้ขนาด", "Drag both ends onto something you know the size of")}</p>
           <div className="chips" role="group" aria-label="How long it is">{KNOWN.map(([name, n]) => <button type="button" key={name} aria-pressed={rule.cm === String(n)} onClick={() => setRule({ ...rule, cm: String(n) })}>{name}</button>)}</div>
-          <div className="row-2"><label><input inputMode="decimal" aria-label="Its length in cm" value={rule.cm} onChange={(e) => setRule({ ...rule, cm: e.target.value.replace(/[^\d.]/g, "") })} /><span>cm</span></label><Btn kind="line" onClick={() => setRule(null)}>Cancel</Btn><Btn disabled={!(Number(rule.cm) > 0)} onClick={measure}>Set</Btn></div>
+          <div className="row-2"><label><input inputMode="decimal" aria-label="Its length in cm" value={rule.cm} onChange={(e) => setRule({ ...rule, cm: e.target.value.replace(/[^\d.,]/g, "") })} /><span>cm</span></label><Btn kind="line" onClick={() => setRule(null)}>Cancel</Btn><Btn disabled={!!wrong} onClick={measure}>Set</Btn></div>
+          {rule.moved && (wrong === "short" || wrong === "odd") && <p className="warn" role="status">{wrong === "short" ? tx("เส้นสั้นไป เลือกของที่ใหญ่กว่านี้ในภาพ", "That line is too short. Use something larger in the photo") : tx(`แบบนี้ทั้งภาพจะกว้าง ${Math.round(turnsInto)} ซม. ลองดูตัวเลขอีกที`, `That makes the whole photo ${Math.round(turnsInto)} cm wide. Check the number`)}</p>}
         </div>}
-        {!rule && (own || canTurn || spins || many) && <div className="wall-size">
+        {!rule && (own || turns || spins || many || set > 1 || plate) && <div className="wall-size">
           {own && <button type="button" className="round soft" aria-label="Back to the first size" title="Back to the first size" disabled={Math.abs(now.zoom - first) < 0.005} onClick={() => resize(first)}><Icon name="undo" /></button>}
-          {own && <label><span>Size</span><input type="range" min={Math.log(LEAST)} max={Math.log(MOST)} step="0.01" value={Math.log(now.zoom)} aria-label="Size of the work" onChange={(e) => resize(Math.exp(Number(e.target.value)))} /></label>}
-          {canTurn && <button type="button" className="round soft" aria-label="Turn 90°" title="Turn 90°" onClick={() => change(on, { angle: (Math.round(now.angle / 90) * 90 + 90) % 360 })}><Icon name="turn" /></button>}
-          {items.length > 1 && <button type="button" className="round soft" aria-label="Take this one off" title="Take this one off" onClick={() => { setItems(items.filter((_, i) => i !== on)); setOn(Math.max(0, on - 1)); }}><Icon name="trash" /></button>}
+          {own && <label><span>Size</span><input type="range" min={Math.log(LEAST)} max={Math.log(MOST)} step="0.01" value={Math.log(now.zoom)} aria-label="Size of the work" aria-valuetext={`${Math.round(big.w * 10) / 10} × ${Math.round(big.h * 10) / 10} cm`} onChange={(e) => resize(Math.exp(Number(e.target.value)))} /></label>}
+          {plate && <button type="button" className="link" onClick={() => setItems(items.map((i) => ({ ...i, lie: !now.lie, at: null })))}>{now.lie ? "Stand up" : "Lay flat"}</button>}
+          {turns && <button type="button" className="round soft" aria-label="Turn 90°" title="Turn 90°" onClick={() => change(on, { angle: (Math.round(now.angle / 90) * 90 + 90) % 360 })}><Icon name="turn" /></button>}
+          {items.length > 1 && <small role="status" aria-label={`${items.length} ${many ? "stickers" : "pieces"}`}>{many ? `${items.length}/20` : `${items.length} pcs`}</small>}
+          {(many || items.length > 1) && <button type="button" className="round soft" disabled={items.length < 2} aria-label="Take this one off" title="Take this one off" onClick={() => { setItems(items.filter((_, i) => i !== on)); setOn(Math.max(0, on - 1)); }}><Icon name="trash" /></button>}
           {spins && <button type="button" className="round soft" aria-label="Show another side" title="Show another side" onClick={() => change(on, { look: (now.look + 1) % looks.length })}><Icon name="spin" /><small>{now.look + 1}/{looks.length}</small></button>}
         </div>}
         {many && !rule && <div className="wall-more" role="group" aria-label={tx("แปะเพิ่ม", "Add another")}>
-          {looks.map((v, i) => <button type="button" key={i} aria-label={`Add sticker ${i + 1}`} disabled={busy || items.length >= 20} onClick={() => { setItems([...items, { look: i, at: emptiest(items.map(spot)), zoom: own ? now.zoom : 1, angle: ((items.length * 37) % 30) - 15 }]); setOn(items.length); }}><img src={v.src} alt="" /><Icon name="plus" /></button>)}
+          {looks.map((v, i) => <button type="button" key={i} aria-label={`Add sticker ${i + 1}`} disabled={!!state || items.length >= 20} onClick={() => { setItems([...items, { look: i, at: emptiest(items.map(spot)), zoom: own ? now.zoom : 1, angle: ((items.length * 37) % 30) - 15 }]); setOn(items.length); }}><img src={v.src} alt="" /><Icon name="plus" /></button>)}
         </div>}
         {!rule && <div className="wall-pick">
           <div className="wall-add">{add("Take a photo", "camera", true)}{add("Upload", "image", false)}</div>
-          {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => setSize(k)}>{k} cm</button>)}</div>}
+          {sizes.length > 1 && <div className="chips" role="group" aria-label="Size">{sizes.map(([k]) => <button type="button" key={k} aria-pressed={k === size} onClick={() => { setSize(k); onSize?.(k); }}>{k} cm</button>)}</div>}
           {(photo || rooms.length > 1) && <div className="chips" role="group" aria-label="Place">{photo && <button type="button" aria-pressed={!!own} onClick={() => pick("photo")}>Your photo</button>}{rooms.map(([k, v]) => <button type="button" key={k} aria-pressed={k === room} onClick={() => pick(k)}>{v.name}</button>)}</div>}
-          <small>{own ? tx("ภาพอยู่ในเครื่องคุณเท่านั้น ปิดแล้วหายไป", "The photo stays on your device and is gone when you close this") + (photo?.real ? "" : tx(" ขนาดยังเป็นการเดา กด Real size เพื่อตั้งให้ตรง", ". Its scale is a guess: press Real size to set it")) : `${tx(...r.say)} · ${tx(...words.photo)}`}</small>
-          {buy && <div className="wall-buy">{buy}</div>}
+          <small>{own ? tx("ภาพอยู่ในเครื่องคุณเท่านั้น ปิดแล้วหายไป", "The photo stays on your device and is gone when you close this") + (photo?.part ? tx(" ภาพยาวมาก เราใช้ช่วงกลาง", ". It is very long, so this is the middle of it") : "") + (photo?.real ? "" : tx(" ขนาดยังเป็นการเดา กด Real size เพื่อตั้งให้ตรง", ". Its scale is a guess: press Real size to set it")) : `${tx(...r.say)} · ${tx(...words.photo)} ${tx("ภาพไม่ออกจากเครื่องคุณ", "(it never leaves your device)")}`}</small>
         </div>}
+       </div>
       </div>
+      {!rule && buy?.(size) && <div className="wall-buy">{buy(size)}</div>}
     </Sheet>
   );
 }

@@ -34,6 +34,15 @@ export function isChunkLoadError(err: unknown): boolean {
  * Vite fires `vite:preloadError` when any dynamic import 404s (stale tab after a deploy, e.g. Sentry
  * "Failed to fetch dynamically imported module .../CollabDialog-*.js"). Reload once to pick up the new build.
  */
+let optional = 0;
+/** Runs imports the page can do without: when one fails, the page stays and the caller deals with it. */
+export function withoutChunkReload<T extends readonly Promise<unknown>[]>(start: () => T): T {
+  optional++;
+  const imports = start();
+  void Promise.allSettled(imports).then(() => optional--);
+  return imports;
+}
+
 export function installChunkReload() {
   // A page that stays up 30 s after loading is healthy: allow one more reload for the next deploy.
   window.setTimeout(() => {
@@ -44,6 +53,7 @@ export function installChunkReload() {
     }
   }, 30_000);
   window.addEventListener("vite:preloadError", (event) => {
+    if (optional) return;
     try {
       if (sessionStorage.getItem(RELOAD_KEY)) return; // already reloaded once: let the error surface
       sessionStorage.setItem(RELOAD_KEY, "1");

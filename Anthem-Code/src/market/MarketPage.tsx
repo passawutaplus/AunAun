@@ -245,7 +245,9 @@ function Shell({ m }: { m: Remote }) {
     // Shown again each time, so it lies above a sheet that is open.
     toastBox.current?.hidePopover();
     toastBox.current?.showPopover();
-    const t = setTimeout(() => setSay(null), 3200);
+    const inside = [...document.querySelectorAll("dialog[open] .said")].pop();
+    if (inside) inside.textContent = say.text;
+    const t = setTimeout(() => { setSay(null); if (inside) inside.textContent = ""; }, 3200);
     return () => clearTimeout(t);
   }, [say]);
 
