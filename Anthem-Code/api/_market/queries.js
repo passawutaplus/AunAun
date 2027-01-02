@@ -33,7 +33,8 @@ export const QUERIES = {
   // Between a buyer and a shop: $1 = me, $2 = as a buyer?
   threads: `select x.*, case when $2 then s.name else p.name end name, case when $2 then (select avatar from people a where a.id = s.id) else p.avatar end avatar, (select l.image from listings l where l.shop_id = x.shop_id and l.status = 'active' and l.for_buyer is null and l.variant_of is null order by l.created_at limit 1) image
     from (select distinct on (buyer_id, shop_id) buyer_id, shop_id, body, photo <> '' has_photo, sender, at, id,
-      (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread
+      (select count(*)::int from messages u where u.buyer_id = m.buyer_id and u.shop_id = m.shop_id and u.sender <> $1 and not u.read) unread,
+      (select t.body from messages t where t.buyer_id = m.buyer_id and t.shop_id = m.shop_id and t.sender <> $1 order by t.id desc limit 1) theirs
       from messages m where case when $2 then buyer_id else shop_id end = $1 order by buyer_id, shop_id, id desc) x
     join shops s on s.id = x.shop_id join people p on p.id = x.buyer_id order by x.id desc`,
   thread: `select m.id, m.sender, m.body, m.photo <> '' has_photo, m.listing_id, m.read, m.at, to_jsonb(m)->'card' card, l.title, l.image, l.price_satang, l.shipping_satang, l.for_buyer is not null offer, l.sold > 0 bought, l.status = 'active' open, w.price_satang usual, l.offer_of, w.edition_total - w.sold < 1 gone, l.options from messages m left join listings l on l.id = m.listing_id left join listings w on w.id = l.offer_of where m.buyer_id = $1 and m.shop_id = $2 order by m.id desc limit 200`,

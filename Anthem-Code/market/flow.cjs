@@ -179,7 +179,7 @@ const SAMPLE = "Use a sample photo (preview)";
   await page.getByLabel("Account number").fill("0112223334"); await shot("apply-bank"); await press("Next"); await page.locator(".check input").check(); await shot("apply-review"); await press("Send for review"); await says("Sent for review");
   await shot("in-review"); if (await page.locator(".tabs").count()) problems.push("shop tools while in review");
   await as("admin"); await shot("admin-review"); await confirm("Approve", "Approve"); await says("Approved");
-  await as("ploy"); await page.locator(".tabs").waitFor(); await shot("shop-open");
+  await as("ploy"); await page.locator(".tabs:visible, .store-go:visible").first().waitFor(); await shot("shop-open");
   // The form. Computers: one long page. Phones: a section at a time, each a page of its own.
   const add = async () => { await page.getByRole("button", { name: "Add a work", exact: true }).last().click(); await page.locator(".listing").waitFor(); };
   const part = async (key) => { const p = page.locator(`[data-part="${key}"]`); if (phone) await p.locator(".part-row").click(); return p; };
