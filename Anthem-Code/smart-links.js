@@ -27,6 +27,8 @@ export const LINKS = {
   bs: { source: "buttersugar", medium: "social", campaign: "launch2027", page: "Buttersugar" },
   // Freelancer "su" posting the 30 s launch video in Facebook groups (owner, 2027-01-02).
   su: { source: "su", medium: "social", campaign: "launch-video", page: "su (ฟรีแลนซ์)" },
+  // TikTok comments and bio, short enough to type by hand (owner, 2027-01-02).
+  tt: { source: "tiktok", medium: "social", campaign: "launch-video", page: "TikTok" },
   // Next page, for example:
   //   gc: { source: "groundcontrol", medium: "social", campaign: "launch2027", page: "GroundControl" },
 };
