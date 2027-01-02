@@ -347,6 +347,12 @@ html.sc-wk-open:not(.sc-wk-closing) .sc-app .sc-tb {
   flex-wrap: wrap;
 }
 
+.sc-app .wk-ai {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--sc-ink-3-text, #6B6B68);
+}
+
 .sc-app .wk-clink {
   height: 36px;
   padding: 0 14px;

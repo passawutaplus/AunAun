@@ -33,7 +33,7 @@ import SharePanel from "../work/SharePanel";
 import WorkComments from "../work/WorkComments";
 import { ConfirmBox, MoreMenu, ReportBox, type MenuItem } from "../work/WorkMenu";
 import { useBlockPerson, useHiddenWorks, useImageLikes, useOwnerWorks, useWork, useWorkCatalog, useWorkCredits } from "../work/useWork";
-import { formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
+import { aiLine, formatCount, licenceLine, neighbour, pickSimilar, workDateLine } from "../work/workContent";
 import { useDeleteWork } from "../studio/useStudio";
 import { loginHref } from "../lib/loginHref";
 import LoadError from "../shell/LoadError";
@@ -496,6 +496,7 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
   // Awards of the work (anthem.projects.awards; missing before its migration).
   const awards = parseAwards(row.awards);
   const licence = licenceLine(row.license_type, handle);
+  const ai = aiLine(row.ai_assisted, row.ai_disclosure_note);
 
   const tile = (w: ShowcaseRow, withArtist: boolean) => {
     const cover = w.cover_url || w.gallery_urls?.[0] || "";
@@ -667,7 +668,12 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
                 </div>
               ) : null}
 
-              {text ? <p className="wk-desc">{text}</p> : null}
+              {text || ai ? (
+                <div className="wk-desc">
+                  {text}
+                  {ai ? <p className="wk-ai">{ai}</p> : null}
+                </div>
+              ) : null}
 
               {igUrl || mailUrl || webUrl ? (
                 <div className="wk-contact">

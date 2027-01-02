@@ -161,6 +161,9 @@ export async function saveWork(id: string, ownerId: string, fields: WorkWrite, o
     ({ error } = await write(rest));
   }
   if (error) throw error;
+  if (fields.status === "Published") {
+    void import("@/lib/picturePrint").then((m) => m.checkCopiedPictures(id, [fields.cover_url, ...fields.gallery_urls])).catch(() => undefined);
+  }
 }
 
 /** Upload's fields that `getWork` does not read (licence terms, AI disclosure, attachments, credited people). */

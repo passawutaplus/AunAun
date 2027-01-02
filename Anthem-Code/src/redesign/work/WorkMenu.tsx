@@ -230,10 +230,11 @@ export function ConfirmBox({
 
 /** Reasons the review team sorts by (the old dialog's list; the RPC takes these codes). */
 const REASONS: { key: WorkReportReason; label: WorkKey }[] = [
+  // First: what artists worry about most (owner 2027-01-02). The field below then asks for the original.
+  { key: "copyright", label: "wmCopyright" },
   { key: "spam", label: "wmSpam" },
   { key: "harassment", label: "wmHarassment" },
   { key: "nsfw", label: "wmNsfw" },
-  { key: "copyright", label: "wmCopyright" },
   { key: "scam", label: "wmScam" },
   { key: "impersonation", label: "wmImpersonation" },
   { key: "other", label: "wmOther" },
@@ -301,7 +302,7 @@ export function ReportBox({
         ))}
       </div>
       <label className="wk-dlg-field">
-        <span>{tw("wmDetails")}</span>
+        <span>{tw(reason === "copyright" ? "wmCopiedDetails" : "wmDetails")}</span>
         <textarea rows={3} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
       </label>
       {canBlock ? (
