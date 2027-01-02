@@ -1105,6 +1105,8 @@
   .sheet:not(.page) .sheet-in > .acts:has(+ .said), .send-body > .acts:last-child { position: sticky; z-index: 3; bottom: 0; margin: 14px -26px -26px; padding: 20px 26px 22px; background: linear-gradient(transparent, var(--card) 14px); }
   .sheet header:not(:has(.th)) { align-items: center; }
   .sheet:has(.send-tabs) > .sheet-in { display: flex; flex-direction: column; height: min(78dvh, 660px); } .sheet.wide:has(.send-tabs) { width: min(720px, calc(100vw - 24px)); } .send-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: none; } .send-body > * { flex: none; } .send-body > .set-pick { flex: 0 1 auto; min-height: 0; max-height: none; } .send-body > .acts:last-child { margin: auto 0 0; padding: 20px 0 0; }
+  .own .qty > .dots { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; } .own .qty > .dots svg { width: 22px; height: 22px; } .own .qty > .link { min-height: 44px; }
+  .work-menu { margin: 0; padding: 0; list-style: none; } .work-menu li + li { border-top: 1px solid var(--divider); } .work-menu button { display: grid; gap: 2px; align-content: center; width: 100%; min-height: 60px; padding: 10px 0; text-align: left; } .work-menu b { font-weight: 500; } .work-menu small { color: var(--ink-2); }
   .send-tabs label { position: relative; text-align: center; cursor: pointer; } .send-tabs label input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
   .to-store, .part-name, .store-n, .store-go, .store-do { display: none; }
   @media (max-width: 999px), (hover: none) {

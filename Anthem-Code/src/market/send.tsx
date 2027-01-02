@@ -8,8 +8,8 @@ import { PickWorks } from "./storefront";
 import { Ask, Btn, errorText, Icon, Sheet, useApp, useRows, Wait } from "./ui";
 import { baht, tx } from "./words";
 
-type Tab = "works" | "posts" | "codes" | "replies" | "photo" | "offer";
-const TABS: [Tab, string, string][] = [["works", "Works", "image"], ["posts", "Posts", "user"], ["codes", "Coupons", "tag"], ["replies", "Replies", "chat"], ["photo", "Photo", "camera"], ["offer", "Offer", "card"]];
+type Tab = "works" | "codes" | "replies" | "photo" | "offer";
+const TABS: [Tab, string, string][] = [["works", "Works", "image"], ["codes", "Coupons", "tag"], ["replies", "Replies", "chat"], ["photo", "Photo", "camera"], ["offer", "Offer", "card"]];
 const MOST = 6;
 
 /** Behind the one + of a conversation: everything that can be sent besides words. A buyer sends works and photos. */
@@ -22,8 +22,7 @@ export function SendSheet({ buyer, shop, side, onText, onPhoto, onOffer, onClose
     <Sheet title="Send" look="wide" onClose={onClose}>
       <div className="send-tabs" data-n={tabs.length} role="tablist" aria-label="What to send" onKeyDown={(e) => { const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (by) ((by > 0 ? document.activeElement?.nextElementSibling : document.activeElement?.previousElementSibling) as HTMLElement | null)?.focus(); }}>{tabs.map(([k, name, icon]) => k === "photo" ? <label key={k}><i><Icon name={icon} /></i>{name}<input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void act(async () => onPhoto(await shrink(file))); }} /></label> : <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => (k === "offer" ? onOffer() : setTab(k))}><i><Icon name={icon} /></i>{name}</button>)}</div>
       <div className="send-body" role="tabpanel" aria-label={tabs.find((t) => t[0] === tab)?.[1]}>
-        {tab === "works" ? <Works shop={shop} onSend={(works) => send({ kind: "works", works })} />
-          : tab === "posts" ? <Posts onSend={(id) => send({ kind: "post", id })} />
+        {tab === "works" ? <Works shop={shop} onSend={(works) => send({ kind: "works", works })} onPost={side === "shop" ? (id) => send({ kind: "post", id }) : undefined} />
           : tab === "codes" ? <Coupons onSend={(code) => send({ kind: "code", code })} />
           : <Replies onPick={onText} />}
       </div>
@@ -31,17 +30,21 @@ export function SendSheet({ buyer, shop, side, onText, onPhoto, onOffer, onClose
   );
 }
 
-function Works({ shop, onSend }: { shop: string; onSend: (ids: string[]) => Promise<void> }) {
+/** `onPost` = the shop may also send a post from its profile: one more filter here. */
+function Works({ shop, onSend, onPost }: { shop: string; onSend: (ids: string[]) => Promise<void>; onPost?: (id: string) => Promise<void> }) {
   const works = useRows("worksOfShop", [shop]), cats = useRows("shopCats", [shop]) ?? [], deals = useDeals();
   const [on, setOn] = useState<string[]>([]), [words, setWords] = useState(""), [cat, setCat] = useState("");
   if (!works) return <Wait />;
-  if (!works.length) return <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>;
+  if (!works.length && !onPost) return <p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p>;
   const some = works.some((l) => deals?.has(l.id)), within = cat === "deals" ? works.filter((l) => deals?.has(l.id)) : cat ? works.filter((l) => cats.find((c) => c.id === cat)?.works.includes(l.id)) : works;
-  const chips: [string, string][] = [["", "All"], ...(some ? [["deals", "Hot deals"] as [string, string]] : []), ...cats.filter((c) => c.works.length).map((c) => [c.id, c.title] as [string, string])];
+  const chips: [string, string][] = [["", "All"], ...(onPost ? [["posts", "Posts"] as [string, string]] : []), ...(some ? [["deals", "Hot deals"] as [string, string]] : []), ...cats.filter((c) => c.works.length).map((c) => [c.id, c.title] as [string, string])];
+  const row = chips.length > 1 && <div className="chips slide">{chips.map(([k, name]) => <button type="button" key={k} aria-pressed={cat === k} onClick={() => setCat(k)}>{name}</button>)}</div>;
+  if (cat === "posts" && onPost) return <>{row}<Posts onSend={onPost} /></>;
+  if (!works.length) return <>{row}<p className="th">{tx("ยังไม่มีงานขาย", "Nothing on sale yet")}</p></>;
   return (
     <>
+      {row}
       {works.length > 8 && <input type="search" className="set-find" aria-label="Search works" placeholder="Search" value={words} onChange={(e) => setWords(e.target.value)} />}
-      {chips.length > 1 && <div className="chips slide">{chips.map(([k, name]) => <button type="button" key={k} aria-pressed={cat === k} onClick={() => setCat(k)}>{name}</button>)}</div>}
       <PickWorks works={find(within, { ...ALL, words, sold: true }).shown} on={on} onChange={setOn} most={MOST} />
       <div className="acts end"><Btn disabled={!on.length} onClick={() => onSend(on)}>{on.length ? `Send ${on.length} ${on.length > 1 ? "works" : "work"}` : tx("เลือกงาน", "Choose works")}</Btn></div>
     </>
