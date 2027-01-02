@@ -23,6 +23,8 @@
 		5A3C0E1F2B00000000000006 /* ShellWebFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3C0E1F2B00000000000007 /* ShellWebFeatures.swift */; };
 		5A3C0E1F2B0000000000000C /* ShellSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3C0E1F2B0000000000000D /* ShellSignIn.swift */; };
 		5A3C0E1F2B00000000000008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5A3C0E1F2B00000000000009 /* PrivacyInfo.xcprivacy */; };
+		5A3C0E1F2B000000000000E0 /* notif_general.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5A3C0E1F2B000000000000E1 /* notif_general.wav */; };
+		5A3C0E1F2B000000000000E2 /* notif_chat.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5A3C0E1F2B000000000000E3 /* notif_chat.wav */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +72,8 @@
 		5A3C0E1F2B00000000000007 /* ShellWebFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellWebFeatures.swift; sourceTree = "<group>"; };
 		5A3C0E1F2B0000000000000D /* ShellSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellSignIn.swift; sourceTree = "<group>"; };
 		5A3C0E1F2B00000000000009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5A3C0E1F2B000000000000E1 /* notif_general.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = notif_general.wav; sourceTree = "<group>"; };
+		5A3C0E1F2B000000000000E3 /* notif_chat.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = notif_chat.wav; sourceTree = "<group>"; };
 		5A3C0E1F2B0000000000000A /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -129,6 +133,8 @@
 				5A3C0E1F2B0000000000000D /* ShellSignIn.swift */,
 				5A3C0E1F2B00000000000004 /* InfoPlist.strings */,
 				5A3C0E1F2B00000000000009 /* PrivacyInfo.xcprivacy */,
+				5A3C0E1F2B000000000000E1 /* notif_general.wav */,
+				5A3C0E1F2B000000000000E3 /* notif_chat.wav */,
 				5A3C0E1F2B0000000000000A /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -247,6 +253,8 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				5A3C0E1F2B00000000000003 /* InfoPlist.strings in Resources */,
 				5A3C0E1F2B00000000000008 /* PrivacyInfo.xcprivacy in Resources */,
+				5A3C0E1F2B000000000000E0 /* notif_general.wav in Resources */,
+				5A3C0E1F2B000000000000E2 /* notif_chat.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -325,7 +333,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.samecor.app.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -348,7 +356,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.samecor.app.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -481,7 +489,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.samecor.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -504,7 +512,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.samecor.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";

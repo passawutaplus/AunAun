@@ -17,6 +17,8 @@ export const SKIP_KINDS = /^(admin_|asset_scan_)/;
 /** Kinds that buzz even during quiet hours: chat, hiring / jobs, collabs, money, identity, account safety. */
 export const URGENT_KINDS =
   /^(chat\.|hire|job|collab|kyc|wallet|cashout|topup|deposit|escrow|payment|payout|security|account)/;
+/** Jobs, collabs, money and account safety: always make a sound, even right after another notification. */
+export const alwaysSounds = (kind: string) => URGENT_KINDS.test(kind) && !kind.startsWith("chat.");
 /** Kinds collected into one evening summary instead of one push each. */
 export const DIGEST_KINDS = /^(social\.)?follow$/;
 /** Pushed at the 20:00 round instead of right away (the bell row keeps folding until then). */
@@ -167,6 +169,8 @@ export type PushPayload = {
   chat?: { conversationId: string; senderName: string; senderAvatar?: string };
   /** Red number on the app icon (unread notifications), filled in by deliverToUser. */
   badge_count?: number;
+  /** See alwaysSounds: skips the "one sound, then 30 s quiet" rule of the apps. */
+  always_sound?: boolean;
 };
 
 /** Unread notifications of a user (the number on the app icon), at most 99. */
@@ -297,6 +301,7 @@ export async function deliverToUser(
                   rich: {
                     style: payload.chat ? "chat" : "general",
                     ...(payload.tag ? { tag: payload.tag } : {}),
+                    ...(payload.always_sound ? { alert: "always" } : {}),
                     ...(payload.icon && payload.icon !== FALLBACK_ICON
                       ? { icon: payload.icon }
                       : {}),
@@ -332,6 +337,15 @@ export async function deliverToUser(
             image: payload.image,
             highPriority,
             badge,
+            // iOS 1.5.0+ has our own sounds in the app; older builds keep the phone's sound.
+            ...((sub.user_agent ?? "").includes("SamecorSounds")
+              ? {
+                  sound: payload.chat ? "notif_chat.wav" : "notif_general.wav",
+                  ...(payload.always_sound
+                    ? {}
+                    : { soundKey: payload.chat ? payload.tag : "general" }),
+                }
+              : {}),
             ...(payload.chat
               ? {
                   category: "CHAT_MESSAGE",

@@ -22,6 +22,7 @@ final class NotificationService: UNNotificationServiceExtension {
         let content = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
         bestAttempt = content
         let info = request.content.userInfo
+        if let key = info["sound_key"] as? String, !Self.takeSoundTurn(key) { content.sound = nil }
 
         let imageURL = Self.httpsURL(info["image"])
         let avatarURL = Self.httpsURL(info["sender_avatar"])
@@ -56,6 +57,23 @@ final class NotificationService: UNNotificationServiceExtension {
                 self.finish(with: content)
             }
         }
+    }
+
+    /// One sound, then quiet for 30 s with the same key (per chat; other notifications share "general").
+    /// The server leaves `sound_key` out for jobs and money, which always sound. Same rule as Android's takeSoundTurn.
+    private static let soundGap: TimeInterval = 30
+    private static let soundLock = NSLock()
+    private static func takeSoundTurn(_ key: String) -> Bool {
+        soundLock.lock()
+        defer { soundLock.unlock() }
+        let store = UserDefaults.standard
+        let now = Date().timeIntervalSince1970
+        var last = (store.dictionary(forKey: "samecor_last_sound") as? [String: Double]) ?? [:]
+        last = last.filter { now >= $0.value && now - $0.value < soundGap }
+        if last[key] != nil { return false }
+        last[key] = now
+        store.set(last, forKey: "samecor_last_sound")
+        return true
     }
 
     override func serviceExtensionTimeWillExpire() {
