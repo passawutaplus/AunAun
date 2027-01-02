@@ -1,10 +1,7 @@
-import { useSaveImage } from "@/lib/saveImageStore";
-
 /**
- * Artwork download protection (owner decisions 2027-01-01 / 01-02): the browser's own "save / drag / long-press" on
- * a work's picture is off, and a right-click or a long press opens our "Save image" instead, which gives a
- * watermarked copy (lib/artworkSave.ts). Pages keep showing the picture as uploaded, so a screenshot, or someone
- * who digs the file's address out of the page, still gets it without the mark.
+ * Artwork download protection (owner decision 2027-01-02): nobody can save a work's picture from the site. Right-click,
+ * drag and the phone's long-press menu are off, and there is no download button. Pages show the picture as uploaded,
+ * so a screenshot, or someone who digs the file's address out of the page, still gets it.
  *
  * Covers every <img>/<video> whose source is in the shared media bucket (directly or through the
  * Vercel image optimizer), so new screens are protected without touching each component.
@@ -27,10 +24,8 @@ export function isProtectedMedia(target: EventTarget | null): boolean {
   return PROTECTED_SOURCE.test(sourceOf(target));
 }
 
-/** A press on one of these is the page's own (a button, a field), or the element handles holds itself. */
+/** A press on one of these is the page's own (a button, a field). */
 const NOT_A_PICTURE = "button, input, textarea, select, [contenteditable]";
-/** Elements with their own press-and-hold (the work page's ring, the quick view, sorting): no second menu there. */
-export const OWN_HOLD = "[data-gesture], [data-own-hold]";
 
 /**
  * The protected picture under a press: the target itself, or the picture that a link or shade lies over (cards).
@@ -53,86 +48,13 @@ export function pictureAt(target: EventTarget | null, x: number, y: number): HTM
   return null;
 }
 
-const HOLD_MS = 450;
-const HOLD_SLOP = 10;
-
-/** Fingers: holding a picture opens the same menu (iPhone has no contextmenu event). */
-function installHold(): () => boolean {
-  let timer: number | undefined;
-  let start: { x: number; y: number; id: number } | null = null;
-  let heldAt = -Infinity;
-  const drop = () => {
-    window.clearTimeout(timer);
-    start = null;
-  };
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      const second = start !== null;
-      drop();
-      if (second || e.pointerType === "mouse" || !(e.target instanceof Element) || e.target.closest(OWN_HOLD)) return;
-      const img = pictureAt(e.target, e.clientX, e.clientY);
-      if (!img) return;
-      const { target, pointerId, pointerType, clientX: x, clientY: y } = e;
-      start = { x, y, id: pointerId };
-      timer = window.setTimeout(() => {
-        drop();
-        heldAt = Date.now();
-        navigator.vibrate?.(10);
-        // The press is ours now: whatever the page started with it (a tap, a swipe) is called off.
-        target.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId, pointerType }));
-        useSaveImage.getState().open({ src: sourceOf(img), x, y, touch: true, href: null });
-      }, HOLD_MS);
-    },
-    true,
-  );
-  document.addEventListener(
-    "pointermove",
-    (e) => {
-      if (start && e.pointerId === start.id && Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLOP) drop();
-    },
-    true,
-  );
-  document.addEventListener("pointerup", () => {
-    drop();
-    if (Date.now() - heldAt < 10_000) heldAt = Date.now(); // the click of this press follows right after
-  }, true);
-  document.addEventListener("pointercancel", drop, true);
-  document.addEventListener("scroll", drop, true);
-  // The click that ends the hold opens nothing. A tap in the menu itself starts with its own pointerdown.
-  document.addEventListener("pointerdown", () => (heldAt = -Infinity), true);
-  document.addEventListener(
-    "click",
-    (e) => {
-      if (Date.now() - heldAt > 400) return;
-      heldAt = -Infinity;
-      e.preventDefault();
-      e.stopPropagation();
-    },
-    true,
-  );
-  return () => start !== null || useSaveImage.getState().menu?.touch === true;
-}
-
 export function installImageGuard(): void {
   if (typeof document === "undefined") return;
-  const pressing = installHold();
-  let lastPointer = "mouse";
-  document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType), true);
   document.addEventListener(
     "contextmenu",
     (event) => {
-      const own = isProtectedMedia(event.target);
-      if (own) event.preventDefault();
-      if (lastPointer !== "mouse") {
-        if (pressing()) event.preventDefault(); // Android's own menu for the link over a held picture
-        return;
-      }
-      const img = pictureAt(event.target, event.clientX, event.clientY);
-      if (!img) return;
-      event.preventDefault();
-      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-      useSaveImage.getState().open({ src: sourceOf(img), x: event.clientX, y: event.clientY, touch: false, href: link?.href ?? null });
+      // Also a picture under a card's link: Chrome's menu for the link offers "Save image" for what is beneath it.
+      if (isProtectedMedia(event.target) || pictureAt(event.target, event.clientX, event.clientY)) event.preventDefault();
     },
     true,
   );

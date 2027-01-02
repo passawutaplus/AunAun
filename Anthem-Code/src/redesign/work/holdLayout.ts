@@ -10,30 +10,19 @@ const EDGE = 8;
  */
 export function holdLayout(x: number, y: number, n: number, vw: number, vh: number): { x: number; y: number }[] {
   const up = y > RADIUS + HOLD_BTN + EDGE;
-  const lean = x < vw * 0.3 ? 1 : x > vw * 0.7 ? -1 : 0;
+  let base = up ? -90 : 90;
+  const tilt = 45;
+  if (x < vw * 0.3) base += up ? tilt : -tilt;
+  else if (x > vw * 0.7) base += up ? -tilt : tilt;
   const half = HOLD_BTN / 2 + EDGE;
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-  const arc = (tilt: number, r: number) =>
-    Array.from({ length: n }, (_, k) => {
-      const a = (((up ? -90 + tilt : 90 - tilt) + (k - (n - 1) / 2) * SPREAD) * Math.PI) / 180;
-      return {
-        x: Math.round(clamp(x + r * Math.cos(a), half, vw - half)),
-        y: Math.round(clamp(y + r * Math.sin(a), half, vh - half)),
-      };
-    });
-  const gap = (s: { x: number; y: number }[]) =>
-    Math.min(Infinity, ...s.flatMap((p, k) => s.slice(k + 1).map((q) => Math.hypot(p.x - q.x, p.y - q.y))));
-  // The usual lean first; near an edge, where the screen would push two buttons together, lean (and reach) further.
-  const first = arc(lean * 45, RADIUS);
-  let best = first;
-  for (const r of [RADIUS, RADIUS + 24, RADIUS + 48]) {
-    for (const t of [45, 60, 75, 90, 30, 15, 0]) {
-      if (gap(best) >= HOLD_BTN) return best;
-      const s = arc((lean || 1) * t, r);
-      if (gap(s) > gap(best)) best = s;
-    }
-  }
-  return best;
+  return Array.from({ length: n }, (_, k) => {
+    const a = ((base + (k - (n - 1) / 2) * SPREAD) * Math.PI) / 180;
+    return {
+      x: Math.round(clamp(x + RADIUS * Math.cos(a), half, vw - half)),
+      y: Math.round(clamp(y + RADIUS * Math.sin(a), half, vh - half)),
+    };
+  });
 }
 
 /** The button (of an open hold menu) under a point, for a finger that slides onto it. */

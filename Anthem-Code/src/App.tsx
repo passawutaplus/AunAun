@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { useSaveImage } from "@/lib/saveImageStore";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -424,7 +423,6 @@ const BillingPreviewPage = lazy(
   () => import("./pages/dev/BillingPreviewPage.tsx"),
 );
 
-const SaveImageMenu = lazy(() => import("./redesign/work/SaveImageMenu.tsx"));
 const RedesignShell = lazy(() => import("./redesign/shell/RedesignShell.tsx"));
 const RedesignNotFound = lazy(() => import("./redesign/pages/NotFound.tsx"));
 const RedesignMain = lazy(() => import("./redesign/pages/Main.tsx"));
@@ -547,18 +545,6 @@ const FullPageLoad = () => {
   return null;
 };
 
-/** "Save image" on artwork: its code loads on the first right-click or long press, then stays. */
-function SaveImageHost() {
-  const wanted = useSaveImage((s) => s.menu !== null || s.note !== null);
-  const [on, setOn] = useState(false);
-  if (wanted && !on) setOn(true);
-  return on ? (
-    <Suspense fallback={null}>
-      <SaveImageMenu />
-    </Suspense>
-  ) : null;
-}
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -575,7 +561,6 @@ const App = () => (
               <ProductEventTracker />
               <ErrorBoundary>
                 <SkipLink />
-                <SaveImageHost />
                 <DemoModeBanner />
                 <AvatarPoolBootstrap />
                 <ReferralAttribution />

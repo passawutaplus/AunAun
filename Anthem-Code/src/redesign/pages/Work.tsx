@@ -25,7 +25,6 @@ import WorkAssets from "../work/WorkAssets";
 import WorkLightbox from "../work/WorkLightbox";
 import PictureHold, { type HoldAction } from "../work/PictureHold";
 import { holdButtonAt } from "../work/holdLayout";
-import { prepareArtwork, saveArtwork } from "@/lib/artworkSave";
 import { usePictureGestures, type Pt } from "../work/usePictureGestures";
 import AwardList from "../work/AwardList";
 import { parseAwards } from "../lib/awards";
@@ -349,7 +348,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
     hold: ({ url, i }, at) => {
       setHoldOver(null);
       setHold({ url, i, at });
-      prepareArtwork(url);
       navigator.vibrate?.(10);
     },
     holdMove: (at) => setHoldOver(holdButtonAt(at)?.dataset.holdAct ?? null),
@@ -417,12 +415,6 @@ function WorkView({ id, overlay, list, linkState, close }: ViewProps) {
         </svg>
       ),
       run: (el) => toggleSave(el),
-    });
-    list.push({
-      key: "download",
-      label: tw("wkPicDownload"),
-      icon: icon(<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14" />),
-      run: () => void saveArtwork(url),
     });
     return list;
   };

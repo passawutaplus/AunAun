@@ -209,7 +209,6 @@ export function SortableCanvasBlock({
         phone && isDragging && "z-30 scale-[0.98] opacity-95 shadow-2xl",
       )}
       {...longPressListeners}
-      data-own-hold=""
       onContextMenu={(e) => {
         // Long-press on phones must not open the image / link context menu.
         if (phone && !disabled) e.preventDefault();
